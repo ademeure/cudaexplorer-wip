@@ -1,0 +1,439 @@
+/* sassflow.css: the SASS pane's flow layers and the blocks view. Lines 1242 to 1684 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ============================ sassflow (SASS-pane flow layers) ==============
+   List and blocks views over the per-function `flow` artifact layer
+   (sassflow@1): pane-header controls, control-bit and live-count gutters,
+   block boundaries, def-use and scoreboard hover, live-register inspector. */
+
+/* pane-header controls: [list|blocks] segmented toggle + layer pills */
+#sassPane > h2 { display: flex; align-items: center; gap: 6px;
+  flex-wrap: nowrap; white-space: nowrap; height: 33px; min-height: 33px;
+  max-height: 33px; overflow-x: auto; overflow-y: hidden;
+  padding-right: 7px; scrollbar-width: none; overscroll-behavior-x: contain; }
+#sassPane > h2::-webkit-scrollbar { display: none; }
+#sassPane > h2 > * { min-width: 0; }
+/* EDIT MODE (sasseditor.js): the pane becomes a column — header, strips,
+   the Monaco host filling the rest, the status line — and the listing hides. */
+#sassPane.sass-editing { display: flex; flex-direction: column; overflow: hidden; }
+#sassPane.sass-editing > h2, #sassPane.sass-editing #sassViewStrip,
+#sassPane.sass-editing #sassEditStrip, #sassPane.sass-editing #sePaneStatus { position: static; flex: 0 0 auto; }
+#sassPane.sass-editing #sass { display: none; }
+#sassPane.sass-editing #sassMon { flex: 1 1 auto; }
+/* The SASS header can be wider than its pane. Keep the layout menu in that scroll flow.
+   Overlaying it lets a narrow pane show Undo while the menu's invisible hit
+   area takes the click. */
+#sassPane > h2 > .pane-menu {
+  position: relative; right: auto; top: auto; order: 1000;
+  margin-left: auto;
+}
+/* Frequent automation controls stay visible in the source toolbar. */
+.src-hdr-ctl { display: inline-flex; gap: 10px; align-items: center; text-transform: none; letter-spacing: normal;
+  margin-left: 0; font-weight: 400; white-space: nowrap; flex-wrap: wrap;
+  min-width: 0; max-width: 100%; }
+.src-hdr-ctl .ed-auto, .src-hdr-ctl .ed-then { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.src-hdr-ctl .ed-auto { flex-wrap: wrap; white-space: normal; max-width: 100%; }
+.sassctl { margin-left: auto; display: inline-flex; gap: 4px; align-items: center;
+  text-transform: none; letter-spacing: normal; }
+/* ...but the source pane's highlight select lives in its ⋯ drawer, where
+   `margin-left: auto` pushed it 70 px right of its HIGHLIGHT label: the
+   group's gap spaces it. */
+#srcPane .sassctl { margin-left: 0; }
+/* the source pane's highlight-mode select (#srcCtl, app.js wireSrcHoverCtl).
+   A native select keeps the width of its longest option, so switching modes
+   never resizes the header (layout-stability contract). */
+#srcPane .src-hover-sel { padding: 1px 4px; background: var(--c161b22); color: var(--muted);
+  border: 1px solid var(--border); border-radius: 6px; }
+#srcPane .src-hover-sel:hover { color: var(--fg); border-color: var(--accent); }
+.pane-head > .sassctl { min-width: 0; overflow-x: auto; scrollbar-width: thin;
+  scrollbar-color: var(--c526175) transparent; }
+/* That scroll clips whatever draws outside the strip, so a keyboard ring there draws inside its control. */
+:is(#historyPane, #projPane, #latPane) > .pane-head > .sassctl :focus-visible { outline-offset: -2px; }
+/* On a narrow SASS pane the title shrinks before the controls do. The
+   controls keep a horizontal scroll route at the lane's minimum width. The
+   SM Latency Timeline's title stays whole the same way: its controls scroll. */
+#sassPane .pane-title { flex: none; white-space: nowrap; text-transform: none; }
+#latPane .pane-title { flex: none; }
+/* the build chip (sassarch.js): the arch and its build time on one line, the detail on hover (the
+   arch stacked over the time did not work visually). It sits at the header's right end, before ⋯, so a
+   face that grows (a time arriving, the ⚠ of unbuilt edits) moves no control under the pointer. It is read-only, so
+   a tight header takes its time away and then moves it into the drawer before any control leaves the row
+   (toolbar.js; before, it never shrank and a control left instead). Tinted in the info colour while the next build targets another
+   arch; unbuilt source edits are an amber ⚠ beside the time (the words on hover), with a dashed rim. */
+#sassPane > h2 > #sassArch { flex: none; order: 9980; margin-left: auto; }
+#sassPane > h2 > #sassArch:not([hidden]) ~ .tb-more { margin-left: 6px; }
+/* find is one of the row's controls since 2026-12-03 (index.html: beside copy), so ⋯ takes the push
+   to the right when the build chip is hidden (toolbar.css) */
+#sassArch { display: inline-flex; align-items: center; height: 22px; box-sizing: border-box; padding: 0 7px;
+  font-family: var(--mono);
+  border-radius: 6px; border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  color: var(--muted); font-weight: 400; white-space: nowrap; cursor: default; line-height: 1;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+#sassArch[hidden] { display: none; }
+#sassArch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the listing fills the pane edge to edge, which clips a ring drawn outside it */
+#sass:focus-visible { outline-offset: -2px; }
+#sassArch.sa-other { color: var(--info); border-color: color-mix(in srgb, var(--info) 55%, transparent);
+  background: color-mix(in srgb, var(--info) 10%, transparent); }
+#sassArch > span { flex: none; white-space: pre; }
+/* the separator's cell holds " · " or, with unbuilt edits, " ⚠ " (sassarch.js), so the mark never widens the chip */
+#sassArch > .sa-sep { display: inline-block; width: 3ch; text-align: center; }
+#sassArch > .sa-when { opacity: .85; font-variant-numeric: tabular-nums; }
+#sassArch .sa-stale { color: var(--ce3b341); }
+#sassArch.sa-dirty { border-style: dashed; border-color: var(--cbb800077); }
+
+/* control-bit gutter: fixed sub-cells, so the SASS text stays left-aligned.
+   Every value is exact and toolchain-emitted. */
+#sass .cg { flex: none; display: inline-flex; color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: inherit; margin-right: 2px; user-select: none; }
+#sass .cg > span { display: inline-block; overflow: visible; }
+/* every column ends one --sc-gap before the next one's first mark: the wait cell keeps .5ch of its own (.8ch for
+   the read-barrier cell when no row waits) */
+#sass .cg { margin-right: calc(var(--sc-gap) - .5ch); }
+#sass.sc-no-q .cg { margin-right: calc(var(--sc-gap) - .8ch); }
+/* the S/Y stall column, just left of the SASS text (ctrlwait.js
+   stallCellHtml): the count right-aligned in 2ch (` 5`, `13`: no S), then the
+   yield in a 1ch column of its own (`Y` or blank). The cell wears its stall
+   tier, and the count and the Y share it: ≤1 back-to-back (dark green), 2–5
+   (dark blue), 6+ slow (darker orange). 2ch + .4ch + 1ch = the old 3.4ch. */
+#sass .sc-stall { flex: none; display: inline-flex; width: 3.4ch; margin-right: var(--sc-gap); white-space: pre;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 600; user-select: none; }
+#sass .sc-stall > .sc-num { flex: none; width: 2ch; text-align: right; }
+#sass .sc-stall > .sc-y { flex: none; width: 1ch; margin-left: .4ch; }
+/* no control word: ○, quiet, as the ctrl cell draws it */
+#sass .sc-stall.cg-none { color: var(--c444c56); font-weight: 400; cursor: help; }
+#sass .cgs.cg-fast, .sc-key .cgs.cg-fast { color: var(--c2ea043); font-weight: 600; }
+#sass .cgs.cg-mid, .sc-key .cgs.cg-mid { color: var(--c4c8eda); font-weight: 600; }
+#sass .cgs.cg-slow, .sc-key .cgs.cg-slow { color: var(--cd9822b); font-weight: 600; }
+#sass .cg .cgw { width: var(--sc-cgw, 2.8ch); }
+#sass .cg .cgw, .sc-key .cgw { color: var(--c6cb6ff); }
+#sass .cg .cgr { width: var(--sc-cgr, 2.8ch); }
+#sass .cg .cgr, .sc-key .cgr { color: var(--c39c5cf); }
+/* compact wait cell (ctrlwait.js): `w2`, `w03`, `w025`, `¬25`, `¬2`, `wALL`: at most
+   4ch. cg-none is the sum of every sub-cell width. */
+#sass .cg .cgq { width: var(--sc-cgq, 4.5ch); }
+/* "grey" in the columns menu's ctrl and S/Y rows (sass.ctrlColours, sass.stallColours off): the sub-fields and the
+   stall tiers in muted grey, in the cells and in their keys */
+body.ctrl-grey :is(#sass .cg, .sc-key) :is(.cgw, .cgr, .cgq) { color: var(--muted); }
+/* :root outranks the light theme's own green for a fast stall (theme.css LIGHT_RULES) */
+:root body.stall-grey :is(#sass, .sc-key) .cgs:is(.cg-fast, .cg-mid, .cg-slow) { color: var(--muted); }
+/* a sub-cell no row of the listing uses takes no room (sassflow.js fitColumns), and the key leaves it out */
+#sass.sc-no-wb .cg .cgw, #sass.sc-no-rb .cg .cgr, #sass.sc-no-q .cg .cgq { display: none; }
+/* ...and a ctrl column no row uses at all takes no room, not even its gap (a row with no encodings keeps its ○) */
+#sass.sc-no-wb.sc-no-rb.sc-no-q .cg:not(.cg-none) { display: none; }
+#sass .cg .cgq, .sc-key .cgq { color: var(--cbc8cff); }
+#sass .cg.cg-none { width: calc(var(--sc-cgw, 2.8ch) + var(--sc-cgr, 2.8ch) + var(--sc-cgq, 4.5ch));
+  min-width: 2ch; color: var(--c444c56); justify-content: center;
+  cursor: help; }
+/* optional column separators (sass.colLines, off by default): one background
+   image per instruction row, 1px lines in the middle of the gaps between the
+   cells (sasscols.js sepXs measures them). An image, not a border: nothing
+   moves. !important keeps them on a row whose highlight resets `background`. */
+#sass { --sc-sep: var(--c5a6472); }
+/* One gap between the SASS columns (uneven gaps made the grid look misaligned): 1ch of the row's
+   font, fixed in px where it is set, so a column in a smaller font keeps the same gap. */
+@property --sc-gap { syntax: "<length>"; inherits: true; initial-value: 7px; }
+#sass .row { --sc-gap: 1ch; }
+/* the gap after a cell whose header word fills it (banks, bytes): the header's hide button (sasscols.css .sc-x, 17px
+   with its rims) goes there whole, with room for a neighbour's header word that runs a few px past its own cell */
+#sass { --sc-x-room: 21px; }
+#sass.sc-lines .row:is([data-i], .sd-ref) { background-image: var(--sc-seps, none) !important; }
+
+/* diff-vs-ref mode (sassdiff.js; docs/SASS_VIEWER.md §2.7). Row TINTS only —
+   no inset box-shadow, so the hover marks keep theirs. The ladder:
+   same/relabel (nothing) · ctrl (grey dot) · regs (yellow ≈) · add (green +)
+   · del (red −, inert reference row) · moved (blue ↕). */
+.sd-ctl { flex: 0 0 auto; display: inline-flex; gap: 4px; align-items: center;
+  text-transform: none; letter-spacing: normal; }
+.sd-toggle { display: inline-flex; align-items: center; gap: 3px; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+  color: var(--fg); margin-left: 4px; white-space: nowrap; cursor: pointer;
+  user-select: none; }
+.sd-toggle input { margin: 0; accent-color: var(--c539bf5); }
+/* off on a kernel's reference twin, which has no reference of its own (sassdiff.js twinWhy) */
+.sd-toggle.sd-off { color: var(--muted); cursor: not-allowed; opacity: .6; }
+.sd-summary { display: inline-flex; gap: 4px; align-items: center; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+  white-space: nowrap; }
+.sd-summary code { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--c7bc96f); }
+.sd-note { color: var(--muted); font-style: italic; }
+/* an inline SASS kernel's "vs plain CUDA" button and its "open" link, or why it has no plain CUDA reference */
+.sd-twin { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+.sd-chip { border: 1px solid; border-radius: 4px; padding: 0 5px; line-height: 1.3;
+  cursor: help; }
+.sd-c-same  { color: var(--c7bc96f); border-color: var(--c7bc96f66); }
+.sd-c-regs  { color: var(--ce3b341); border-color: var(--ce3b34188); }
+.sd-c-add   { color: var(--c3fb950); border-color: var(--c3fb95088); }
+.sd-c-del   { color: var(--cf85149); border-color: var(--cf8514988); }
+.sd-c-moved { color: var(--c6cb6ff); border-color: var(--c6cb6ff88); }
+.sd-c-ctrl { color: var(--muted); border-color: var(--c76839066); }
+/* the state pair's strip over the SASS listing (sassdiff.js, contract §1.7):
+   A and B as in the result tabs' "vs" heads, Δ = A − B coloured by
+   direction (more registers, spills or instructions read red) */
+.sd-pairstrip { flex: none; padding: 2px 8px; border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--purple2) 7%, var(--panel)); }
+.sd-pairstrip[hidden] { display: none; }
+.sd-pairstrip .sd-ps-a { color: var(--accent); }
+.sd-pairstrip .sd-ps-b { color: var(--purple2); }
+.sd-pairstrip .sd-dgood { color: var(--ok); }
+.sd-pairstrip .sd-dbad { color: var(--bad); }
+.sd-pairstrip .sd-d0 { color: var(--muted); }
+#sass .sdm { flex: none; width: 1.4ch; text-align: center; margin-right: 4px;
+  font-weight: 700; user-select: none; cursor: help; }
+#sass .sd-m-regs  { color: var(--ce3b341); }
+#sass .sd-m-add   { color: var(--c3fb950); }
+#sass .sd-m-del   { color: var(--cf85149); }
+#sass .sd-m-moved { color: var(--c6cb6ff); }
+#sass .sd-m-ctrl { color: var(--muted); }
+#sass .row.sd-regs  { background: var(--ce3b34118); }
+#sass .row.sd-add   { background: var(--c2ea04322); }
+#sass .row.sd-del   { background: var(--cf8514920); }
+#sass .row.sd-moved { background: var(--c539bf51c); }
+#sass .row.sd-ref { opacity: .82; }                 /* the inert reference rows */
+#sass .row.sd-ref .code { color: var(--ce6b8b8); }
+#sass .row.sd-ref.sd-moved .code { color: var(--cb7d0f0); }
+#sass .row.sd-ref.lp-label { color: var(--cf85149); margin-top: 5px; }
+#sass .row.sd-regs .reg.sd-tok, #sass .row.sd-moved .reg.sd-tok {
+  color: var(--ce3b341); font-weight: 700; text-decoration: underline dotted var(--ce3b341);
+  text-underline-offset: 2px; }
+#sass .row.sd-mv-hl { outline: 1px solid var(--c6cb6ff); outline-offset: -1px; }
+/* diff-mode ctrl pill on: a text-equal row whose control word differs from
+   the reference's gets a dotted control cell */
+#sass .row.sd-ctrl-diff :is(.cg, .sc-stall), #sass .sc-stall.sd-stall-diff { text-decoration: underline dotted var(--cbc8cff);
+  text-underline-offset: 3px; }
+
+/* live-register count gutter (nvdisasm oracle) */
+#sass .lvc { flex: none; width: 3ch; text-align: right; margin-right: var(--sc-gap);
+  color: var(--c8ddb8c); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); user-select: none; cursor: help; opacity: .8; }
+
+/* measured per-row wait, from a kernelscope/ktime@1 capture (ktimeline.js /
+   docs/KTIME_PLAN.md D12): the median cycles THIS row's warps spent blocked
+   before it issued.  Heat is quantised into five steps so the tint is a
+   class, never an inline colour, and it is mixed from the warning token so a
+   theme change carries it. */
+#sass .ktc { flex: none; width: 6ch; text-align: right; margin-right: var(--sc-gap);
+  padding-right: 2px; box-sizing: border-box;
+  color: var(--muted); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+  font-variant-numeric: tabular-nums; line-height: 1.25;
+  user-select: none; cursor: help; border-radius: 2px;
+  position: relative; isolation: isolate;
+  --ktc-c: var(--warn); --ktc-f: 0%; --ktc-a: .35; }
+/* a cell that knows its point pins the ktime tip on click (round 6) */
+#sass .ktc[data-pid] { cursor: pointer; }
+/* the five heat steps: the text gets brighter and, at the top, bold — the
+   bar behind it (below) carries the size */
+#sass .ktc.ktc-h0 { color: var(--muted); }
+#sass .ktc.ktc-h1 { color: var(--muted); }
+#sass .ktc.ktc-h2 { color: var(--fg); }
+#sass .ktc.ktc-h3 { color: var(--fg); }
+#sass .ktc.ktc-h4 { color: var(--fg); font-weight: 700; }
+#sass .ktc.ktc-top { font-weight: 700; }
+#sass .ktc.ktc-none { color: var(--muted); opacity: .45; }
+/* HOW MUCH OF THE KERNEL (round 6): the bar's strength is the wait's share
+   of the median warp, in the four steps the ktime card uses — under 1 %,
+   under 5 %, under 20 %, 20 % and up */
+#sass .ktc.ktc-s0 { --ktc-a: .18; }
+#sass .ktc.ktc-s1 { --ktc-a: .35; }
+#sass .ktc.ktc-s2 { --ktc-a: .55; }
+#sass .ktc.ktc-s3 { --ktc-a: .8; }
+/* The wider views (sass.waitsView, docs/SASS_COLUMNS.md): `min med max`
+   (`ktc-r`) puts the least and the most, smaller and muted, either side of
+   the median (a cycle count each, `0` for ~0); `med %0` (`ktc-z2`) puts the
+   share that did not wait after it. Once any row has a spread
+   every cell of the column takes the view's slots, and the header's slot
+   names (sasscols.js) use the same widths, so its words sit over them.
+   Declared again on the listing and its header: a SASS text size gives both
+   their own --chrome-scale (settings.js PANE_TEXT), which a :root-only
+   declaration, computed once at the root, would not see. */
+:root, :where(#sass, #sassPane > .sc-head) { --kw-lo: calc(32px * var(--chrome-scale));
+  --kw-mid: calc(32px * var(--chrome-scale)); --kw-hi: calc(29px * var(--chrome-scale));
+  --kw-z: calc(30px * var(--chrome-scale)); }
+#sass .ktc.ktc-r { width: calc(var(--kw-lo) + var(--kw-mid) + var(--kw-hi) + 2px);
+  display: inline-flex; align-items: baseline; }
+#sass .ktc.ktc-z2 { width: calc(var(--kw-mid) + var(--kw-z) + 2px);
+  display: inline-flex; align-items: baseline; }
+#sass .ktc:is(.ktc-r, .ktc-z2) > span, .sc-head .kw-h > span { flex: none; overflow: hidden; white-space: nowrap; }
+#sass .ktc .kw-lo, .sc-head .kw-h .kw-lo { width: var(--kw-lo); text-align: right;
+  padding-right: 3px; box-sizing: border-box; }
+#sass .ktc .kw-mid, .sc-head .kw-h .kw-mid { width: var(--kw-mid); text-align: right; }
+#sass .ktc :is(.kw-hi, .kw-z), .sc-head .kw-h :is(.kw-hi, .kw-z) { text-align: left;
+  padding-left: 4px; box-sizing: border-box; }
+#sass .ktc .kw-hi, .sc-head .kw-h .kw-hi { width: var(--kw-hi); }
+#sass .ktc .kw-z, .sc-head .kw-h .kw-z { width: var(--kw-z); }
+#sass .ktc :is(.kw-lo, .kw-hi, .kw-z) { font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1)));
+  font-weight: 400; color: var(--muted); opacity: .85; }
+/* the size bar sits behind the CENTRE only: the small numbers beside it
+   stay on the plain background, where muted text reads */
+#sass .ktc:is(.ktc-r, .ktc-z2)::after { width: 0; }
+#sass .ktc:is(.ktc-r, .ktc-z2) .kw-mid { position: relative; isolation: isolate; }
+#sass .ktc:is(.ktc-r, .ktc-z2) .kw-mid::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+  width: var(--ktc-f); background: var(--ktc-c); opacity: var(--ktc-a);
+  border-radius: 2px; z-index: -1; }
+/* every warp at ~0 (<= 2 cycles): no wait, a quiet 0 */
+#sass .ktc.ktc-zero { color: var(--muted); opacity: .55; }
+.sc-head .kw-h { display: flex; align-items: baseline; }
+.sc-head .kw-h :is(.kw-lo, .kw-hi, .kw-z) { font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1))); opacity: .8; }
+/* the wait cell's hover: a card on the title layer (sassflow.js cardTips),
+   every statistic in two columns of label and number, then why and where */
+.kt-tip.ktw-tip[data-block] { max-width: 340px; white-space: normal; font-family: inherit;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+.ktw-tip .ktw-head { color: var(--muted); margin-bottom: 3px; }
+.ktw-tip .ktw-grid { display: grid; grid-template-columns: max-content max-content max-content max-content;
+  column-gap: 8px; row-gap: 0; font-variant-numeric: tabular-nums; }
+.ktw-tip .ktw-grid > span { color: var(--muted); }
+.ktw-tip .ktw-grid > b { text-align: right; font-weight: 600; margin-right: 10px; }
+.ktw-tip .ktw-grid > .ktw-on { color: var(--accent); }
+.ktw-tip .ktw-note { margin-top: 3px; color: var(--muted); font-size: .94em; }
+.ktw-tip .ktw-foot { margin-top: 4px; color: var(--accent); font-size: .92em; }
+/* WHAT THE ROW WAITED FOR, in the timeline's own palette: the cell takes the
+   latency class of the wait's worst producer, so a red band on the ktime
+   canvas and the cell it measured are the same colour (--kt-* below). */
+#sass .ktc.ktc-c-vmem { --ktc-c: var(--kt-vmem); }
+#sass .ktc.ktc-c-tma { --ktc-c: var(--kt-tma); }
+#sass .ktc.ktc-c-mma { --ktc-c: var(--kt-mma); }
+#sass .ktc.ktc-c-smem { --ktc-c: var(--kt-smem); }
+#sass .ktc.ktc-c-sync { --ktc-c: var(--kt-sync); }
+#sass .ktc.ktc-c-alu { --ktc-c: var(--kt-alu); }
+#sass .ktc.ktc-c-other { --ktc-c: var(--kt-other); }
+/* HOW BIG, as a bar BEHIND the number (round 6; it was a 2 px hairline):
+   its length is this row's wait against the biggest wait in the listing,
+   its hue the latency class, its strength the share of the kernel — so
+   3.3k and 83 cy cannot read alike, and the number stays on top. */
+#sass .ktc::after { content: ""; position: absolute; left: 0; top: 1px; bottom: 1px;
+  width: var(--ktc-f); background: var(--ktc-c); opacity: var(--ktc-a);
+  border-radius: 2px; z-index: -1; }
+#sass .ktc.ktc-none::after { width: 0; }
+
+/* block boundary rule + margin chip (always on in list view) */
+#sass .row.sf-bsep { align-items: center; margin: 4px 0 1px; user-select: none; }
+#sass .sf-bchip { flex: none; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-weight: 700; color: var(--c8ab4ff);
+  background: var(--c1f6feb1f); border: 1px solid var(--c539bf544); border-radius: 8px;
+  padding: 0 7px; cursor: help; }
+#sass .sf-bloop { color: var(--ce3b341); margin-left: 4px; font-weight: 700; }
+#sass .sf-brule { flex: 1; height: 1px; margin-left: 8px;
+  background: linear-gradient(90deg, var(--c539bf544), transparent); }
+
+/* The register view sits in the SASS footer or the strip under the header. */
+#livebar { padding: 3px 16px; border-bottom: 1px solid var(--border);
+  background: var(--c0d1117); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted);
+  display: flex; flex-wrap: nowrap; gap: 3px 4px; align-items: center;
+  /* A fixed height keeps the hover target still when the registers change. */
+  height: 26px; overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
+#livebar .lv-title { color: var(--muted); text-transform: uppercase;
+  letter-spacing: .05em; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-weight: 700; margin-right: 4px;
+  cursor: help; }
+#livebar .lv-addr { color: var(--c6cb6ff); text-transform: none; }
+#livebar .lv-none { color: var(--muted); }
+.lvchip { display: inline-block; padding: 0 5px; border-radius: 3px;
+  border: 1px solid var(--border); background: var(--c161b22); cursor: pointer;
+  font-variant-numeric: tabular-nums; }
+.lvchip.lv-r  { color: var(--cc9d1d9); }
+.lvchip.lv-ur { color: var(--c79c0ff); border-color: var(--c79c0ff44); }
+.lvchip.lv-p  { color: var(--cec8e2c); border-color: var(--cec8e2c44); }
+.lvchip.lv-up { color: var(--cf0b429); border-color: var(--cf0b42944); }
+.lvchip.lv-born { border-color: var(--c3fb950); background: var(--c2ea04318); }
+.lvchip.lv-last { border-color: var(--cf85149); background: var(--cf8514912); opacity: .85; }
+/* read here and still live after: blue (the def-use "read" colour) */
+.lvchip.lv-rd { border-color: var(--reg-r); background: color-mix(in srgb, var(--reg-r) 14%, transparent); }
+/* read and written here (`±R3`): its own role, pink */
+.lvchip.lv-rw { border-color: var(--reg-rw); background: color-mix(in srgb, var(--reg-rw) 14%, transparent); }
+/* the live list's fixed cell count: placeholders hold the line count still */
+.lvchip.lv-pad { visibility: hidden; }
+.lvchip:hover { border-color: var(--accent); background: var(--c1f6feb2e); }
+/* the ALL-REGISTERS grid (sass.liveAllRegs, off by default). The bar drops
+   its fixed single-line height and becomes N fixed rows. The row count
+   depends only on the function and the window width, so the height never
+   changes while you hover. It changes once, when you press the toggle. */
+#livebar.lv-all { height: auto; display: block; white-space: normal;
+  overflow: visible; padding-bottom: 5px; }
+#livebar.lv-all .lv-allhead { display: flex; align-items: center; gap: 3px 8px;
+  margin-bottom: 3px; }
+#livebar .lv-grid { display: grid; gap: 2px; justify-content: start;
+  margin-top: 2px; }
+#livebar .lv-grid .lvchip { text-align: center; padding: 0; }
+/* dead HERE, live somewhere in this function: it keeps its box and its place,
+   so it reads as absent rather than as another state of live */
+#livebar .lvchip.lv-off { color: var(--c566072); border-color: var(--c30363d);
+  background: transparent; }
+#livebar .lvchip.lv-off:hover { color: var(--muted); border-color: var(--accent); }
+/* live/ever per register CLASS: three budgets, three counts (R = the
+   per-thread file, and so occupancy; UR = the uniform file; P = predicates).
+   One pooled number would hide which one is full. NOT colour-coded: the chips
+   below already carry the class colours, and the one thing worth a colour
+   here is a register's live/dead state. */
+#livebar .lv-cnt { white-space: nowrap; }
+#livebar .lv-cnt b { color: var(--fg); font-weight: 600; }
+.lvmore { font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); padding: 0 6px; cursor: pointer;
+  background: var(--c161b22); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 3px; }
+.lvmore:hover { color: var(--accent); border-color: var(--accent); }
+/* interval paint: left-edge bar over the rows a hovered chip's reg is live */
+/* LIVE (holds its value) reads as a thin neutral edge and a faint wash, so it
+   never looks like an ACCESS (the coloured 4 px edges and tints below):
+   accessed vs live at a glance. Every row tint here stops
+   where --muted text on --panel stays >= 4.5:1 in dark and light (the gutter
+   numbers are --muted): ok 10%, info 8%, bad 12%, muted 11%. */
+#sass .row.lv-mark { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--muted) 75%, transparent);
+  background: color-mix(in srgb, var(--muted) 7%, transparent); }
+/* a live CHIP's register roles across the whole function (sass.liveChipRoles,
+   on by default). Same vocabulary as the row-hover def-use paint — producer
+   edge left, consumer edge right — plus a death mark where the live interval
+   ends. Its own class names, so leaving the bar clears these and nothing
+   else. lv-mark still draws the interval, so a row can carry both. */
+#sass .row.lvx-prod { background: color-mix(in srgb, var(--reg-w) 10%, transparent); box-shadow: inset 4px 0 0 var(--reg-w); }
+#sass .row.lvx-cons { background: color-mix(in srgb, var(--reg-r) 8%, transparent); box-shadow: inset -4px 0 0 var(--reg-r); }
+#sass .row.lvx-prod.lvx-cons { box-shadow: inset 4px 0 0 var(--reg-w), inset -4px 0 0 var(--reg-r); }
+/* a read inside the live range keeps the live edge on the left */
+#sass .row.lv-mark.lvx-cons:not(.lvx-prod) { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--muted) 75%, transparent),
+  inset -4px 0 0 var(--reg-r); }
+#sass .row.lvx-last { background: color-mix(in srgb, var(--bad) 11%, transparent); }
+#sass .row.lvx-last .code::after { content: " ✕"; color: var(--cf85149); opacity: .8; }
+
+/* ---- blocks view (sassblocks.js): block cards + edge rails ---- */
+#sass.sf-blocks { padding: 8px 0 8px 0; }
+.sbwrap { position: relative; display: flex; align-items: stretch; }
+.sbcards { flex: 1; min-width: 0; display: flex; flex-direction: column;
+  gap: 10px; padding: 2px 0; }
+.sbrail { flex: none; display: block; min-width: 12px; }
+.sbedge { cursor: pointer; }
+.sbedge:hover path { stroke-width: 2.6; }
+.sbcard { border: 1px solid var(--border); border-radius: 8px; background: var(--c10141b);
+  overflow: hidden; }
+.sbcard.loophead { border-color: var(--ce3b34155); }
+.sbcard.sb-endhl { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sbcard.sb-flash { animation: sbflash .9s ease-out; }
+@keyframes sbflash { 0% { box-shadow: 0 0 0 3px var(--accent); }
+  100% { box-shadow: 0 0 0 0 transparent; } }
+.sbhead { display: flex; align-items: center; gap: 8px; padding: 3px 10px;
+  background: var(--panel); border-bottom: 1px solid var(--border);
+  cursor: pointer; user-select: none; white-space: normal; }
+.sbcard.collapsed .sbhead { border-bottom: 0; }
+.sbcard.collapsed .sbbody { display: none; }
+.sb-id { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 700; color: var(--c8ab4ff);
+  background: var(--c1f6feb1f); border: 1px solid var(--c539bf544); border-radius: 8px;
+  padding: 0 7px; }
+.sb-label { color: var(--accent); font-weight: 600; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* a label its author named in inline SASS (sasslabels.js): that name, then nvdisasm's own, muted, which the SASS text uses */
+.sb-nvlabel { color: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+/* its card's head takes another line where the two names leave the chips no room (a phone), so the caret stays in the card */
+.sbhead:has(> .sb-nvlabel) { flex-wrap: wrap; row-gap: 2px; }
+.sbhead:has(> .sb-nvlabel) > .sb-label { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.sbhead:has(> .sb-nvlabel) > .sb-chips { flex: 1 1 72px; justify-content: flex-end; }
+#sass .row.lp-label .lp-nvname { margin-left: 1.5ch; color: var(--muted); font-weight: 400; }
+.sb-loop { color: var(--ce3b341); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-weight: 700;
+  background: var(--cbb800018); border: 1px solid var(--cbb800055); border-radius: 8px;
+  padding: 0 6px; }
+.sb-n { color: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+.sb-chips { margin-left: auto; display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.sb-chip { font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); line-height: 1.4; padding: 0 6px;
+  border-radius: 8px; cursor: pointer; background: var(--c161b22);
+  border: 1px solid var(--ec, var(--border)); color: var(--ec, var(--fg)); }
+.sb-chip:hover { background: var(--c1f6feb2e); }
+.sb-chip.sb-pred { border-style: dashed; }   /* a predecessor reads by its ⟵ and a dashed edge, not by fading below AA */
+.sb-ovf { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--ce3b341); background: var(--cbb800018);
+  border: 1px dashed var(--cbb800077); border-radius: 8px; padding: 0 6px; cursor: help; }
+.sb-caret { color: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+.sbbody { padding: 3px 0; box-sizing: content-box;
+  /* the rows it will hold, reserved before they land (sassblocks.js, --sbrh is
+     the measured row height; a label row also carries a 5px top margin) */
+  min-height: calc(var(--sbr, 0) * var(--sbrh, 0px) + var(--sbl, 0) * 5px); }
+

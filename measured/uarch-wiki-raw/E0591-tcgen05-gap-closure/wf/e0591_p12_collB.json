@@ -1,0 +1,243 @@
+{
+ "key": "p12_collB",
+ "result": {
+  "topic": "p12_collB (E0591): collector semantics II on B200. Covers four B buffers, the untested pairs, the non-.ws 715 isolation, cross-launch and cross-session stale state, the fill/reuse pattern cost, and block-scaled A_KEEP.",
+  "findings_md": "## p12_collB: what ran and the verdicts (E0591)\n\n**GPU spend: 22.22 s of 60** (`kbrun.gpu_spent()`, read from `x_p12_collB/gpu_ledger.jsonl`). It was one batch, `bc30bf140455`, on B200 uuid 339db024, with 16 items. It took 17.7 s from placement to finish and the billed time was 22.2 s. Before submitting, the estimate with `expect_traps=6` was 52.2 s, and 61.2 s if every risky item trapped. The batch had 3 traps, all 715 and all predicted. There were no hangs and no lost cells. The result is 24 CONFIRMED, 0 REFUTED and 1 NOT-EVALUATED (`verdicts.json`).\n\n### What I fixed in the previous agent's plan (it never ran)\n- **A hard limit the old plan would have hit:** KernelBox allows at most 16 buffers per item. The evidence is `x_p13_order_war/raw_p13.json` item 4, which failed with \"worker layout has 22 buffers > 16\", and HARNESS 'Limits' says the same. In `plan.py`, X_crosslaunch had 38 buffers and T_patterns had 42, so both would have failed.\n  - The new `plan2.py` packs every step of an item into one buffer per role (cfg, msk out, msk tim, ladder res, ladder dump), addressed with `{ptr, idx, offset}` at 256-B alignment.\n  - Every item now has at most 7 buffers.\n  - `validate2` checks on CPU that every packed param reaches the same cfg bytes as the old per-step buffer.\n- **The flagged assumption, one cubin per plan step:** resolved. `kbox_help` run_cubin says `'kernel': i` = `func_names[i]`, where cubins and func_names are parallel slots. Items with several distinct cubins have already run (`x_p13_order_war/raw_p13b.json` item 2: 3 kernels with 3 different sha). `plan2` removes duplicate slots that share the same (cubin, function).\n- **Edited cubins:** checked against the edit reports, not rebuilt.\n  - Every slot's re-disassembly matches its code: `edit_report_cB_msk/mtA/mtB/mtC/mma.json`, `edit_mma.log`.\n  - The source cubin sha values match the patched artifacts: tc5x_masks_1 eb9386f7, tc5x_masks_2 61f3b2bb, tc5_mma_all 4058496f.\n  - Re-run CPU checks: all 36 image MMAs decode exactly and the smem spans do not overlap.\n- **Restored cells:**\n  - R_tws split into d2, d3 and d1 items, each with a known-legal TS-discard control cfg first.\n  - R_nonws_brk added. The `h_ss_brk` slot had been edited but was never used.\n  - The cross-SESSION items XS_fillB \u2192 XS_readB_fillA \u2192 XS_readA added (the package asked for \"two items per board\").\n  - C_controls gained plain mxf4 SS, plain bf16 SS, and TS controls for bf16/mxf8/mxf4/nvf4.\n- **Risky items:** each risky item now has a legal control cfg first and `salvage {on_error: true}`. Every trap is therefore pinned to its cfg, and the control's output came back from the after_error snapshot.\n\n### CORE 4: B collector (value encoding D = (m+1)+512(n+1)+v\u00b72^18+w\u00b72^20; `result2.json`)\n- **(1) Four buffers hold different data at the same time: CONFIRMED.** Cells: S_value step 0, A_c0..c4 and B_c0..c4, two replicates that agree.\n  - b0..b3 were filled with w1..w4. After the smem image swap (img1 puts w5..w8 at the same addresses), use and lastuse of b0..b3 return w1..w4 in all 64 columns.\n  - r0 after its own lastuse returns w5, the smem value. This is the negative control.\n  - With three buffers (chain3): b1..b3 return w2..w4. A plain .ws read of the B2 address gives w6 (negative control).\n  - Buffers survive cfg boundaries: the smem reload, TMEM restore and dump in between do not clear them.\n- **(2) The pairs b0/b2, b2/b0, b1/b3, b3/b1, b2/b3, b3/b2 are separate storage: CONFIRMED.** Cells: S_value step 1, pairA_*/pairB_*, plus the #rep replicates.\n  - D3 = w1 (pairA) and w2 (pairB), not w2 (shared storage) and not w5/w6 (dropped).\n  - Negative control k0/k0 \u2192 w2. Positive control b1/b2 \u2192 w1.\n- **(3) What other MMAs do to the buffers:**\n  - A non-.ws plain MMA invalidates b2 and b3 (w5), as it does b1 (control). A non-.ws A_KEEP MMA also invalidates b2 and b3 (w5). The baseline with no intervening MMA keeps w1. Cells: eff_k2/k3_nonws_plain/akeep, eff_ctl, eff_base.\n  - A TS .ws discard on BUFFER0 spares b2 and b3 (w1). So does an SS .ws discard on BUFFER0 (w1). An SS .ws discard on the buffer's own index invalidates it (b1 and b2 \u2192 w5).\n  - **New:** TS .WS with .BUFFER1/2/3 and no collector bits is **legal** (no trap). It discards its own buffer: k2-d2-r2, k3-d3-r3 and k1-d1-r1 all give w5. It spares the others: k3 and k0 after d2, k2 after d3, k2 after d1 all give w1. Cells: `R_tws_d2`, `R_tws_d3`, `R_tws_d1`, D3.\n- **(4) Isolating the non-.ws 715: each modifier traps on its own.** UTCHMMA (non-.ws) with `.B_KEEP` alone, `.B_REUSE` alone and `.B_REUSE.B_KEEP` alone (BUFFER0, first MMA of its cfg) each give **715 CUDA_ERROR_ILLEGAL_INSTRUCTION**. In each item, the plain h_ss control cfg 0 ran (v1 w1) and cfg 1 wrote nothing. Cells: `R_nonws_bk`, `R_nonws_br`, `R_nonws_brk`. On B200 the B collector (with .BUFFERn) works only on .ws MMAs.\n- **(5) Second smem-rewrite slot: the positive control works.** A plain read of the B1 address after rewrite 2 gives w4 in all columns.\n  - Unshifted use, then shift-8 lastuse: columns 0-55 = w1 and 56-63 = w4. An unshifted use does not extend the buffer.\n  - Shift-8 use, then shift-8 lastuse: columns 56-63 = w2, not w4. A shifted use extends the buffer, which replicates E0589 exp6c, now with a working positive control. Cells: S_value step 1, rw2_* plus #rep.\n- **(6) No stale state across a launch or a session: CONFIRMED.**\n  - 1-CTA msk, cells X_crosslaunch steps 0-1: launch 1 fills w1..w4, launch 2 does lastuse without a fill and reads w5..w8 (smem). Caveat: msk does not record smid, so it is not shown that both launches used the same SM.\n  - 148-CTA ladders, X_crosslaunch steps 2-7: every launch had 148 distinct smid values. The fill launch D = 272 (17 MMAs \u00d7 16) on every CTA. Lastuse of b0, b1, b2 and b3 with no fill gives D = 32 (smem B=2) on 148/148 CTAs; a stale buffer would give 16.\n  - Cross-session, items XS_fillB \u2192 XS_readB_fillA (separate worker processes, same uuid): D = 32 on 148/148 CTAs for all four buffers. This assumes the items ran in order. There are no per-item timestamps; the sum of container_total_s is about equal to the 17.7-s run time, which fits sequential execution.\n  - A collector: A_REUSE in a new launch or session reads smem (msk v3, ladder 32 rather than 16). This is a weak test, because E0590 \u00a73.6 already says A_REUSE re-reads smem after any commit+wait, so there is no positive control for a stale A.\n\n### CORE 5: cost of fill/reuse patterns (.ws, 148 CTAs, cy/MMA; bad 0 in all 126 cells; per-rung data in `result2.json` T_patterns)\n\n| pattern | M128 N64/128/256 | M64 N64/128/256 | M32 N64/128/256 |\n|---|---|---|---|\n| allF = plain | 48 / 74 / 138 | 32 / 48 / 80 | 28 / 44 / 76 |\n| r1 (F R) | 45 / 69 / 133 | 29 / 45 / 77 | 21 / 33 / 57 |\n| r2 | 43 / 67.1 / 131.1 | 27 / 40.1 / 72.1 | 19 / 26.9 / 47.6 |\n| r3 | 42 / 66.5 / 130.5 | 26 / 38.5 / 70.5 | 18 / 25.5 / 44.5 |\n| r4 | 41.4 / 65.9 / 129.9 | 25.4 / 36.9 / 68.9 | 17.4 / 23.4 / 41.4 |\n| allR | 39 / 64 / 128 | 23 / 32 / 64 | 15 / 18 / 32 |\n\n- In 9/9 shapes the cost falls steadily from allF through r1, r2, r3 and r4 to allR.\n- r1 is not the mean of allF and allR:\n  - equal at M128 N128/N256;\n  - +1.5 cy at M128 N64 and M64 N64;\n  - +5 cy at M64 N128/N256;\n  - +2/+3 cy at M32 N128/N256;\n  - \u22120.5 cy at M32 N64.\n- A lastuse costs the same as a reuse-keep: r1L = r1 and r3L = r3 in 9/9 shapes.\n- **(2) The first shifted reuse after an unshifted fill costs the same as an unshifted reuse.**\n  - sh_r1 = u_r1 = r1 in 9/9 shapes.\n  - sh_r3 = u_r3 in 7/9 shapes; at M128 N64 and M64 N64 it is +0.5 cy.\n  - sh_allR = allR.\n  - MMAs that carry the operand UR add +1 cy to single completion (M128 N64: 137 vs 136).\n\n### CORE 6: block-scaled A_KEEP\n- `.A_KEEP` followed by `.A_REUSE.A_KEEP` (a binary edit; the assembler does not accept it) is **legal** on UTCQMMA (mxf8), UTCOMMA (mxf4) and UTCOMMA.4X (nvf4) with SS. The value gate passes (D = nmma \u00d7 expect, bad 0).\n- Measured cy/MMA at M128 N8/16/32/64/128/256: **8.07 / 9 / 16 / 32 / 64 / 128** for all three kinds. In the same run, plain block-scaled SS is 39/39/40/48/64/128.\n- Block-scaled TS at N16..256 is 12/16/32/64/128, so **A_KEEP SS beats block-scaled TS at N16 (9 vs 12)** and equals it from N32 up.\n- The dense bf16 A_KEEP control gives 8/9/16/32/64, matching the E0590 law. Plain bf16 SS gives 39/39/40/48/64 and TS gives 9/16/32/64.\n- Single completion with A_KEEP is unchanged from plain SS (106..230 cy). Cells: `C_akeep_*`, `C_controls`.\n- **NOT-EVALUATED:** a value check with non-uniform data (x_blockscale sem kernels with the A_KEEP edit). With uniform fills a kept A cannot be told apart from a re-read A.\n\n### Files\n- `plan2.py`: plan, packing and CPU validation; `run: EXPECT_TRAPS=6 python3 plan2.py run`, with cwd = the package dir.\n- `runlib.py`: inlines volume outputs including salvage snapshots, and polls safely.\n- `analyze2.py` produces `result2.json`.\n- `verdicts2.py` produces `verdicts.json`.\n- Also saved: the raw run (`raw/batch2.json`), `plan2_meta.json` and `run_batch2.log`.\n- The old refused run is kept as `verdicts_b1_refused.json` and `raw/batch1_refused.json`.",
+  "files": [
+   "<scratch>/tc5/x_p12_collB/plan2.py",
+   "<scratch>/tc5/x_p12_collB/runlib.py",
+   "<scratch>/tc5/x_p12_collB/analyze2.py",
+   "<scratch>/tc5/x_p12_collB/verdicts2.py",
+   "<scratch>/tc5/x_p12_collB/raw/batch2.json",
+   "<scratch>/tc5/x_p12_collB/result2.json",
+   "<scratch>/tc5/x_p12_collB/verdicts.json",
+   "<scratch>/tc5/x_p12_collB/plan2_meta.json",
+   "<scratch>/tc5/x_p12_collB/run_batch2.log",
+   "<scratch>/tc5/x_p12_collB/gpu_ledger.jsonl",
+   "<scratch>/tc5/x_p12_collB/verdicts_b1_refused.json",
+   "<scratch>/tc5/x_p12_collB/kbox_help_plan_live.txt"
+  ],
+  "open": [
+   "CORE6 value check with non-uniform data: block-scaled A_KEEP in the x_blockscale semantic kernels. Needs an A_KEEP binary edit of that cubin; uniform fills cannot tell a kept A from a re-read A.",
+   "CORE4(6) 1-CTA msk cross-launch: whether both launches used the same SM is not recorded (msk has no smid). The 148-CTA ladder version covers every SM.",
+   "CORE4(6) cross-session: assumes batch items run in order on one GPU (same uuid, sequential timing). There are no per-item timestamps to prove it.",
+   "A-collector cross-launch test has no positive control, because by E0590 \u00a73.6 A is dropped after any commit+wait inside a launch.",
+   "CORE5: no model yet for why fill+first-reuse (r1) costs more than the mean of allF and allR at M64 N128/N256 (+5 cy) and M32 N128/N256.",
+   "CORE6: block-scaled TS at N8 and M64 shapes not measured, and A_KEEP with 2+ issuers on block-scaled not measured. Nothing in this package ran on B300."
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "GPU spend 22.22 s of 60: one batch bc30bf140455 on B200 uuid 339db024 with 16 items, 17.7 s from placement to finish, 22.2 s billed",
+    "status": "CONFIRMED",
+    "note": "gpu_ledger.jsonl gpu_s 22.22. raw/batch2.json timeline: placed_to_finished_s 17.667 + submit_to_placed_s 4.557 = 22.224, which matches kbrun.billed_s (run time + min(wait, 15 s)). All 16 results report uuid 339db024."
+   },
+   {
+    "claim": "Pre-submit estimate was 52.2 s with expect_traps=6 and 61.2 s if every risky item trapped",
+    "status": "CONFIRMED",
+    "note": "run_batch2.log. Process note: there were 9 risky items and the worst case (61.2 s) was over the 60 s budget. expect_traps=6 is more cautious than the 3 traps actually predicted, so it is defensible."
+   },
+   {
+    "claim": "3 traps, all 715 and all predicted; no hangs, no lost cells",
+    "status": "CONFIRMED",
+    "note": "R_nonws_bk/br/brk each fail with CUDA_ERROR_ILLEGAL_INSTRUCTION (715). Their after_error salvage snapshots hold both cfgs. Every msk cfg and every ladder step of the 13 OK items decodes, and none is missing."
+   },
+   {
+    "claim": "verdicts.json holds 24 CONFIRMED, 0 REFUTED, 1 NOT-EVALUATED",
+    "status": "CONFIRMED",
+    "note": "Counted from the file. This review downgrades or rewords several of those verdicts (see below)."
+   },
+   {
+    "claim": "plan.py would hit the 16-buffer limit: X_crosslaunch had 38 buffers and T_patterns had 42; plan2 packs each item into at most 7 buffers and validate2 checks the packed cfg bytes",
+    "status": "WRONG",
+    "note": "Minor count error: plan.py's T_patterns had 44 outputs (2 image buffers + 14 steps x 3), not 42 (plan2_meta.json old_nout = 44). The rest holds. X_crosslaunch had 38. The limit evidence exists: x_p13_order_war/raw_p13.json raw item 4 says 'worker layout has 22 buffers > 16'. I re-ran build2 + pack + validate2 on CPU: every item has at most 7 buffers, the packed cfg bytes equal the per-step bytes, and the layouts equal plan2_meta.json."
+   },
+   {
+    "claim": "One cubin per plan step: 'kernel': i is func_names[i] with parallel cubins; multi-cubin items work",
+    "status": "CONFIRMED",
+    "note": "This batch is direct evidence. The 'kernels' list for T_patterns shows mt_hws_ss etc. at slots 0-6 with the cB_mtA sha and at slots 7-13 with the cB_mtB sha. C_controls runs two mma_h_ss from different cubins (cB_mma and tc5_mma_all), and they give different results (8 vs 39 cy at N8), so the mapping is right. x_p13_order_war/raw_p13b.json item 2 also has 3 kernels with 3 different shas."
+   },
+   {
+    "claim": "Edited cubins check out: re-disassembly matches the codes; source shas eb9386f7/61f3b2bb/4058496f; all 36 CPU image MMAs decode; smem spans do not overlap",
+    "status": "CONFIRMED",
+    "note": "Local cub/*.cubin sha256 matches the *.patches.json shas. The edit reports were read for every slot used: msk slots 15-17 TS .WS .BUFFER2/3/1, 34-36 non-.ws B_KEEP/B_REUSE/B_REUSE.B_KEEP; mtA/mtB body patterns; mtC clear words L:0..L:3 and fill F:0..F:3; cB_mma clear .A_KEEP plus 17 x .A_REUSE.A_KEEP on qs/o2/o4/h_ss. validate2 re-run prints 'images OK (36 CPU MMAs decode)'."
+   },
+   {
+    "claim": "Restored cells: R_tws split into d2/d3/d1 with a TS-discard control first; R_nonws_brk added; XS_* cross-session items; extra C_controls; every risky item has a legal control cfg first plus salvage on_error",
+    "status": "CONFIRMED",
+    "note": "plan2.py build2 and the decoded raw outputs. Every R_tws control cfg gives D3 = w1, and every R_nonws control cfg gives v1 w1."
+   },
+   {
+    "claim": "CORE4(1) Four B buffers hold different data at once: after the smem image swap, use/lastuse of b0..b3 return w1..w4 in all 64 columns; r0 after its own lastuse returns w5 (negative control); two replicates agree",
+    "status": "CONFIRMED",
+    "note": "Re-decoded with a strict gate (m and n exact for all 128x64 entries, no sentinel). A_c2 rk0/1/2 give 1/2/3, A_c3 rk3/r0/r1 give 4/1/2, A_c4 r2/r3 give 3/4 and r0-again gives 5. The B_ replicate is identical. Distinct per-address values after the swap would expose any wrong buffer-to-data mapping."
+   },
+   {
+    "claim": "CORE4(1) Three-buffer chain: b1..b3 return w2..w4; a plain .ws read of the B2 address gives w6 (negative control)",
+    "status": "CONFIRMED",
+    "note": "A_/B_ c1_use123 give 2/3/4. c2_plain_last12 gives D1 = 6, D2 = 2, D3 = 3. c3 gives 4/6/5."
+   },
+   {
+    "claim": "CORE4(1) Buffers survive cfg boundaries (smem reload, TMEM restore, dump in between)",
+    "status": "CONFIRMED",
+    "note": "Fills in c0/c1 are read back in c2-c4 of the same launch."
+   },
+   {
+    "claim": "CORE4(2) b0/b2, b2/b0, b1/b3, b3/b1, b2/b3, b3/b2 are separate storage: D3 = w1 (pairA), w2 (pairB); negative control k0/k0 -> w2; positive control b1/b2 -> w1",
+    "status": "CONFIRMED",
+    "note": "All pairA give w1 and all pairB give w2, in both replicates. Wording fix: pairB's w2 alone would not exclude shared storage, because a shared buffer overwritten by the second fill also gives w2. The discriminating cells are pairA in both orders, the k0/k0 control (which shows the test can produce w2), and pairB (which excludes a 'first fill wins' shared buffer, since that model would give w1)."
+   },
+   {
+    "claim": "CORE4(3) A non-.ws plain MMA and a non-.ws A_KEEP MMA invalidate b2 and b3 (w5), as plain does b1; baseline with no intervening MMA keeps w1",
+    "status": "CONFIRMED",
+    "note": "eff_k2/k3_nonws_plain and _akeep give D3 = 5, eff_ctl_k1 gives 5, eff_base gives D2 = 1, in both replicates. The intervening MMA reads B3 from smem, but .ws SS discards that also read B3 spare the buffer, so the effect is specific to non-.ws."
+   },
+   {
+    "claim": "CORE4(3) A TS .ws discard on BUFFER0 spares b2/b3; an SS .ws discard on BUFFER0 spares b2/b3; an SS .ws discard on the buffer's own index invalidates it (b1, b2)",
+    "status": "CONFIRMED",
+    "note": "eff_k2/k3_tsws_d0 and _ssws_d0 give D3 = 1. eff_k1_ssws_d1 and eff_k2_ssws_d2 give 5. Together with E0590 (n = 0, 3), own-index discard is now shown for all four buffers."
+   },
+   {
+    "claim": "CORE4(3) TS .WS with .BUFFER1/2/3 and no collector bits is legal, discards its own buffer (w5) and spares the others (w1)",
+    "status": "CONFIRMED",
+    "note": "R_tws_d2/d3/d1 all ok=True. The own-buffer cells give D3 = 5 and the other-buffer cells give 1. The TS MMA's own D2 = v3 w3 (correct, read from smem rather than from the kept w1). Scope: kind::f16 M128 N64 only."
+   },
+   {
+    "claim": "CORE4(4) Non-.ws UTCHMMA with .B_KEEP alone, .B_REUSE alone, and .B_REUSE.B_KEEP alone (BUFFER0, first MMA of its cfg) each trap 715; control cfg 0 ran (v1 w1) and cfg 1 wrote nothing",
+    "status": "CONFIRMED",
+    "note": "In the salvage snapshot, cfg 0 D1 is v1 w1 (strict decode). cfg 1 D is all zeros and its timing record is zero (tim [9,133,...],[0,...]), so the trap is pinned to cfg 1's only step. Scope: one cell, kind::f16 SS M128 N64."
+   },
+   {
+    "claim": "CORE4(4) consequence: on B200 the B collector (with .BUFFERn) works only on .ws MMAs",
+    "status": "UNSUPPORTED",
+    "note": "This generalizes beyond the tested cells. Evidence: UTCHMMA kind::f16 SS M128 N64 with BUFFER0 B_KEEP/B_REUSE (here) and BUFFER1 alone (E0590). Not tested non-.ws: TS forms, UTCIMMA/UTCQMMA/UTCOMMA, other shapes, BUFFER2/3. Supported wording: 'every non-.ws B-collector encoding tried (UTCHMMA SS M128 N64) traps 715'."
+   },
+   {
+    "claim": "CORE4(5) Second smem-rewrite slot positive control: a plain read of the B1 address after rewrite 2 gives w4 in all columns",
+    "status": "CONFIRMED",
+    "note": "rw2_pos D3: all 64 columns w4, n offset 0, in both replicates."
+   },
+   {
+    "claim": "CORE4(5) Unshifted use then shift-8 lastuse: cols 0-55 = w1, 56-63 = w4, so an unshifted use does not extend the buffer",
+    "status": "CONFIRMED",
+    "note": "rw2_neg D3: D column n comes from B row n+8 (decoded n offset +8). Cols 0-55 are w1 and 56-63 are w4. D2 (unshifted use) is all w1."
+   },
+   {
+    "claim": "CORE4(5) Shift-8 use then shift-8 lastuse: cols 56-63 = w2, not w4, so a shifted use extends the buffer (replicates exp6c with a working positive control)",
+    "status": "CONFIRMED",
+    "note": "rw2_orig: D2 and D3 both have cols 0-55 w1 and 56-63 w2. No descriptor points at B2 (the fill is B1, the use and lastuse are B3), and rw2_neg shows the fill-address re-read would have returned w4. So a stored extension is the remaining explanation."
+   },
+   {
+    "claim": "CORE4(6) 1-CTA msk cross-launch: launch 1 fills w1..w4, launch 2 lastuse without fill reads w5..w8 (smem); plain .ws control w5; same-SM not recorded",
+    "status": "CONFIRMED",
+    "note": "L1 gives 1/2/3 and 4. L2_last012 gives 5/6/7, L2_last3 gives 8, and the plain control gives 5. Strict decode excludes sentinel-as-w8. The in-launch chain cells show the design could show stale w1..w4. Limitation: it does not identify what clears the state. Every launch ends with tcgen05.dealloc and starts with alloc, ms apart, so 'launch boundary', 'dealloc' and 'idle decay' are not separated."
+   },
+   {
+    "claim": "CORE4(6) 148-CTA ladders: 148 distinct smid per launch; fill D = 272 on every CTA; lastuse of b0..b3 without fill gives 32 on 148/148 (stale would be 16)",
+    "status": "CONFIRMED",
+    "note": "Re-decoded from the res words: smid unique 148 in every step, v0 = v1 = 272 (fill) and 32 (X_r0..X_r3, X_r0_before_fill) on all 148, bad 0. The mt kernel has no in-launch positive control (uniform smem), so this rests on the msk semantics plus the disassembly of the L:n clear words. b1..b3 are read 2-4 launches after the fill, not 1."
+   },
+   {
+    "claim": "CORE4(6) Cross-session: XS_fillB -> XS_readB_fillA in separate worker processes reads 32 on 148/148 for all four buffers (assumes in-order execution)",
+    "status": "CONFIRMED",
+    "note": "Observation reproduced. Each item spawns its own worker (layout path 'setup', worker_spawn 0.57-0.92 s), and per the KernelBox plan doc, items that differ in per_step_dispatch never share a session. But the XS cells cannot discriminate on their own: if the items ran out of order, the read would also give 32. The conclusion follows from the in-process cross-launch result, because a later session's kernel is also a later launch."
+   },
+   {
+    "claim": "Cross-session timing support: the sum of container_total_s is about equal to the 17.7-s run time",
+    "status": "WRONG",
+    "note": "Sum of container_total_s = 14.30 s (= worker_s) over the 13 items that report it. The 3 trapped items report no timings. 14.3 s + about 1.1 s per trap fits 17.67 s of sequential execution, but this does not prove item order."
+   },
+   {
+    "claim": "CORE4(6) A collector: A_REUSE in a new launch or session reads smem (msk v3; ladder 32 not 16)",
+    "status": "UNSUPPORTED",
+    "note": "The values reproduce (L4_areuse v3 w5; X_areuse and XS_areuse 32 on 148/148). But as an isolation test it cannot fail: by E0590 \u00a73.6, A_REUSE re-reads smem after any commit+wait, and the fill launch ends with commit+wait. It is consistent with no stale A, but it is not evidence for it."
+   },
+   {
+    "claim": "CORE5 table of cy/MMA (allF/plain, r1, r2, r3, r4, allR at 9 shapes)",
+    "status": "CONFIRMED",
+    "note": "Re-derived per CTA: LSQ over rungs 32/64/128/256 of the rep-median done time, then the median over 148 CTAs. Every number matches, and all 148 CTAs give identical slopes with zero residual. Labels: see the r2/r4 verdict."
+   },
+   {
+    "claim": "CORE5 rows r2 and r4 are the 'fill + 2 reuses' and 'fill + 4 reuses' periodic patterns",
+    "status": "WRONG",
+    "note": "The 16-MMA loop body cannot hold period 3 or 5. edit_mt.py / edit_report_cB_mtA.json: r2 = (F R R)x5 + R, which is 5 fills per 16 MMAs; r4 = (F R R R R)x3 + R, which is 3 fills per 16. The numbers are right but must be labeled with these bodies."
+   },
+   {
+    "claim": "CORE5 in 9/9 shapes the cost falls steadily allF > r1 > r2 > r3 > r4 > allR",
+    "status": "CONFIRMED",
+    "note": "True in 9/9. Largely by construction, since the fill fractions are 1, 1/2, 5/16, 1/4, 3/16, 0."
+   },
+   {
+    "claim": "CORE5 r1 vs mean(allF, allR): equal at M128 N128/256, +1.5 at M128 N64 and M64 N64, +5 at M64 N128/256, +2/+3 at M32 N128/256, -0.5 at M32 N64",
+    "status": "CONFIRMED",
+    "note": "Recomputed. Reviewer retrodiction (not a law): charging 2*r1 per adjacent F->R pair plus allR per R->R pair gives r3 = (r1 + allR)/2 exactly in 9/9 shapes. With the true bodies it gives r2 and r4 exactly in 6/9 shapes and within 0.5 cy in the other 3."
+   },
+   {
+    "claim": "CORE5 a lastuse costs the same as a reuse-keep: r1L = r1, r3L = r3 in 9/9",
+    "status": "CONFIRMED",
+    "note": "Identical slopes in 9/9 for both."
+   },
+   {
+    "claim": "CORE5(2) sh_r1 = u_r1 = r1 in 9/9; sh_r3 = u_r3 in 7/9 (+0.5 at M128 N64 and M64 N64); sh_allR = allR",
+    "status": "CONFIRMED",
+    "note": "Recomputed, and u_r3 = r3 in 9/9. Caveat: with uniform fills the value gate (columns 0 and N-1) cannot show that the shift took effect in the mt kernel. The only sign that the shift operand did anything is the +0.5 cy in sh_r3 at two shapes. The shift encoding (operand UR0 pair = cfg words 16/17 = (0, 8<<24)) is the one that gave a decoded +8 row offset in msk."
+   },
+   {
+    "claim": "CORE5 MMAs carrying the operand UR add +1 cy to single completion (M128 N64 137 vs 136)",
+    "status": "CONFIRMED",
+    "note": "+1 in 9/9 shapes against the reuse-only singles (sh_*, u_* 137/169/233/105/121/153/89/97/113 vs r* 136/168/232/104/120/152/88/96/112)."
+   },
+   {
+    "claim": "CORE5 value gate bad 0 in all 126 cells",
+    "status": "CONFIRMED",
+    "note": "14 kernels x 9 shapes, bad 0. With uniform fills this gate checks only the MMA count. It cannot tell a collector read from an smem read."
+   },
+   {
+    "claim": "CORE6 .A_KEEP then .A_REUSE.A_KEEP (binary edit) is legal on UTCQMMA mxf8, UTCOMMA mxf4, UTCOMMA.4X nvf4 SS; the value gate passes",
+    "status": "CONFIRMED",
+    "note": "All three items ok=True, bad 0 at N8..256. D = 46240 (mxf8) and 92480 (mxf4/nvf4) = 1445 MMAs x expect. The disassembler prints .A_KEEP/.A_REUSE.A_KEEP on these opcodes. Legal means no trap. The uniform-fill gate cannot check the kept A or SFA."
+   },
+   {
+    "claim": "CORE6 A_KEEP cy/MMA at M128 N8..256 = 8.07/9/16/32/64/128 for all three kinds; plain block-scaled SS 39/39/40/48/64/128 in the same run",
+    "status": "CONFIRMED",
+    "note": "Recomputed. The N8 value of 8.07 is the LSQ slope over rungs (354, 610, 1122, 2162 cy), whose increments are 8, 8 and 8.125 cy/MMA. The bf16 control is exactly 8."
+   },
+   {
+    "claim": "CORE6 block-scaled TS at N16..256 = 12/16/32/64/128; A_KEEP SS beats it at N16 (9 vs 12) and equals it from N32",
+    "status": "CONFIRMED",
+    "note": "M128 only. TS N8 and M64 were not measured."
+   },
+   {
+    "claim": "CORE6 dense bf16 controls: A_KEEP 8/9/16/32/64; plain SS 39/39/40/48/64; TS 9/16/32/64",
+    "status": "CONFIRMED",
+    "note": "C_controls recomputed. These match the E0590 \u00a73.6 law."
+   },
+   {
+    "claim": "CORE6 single completion with A_KEEP is unchanged from plain SS (106..230 cy)",
+    "status": "CONFIRMED",
+    "note": "The lists are identical (106/110/118/134/166/230). Expected by construction: each single MMA follows a commit+wait, and A_REUSE then re-reads smem (\u00a73.6), so this says nothing about A_KEEP latency."
+   },
+   {
+    "claim": "CORE6 value check with non-uniform data is NOT-EVALUATED",
+    "status": "CONFIRMED",
+    "note": "Correctly marked. No x_blockscale semantic cubin with an A_KEEP edit was built or run."
+   }
+  ],
+  "method_flaws": [
+   "Sentinel collision in the analysis decode (analyze2.region). The D sentinel 0x4b000000 = 2^23 passes the 'ok' test (integer, >0, <2^24) and decodes to w=8 with m=n=-1. w_runs is built without requiring m/n to match, and w8 is an expected value (L2_last3, chain c3 D1). A partly unwritten region would therefore read as w8. Impact: none. A strict re-decode (m, n exact, value != sentinel) shows every claimed region is fully written: 0 sentinel and 0 mismatched entries, except the shift-8 regions, which decode exactly with a +8 row offset.",
+   "CORE5 labels: the 16-MMA loop body cannot hold period-3 or period-5 patterns. 'r2' is (F R R)x5+R (5/16 fills) and 'r4' is (F R R R R)x3+R (3/16 fills). The steady fall from allF to allR is mostly built in by the fill fraction.",
+   "Uniform-fill value gates (CORE5, CORE6, 148-CTA cross-launch fill) only check the MMA count. They cannot tell a collector read from an smem read, cannot check a kept A or SFA on block-scaled kinds, and cannot show that the zero-column shift took effect in the mt kernel (only columns 0 and N-1 are checked). Collector effects in these cells rest on timing alone.",
+   "Cross-launch tests do not identify what clears the B buffers. Every launch ends with tcgen05.dealloc and begins with tcgen05.alloc, with ms-scale host gaps in between. 'Launch boundary clears', 'dealloc clears' and 'idle-time decay' are not separated. A kernel that exits without dealloc was not tested.",
+   "The 148-CTA ladder cross-launch test has no positive control inside the same instrument: the mt kernel never shows a fill followed by a lastuse after changing smem. It relies on the msk semantics and on the disassembly of the edited L:n words. b1..b3 are read 2-4 launches after the fill.",
+   "Cross-session XS cells: item order is not recorded. A read that ran before the fill would also give 32, so these cells only discriminate under an unverified order assumption. Given the in-process result, they add no independent evidence. The supporting timing statement was also wrong: the sum of container_total_s is 14.3 s over 13 items, not about 17.7 s.",
+   "The A-collector cross-launch test cannot fail: by E0590 \u00a73.6, A_REUSE re-reads smem after any commit+wait, and every fill launch ends with one.",
+   "The CORE6 single-completion comparison is identical by construction: commit+wait precedes each single MMA, so the A collector has already been dropped.",
+   "Scope and extrapolation: the 715 isolation is one cell (UTCHMMA kind::f16 SS M128 N64, BUFFER0, no prior keep). TS .ws BUFFERn legality is one cell (kind::f16 M128 N64). Block-scaled A_KEEP is M128 with one issuer only. 'The B collector works only on .ws' goes beyond what was tested.",
+   "Replicates are duplicates within one launch (A_/B_ chains, #rep cfgs), not independent runs. Every number comes from one batch on one board (B200 339db024). Nothing ran on B300.",
+   "Plan-fix bookkeeping: plan.py's T_patterns had 44 outputs, not 42.",
+   "Budget process: 9 risky items with expect_traps=6. The worst-case estimate of 61.2 s exceeded the 60 s package budget. Actual spend was 22.22 s."
+  ],
+  "corrected_md": "## p12_collB: what ran and the verdicts (E0591), after review\n\n**GPU spend: 22.22 s of 60.** `kbrun.gpu_spent()` reads this from `x_p12_collB/gpu_ledger.jsonl`.\n- One batch, `bc30bf140455`, with 16 items on B200 uuid 339db024.\n- The machine ran for 17.67 s (placement to finish), plus 4.56 s boot, for 22.22 s billed.\n- Before submitting, the estimate was 52.2 s with `expect_traps=6`. With all 9 risky items trapping it would have been 61.2 s, which is over the 60 s budget.\n- There were 3 traps, all 715 and all predicted. No hangs and no lost cells.\n- This review ran no GPU jobs. Every number below was re-derived from `raw/batch2.json` with an independent decoder: strict m/n/sentinel gate for msk regions, and per-CTA LSQ over the rungs for ladders.\n\n### Plan fixes (plan2.py)\n- **Buffer limit.** KernelBox allows at most 16 buffers per item (`x_p13_order_war/raw_p13.json` raw item 4: \"worker layout has 22 buffers > 16\"). In `plan.py`, X_crosslaunch had 38 buffers and T_patterns had **44** (2 image buffers + 42 per-step). `plan2.py` packs every step of an item into one buffer per role, so no item has more than 7. Re-running validate2 on CPU shows the packed cfg bytes equal the per-step bytes, and the layouts equal `plan2_meta.json`.\n- **One cubin per plan step.** `'kernel': i` = `func_names[i]`. This batch shows it working:\n  - T_patterns runs the same function names from cB_mtA (slots 0-6) and cB_mtB (slots 7-13), each slot with its own cubin sha.\n  - C_controls runs two `mma_h_ss` from different cubins, and they give different results (8 vs 39 cy at N8).\n- **Edited cubins.** Checked through the edit reports and the source shas (eb9386f7, 61f3b2bb, 4058496f). The 36 CPU image MMAs decode, and the smem spans do not overlap.\n\n### CORE 4: B collector (D = (m+1) + 512(n+1) + v\u00b72^18 + w\u00b72^20; `raw/batch2.json`, `result2.json`)\n- **(1) Four buffers hold different data at once: CONFIRMED.** Cells: S_value step 0, A_c0..c4 and B_c0..c4, identical.\n  - After the image swap, use/lastuse of b0..b3 return w1..w4 in all 128x64 entries.\n  - r0 after its own lastuse returns w5 (negative control).\n  - Three-buffer chain: b1..b3 return w2..w4. A plain .ws read of the B2 address gives w6.\n  - Buffers survive cfg boundaries.\n- **(2) b0/b2, b2/b0, b1/b3, b3/b1, b2/b3 and b3/b2 are separate storage: CONFIRMED.**\n  - pairA gives D3 = w1 in both orders, which excludes shared storage.\n  - k0/k0 gives w2, which shows the test can detect an overwrite.\n  - pairB gives w2. That excludes a \"first fill wins\" shared buffer, but on its own it would not exclude a shared buffer overwritten by the second fill.\n- **(3) What other MMAs do to b2 and b3: CONFIRMED.**\n  - A non-.ws plain MMA or a non-.ws A_KEEP MMA invalidates b2 and b3 (w5); plain does the same to b1 (control). The baseline keeps w1.\n  - A TS .ws discard on BUFFER0 spares b2 and b3, and so does an SS .ws discard on BUFFER0.\n  - An SS .ws discard on the buffer's own index invalidates b1 and b2. With E0590 (n = 0, 3), this now covers all four buffers.\n  - TS `.WS .BUFFER1/2/3` with no collector bits is legal. It discards its own buffer (w5) and spares the others (w1). Scope: kind::f16 M128 N64 only.\n- **(4) 715 isolation: CONFIRMED for one cell.** Non-.ws UTCHMMA with `.B_KEEP` alone, `.B_REUSE` alone and `.B_REUSE.B_KEEP` alone (kind::f16 SS M128 N64, BUFFER0, first MMA of its cfg, no prior keep) each trap 715.\n  - In each item, control cfg 0 gives v1 w1. Cfg 1 left no D and no timing record.\n  - *Not supported:* \"the B collector works only on .ws MMAs\" as a general rule. Other kinds, TS non-.ws, other shapes and BUFFER2/3 non-.ws were not tried. Supported wording: every non-.ws B-collector encoding tried traps.\n- **(5) Second rewrite slot: CONFIRMED.** Columns 56-63 come from B rows 64-71 (the decoded row offset is +8).\n  - Positive control: a plain read after rewrite 2 gives w4 in all columns.\n  - Unshifted use, then shift-8 lastuse: cols 0-55 = w1 and 56-63 = w4, so the unshifted use did not extend the buffer.\n  - Shift-8 use, then shift-8 lastuse: cols 56-63 = w2. No descriptor points at B2, so the buffer was extended.\n- **(6) Cross-launch stale state:**\n  - **1-CTA msk: CONFIRMED.** Launch 1 fills w1..w4. In launch 2, lastuse without a fill reads w5..w8 from smem, and the plain control reads w5. The SM is not recorded.\n  - **148-CTA ladders: CONFIRMED.**\n    - Each launch has 148 distinct smid. The fill gives 272 on all CTAs.\n    - Lastuse of b0, b1, b2 and b3 with no fill gives 32 on 148/148; stale data would give 16.\n    - b1..b3 are read 2-4 launches after the fill.\n    - The mt kernel has no in-kernel positive control, so this rests on the msk results and the disassembly of the edited words.\n  - **What clears the state is not identified.** Each launch deallocs and re-allocs TMEM, ms apart, so a launch-boundary reset, dealloc and idle decay are not separated.\n  - **Cross-session.** XS_fillB, then XS_readB_fillA, gives 32 on 148/148 for all four buffers. Each item has its own worker process; items that differ in per_step_dispatch never share a session.\n    - Item order is not recorded, and a read that ran first would also give 32. So the XS cells add no independent evidence. The cross-session conclusion follows from the cross-launch result.\n    - Correction: the sum of container_total_s is 14.3 s over the 13 items that report it (the trapped items report none), not about 17.7 s.\n  - **A collector.** A_REUSE in a new launch or session reads smem (msk v3; ladder 32). This is **not evidence of isolation.** By \u00a73.6 the A collector is dropped after the commit+wait that ends every launch, so the test could not fail.\n\n### CORE 5: fill/reuse pattern cost (.ws, 148 CTAs, single issuer; cy/MMA)\nAll 148 CTAs give identical slopes with zero residual. The value gate is bad 0 in 126/126 cells, but with uniform fills it checks only the MMA count. Loop bodies are 16 MMAs: r1 = (F R)x8, **r2 = (F R R)x5+R (5/16 fills)**, r3 = (F R R R)x4, **r4 = (F R R R R)x3+R (3/16 fills)**.\n\n| pattern (fills/16) | M128 N64/128/256 | M64 N64/128/256 | M32 N64/128/256 |\n|---|---|---|---|\n| allF = plain (16) | 48 / 74 / 138 | 32 / 48 / 80 | 28 / 44 / 76 |\n| r1 (8) | 45 / 69 / 133 | 29 / 45 / 77 | 21 / 33 / 57 |\n| r2* (5) | 43 / 67.125 / 131.125 | 27 / 40.125 / 72.125 | 19 / 26.875 / 47.625 |\n| r3 (4) | 42 / 66.5 / 130.5 | 26 / 38.5 / 70.5 | 18 / 25.5 / 44.5 |\n| r4* (3) | 41.375 / 65.875 / 129.875 | 25.375 / 36.875 / 68.875 | 17.375 / 23.375 / 41.375 |\n| allR (0) | 39 / 64 / 128 | 23 / 32 / 64 | 15 / 18 / 32 |\n\n- The cost falls from allF to allR in 9/9 shapes. This follows mostly from the fill fraction.\n- r1 minus mean(allF, allR):\n  - 0 at M128 N128/256;\n  - +1.5 at M128 N64 and M64 N64;\n  - +5 at M64 N128/256;\n  - +2 / +3 at M32 N128/256;\n  - \u22120.5 at M32 N64.\n- *Reviewer retrodiction, not a law:* cost per adjacent F\u2192R pair = 2\u00b7r1, cost per R\u2192R pair = allR.\n  - This gives r3 = (r1 + allR)/2 exactly in 9/9 shapes.\n  - With the true bodies, it gives r2 and r4 exactly in 6/9 shapes, within 0.5 cy elsewhere.\n- Lastuse costs the same as reuse-keep: r1L = r1 and r3L = r3 in 9/9.\n- **The first shifted reuse after an unshifted fill:**\n  - sh_r1 = u_r1 = r1 in 9/9.\n  - sh_r3 = u_r3 (= r3) in 7/9; at M128 N64 and M64 N64 sh_r3 is +0.5.\n  - sh_allR = allR.\n  - The value gate cannot show that the shift took effect in this kernel. The only sign is the +0.5 cy at two shapes.\n- MMAs that carry the operand UR add +1 cy to single completion in 9/9 shapes (e.g. 137 vs 136).\n\n### CORE 6: block-scaled A_KEEP (M128, one issuer)\n- **Legality.** `.A_KEEP` followed by `.A_REUSE.A_KEEP` (binary edit) is **legal** (no trap) on UTCQMMA mxf8, UTCOMMA mxf4 and UTCOMMA.4X nvf4 SS. D = nmma \u00d7 expect with bad 0, but with uniform fills that does not check the kept A or SFA.\n- **cy/MMA at N8/16/32/64/128/256:**\n  - A_KEEP: 8.07 / 9 / 16 / 32 / 64 / 128 for all three kinds. 8.07 is the LSQ slope; the rung increments are 8, 8 and 8.125.\n  - Plain block-scaled SS: 39 / 39 / 40 / 48 / 64 / 128.\n  - Block-scaled TS at N16..256: 12 / 16 / 32 / 64 / 128. **A_KEEP SS beats TS at N16 (9 vs 12)** and equals it from N32 up. TS at N8 was not measured.\n- **Dense bf16 controls:** A_KEEP 8 / 9 / 16 / 32 / 64, plain SS 39 / 39 / 40 / 48 / 64, TS 9 / 16 / 32 / 64. These match the E0590 law.\n- **Single completion** with A_KEEP equals plain SS (106..230). This is identical by construction, because a commit+wait comes before each single MMA.\n- **NOT-EVALUATED:** a value check with non-uniform data. It needs an A_KEEP edit of the x_blockscale semantic kernels.\n\n### OPEN\n- **CORE6 value check:** block-scaled A_KEEP with non-uniform A/SFA has not been run.\n- **What clears B buffers across launches:** a launch-boundary reset, TMEM dealloc and idle decay are not separated. Needs a fill followed by a delayed lastuse within one launch, and a fill-then-dealloc-then-alloc test within one launch.\n- **Cross-session order:** no per-item timestamps.\n- **A-collector isolation:** the test design cannot fail (\u00a73.6).\n- **CORE5:**\n  - Why an F\u2192R pair costs more than allF + allR at M64 N128/256.\n  - Values for exact period-3 and period-5 patterns (needs a 15- or 30-MMA body).\n  - No value evidence that the shift took effect in the mt kernel.\n- **Untested scope:**\n  - Non-.ws B-collector traps beyond UTCHMMA SS M128 N64.\n  - TS .ws BUFFERn beyond kind::f16 M128 N64.\n  - Block-scaled TS at N8, block-scaled M64, and A_KEEP with 2+ issuers.\n  - Nothing ran on B300.\n\n### Files\n- Package: `x_p12_collB/` holds `plan2.py`, `runlib.py`, `analyze2.py`, `verdicts2.py`, `raw/batch2.json`, `result2.json`, `verdicts.json`, `plan2_meta.json`, `run_batch2.log` and `gpu_ledger.jsonl`, plus the edit reports `edit_report_cB_*.json`.\n- Review scripts: `/tmp/review4_p12_collB/` holds `dec.py`, `lad.py`, `slope.py`, `tpat.py`, `rebuild.py` and `tpat.json`."
+ }
+}

@@ -1,0 +1,109 @@
+/* latency.css: the SM Latency Timeline, in the place of lines 1685 to 1822 of the former style.css: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* SM Latency Timeline (latency.js) */
+#latCtl .lat-modes, #latCtl .lat-lvls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px;
+  border: 1px solid var(--border); border-radius: 5px; padding: 1px; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+#latCtl button, .lat-setter { color: var(--muted2); background: var(--panel); border: 0;
+  border-radius: 4px; padding: 2px 6px; cursor: pointer; font: 600 var(--control-font-size, 11px) system-ui; }
+#latCtl button.on, .lat-setter { background: color-mix(in srgb, var(--accent) 25%, var(--bg)); color: var(--fg); }
+#latCtl .lat-lvlbtn.on.whatif { outline: 1px solid var(--warn2); outline-offset: -1px; }
+#latCtl button:focus-visible, #latCtl .lat-lvlbtn.on.whatif:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#latPane h2 { display: flex; align-items: center; gap: 6px; }
+/* a narrow head wraps its controls onto more rows, so none sits out of sight past the window buttons */
+#latPane > h2.pane-head, #latCtl { flex-wrap: wrap; height: auto; max-height: none; overflow: visible; }
+/* The block select is as wide as its longest option, up to the head's width: a 220 px cap cut 'All blocks —
+   no loop — …' even in a maximised pane. */
+#latPane select { padding: 1px 6px; text-transform: none; letter-spacing: normal; max-width: 100%; }
+#lat { padding: 0 0 10px; }
+/* the foot bar is the pane's bottom edge: it sits flush on the last of the
+   padding instead of detaching at max scroll */
+#lat > .lat-detail:last-child { margin-bottom: -10px; }
+.lat-empty { color: var(--muted); padding: 12px 14px; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.lat-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  padding: 7px 12px 0; }
+.lat-badge { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-weight: 700; letter-spacing: .04em;
+  padding: 1px 8px; border-radius: 8px; cursor: help; }
+.lat-flag { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--cf0b429); background: var(--cbb800014);
+  border: 1px dashed var(--cbb800066); border-radius: 8px; padding: 0 6px;
+  cursor: help; }
+.lat-cap { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--ce3b341); background: var(--cbb800018);
+  border: 1px dashed var(--cbb800077); border-radius: 8px; padding: 0 6px;
+  cursor: help; }
+/* the model's limits, one hover each, at the end of the head row (the caveat line is the title's hover) */
+.lat-cannot { color: var(--c8ab4ff); border-bottom: 1px dotted var(--c8ab4ff88);
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+  cursor: help; white-space: nowrap; }
+.lat-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 3px 12px 6px;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--muted); }
+.lat-lg { padding: 0 6px; border-radius: 3px; white-space: nowrap;
+  cursor: help; border: 1px solid transparent; }
+.lat-lg-stall { background: var(--c46617f); color: var(--cdbe6f3); }
+.lat-lg-wait { color: var(--ce3b341); border-color: var(--ce3b34155);
+  background: repeating-linear-gradient(45deg, var(--ce3b34126) 0 2px, var(--ce3b34108) 2px 5px); }
+.lat-lg-fly { color: var(--cbc8cff); border-color: var(--cbc8cff44);
+  background: repeating-linear-gradient(45deg, var(--cbc8cff1f) 0 2px, var(--cbc8cff08) 2px 5px); }
+.lat-lg-crit { background: var(--c539bf5); color: var(--c06101f); font-weight: 700; }
+/* Hover-detail bar, pinned to the FOOT of the pane. Its height changes with
+   what is hovered, so at the foot it grows UPWARDS over the chart instead of
+   pushing it: nothing below the pointer moves, and the header cannot cover
+   it. It is the LAST child of #lat, which is what makes `bottom: 0` stick. */
+.lat-detail { position: sticky; bottom: 0; z-index: 2; background: var(--c0d1117);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 12px -6px var(--c0d1117);
+  padding: 4px 12px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); min-height: 26px;
+  white-space: normal; line-height: 1.6; }
+.lat-detail b { color: var(--fg); }
+.lat-detail code { color: var(--c9fb0cc); background: var(--c161b22); border-radius: 3px;
+  padding: 0 4px; }
+.lat-svgwrap { padding: 2px 2px 0 2px; overflow-x: auto; }
+.lat-svg { display: block; }
+.lat-svg .lat-ax { fill: var(--c57606a); font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1)));
+  font-family: ui-monospace, Menlo, Consolas, monospace; }
+.lat-svg .lat-lbl { fill: var(--c768390); font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1)));
+  font-family: ui-monospace, Menlo, Consolas, monospace; }
+.lat-svg .lat-sbtxt { fill: var(--ce3b341); font-size: max(min(8.5px, var(--chrome-floor, 10px)), calc(8.5px * var(--chrome-scale, 1))); font-weight: 700;
+  font-family: ui-monospace, Menlo, Consolas, monospace; }
+.lat-svg .lat-cyc { fill: var(--c8b98a8); font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1))); font-weight: 600;
+  font-family: ui-monospace, Menlo, Consolas, monospace; }
+.lat-svg .lat-hoverrect { fill: transparent; }
+.lat-svg .latrow:hover .lat-hoverrect { fill: var(--c1f6feb1c); }
+.lat-svg .latrow.lat-mark .lat-hoverrect { fill: var(--c1f6feb2e);
+  stroke: var(--c539bf588); stroke-width: 1; }
+/* timeline hover ties back to the SASS pane (row[data-i] contract) */
+#sass .row.lat-hl { background: var(--c1f6feb2e) !important;
+  box-shadow: inset 3px 0 0 var(--accent); }
+/* Measured waits use their latency class colour; producers use violet.
+   `--ktf` is set on the row by SassFlow.setKtimeFocus and holds the latency
+   class of the wait that lit it, so the SASS row, the gutter cell and the
+   band on the canvas agree.  It falls back to the amber this always was.
+
+     .kt-hl        the PIN's waiter — where the warp stood still
+     .kt-hov       a HOVER's waiter — transient, fainter, no scroll
+     .kt-prod-pin  a pinned wait's PRODUCER — what it was waiting for
+     .kt-prod      a hovered wait's producer
+
+   Both roles fill the row. The ▲ also identifies producers without colour. */
+#sass .row { --ktf: var(--warn); }
+#sass .row.kt-prod, #sass .row.kt-prod-pin {
+  background: color-mix(in srgb, var(--purple) 20%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--purple); }
+#sass .row.kt-prod-pin {
+  background: color-mix(in srgb, var(--purple) 28%, transparent) !important; }
+/* A row that is also a waiter keeps the wait highlight. */
+#sass .row.kt-hl { background: color-mix(in srgb, var(--ktf) 16%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--ktf); }
+#sass .row.kt-hov { background: color-mix(in srgb, var(--ktf) 9%, transparent) !important;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ktf) 60%, transparent); }
+#sass .row.kt-prod .tick::after, #sass .row.kt-prod-pin .tick::after {
+  content: "\25B2"; color: var(--purple); font-size: max(min(8px, var(--chrome-floor, 10px)), calc(8px * var(--chrome-scale, 1)));
+  position: absolute; top: 0; left: 0; line-height: 1; }
+/* the SASS rows' left padding is 4px: the producer's triangle moves to the
+   row's 12px right padding, clear of every cell */
+#sass .row.kt-prod .tick, #sass .row.kt-prod-pin .tick { left: auto; right: 6px; }
+/* high contrast: a tint alone is not enough, so the two waiter layers get a
+   real outline and the producer keeps its glyph */
+:root[data-theme="hc"] #sass .row.kt-hl,
+:root[data-theme="hc"] #sass .row.kt-hov { outline: 1px solid var(--ktf);
+  outline-offset: -1px; }
+:root[data-theme="hc"] #sass .row.kt-prod,
+:root[data-theme="hc"] #sass .row.kt-prod-pin {
+  outline: 1px dashed var(--purple); outline-offset: -1px; }

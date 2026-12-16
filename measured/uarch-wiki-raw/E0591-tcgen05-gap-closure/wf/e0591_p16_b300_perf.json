@@ -1,0 +1,240 @@
+{
+ "key": "p16_b300_perf",
+ "result": {
+  "topic": "p16_b300_perf (E0590): B300 1-CTA laws, K=96 perf gaps / +18 cy attribution, in-kernel SM clock vs globaltimer on B200+B300, TMEM noise-vs-arch repeats",
+  "findings_md": "# p16_b300_perf: findings (follow-up to E0589, record E0590)\n\n**Short version.** All four CORE items were measured in three batches.\n- Every legal 1-CTA cell on B300 matches the E0580 laws exactly, and B300 equals B200 cycle for cycle (303 cells).\n- The +18 cy K=96 penalty does **not** come from the A fetch.\n- Under sustained MMA the SM clock is 6\u20137 % below the NVML reading on both GPUs.\n- 3 of the 5 E0589 TMEM misses hold up as real architecture differences; the other 2 are noise.\n\n**GPU budget.** `kbrun.gpu_spent()` = **72.67 s of 80**, from `gpu_ledger.jsonl` (billed `gpu_s`):\n\n| batch | GPU | items | billed s |\n|---|---|---|---|\n| `p16_B300_b1` | B300 | 12 | 28.21 |\n| `p16_B200_b1` | B200 | 5 | 35.98 |\n| `p16_B300_b2` | B300 | 1 | 8.48 |\n\n**Setup.** One KernelScope build: `clk.cu` as artifacts tc5x_p16_b300_perf_1 (sm_103a) and _2 (sm_100a). Everything else reran existing artifacts with new cfgs only:\n- tc5x_b300_2, _4, _8 (B300);\n- tc5_mma_all, tc5_tm3 (B200).\n\n**Boards.** B300 24db32d4 (b1) and b9c11d44 (b2); B200 694808ff (b1).\n\n**Two harness limits found.** Both were caught at submit time and cost no GPU time:\n- An item allows at most 32 outputs. All steps now share 3 outputs, addressed by `{'ptr':'output','idx':i,'offset':BYTES}`.\n- `func_names` must match `cubins` one to one, so the same cubin is listed once per kernel entry.\n\nVerdicts are in `verdicts.json` (33 entries, each with claim, verdict, file and cell).\n\n## CORE 2: B200 1-CTA laws replicated on B300\nFiles: `res_p16_B300_b1.json` (items dense, sparse_ss, sparse_ts, smalln, sparse_ws, trap_*) and same-day B200 `res_p16_B200_b1.json`. Analysis: `an16.json` core2, `an16.log`.\n\n**Coverage.** 303 legal cells, all forms in tc5x_b300_2:\n- dense SS 135, TS 56, WS 9;\n- sparse SS 54, TS 43, WS 6;\n- M32/64/128, N8..256;\n- kinds bf16/f16/tf32/e4m3/e5m2/e2m3/e3m2/e2m1/mxf8, plus sparse mxf4/nvf4.\n\n**Laws.** Scored a priori with `law_dense` / `law_sparse` from `laws.py`: **0 misses in 303 cells**, and the value gate is bad = 0 everywhere. CONFIRMED.\n\n**Same-day B200.** 286 shared cells \u00d7 4 fields (cy, single_done, icpt, bad): **0 misses**. Against the earlier `gen/res_*.json` B200 runs: 0 misses in 303 cells.\n\n**Legality.** These three trap with 715 on B300, as they do on B200 (items `trap_*`, one per item, 4 s timeout):\n- qs_ss mxf8 M64 N64;\n- hws_ss bf16 M64 N32;\n- sparse hws_ss bf16 M64 N256.\n\n**Prior B300 claims** (cells in item dense / sparse_ss):\n\n| row | prior claim | B300 now | verdict |\n|---|---|---|---|\n| 99 (E0391) | f16 M64 N16/64 = 46.08/45.98 | 23 / 32 | REFUTED as a hardware cost |\n| 99 (E0391) | f16 M64 N128/256 | 64 / 128 | CONFIRMED |\n| 99 (E0391) | f8 M64 N16 = 46.18 | 23 | REFUTED |\n| 99 (E0391) | f8 M64 N256 | 128 | CONFIRMED |\n| 101 (wiki103) | f8f6f4 M64 N8 = 64.4\u201365.3 | e4m3 M64 N8 = 23 | REFUTED |\n| 33 (wiki103) | sparse f8f6f4 M128 N64/128/256 = 66.9/96.2/160.2 | 64 / 96 / 160 | N64 REFINED, N128/256 CONFIRMED |\n\n## CORE 4: K=96 performance\n**(1) Non-aliased layout.** Cells: `res_p16_B300_b1.json` item dense, tag `core4_sbo`; table in `an16.json` core4_sbo.\n- K=96 FP4 SS with SBO 384 or 512, including a tight placement ending at 48 KiB, gives:\n  - the same cy and single latency as SBO 256: 72 / 152 at N64 and 144 / 252 (nvf4) or 248 (mxf4) at N256;\n  - exact values of 192 per MMA, with fills A = 1.0 and B = 2.0.\n  - CONFIRMED.\n- Negative control `alias_into_B` (SBO 256, a_off = 48K\u22124096):\n  - Exactly lanes 120\u2013127 read 369920 = 1445 \u00d7 256, the predicted value when chunk 2 of group 15 is read from B.\n  - bad = 2368 = 148 CTAs \u00d7 8 lanes \u00d7 2 columns.\n  - This confirms that at the default LBO 128 / SBO 256, chunk 2 of group g is read from group g+1.\n- The K=64 control at the same a_off shows bad 0.\n\n**(2) A_KEEP floor F\u2032.** Cells: items mm2_main / mm2_smalln; ladders and per-rung data in `res_p16_B300_b1.json`. Values in cy/MMA at N = 8 / 16 / 24:\n\n| kind | K | N8 | N16 | N24 |\n|---|---|---|---|---|\n| nvf4 / mxf4 | 64 | 8.07 | 9 | 12 |\n| nvf4 | 96 | 10 | 10 | 12 |\n| mxf4 | 96 | 9 | 9 | 12 |\n\n- At N \u2265 24 the cost is N/2.\n- The K=64 values equal the TS dense f16 law.\n- \"SS with A kept costs exactly TS\" (`law_coll`) is **REFUTED at K=96, small N**: the TS K=96 floors of 18 (nvf4) and 14 (mxf4) do not appear under A_KEEP.\n- The B-term coefficient under A_KEEP is **NOT-EVALUATED**. N/2 binds at every N \u2265 24 because 3N/8 < N/2 at M=128, so the term cannot be separated in 1-CTA runs.\n- The plain K64/K96 ladders reproduce \u00a76.3 on this board.\n\n**(3) Per-issuer D.**\n- Method: readback cfgs with nissue = 0 and d_rel = issuer \u00d7 64, which need no rebuild.\n- Every issuer from 1 to 3 holds 1441 MMAs \u00d7 the per-MMA value, CONFIRMED:\n  - K96 plain, nissue 4: columns 64/128/192 = 138336;\n  - K64 nissue 2: 92224;\n  - A_KEEP K96 nissue 2: 138336.\n- Controls:\n  - Column 256 = fill_sf bits (matches).\n  - The unwritten column 128 in the K64 launch holds a stale 138336, which differs from 92224.\n  - In the A_KEEP launch the same unwritten-column control is **not distinguishing**: the stale value equals the issuer value.\n\n**(4) The +18 cy attribution.** \"The +18 is the A fetch\" is **REFUTED** (inference):\n- With A held in the collector (rate = N/2, no A smem traffic), the ladder intercept is still K64 102 vs K96 120 at every N. It is 124 for nvf4 at N \u2265 192, the same +18/+22 pattern as plain SS single latency (this run, and `res_k96_icpt_cpu.json` on the x_b300 data).\n- Plain SS single = icpt + slope holds exactly on 40/40 FP4 SS cells (`x_b300/res_k9{6,4}_B300.json`).\n- The penalty is independent of N, so it does not come from B bytes. TS shows +2/+6.\n- The penalty therefore belongs to the SS form at K=96; the mechanism is NOT-EVALUATED.\n- Single-MMA latency under A_KEEP was not measured directly; the mm2 kernel does not time its first MMA.\n\n## CORE 6: in-kernel SM clock (`clk.cu`; ratio of %clock64 to %globaltimer over 10 windows of 200 \u00b5s, all 148 SMs)\n**On CPU first.** B200 `x_alloc/res_ptx4.json` p_two hold200k records give 1.96445 GHz over ~102 \u00b5s windows (`res_clock_ptx4_B200.json`).\n\n**Idle.** Equal to NVML on all three boards, CONFIRMED:\n\n| GPU | board | idle0 / idle1 (GHz) | NVML (MHz) |\n|---|---|---|---|\n| B300 | 24db32d4 | 2.0305 / 2.0297 | 2032 |\n| B300 | b9c11d44 | 2.0325 / 2.0325 | 2032 |\n| B200 | 694808ff | 1.9649 / 1.9649 | 1965 |\n\nSources: `res_p16_B300_b1.json`, `res_p16_B300_b2.json`, `res_p16_B200_b1.json`, item clk.\n\n**Under a sustained bf16 M128 N256 MMA ladder** (step clk_mma):\n- B300: **1.9049 GHz and 1.9050 GHz on both boards**, flat from the first window, \u22126.3 % vs NVML.\n- B200: **1.8192 GHz median**, \u22127.4 %. It ramps 1.750 \u2192 1.844 over the 2 ms, with window p1 = 1.731.\n- cy/MMA is 140.39 on both GPUs, and D is exact in 148/148 CTAs.\n- \"The SM clock under MMA load equals the NVML sample\" is REFUTED.\n- The B300-vs-B200 wall-time advantage under this load is **+4.7 %**, not 3.4 %: the E0589 \u00a76.8 line is REFINED. Only one B200 board was measured.\n\n## CORE 7: TMEM noise vs architecture\nData: 3 same-session repeats on each new board (item tm), plus the E0589 runs. Coverage: B300 on 3 boards (15724bb4, 24db32d4, b9c11d44) and B200 on 2 boards (694808ff, bf0bbac2). Tables in `an16.json` core7_table.\n\n**Architecture differences, CONFIRMED** (value ranges separate on every run):\n\n| cell | B300 | B200 |\n|---|---|---|\n| x1 nw16 st_lat | 36.0\u201336.5 | 34 |\n| x32 nw16 st_lat | 89.5 | 88.5 |\n| x32 nw16 st_cy | 64.0\u201364.5 | 66.5 |\n\n**Noise, so the arch claim is REFUTED:**\n\n| cell | B300 | B200 |\n|---|---|---|\n| x1 nw16 ld_lat | 31 \u00d76, 29 \u00d71 | 31 |\n| x1 nw16 ld_cy | 5.5\u20135.75 | 5.5 |\n\n- The other 19 fields: 18 are equal on every run.\n- x1 nw16 st_cy is B300 run-to-run noise (3.875\u20134.125 vs 4.0).\n- Same-board repeats are identical except on b9c11d44, where 3 x1 nw16 fields vary across the 3 repeats.\n- The B200 side has only 2 boards (3 were required), so these verdicts are provisional on that side.\n",
+  "files": [
+   "<scratch>/tc5/x_p16_b300_perf/verdicts.json",
+   "<scratch>/tc5/x_p16_b300_perf/verdicts.py",
+   "<scratch>/tc5/x_p16_b300_perf/an16.json",
+   "<scratch>/tc5/x_p16_b300_perf/an16.log",
+   "<scratch>/tc5/x_p16_b300_perf/an16.py",
+   "<scratch>/tc5/x_p16_b300_perf/p16.py",
+   "<scratch>/tc5/x_p16_b300_perf/p16b.py",
+   "<scratch>/tc5/x_p16_b300_perf/dec16.py",
+   "<scratch>/tc5/x_p16_b300_perf/clk.cu",
+   "<scratch>/tc5/x_p16_b300_perf/build_clk.py",
+   "<scratch>/tc5/x_p16_b300_perf/an_clock_ptx4.py",
+   "<scratch>/tc5/x_p16_b300_perf/an_k96_icpt.py",
+   "<scratch>/tc5/x_p16_b300_perf/raw_p16_B300_b1.json",
+   "<scratch>/tc5/x_p16_b300_perf/raw_p16_B200_b1.json",
+   "<scratch>/tc5/x_p16_b300_perf/raw_p16_B300_b2.json",
+   "<scratch>/tc5/x_p16_b300_perf/res_p16_B300_b1.json",
+   "<scratch>/tc5/x_p16_b300_perf/res_p16_B200_b1.json",
+   "<scratch>/tc5/x_p16_b300_perf/res_p16_B300_b2.json",
+   "<scratch>/tc5/x_p16_b300_perf/res_clock_ptx4_B200.json",
+   "<scratch>/tc5/x_p16_b300_perf/res_k96_icpt_cpu.json",
+   "<scratch>/tc5/x_p16_b300_perf/plan_B300.json",
+   "<scratch>/tc5/x_p16_b300_perf/plan_B200.json",
+   "<scratch>/tc5/x_p16_b300_perf/plan_p16_B300_b2.json",
+   "<scratch>/tc5/x_p16_b300_perf/gpu_ledger.jsonl",
+   "<scratch>/tc5/x_p16_b300_perf/tc5x_p16_b300_perf_1_build.json",
+   "<scratch>/tc5/x_p16_b300_perf/tc5x_p16_b300_perf_2_build.json",
+   "<scratch>/tc5/x_p16_b300_perf/tc5x_p16_b300_perf_1_sass.json"
+  ],
+  "open": [
+   "CORE 2: forms not in tc5x_b300_2 (hws_ts, qws_ss, iws_ss, qs_ts) need a ksb103 rebuild; qs_ts also needs the bits 72-73 repair from x_b300/qsts_edits.json. NOT-EVALUATED. FP4 mxf4/nvf4 dense K64 SS/TS was not rerun here; it is already 180/180 in x_b300/res_k64_B300.json.",
+   "CORE 2: the same-day B200 control covered the dense and sparse SS/TS items only. The B300 small-N, sparse-WS and trap cells were compared only with the earlier gen/res_*.json B200 runs.",
+   "CORE 4(1): K=96 with SBO 384 was value-tested with two uniform fills plus an aliasing negative control. A full non-uniform-data semantics run (sem103 instrument) with SBO >= 384 was not done.",
+   "CORE 4(2): the B-term coefficient under A_KEEP cannot be separated at 1-CTA M=128, because N/2 always binds. It would need M=256 cta_group::2 (tc5x_b300_11) or another way to lower the N/2 ceiling.",
+   "CORE 4(4): single-MMA latency under A_KEEP was not measured directly; it is inferred from the ladder intercept via single = icpt + slope. A direct test needs an mm2_103 variant that times the clear MMA (one ksb103 rebuild). The physical source of the +18 cy SS K=96 penalty is still unknown (not A bytes, not B bytes).",
+   "CORE 6: the clock under MMA load was measured on 1 B200 board (694808ff, with a transient ramp from 1.750 to 1.844 GHz) and 2 B300 boards, for one MMA shape only (bf16 M128 N256). Other MMA kinds (FP4 K=96) and longer windows (>2 ms, to see whether the B200 ramp settles) are not measured.",
+   "CORE 7: B200 has only 2 boards (694808ff and the E0589 board bf0bbac2); the third B200 board was not run because the budget left 7.3 s. B300 has 3 boards.",
+   "The 'unwritten column' negative control in the A_KEEP readback launch was not distinguishing, because the stale value equals the issuer value. A rerun should clear or fill that column first."
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "GPU budget: kbrun.gpu_spent() = 72.67 s of 80 (28.21 B300 b1 + 35.98 B200 b1 + 8.48 B300 b2)",
+    "status": "CONFIRMED",
+    "note": "Recomputed with billed_s from the raw timelines: 23.645+4.562, 20.984+min(29.596,15), 3.909+4.567 = 72.67. Under the older modal_wait accounting the same three batches total 85.33 s (above 80). The ledger rows were patched afterwards to the corrected billing rule in HARNESS.md, so this is consistent with that rule."
+   },
+   {
+    "claim": "Boards: B300 24db32d4 (b1), b9c11d44 (b2); B200 694808ff (b1)",
+    "status": "CONFIRMED",
+    "note": "Taken from the raw gpu.uuid fields. The 3 trap items carry no gpu record, so their board is not stored; they are assumed to have run on the same B300 machine as the rest of the batch."
+   },
+   {
+    "claim": "Two harness limits (32 outputs per item; func_names one-to-one with cubins) found at submit time and cost no GPU time",
+    "status": "NOT-CHECKABLE",
+    "note": "No refused-submit log is saved. The ledger has only 3 charged batches, which fits 'no GPU time'. The limits themselves appear only as code comments in p16.py."
+   },
+   {
+    "claim": "CORE 2: 303 legal 1-CTA B300 cells (dense SS 135 / TS 56 / WS 9, sparse SS 54 / TS 43 / WS 6) match law_dense/law_sparse with 0 misses; bad = 0 in all",
+    "status": "CONFIRMED",
+    "note": "An independent decoder run on raw_p16_B300_b1.json gives 306 cells (3 traps), 303 ok, 0 law misses (|d| < 0.01), and bad = 0. cy_min == cy_max across all 148 CTAs in every cell. The value gate is weak: uniform fills, only cols 0 and N-1 are checked, and D is never cleared between cfgs or launches. Kinds with equal nmma x expect run back to back (bf16 -> f16 both 23120; e4m3 -> e5m2 both 46240), so for those kinds the gate cannot detect a short write."
+   },
+   {
+    "claim": "Short version: 'Every legal 1-CTA cell on B300 matches the E0580 laws exactly'",
+    "status": "UNSUPPORTED",
+    "note": "This extrapolates beyond the tested cells. hws_ts, qws_ss, iws_ss and qs_ts were not run. Dense FP4 o2/o4 was not rerun in this package. Only the cfg lists of sw_bf16/sw_fmt/sw_sp were run. It holds for the 303 tested cells only."
+   },
+   {
+    "claim": "Same-day B200: 286 shared cells x 4 fields (cy, single_done, icpt, bad), 0 misses",
+    "status": "CONFIRMED",
+    "note": "Recomputed from raw_p16_B200_b1.json: 286 cells, all 148 SMs, 0 field mismatches."
+   },
+   {
+    "claim": "Earlier B200 gen/res_*.json: 0 misses in 303 cells",
+    "status": "CONFIRMED",
+    "note": "All 303 keys are present in gen/res_{bf16_ss,fmt_ss,fmt_ts,fmt_ws,sp_ss,sp_ts,sp_wsiso}.json, with no duplicate keys. cy, single_done and icpt are equal. bad was not compared against the old runs."
+   },
+   {
+    "claim": "qs_ss mxf8 M64 N64, hws_ss bf16 M64 N32, sparse hws_ss bf16 M64 N256 trap with 715 on B300 as on B200",
+    "status": "CONFIRMED",
+    "note": "All 3 isolated items return CUDA_ERROR_ILLEGAL_INSTRUCTION (715). The same kernels ran fine in other items, so the trap belongs to the cfg. The B200 715 evidence is old (fmt_ss, fmt_ws, sp_wsiso), not same-day."
+   },
+   {
+    "claim": "Prior row 99 (E0391): f16 M64 N16/64 = 46.08/45.98 REFUTED (B300 23/32); N128/256 CONFIRMED (64/128)",
+    "status": "CONFIRMED",
+    "note": "B300 slopes are 23/32/64/128 (rungs 809/1545/3017/5961 at N16). 'REFUTED as a hardware cost' follows the record's convention (\u00a77 row 6, envelope). E0391's metric is a different quantity."
+   },
+   {
+    "claim": "Prior row 99: f8 M64 N16 = 46.18 REFUTED (23); M64 N256 = 128.04 CONFIRMED (128)",
+    "status": "CONFIRMED",
+    "note": "q_ss e4m3 M64 N16 = 23, N256 = 128."
+   },
+   {
+    "claim": "Prior row 101 (wiki103): f8f6f4 M64 N8 = 64.4-65.3 REFUTED (e4m3 M64 N8 = 23)",
+    "status": "CONFIRMED",
+    "note": "q_ss e4m3 M64 N8 = 23 (rungs 802/1538/3010/5954). wiki103 'cy/iter' is a different metric; the refutation is as a hardware cost only."
+   },
+   {
+    "claim": "Prior row 33: sparse f8f6f4 M128 N64/128/256 = 66.9/96.2/160.2 -> 64/96/160 (N64 REFINED, N128/256 CONFIRMED)",
+    "status": "CONFIRMED",
+    "note": "q_ss e4m3 sparse M128 = 64/96/160, bad 0."
+   },
+   {
+    "claim": "CORE 4(1): K=96 FP4 SS with SBO 384/512 (incl. tight a_off = 48K-6144) has the same cy/single as SBO 256 (72/152 N64; 144/252 nvf4, 144/248 mxf4 N256) and 192/MMA with A = 1.0, B = 2.0",
+    "status": "CONFIRMED",
+    "note": "All 12 cells are re-derived; bad 0 and col0 = colN = 277440 = 1445 x 192 on all 128 lanes. Timing is CONFIRMED. The value equality cannot speak to layout: with uniform A fill, an aliased read gives the same 192 as a correct one. The SBO 384/512 cells therefore do not show that SBO is honoured at K=96."
+   },
+   {
+    "claim": "CORE 4(1) negative control: alias_into_B gives exactly lanes 120-127 = 369920 (= 1445 x 256), bad = 2368; K64 control at the same a_off bad 0; so chunk 2 of group g is read from group g+1 at LBO 128 / SBO 256",
+    "status": "CONFIRMED",
+    "note": "Re-derived for all 4 cells, on both col 0 and col N-1. Together with sbo384_tight (bad 0), this brackets the chunk-2 offset to [256, 384) bytes past the group start (2*LBO = 256 fits). It is tested directly only for g = 15; other g follow from the linear address formula."
+   },
+   {
+    "claim": "CORE 4(2): A_KEEP floor F' cy/MMA at N8/16/24: K64 8.07/9/12; nvf4 K96 10/10/12; mxf4 K96 9/9/12; N/2 at N >= 24",
+    "status": "CONFIRMED",
+    "note": "Re-derived from the raw mm2 words (per-CTA ladder of max-over-warps, CTA median). The N/2 rule holds at N24..256 for both K and both kinds. min == max across CTAs."
+   },
+   {
+    "claim": "CORE 4(2): the K=64 A_KEEP values equal the TS dense f16 law (8/9/N/2)",
+    "status": "CONFIRMED",
+    "note": "This holds at N16 and from N24 up. At N8 the slope is 8.074, a 0.07 miss under the record's 0.01 criterion. Its rungs are 354/610/1122/2162: the 256-MMA rung runs at 8.125 cy/MMA."
+   },
+   {
+    "claim": "CORE 4(2): law_coll 'SS with A kept costs exactly TS' REFUTED at K=96 small N",
+    "status": "CONFIRMED",
+    "note": "The refutation holds under either reading. Against same-kind TS K96 (18 nvf4 / 14 mxf4 at N8-24), A_KEEP gives 10/9. Against law_coll as coded (ts_dense(N, False) = 8/9), the misses are nvf4 N8 10, N16 10 and mxf4 N8 9. At K64, A_KEEP FP4 (8/9) is also below same-kind FP4 TS (12), so the 'K=96 only' scope is narrower than the data."
+   },
+   {
+    "claim": "CORE 4(2): B-term coefficient under A_KEEP NOT-EVALUATED (N/2 always binds at 1-CTA M=128)",
+    "status": "CONFIRMED",
+    "note": "This is correct as NOT-EVALUATED. The data do give an upper bound: the B term is at most N/2 at both K."
+   },
+   {
+    "claim": "CORE 4(2): plain K64/K96 ladders reproduce \u00a76.3 on this board",
+    "status": "CONFIRMED",
+    "note": "cy and rung_done are identical to the \u00a76.3 table and x_b300 res_k9{6,4}_B300.json (e.g. mxf4 K96 N64 rungs 2384/4688/9296/18512)."
+   },
+   {
+    "claim": "CORE 4(3): per-issuer D for issuer 1 (K64 plain nissue 2 = 92224; A_KEEP K96 nissue 2 = 138336)",
+    "status": "CONFIRMED",
+    "note": "Distinguishing. Before the K64 launch, col 64 held stale 138336; before the A_KEEP launch it held 92224 (written by K64 issuer 1). Both readbacks changed to the issuer value on lanes 0/32/64/96. Only the first column of each 64-column D is read."
+   },
+   {
+    "claim": "CORE 4(3): issuers 2 and 3 (K96 plain nissue 4, cols 128/192 = 138336) hold 1441 x per-MMA; 'every issuer from 1 to 3' CONFIRMED",
+    "status": "UNSUPPORTED",
+    "note": "Sentinel collision. The launch just before it (mxf4 plain K96 N256 sweep cell, last cfg of step mm2_o2_ss_plain) left 138336 in cols 0-255 on all 128 lanes. TMEM contents persist across launches, as the agent's own K64 'unwritten col 128 = 138336' control shows. So cols 64/128/192 already held the expected value before the nissue-4 launch, and these readbacks cannot fail. Issuers 2-3 were tested only in this launch."
+   },
+   {
+    "claim": "CORE 4(3) controls: col 256 = fill_sf; unwritten col 128 in K64 launch = stale 138336 != 92224; A_KEEP unwritten-col control not distinguishing",
+    "status": "CONFIRMED",
+    "note": "All three re-derived. The agent missed the larger problem: the K96 nissue-4 issuer readbacks are themselves non-distinguishing (see above)."
+   },
+   {
+    "claim": "CORE 4(4): A_KEEP ladder intercept is K64 102 vs K96 120 'at every N', 124 for nvf4 at N >= 192",
+    "status": "CONFIRMED",
+    "note": "This holds for N >= 24 only. At N8: K64 93.1 (slope 8.07), K96 116 nvf4 / 114 mxf4. At N16: K64 100, K96 120 / 118. Deltas are +18 for N24-128, +22 for nvf4 N192/256, and +18 for mxf4 N192/256. The same values appear in res_k96_icpt_cpu.json coll (x_b300 data)."
+   },
+   {
+    "claim": "CORE 4(4): plain SS single = icpt + slope holds exactly on 40/40 FP4 SS cells (x_b300/res_k9{6,4}_B300.json)",
+    "status": "CONFIRMED",
+    "note": "40/40 SS. The identity fails on 9 of 40 FP4 TS cells (floor-bound small N), so it is not universal. That matters when it is extrapolated to A_KEEP."
+   },
+   {
+    "claim": "CORE 4(4): '+18 is the A fetch' REFUTED (short version: the +18 cy K=96 penalty does not come from the A fetch)",
+    "status": "CONFIRMED",
+    "note": "This holds only as an inference; the direct test was not run. Under A_KEEP (rate N/2, no A smem traffic) the intercept keeps +18, with the same +22 nvf4 N >= 192 signature as plain SS single. The inferred A_KEEP single (102 + N/2 / 120 + N/2) equals the \u00a76.6 plain single law. The direct discriminator, single-MMA latency under A_KEEP, was not measured, and the single = icpt + slope identity is not universal (fails on 9/40 TS cells). The short version should say 'inferred'."
+   },
+   {
+    "claim": "CORE 4(4): TS shows +2/+6; the penalty is N-independent so not B bytes",
+    "status": "CONFIRMED",
+    "note": "The B-bytes model (+16 + N/8) is clearly refuted: the plain SS delta is a constant +18, or +22 for nvf4 at N >= 192. '+2/+6' for TS is imprecise. The per-N TS deltas are mxf4 0/+1/+2..+2 and nvf4 +1/+9/+6..+6/+8/+8. \u00a76.10 had already corrected this."
+   },
+   {
+    "claim": "CORE 6 CPU: B200 x_alloc/res_ptx4.json p_two hold200k = 1.96445 GHz over ~102 us windows",
+    "status": "CONFIRMED",
+    "note": "Recomputed from x_alloc/res_ptx4.json: 1.96445 (296 CTAs). raw_ptx4.json gives board 2b5a257c. The kernel was idle-type (spin hold)."
+   },
+   {
+    "claim": "CORE 6 idle: in-kernel clock = NVML on all three boards (2.0305/2.0297, 2.0325/2.0325 vs 2032; 1.9649/1.9649 vs 1965)",
+    "status": "CONFIRMED",
+    "note": "Re-derived: 148 CTAs, 148 SMs, 10 windows of 200 us each. All values are within 0.11% of NVML."
+   },
+   {
+    "claim": "CORE 6 under MMA: B300 1.9049/1.9050 GHz flat (-6.3%); B200 1.8192 median (-7.4%), ramp 1.750 -> 1.844, p1 1.731; cy/MMA 140.39 both; D exact 148/148; 'SM clock under MMA = NVML' REFUTED",
+    "status": "CONFIRMED",
+    "note": "All numbers re-derived (B200 per-window 1.7496 ... 1.8443). This holds for one load shape (bf16 M128 N256, 32 MMAs per commit/wait, about 91% MMA duty) over 2 ms. The B200 was still rising at the last window (-6.1% vs NVML there)."
+   },
+   {
+    "claim": "CORE 6: B300-vs-B200 wall-time advantage under this load is +4.7%, not 3.4% (E0589 \u00a76.8 REFINED)",
+    "status": "UNSUPPORTED",
+    "note": "The +4.7% is the ratio of 2 ms medians and includes the B200's load-onset transient (1.750 -> 1.844). At the B200's last window the ratio is 1.9049/1.8443 = +3.3%, which matches the NVML ratio of +3.4%. The B200 had not settled, only one B200 board was run, and the window is 2 ms, so the sustained ratio is not determined. The 3.4% line is not shown wrong."
+   },
+   {
+    "claim": "CORE 7: x1 nw16 st_lat (36.0-36.5 vs 34), x32 nw16 st_lat (89.5 vs 88.5), x32 nw16 st_cy (64.0-64.5 vs 66.5) separate on every run",
+    "status": "CONFIRMED",
+    "note": "Re-derived from raw: 7 B300 runs (3 boards) against 4 B200 runs (2 boards). The value ranges separate."
+   },
+   {
+    "claim": "CORE 7 / short version: those 3 misses are real ARCHITECTURE differences",
+    "status": "UNSUPPORTED",
+    "note": "The two GPUs ran different binaries: tc5x_b300_4 (sm_103a, sha edf5b007) and tc5_tm3 (sm_100a, sha 6f91c95a). Decoding both .text sections locally, the instruction bits are identical but the control fields differ in 94 of 265 (x1) and 94 of 327 (x32) words, including every STTM timed window. Examples: STTM read scoreboard R0 vs R5; the opening CS2R of the ST x4/x8 windows waits on SB1/SB5 only in the B300 build; the BAR before each window is stall S1 vs S6. All 3 'confirmed' fields are ST fields. Build differences and silicon differences are therefore not separated. The difference is reproducible, i.e. not noise. The B200 side also has only 2 boards."
+   },
+   {
+    "claim": "CORE 7: x1 nw16 ld_lat (B300 31 x6, 29 x1) and ld_cy (5.5-5.75) are noise; the arch claim is REFUTED",
+    "status": "CONFIRMED",
+    "note": "Neither field separates from B200. The 29 occurs only in the single E0589 run on 15724bb4, and 5.75 occurs on 15724bb4 and in b9c11d44 reps 1-2. Whether this is board-specific or run-to-run is not determined, but it is not a B300-vs-B200 difference."
+   },
+   {
+    "claim": "CORE 7: of the other 19 fields, 18 are equal on every run; x1 nw16 st_cy is B300 noise (3.875-4.125 vs 4.0)",
+    "status": "CONFIRMED",
+    "note": "18/19 are equal on all 11 runs. st_cy x1 nw16: 24db32d4 4.125 x3, b9c11d44 4.125/3.875/3.875, 15724bb4 4.0, B200 4.0 x4. The ranges overlap."
+   },
+   {
+    "claim": "CORE 7: same-board repeats identical except on b9c11d44 (3 x1 nw16 fields vary)",
+    "status": "CONFIRMED",
+    "note": "On b9c11d44, rep 0 = (5.5, 36.5, 4.125) and reps 1-2 = (5.75, 36.0, 3.875). The 'repeats' are consecutive launches in one worker session, not independent sessions. On b9c11d44 they also followed the 2 ms MMA clock load in the same session, while on 24db32d4 the tm item had its own session."
+   }
+  ],
+  "method_flaws": [
+   "CORE 7: build confound. The B300 and B200 TMEM numbers come from different cubins: tc5x_b300_4 (sm_103a, sha edf5b007) and tc5_tm3 (sm_100a, sha 6f91c95a). Their non-control bits are identical, but the control fields differ in 94/265 (x1) and 94/327 (x32) words, including every STTM timed window: scoreboard numbering, the opening CS2R waiting on SB1/SB5 only in the B300 build, and the pre-window BAR stall S6 vs S1. All 3 'architecture' differences are ST fields, so silicon vs build is not separated. Needed: a control-field-matched binary pair, e.g. patch one cubin's control bits to the other's.",
+   "CORE 4(3): sentinel collision. The K96 plain nissue-4 readback launch ran right after the mxf4 plain K96 N256 sweep cell, which left 138336 (= the expected issuer value) in TMEM cols 0-255 on all lanes. TMEM persists across launches (the agent's own K64 unwritten-column control shows it), so the issuer 1-3 readbacks in that launch cannot fail. Issuers 2-3 are untested. Fix: write a distinct sentinel (or a different kind/K) into the columns before the multi-issuer cfg.",
+   "Uniform fills throughout (tcmma gate, SBO cells, clk D, mm2 readback). The value gate checks only cols 0 and N-1, and D is never cleared between cfgs or launches. Kinds with equal nmma x expect run back to back (bf16 -> f16 = 23120; e4m3 -> e5m2 = 46240), so the col N-1 check cannot detect a short write for them. 'bad = 0 everywhere' is weak evidence for values.",
+   "CORE 4(1): with uniform A fill, the SBO 384/512 value checks cannot tell a non-aliased layout from an aliased one, and do not test that SBO is honoured at K=96. Only the alias_into_B and sbo384_tight controls carry layout information (chunk-2 offset in [256, 384) B). A non-uniform sem103 run was not done.",
+   "CORE 4(4): the +18 attribution infers A_KEEP single-MMA latency from a ladder intercept fitted on 32..256-MMA rungs, assuming single = icpt + slope. That identity holds on 40/40 SS FP4 cells but fails on 9/40 TS FP4 cells. The direct discriminator the package asked for (single-MMA latency under A_KEEP) was not measured. The 'at every N' wording ignores N8/N16, where the deltas are +18..+23.",
+   "CORE 6: the '+4.7% not 3.4%' refinement uses 2 ms medians that include the B200's load-onset ramp (1.750 -> 1.844 GHz, still rising). The last-window ratio is +3.3%. There is one B200 board, one MMA shape (bf16 M128 N256 at about 91% duty) and no window beyond 2 ms. The clk kernels are also two different builds (sm_103a vs sm_100a), which is probably harmless for a clock ratio.",
+   "CORE 7: same-board 'repeats' are consecutive launches inside one worker session, not independent sessions. Session context differs between boards: on b9c11d44 the tm steps followed the 2 ms MMA clock steps in the same item, while on 24db32d4 tm was its own item. The B200 side has 2 boards, 1 of them a single run from E0589. Board-to-board and run-to-run variance are not separated.",
+   "CORE 2: the short-version claim 'every legal 1-CTA cell' extrapolates beyond tested forms. hws_ts, qws_ss, iws_ss, qs_ts and M=256 were not run, and dense FP4 was not rerun. The law test on B300 adds little beyond B300 = B200, because the laws were fitted on the same B200 cells.",
+   "Same-day B200 control covered only the dense/sparse SS/TS items. The B300 small-N, sparse-WS and trap cells were compared only with the old gen/ runs; the agent acknowledges this.",
+   "verdicts.json uses labels outside the repo vocabulary (REFINED, 'CONFIRMED (measured)', 'NONZERO on 1 of 3 boards').",
+   "Trap items return no gpu/uuid record, so the board of the 715 results is not stored.",
+   "Budget accounting changed mid-package: the run logs print 77 s after b1 under modal_wait accounting (85.3 s in total under that rule). The ledger was later patched to billed_s = 72.67 s. This is consistent with the corrected HARNESS rule but should be stated."
+  ],
+  "corrected_md": "# p16_b300_perf: findings (follow-up to E0589, record E0590), corrected after review\n\n**Short version.** All four CORE items were measured in three batches.\n- All **303 tested** legal 1-CTA cells on B300 (forms in tc5x_b300_2) match the E0580 laws exactly. B300 equals B200 cycle for cycle on the 286 same-day cells and on all 303 cells against the earlier B200 runs. Untested forms (hws_ts, qws_ss, iws_ss, qs_ts) and dense FP4 (not rerun here) are not covered.\n- The +18 cy K=96 SS single-latency penalty is **inferred** not to come from the A fetch. Under A_KEEP the ladder intercept keeps +18. The direct single-MMA latency under A_KEEP was not measured.\n- Over a 2 ms bf16 M128 N256 MMA load, the SM clock is 6\u20137 % below the NVML reading on both GPUs.\n- 3 of the 5 E0589 TMEM misses (all store fields) reproduce on every board and repeat, so they are not noise. Whether they are an **architecture** difference is UNSUPPORTED: the B300 and B200 binaries differ in control fields inside the STTM timed windows. The other 2 misses do not reproduce.\n\n**GPU budget.** `kbrun.gpu_spent()` = **72.67 s of 80**, from `gpu_ledger.jsonl` (billed `gpu_s` = placed_to_finished + boot up to 15 s). Under the earlier modal_wait accounting the same batches total 85.3 s.\n\n| batch | GPU | items | billed s |\n|---|---|---|---|\n| `p16_B300_b1` | B300 | 12 | 28.21 |\n| `p16_B200_b1` | B200 | 5 | 35.98 |\n| `p16_B300_b2` | B300 | 1 | 8.48 |\n\n**Setup.** `clk.cu` was built twice on KernelScope: tc5x_p16_b300_perf_1 (sm_103a) and _2 (sm_100a). Everything else reran existing artifacts with new cfgs only:\n- tc5x_b300_2, _4, _8 (B300);\n- tc5_mma_all, tc5_tm3 (B200).\n\n**Boards.** B300 24db32d4 (b1) and b9c11d44 (b2); B200 694808ff (b1). The trap items carry no gpu record.\n\n**Two harness limits** (stated in p16.py; the refused submits were not logged):\n- at most 32 outputs per item;\n- `func_names` must match `cubins` one to one.\n\n## CORE 2: B200 1-CTA laws replicated on B300\n**Coverage.** 303 legal cells:\n- dense SS 135, TS 56, WS 9;\n- sparse SS 54, TS 43, WS 6;\n- M32 (WS only), M64, M128; N8..256;\n- kinds bf16/f16/tf32/e4m3/e5m2/e2m3/e3m2/e2m1/mxf8, plus sparse mxf4/nvf4.\n\n**Laws.** `law_dense` / `law_sparse`: **0 misses in 303 cells** (re-derived from raw). The slope is identical across all 148 CTAs in every cell.\n- Value gate bad = 0. The gate is weak: uniform fills, only cols 0 and N-1 checked, D never cleared.\n- bf16 -> f16 (both 23120) and e4m3 -> e5m2 (both 46240) run back to back, so for those kinds the gate cannot detect a short write.\n\n**B200 comparisons.**\n- Same-day B200: 286 shared cells \u00d7 4 fields, 0 misses.\n- Earlier gen/res_*.json B200 runs: 0 misses in 303 cells (cy, single_done, icpt).\n- Small-N, sparse-WS and trap cells have only the old B200 comparison.\n\n**Legality.** These trap with 715 on B300, as in the old B200 runs: qs_ss mxf8 M64 N64; hws_ss bf16 M64 N32; sparse hws_ss bf16 M64 N256.\n\n**Prior B300 claims.**\n\n| row | prior claim | B300 now | verdict |\n|---|---|---|---|\n| 99 (E0391) | f16 M64 N16/64 = 46.08/45.98 | 23 / 32 | REFUTED as a hardware cost (different metric, envelope) |\n| 99 (E0391) | f16 M64 N128/256 | 64 / 128 | CONFIRMED |\n| 99 (E0391) | f8 M64 N16 = 46.18 | 23 | REFUTED as a hardware cost |\n| 99 (E0391) | f8 M64 N256 | 128 | CONFIRMED |\n| 101 (wiki103) | f8f6f4 M64 N8 = 64.4\u201365.3 cy/iter | e4m3 M64 N8 = 23 | REFUTED as a hardware cost |\n| 33 (wiki103) | sparse f8f6f4 M128 N64/128/256 = 66.9/96.2/160.2 | 64 / 96 / 160 | N64 REFINED, N128/256 CONFIRMED |\n\n## CORE 4: K=96 performance\n**(1) Non-aliased layout.**\n- **Timing CONFIRMED.** K=96 FP4 SS with SBO 384/512, including the tight placement ending at 48 KiB, gives the same cy and single as SBO 256:\n  - N64: 72 / 152;\n  - N256: 144 / 252 (nvf4) and 144 / 248 (mxf4).\n- **Values.** D = 192/MMA with A = 1.0 and B = 2.0. With a uniform A fill this cannot show that the layout is non-aliased, or that SBO is honoured at K=96.\n- **Negative control `alias_into_B`** (SBO 256, a_off = 48K\u22124096):\n  - exactly lanes 120\u2013127 = 369920 (= 1445 \u00d7 256) on both checked columns;\n  - bad = 2368;\n  - the K=64 control at the same a_off is clean.\n- Together with sbo384_tight (clean), this places chunk 2 at [256, 384) B past the group start, consistent with 2\u00b7LBO. So at LBO 128 / SBO 256, chunk 2 of group g overlaps group g+1. This is tested directly for g = 15 only.\n- A non-uniform sem103 run with SBO \u2265 384 is still NOT-EVALUATED.\n\n**(2) A_KEEP floor F\u2032** (items mm2_main / mm2_smalln, `res_p16_B300_b1.json`), in cy/MMA:\n\n| kind | K | N8 | N16 | N24 |\n|---|---|---|---|---|\n| nvf4 / mxf4 | 64 | 8.07 | 9 | 12 |\n| nvf4 | 96 | 10 | 10 | 12 |\n| mxf4 | 96 | 9 | 9 | 12 |\n\n- From N24 to N256 the cost is N/2 for both K.\n- K=64 equals the TS dense f16 law except N8: 8.07, a 0.07 miss; the 256-MMA rung runs at 8.125 cy/MMA.\n- `law_coll` (\"SS with A kept costs exactly TS\") is REFUTED at K=96 small N, under either reading:\n  - same-kind TS K96 is 18 (nvf4) / 14 (mxf4);\n  - the coded ts_dense gives 8/9.\n- At K=64, A_KEEP FP4 (8/9) is also below same-kind FP4 TS (12).\n- B-term coefficient under A_KEEP: NOT-EVALUATED. It is bounded above by N/2 because N/2 binds everywhere at 1-CTA.\n- The plain K64/K96 ladders reproduce \u00a76.3 exactly.\n\n**(3) Per-issuer D** (readback cfgs, nissue = 0).\n- **Issuer 1 CONFIRMED in two distinguishing launches.** In each, column 64 held a different stale value before the launch and changed to the issuer value:\n  - K64 nissue 2: 92224 (stale before: 138336);\n  - A_KEEP K96 nissue 2: 138336 (stale before: 92224).\n- **Issuers 2\u20133: UNSUPPORTED.** They were tested only in the K96 plain nissue-4 launch. The preceding launch (mxf4 plain K96 N256) had already left 138336 in TMEM cols 0\u2013255 on all lanes, and TMEM persists across launches (the K64 launch's unwritten col 128 = 138336). Those readbacks could not fail.\n- Controls:\n  - col 256 = fill_sf (matches);\n  - the A_KEEP unwritten-column control is not distinguishing.\n- A rerun should pre-fill the issuer columns with a distinct sentinel.\n\n**(4) The +18 cy attribution.** \"The +18 is the A fetch\" is REFUTED **by inference only**.\n- **A_KEEP ladder intercepts** (rate N/2, no A smem traffic): K64 102 vs K96 120 for N24\u2013128. At N \u2265 192 it is 124 for nvf4 (+22) and 120 for mxf4 (+18). At N8/N16 the deltas are +21..+23 / +18..+20.\n- The +22 nvf4 signature at N \u2265 192 matches the plain SS single-latency pattern (\u00a76.6).\n- The inferred A_KEEP single (icpt + slope = 102 + N/2 / 120 + N/2) equals the plain SS single law.\n- The identity single = icpt + slope holds on 40/40 FP4 SS cells but fails on 9/40 FP4 TS cells, and single-MMA latency under A_KEEP was not measured directly.\n- The plain-SS delta is constant (+18; +22 nvf4 N \u2265 192), so it is not B bytes; the smem model predicts +16 + N/8.\n- TS deltas: mxf4 0..+2, nvf4 +1..+9.\n- The penalty is tied to the SS form at K=96; its mechanism is NOT-EVALUATED.\n\n## CORE 6: in-kernel SM clock (`clk.cu`; %clock64 / %globaltimer, 10 windows of 200 \u00b5s, 148 SMs)\n**CPU.** B200 `x_alloc/res_ptx4.json` p_two hold200k (board 2b5a257c) gives 1.96445 GHz over ~102 \u00b5s idle-spin windows.\n\n**Idle.** Equal to NVML within 0.11 %, CONFIRMED:\n\n| GPU | board | idle0 / idle1 (GHz) | NVML (MHz) |\n|---|---|---|---|\n| B300 | 24db32d4 | 2.0305 / 2.0297 | 2032 |\n| B300 | b9c11d44 | 2.0325 / 2.0325 | 2032 |\n| B200 | 694808ff | 1.9649 / 1.9649 | 1965 |\n\n**Under a 2 ms bf16 M128 N256 load** (32 MMAs per commit/wait, about 91 % MMA duty):\n- B300: 1.9049 / 1.9050 GHz on both boards, flat, \u22126.3 % vs NVML.\n- B200: 1.8192 GHz median (\u22127.4 %). It ramps 1.750 \u2192 1.844 and was still rising at the last window (\u22126.1 % there); window p1 = 1.731.\n- cy/MMA is 140.39 on both GPUs, and D is exact in 148/148 CTAs.\n- \"SM clock under MMA load = NVML sample\" is REFUTED.\n- B300 vs B200 wall time under this load:\n  - 2 ms medians: +4.7 %;\n  - B200 last window: +3.3 %, the same as the NVML ratio of 3.4 %.\n  - The sustained ratio is NOT-EVALUATED (B200 not settled, one B200 board, one shape, 2 ms). E0589 \u00a76.8's 3.4 % is not shown wrong.\n\n## CORE 7: TMEM noise vs architecture\n**Data.** 3 same-session repeats on each new board, plus the E0589 single runs:\n- B300: 15724bb4, 24db32d4, b9c11d44;\n- B200: 694808ff, bf0bbac2.\n\n**Reproducible B300 \u2260 B200** (value ranges separate on every run). Cause (silicon vs build) UNSUPPORTED:\n\n| cell | B300 | B200 |\n|---|---|---|\n| x1 nw16 st_lat | 36.0\u201336.5 | 34 |\n| x32 nw16 st_lat | 89.5 | 88.5 |\n| x32 nw16 st_cy | 64.0\u201364.5 | 66.5 |\n\n- The binaries differ: tc5x_b300_4 (sm_103a) vs tc5_tm3 (sm_100a). Instruction bits are identical, but control fields differ in 94 words per kernel, including every STTM timed window:\n  - the STTM read scoreboard;\n  - the opening CS2R wait on SB1/SB5, in the B300 build only;\n  - the pre-window BAR stall (S1 vs S6).\n- All three fields are store fields. A control-matched binary pair is needed before calling this architecture.\n\n**Not reproducible**, so the arch claim is REFUTED:\n- x1 nw16 ld_lat: B300 31 \u00d76, and 29 only in the E0589 single run on 15724bb4; B200 31.\n- x1 nw16 ld_cy: B300 5.5\u20135.75; B200 5.5.\n\n**The other 19 fields.** 18 are equal on all 11 runs. x1 nw16 st_cy overlaps B200 (B300 3.875\u20134.125 vs 4.0).\n\n**Repeats.** Same-session repeats (consecutive launches, not independent sessions) are identical except on b9c11d44. There, rep 0 = (5.5, 36.5, 4.125) and reps 1\u20132 = (5.75, 36.0, 3.875); the b9c11d44 tm steps followed the 2 ms MMA clock load in the same session.\n\n**B200 side.** Only 2 boards, one of them a single run. These verdicts are provisional.\n\nOPEN (in addition to the agent's list):\n- per-issuer D for issuers 2\u20133 (rerun with a sentinel pre-fill);\n- control-field-matched TMEM binaries for the B300/B200 store-latency differences;\n- B200 clock beyond 2 ms;\n- direct A_KEEP single-MMA latency.\n"
+ }
+}

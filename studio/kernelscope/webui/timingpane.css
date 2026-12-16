@@ -1,0 +1,475 @@
+/* THE TIMING TAB (timingpane.js): the section bar, then cards for kernel
+   time, speed of light and history. The section bar's frame and button
+   (.op-sect-top/.op-sect-bar/.op-sect-verb, and its glyph by data-verb) are
+   the shared section style in execpane.css; this file sets the cards. Colours
+   are theme tokens only (theme.css), so light and dark both hold. */
+/* the section bar spans the tab edge to edge, as on NCU profile */
+#outputPane .op-tab[data-tab="timing"] { padding: 0; }
+
+.tm-body { padding: 6px 8px 8px; }
+.tm-stored { margin: 0 0 8px; }
+.tm-grid {
+  display: grid; gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  /* on a wide monitor the cards keep a reading width (two of about 900 px), not 3,800 px each */
+  max-width: calc(1840px * var(--chrome-scale, 1));
+  align-items: start;
+}
+.tm-card {
+  border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px;
+  background: var(--panel); min-width: 0;
+}
+.tm-card.tm-time { grid-row: span 2; }
+.tm-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 5px;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.tm-h > b { color: var(--fg); letter-spacing: .02em; white-space: nowrap; }
+.tm-sub, .tm-dim { color: var(--muted); font-weight: normal; }
+.tm-sub { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+
+/* the median, big */
+.tm-hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.tm-hero-small { margin-top: 8px; }
+.tm-big { font-size: max(min(30px, var(--chrome-floor, 10px)), calc(30px * var(--chrome-scale, 1))); font-weight: 650; line-height: 1.05;
+  color: var(--fg); font-variant-numeric: tabular-nums; }
+.tm-unit { font-size: max(min(15px, var(--chrome-floor, 10px)), calc(15px * var(--chrome-scale, 1))); color: var(--muted); margin-left: -6px; }
+.tm-lbl { color: var(--muted); }
+.tm-delta, .tm-pill {
+  display: inline-flex; align-items: baseline; gap: 4px; border-radius: 999px; padding: 1px 9px;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); border: 1px solid var(--border); white-space: nowrap;
+}
+.tm-delta.tm-better { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.tm-delta.tm-worse { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+  background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.tm-delta.tm-same { color: var(--muted); }
+.tm-delta .tm-dim { font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.tm-pill.tm-good { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.tm-pill.tm-fair { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.tm-pill.tm-clocks { color: var(--muted); }
+.tm-clocksrow { margin: 2px 0 4px; }
+.tm-pill.tm-poor { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+
+/* the spread of the timed runs: a box plot per side on one axis */
+.tm-spreadrow { display: block; margin-top: 10px; }
+.tm-spread { display: block; width: 100%; height: 24px; overflow: visible; padding: 0 1px; box-sizing: border-box; }
+.tm-spread .tm-whisk { stroke: var(--muted); stroke-width: 1.5; }
+.tm-spread .tm-box { fill: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 70%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tm-spread .tm-med { stroke: var(--accent); stroke-width: 3; }
+.tm-spread .tm-mean { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 2 2; opacity: .7; }
+.tm-axis { display: flex; justify-content: space-between; color: var(--muted);
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* every number, in a grid under the plot */
+.tm-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px 14px;
+  margin: 12px 0 0; }
+.tm-stats > div { min-width: 0; }
+.tm-stats dt { color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.tm-stats dd { margin: 1px 0 0; color: var(--fg); font-variant-numeric: tabular-nums; }
+/* the mean's "± 0.00898 µs" wraps as one piece, so its unit never sits alone on a line (only it: the wall
+   median's long IQR · CV · min · max line must wrap) */
+.tm-stats dd .tm-ci { white-space: nowrap; }
+
+/* a compare: the verdict big, then one row per side */
+.tm-verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.tm-verdict.tm-better .tm-big { color: var(--ok); }
+.tm-verdict.tm-worse .tm-big { color: var(--bad); }
+.tm-verdict.tm-same .tm-big { color: var(--muted); }
+/* one grid for every side and the axis under them, so the plots line up */
+.tm-cmp { display: grid; grid-template-columns: max-content max-content minmax(120px, 1fr) max-content;
+  align-items: center; gap: 4px 12px; }
+.tm-cmprow { display: contents; }
+.tm-cmp .tm-spreadrow { margin: 0; }
+.tm-cmpname { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-cmpval b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.tm-more { margin-top: 6px; }
+.tm-more summary { cursor: pointer; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.tm-more .tm-stats { margin-top: 6px; }
+
+/* speed of light */
+.tm-switch { display: inline-flex; align-items: center; gap: 6px; color: var(--fg); font-weight: 650; cursor: pointer; }
+.tm-sol-off .tm-dim { font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+.tm-gaugewrap { display: flex; align-items: center; gap: 10px; }
+.tm-gauge { position: relative; flex: 1; height: 14px; border-radius: 7px; overflow: visible;
+  background: color-mix(in srgb, var(--muted) 18%, transparent); }
+.tm-gauge-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; }
+.tm-gauge.tm-good .tm-gauge-fill { background: var(--ok); }
+.tm-gauge.tm-fair .tm-gauge-fill { background: var(--warn); }
+.tm-gauge.tm-poor .tm-gauge-fill { background: var(--bad); }
+.tm-gauge-prev { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px;
+  background: var(--fg); opacity: .75; border-radius: 1px; }
+.tm-gaugewrap { margin-top: 8px; }
+/* one grid for both resources, so their bars line up */
+.tm-uses { display: grid; grid-template-columns: max-content 1fr max-content; align-items: center;
+  gap: 4px 10px; margin-top: 10px; color: var(--muted); }
+.tm-use { display: contents; }
+.tm-use.tm-bound > span:first-child { color: var(--fg); }
+.tm-usebar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 18%, transparent); overflow: hidden; }
+.tm-usebar > span { display: block; height: 100%; background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.tm-use.tm-bound .tm-usebar > span { background: var(--accent); }
+.tm-use b { color: var(--fg); font-weight: normal; font-variant-numeric: tabular-nums; }
+/* in this tab the SOL line is the card's headline; the gauge draws it */
+.tm-sol .op-sol { margin: 0; }
+.tm-sol .op-sol > b:first-child { font-size: max(min(22px, var(--chrome-floor, 10px)), calc(22px * var(--chrome-scale, 1))); font-weight: 650; color: var(--fg); }
+.tm-setup { margin-top: 10px; }
+.tm-setup > summary { cursor: pointer; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.tm-setup[open] > summary { margin-bottom: 5px; }
+.tm-solform.op-sol-controls { display: block; margin: 0; }
+.tm-segs { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; margin-bottom: 5px; }
+/* relative so the hidden radio sits in its segment: placed against the page it lay at the pane's edge, and focusing
+   it scrolled the overflow-hidden Execution pane blank */
+.tm-seg { position: relative; display: inline-flex; align-items: center; padding: 2px 10px; cursor: pointer; color: var(--muted); }
+.tm-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.tm-seg.tm-on { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); color: var(--accent); }
+.tm-seg:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tm-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; align-items: end; }
+.tm-fields label { display: grid; grid-template-columns: 1fr; gap: 2px; color: var(--muted);
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); position: relative; }
+.tm-fields input { width: 100%; box-sizing: border-box; padding-right: 3.6em; }
+.tm-fields label i { position: absolute; right: 8px; bottom: 4px; font-style: normal; color: var(--muted); pointer-events: none; }
+.tm-link { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; text-align: left;
+  font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); align-self: center; }
+.tm-link:hover { text-decoration: underline; }
+.tm-solform .se-note { margin-top: 8px; }
+
+.tm-empty { color: var(--fg); line-height: 1.5; }
+
+/* the shared SOL line (Overview card and this tab) */
+.op-sol { margin-top: 6px; }
+
+/* Automatic SOL: three workload rows stay visible; ceilings and legacy
+   adjustments sit behind one compact disclosure. */
+.tm-sol-auto { container-type: inline-size; }
+.tm-sol-gpu { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px;
+  margin: 0 0 8px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); }
+.tm-sol-gpu b { color: var(--fg); font-weight: 500; overflow-wrap: anywhere; }
+.tm-h > .tm-sol-gpu { margin: 0; }
+/* its GPU said by the verdict line (outputpane.js syncTabProv) and no provenance: no empty row's gap */
+.tm-sol-gpu:has(> b.op-said):has(> span:empty) { display: none; }
+.tm-sol-auto .op-sol > b:first-child { font-size: max(min(20px, var(--chrome-floor, 10px)), calc(20px * var(--chrome-scale, 1))); }
+.tm-sol-auto .op-sol .se-note { margin-top: 4px; }
+.tm-workload { display: grid; gap: 5px; margin-top: 12px; }
+/* With room, the count box stops at about 16 digits and the selects follow the text size, so 'GFLOP' and 'per thread'
+   read whole at every preset. Without it, each track gives back down to its floor, so the row stays inside the card. */
+.tm-workrow { display: grid; justify-content: start; grid-template-columns: minmax(115px, 165px)
+    minmax(64px, calc(var(--control-font-size) * 9 + 14px))
+    minmax(76px, calc(var(--control-font-size) * 3 + 36px)) minmax(104px, calc(var(--control-font-size) * 6 + 36px));
+  gap: 5px; align-items: center; min-width: 0; }
+.tm-workrow > label { display: flex; flex-direction: column; gap: 2px; color: var(--fg); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+.tm-workrow small { color: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-variant-numeric: tabular-nums; }
+/* the controls' text is the page's control token (style.css "controls never
+   shrink"), so the height is a floor, not a clip */
+.tm-sol-auto input[type="number"], .tm-sol-auto select { min-width: 0; width: 100%; box-sizing: border-box;
+  font-size: var(--control-font-size); min-height: 28px; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 5px; padding: 3px 6px; }
+.tm-sol-auto input:focus-visible, .tm-sol-auto select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tm-sol-auto input::placeholder { color: var(--muted); opacity: .8; }
+.tm-sol-auto input:disabled, .tm-sol-auto select:disabled { opacity: .5; cursor: not-allowed; }
+.tm-work-disabled > label { color: var(--muted); }
+.tm-sol-advanced { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 8px; }
+.tm-sol-advanced > summary, .tm-sol-custom > summary { color: var(--muted); cursor: pointer; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.tm-sol-advanced[open] > summary, .tm-sol-custom[open] > summary { margin-bottom: 8px; }
+/* the ceilings' boxes are at least as wide as the Perf settings' number boxes (.bf-ctl) and grow to their longest
+   text, the value or the placeholder (--sol-ch, timingpane.js autoSolCardHtml), and each sits under its label in a row
+   that wraps, rather than filling a grid column with empty box */
+.tm-sol-advanced .tm-fields { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.tm-sol-advanced .tm-fields input { padding-right: 6px; width: calc(max(8, var(--sol-ch, 0)) * 1ch + 18px); max-width: 100%; }
+.tm-sol-custom { margin-top: 10px; }
+/* its label's size is execpane.css's "labels that name a control" */
+.tm-sol-method { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); }
+/* the Method select hugs the option it shows; the workload rows keep their full-width fields */
+.tm-sol-method select { flex: 0 1 auto; width: auto; min-width: 0; }
+.tm-sol-advanced .se-note { margin-top: 7px; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); line-height: 1.4; overflow-wrap: anywhere; }
+@container (max-width: 390px) {
+  .tm-workrow { grid-template-columns: minmax(85px, 1fr) minmax(54px, .8fr) 64px 94px; gap: 4px; }
+  .tm-workrow small { font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1))); }
+  .tm-sol-auto input[type="number"], .tm-sol-auto select { padding-inline: 4px; }
+}
+@container (max-width: 310px) {
+  .tm-workrow { grid-template-columns: minmax(0, 1fr) 65px 86px; }
+  .tm-workrow > label { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; }
+}
+
+/* compare with a state (timingpane.js pairCardHtml): A and B's medians on
+   one axis, B's noise band behind both; A the accent, B purple, as the
+   state bar draws them */
+.tm-vs { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px 10px; margin: 0 0 10px;
+  background: var(--panel); }
+.tm-vs .tm-verdict { margin: 8px 0 6px; }
+.tm-vs .tm-cmp { grid-template-columns: max-content max-content minmax(160px, 760px) 0; }
+/* its fold (▾ shuts it to the one line of its head, ▸ opens it) and its ✕, as small as their marks */
+#outputPane .tm-vs .op-vs-bar { flex-wrap: nowrap; align-items: flex-start; }
+#outputPane .tm-vs .op-vs-bar > .op-vs-btn { flex: none; border: 1px solid var(--border); border-radius: 5px;
+  padding: 0 6px; line-height: 1.5; }
+#outputPane .tm-vs .op-vs-bar > .tm-vs-drop { margin-left: auto; }
+.tm-vs-call { font-weight: 600; }
+.tm-vs-call.tm-better { color: var(--ok); } .tm-vs-call.tm-worse { color: var(--bad); }
+.tm-vs-a { color: var(--accent); }
+.tm-vs-b { color: var(--purple2); }
+.tm-spread .tm-vs-a { stroke: var(--accent); stroke-width: 4; }
+.tm-spread .tm-vs-b { stroke: var(--purple2); stroke-width: 4; }
+.tm-spread .tm-vs-axis { stroke: var(--border); stroke-width: 1; }
+.tm-spread .tm-vs-band { fill: color-mix(in srgb, var(--purple2) 16%, transparent); }
+
+/* two kernels in one dispatch (benchpair.js): "Time against…" beside Perf, the pair card (the
+   compare card above, drawn by pairCardHtml) with its per-round ticks, and the bench ledger listing. The button
+   keeps its place and its words while a pair runs; only its disabled state changes. */
+/* It is a second action, not the section's verb: a section wears one .op-sect-verb (test_chrome_ui),
+   so this is an outlined button of the verb's size, without its fill or glyph. */
+#outputPane button.tm-against {
+  display: inline-flex; align-items: center; flex: none;
+  height: 24px; min-height: 24px; box-sizing: border-box; padding: 0 10px; margin: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 7px;
+  background: transparent; color: var(--accent);
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  font-weight: 600; line-height: 1; cursor: pointer; transition: background-color .12s, color .12s, border-color .12s;
+}
+#outputPane button.tm-against:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+#outputPane button.tm-against:disabled { color: color-mix(in srgb, var(--muted) 75%, transparent);
+  border-color: var(--border); background: transparent; cursor: not-allowed; }
+#outputPane button.tm-against:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tm-bp-rounds > * { margin-top: 6px; }
+.tm-spread .tm-bp-zero { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+.tm-spread .tm-bp-tick { stroke-width: 2.5; stroke: var(--muted); }
+.tm-spread .tm-bp-tick.tm-better { stroke: var(--ok); }
+.tm-spread .tm-bp-tick.tm-worse { stroke: var(--bad); }
+.tm-bp-note { margin: 4px 0 0; color: var(--muted); }
+/* a reason that runs long wraps beside its mark, never under it */
+.tm-vs .tm-verdict.tm-refused { flex-wrap: nowrap; }
+.tm-vs .tm-verdict.tm-refused .tm-lbl { min-width: 0; }
+.tm-bp-warn { color: var(--warn); }
+.tm-bp-out { padding: 0 6px; border: 1px solid var(--border); border-radius: 9px; white-space: nowrap;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.tm-bp-out.tm-bp-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.tm-bp-out.tm-bp-warn { border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.tm-bp-out.tm-bp-bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.tm-bp-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 4px; }
+.tm-bp-offer .op-vs-wait { margin: 0; }
+
+/* the bench ledger: each run's row, and a pair's two rows boxed together with the call on b's row */
+.tm-ledger { margin-top: 6px; max-width: calc(1840px * var(--chrome-scale, 1)); }
+/* a plain summary keeps its open/closed marker, as the tab's other folds do (a flex box drops it) */
+.tm-ledger > summary { cursor: pointer;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.tm-ledger > summary > b { color: var(--fg); }
+table.tm-ledtab { margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.tm-ledtab th, table.tm-ledtab td { text-align: left; padding: 2px 14px 2px 0; vertical-align: baseline;
+  white-space: nowrap; }
+table.tm-ledtab th { color: var(--muted); font-weight: 600; }
+table.tm-ledtab .tm-led-us { text-align: right; }
+/* a phased row's mark (benchpair.js phasedMark): its hover names the phases */
+table.tm-ledtab .tm-led-ph { color: var(--muted); cursor: default; }
+.tm-ledtab .tm-led-fn.tm-led-here { color: var(--fg); font-weight: 600; }
+.tm-ledtab .tm-led-gpu { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
+.tm-ledtab .tm-led-call.tm-better { color: var(--ok); }
+.tm-ledtab .tm-led-call.tm-worse { color: var(--bad); }
+.tm-ledtab .tm-led-call.tm-same { color: var(--muted); }
+.tm-ledtab tbody.tm-led-pairgrp { border: 1px solid color-mix(in srgb, var(--purple2) 45%, var(--border)); }
+.tm-ledtab tbody.tm-led-pairgrp td:first-child { padding-left: 6px; }
+.tm-ledtab tbody.tm-led-pairgrp td.tm-led-kind { vertical-align: middle; }
+.tm-led-pair { display: inline-block; padding: 0 6px; border-radius: 9px; color: var(--purple2);
+  border: 1px solid color-mix(in srgb, var(--purple2) 55%, transparent); }
+.tm-led-open { margin-left: 4px; }
+
+/* the Time against… picker: one small dialog under the button, on <body>, as wide as its words at every text size.
+   It grows with a larger chrome scale but never shrinks below 440 px, because a small scale keeps its text at the
+   10 px floor (at 70 % it was 308 px and cut "B's shape"). */
+.bp-pop { position: fixed; z-index: 60; width: min(max(440px, calc(440px * var(--chrome-scale, 1))), calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 8px 12px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--fg);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--bg) 30%, transparent);
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.bp-pop .bp-head { color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
+.bp-pop .bp-head b { color: var(--fg); }
+.bp-pop .bp-row { display: grid; grid-template-columns: 14ch minmax(0, 1fr); align-items: center; gap: 8px;
+  margin: 4px 0; }
+.bp-pop .bp-k { color: var(--muted); white-space: nowrap; }
+.bp-pop .bp-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-pop select { min-width: 0; max-width: 100%; height: auto; padding: 2px 22px 2px 6px; border-radius: 6px;
+  background-color: var(--bg2); border: 1px solid var(--border); color: var(--fg); font-size: var(--control-font-size); }
+.bp-pop .bp-check { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; color: var(--muted); cursor: pointer; }
+.bp-pop .bp-check input { accent-color: var(--accent); margin: 0; }
+.bp-pop .bp-note { color: var(--muted); margin: 6px 0 8px; line-height: 1.4; }
+.bp-pop .bp-acts { display: flex; gap: 8px; justify-content: flex-end; }
+/* the buttons read at the popover's size, not .se-btn's smaller one */
+.bp-pop .bp-acts .se-btn { font-size: inherit; }
+.bp-pop .bp-go { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+
+/* PHASED TIMING AND POWER (powercard.js) */
+#outputPane .op-sect-bar select:disabled { cursor: not-allowed; color: var(--muted); }
+/* a card's power: the measured phase's (phased) or the timed window's, every number the serve's */
+.tm-pw-sum { margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.tm-pw-h { color: var(--fg); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.tm-pw-stats { margin-top: 6px; }
+.tm-pw-miss { color: var(--muted); }
+.tm-pw-sides { display: grid; gap: 3px; margin-top: 8px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.tm-pw-side { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.tm-pw-who { font-weight: 650; min-width: 3ch; }
+dl.tm-pw-inline { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; }
+dl.tm-pw-inline > div { display: inline-flex; gap: 4px; align-items: baseline; }
+dl.tm-pw-inline dt { color: var(--muted); }
+dl.tm-pw-inline dd { margin: 0; color: var(--fg); font-variant-numeric: tabular-nums; }
+
+/* the Power & clocks card: requested captures open automatically; open, it spans the grid and its height is its mode's, never its data's */
+.tm-card.tm-power > summary { cursor: pointer; margin-bottom: 0; list-style-position: inside; }
+/* below the grid, at its reading width (timingpane.js timingHtml says why it is not a grid item) */
+.tm-card.tm-power { margin-top: 6px; max-width: calc(1840px * var(--chrome-scale, 1)); }
+.tm-card.tm-power[open] > summary { margin-bottom: 6px; }
+/* after a Power press the card leads the tab (timingpane.js timingHtml): the grid keeps the same gap under it */
+.tm-card.tm-power + .tm-grid { margin-top: 6px; }
+.tm-pw-chart { position: relative; }
+/* the label column fits a lane's name and its readings' range, such as "1,001.34 – 1,001.44 µs" */
+.tm-pw-row { display: grid; grid-template-columns: 12.5em minmax(0, 1fr); align-items: center; gap: 0 8px; }
+.tm-pw-lbl { display: flex; flex-direction: column; min-width: 0; color: var(--muted); line-height: 1.15;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.tm-pw-name, .tm-pw-rng { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-pw-rng { opacity: .8; font-variant-numeric: tabular-nums;
+  font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); }
+.tm-pw-lbl i { font-style: normal; opacity: .75; }
+.tm-pw-plot { position: relative; min-width: 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.tm-pw-svg { display: block; width: 100%; overflow: visible; }
+.tm-pw-none { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); pointer-events: none;
+  color: var(--muted); background: color-mix(in srgb, var(--panel) 70%, transparent); line-height: 1.1;
+  font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); }
+.tm-pw-phases { position: relative; height: calc(16px * var(--chrome-scale, 1)); }
+.tm-pw-phase { position: absolute; top: 0; box-sizing: border-box; padding: 0 3px; overflow: hidden; white-space: nowrap;
+  text-overflow: ellipsis; color: var(--muted); border-left: 1px solid var(--border);
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+.tm-pw-flag { position: absolute; top: 0; transform: translateX(-50%); color: var(--warn); cursor: default;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.tm-pw-svg .tm-pw-band { fill: color-mix(in srgb, var(--fg) 3%, transparent); }
+.tm-pw-svg .tm-pw-band-b { fill: color-mix(in srgb, var(--fg) 6%, transparent); }
+.tm-pw-svg .tm-pw-band-m { fill: color-mix(in srgb, var(--accent) 8%, transparent); }
+.tm-pw-int, .tm-pw-drv, .tm-pw-poll, .tm-pw-mean, .tm-pw-held { fill: none; }
+.tm-pw-int { stroke: var(--accent); stroke-width: 2.5; }
+.tm-pw-int.tm-vs-b, .tm-pw-held.tm-vs-b { stroke: var(--purple2); }
+.tm-pw-drv { stroke: var(--muted); stroke-width: 1; opacity: .75; }
+/* an unphased Compare's or pair's sides: each side's driver samples in its own colour */
+.tm-pw-drv.tm-vs-a { stroke: var(--accent); stroke-width: 1.5; opacity: 1; }
+.tm-pw-drv.tm-vs-b { stroke: var(--purple2); stroke-width: 1.5; opacity: 1; }
+/* and a side with no driver series draws its polled power, dotted, in its colour */
+.tm-pw-poll.tm-vs-a { stroke: var(--accent); }
+.tm-pw-poll.tm-vs-b { stroke: var(--purple2); }
+.tm-pw-poll { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 1 3; }
+.tm-pw-mean { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 6 3; opacity: .6; }
+.tm-pw-held { stroke: var(--info); stroke-width: 1.5; }
+.tm-pw-held.tm-vs-a { stroke: var(--accent); }
+.tm-pw-stale { stroke-dasharray: 3 3; opacity: .85; }
+.tm-pw-svg .tm-pw-thr { fill: var(--warn); }
+.tm-pw-svg .tm-pw-hit { fill: transparent; }
+.tm-pw-svg .tm-pw-hit:hover { fill: color-mix(in srgb, var(--fg) 9%, transparent); }
+.tm-pw-flagline { stroke: var(--warn); stroke-width: 1.5; }
+/* a flag line's hover target: a wide clear stroke over the line */
+.tm-pw-svg .tm-pw-flaghit { stroke: transparent; stroke-width: 9px; pointer-events: stroke; cursor: default; }
+.tm-pw-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+  color: var(--muted); background: color-mix(in srgb, var(--panel) 55%, transparent); }
+/* the legend sits in a chart row of its own, so it starts where the plots do whatever its font size */
+.tm-pw-legend { display: flex; flex-wrap: wrap; gap: 3px 14px; margin: 5px 0 0; color: var(--muted);
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.tm-pw-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.tm-pw-key { width: 22px; height: 8px; overflow: visible; }
+.tm-pw-note { margin-top: 4px; }
+/* the sides' clock and thermal caveats: a sign and a word each, the serve's words on a slow hover */
+.tm-pw-cavs { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; margin-left: 8px; vertical-align: baseline; }
+.tm-pw-cav { padding: 0 6px; border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: 9px;
+  color: var(--warn); white-space: nowrap; cursor: help; font-weight: normal;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.tm-pw-cavrow { margin-top: 6px; }
+.tm-pw-cavrow > .tm-pw-cavs { margin-left: 0; }
+.tm-pw-rounds { display: flex; align-items: center; gap: 4px; margin: 0 0 4px; color: var(--muted); }
+.tm-pw-rounds .tm-on { color: var(--fg); font-weight: 650; text-decoration: underline; }
+.tm-pw-phasetbl { margin-top: 6px; }
+.tm-pw-phasetbl > summary { cursor: pointer; color: var(--muted); }
+.tm-pw-phasetbl table { border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.tm-pw-phasetbl th, .tm-pw-phasetbl td { padding: 1px 10px 1px 0; text-align: right; white-space: nowrap; }
+.tm-pw-phasetbl th { color: var(--muted); font-weight: normal; }
+.tm-pw-phasetbl th:first-child, .tm-pw-phasetbl td:first-child { text-align: left; }
+/* a pair's A/B overlay: shut until asked for, under the pair's rows */
+.tm-bp-power { margin-top: 6px; }
+.tm-bp-power > summary { cursor: pointer; color: var(--muted); }
+.tm-bp-power > .tm-pw-body { margin-top: 4px; }
+
+/* Reserve the cost explanation while capability discovery is pending. It explains "the settings above", so it shows
+   only while they are open: closed, the summary already says what Perf and Power take. */
+.tm-power-cost { min-height: 2.6em; margin-top: 4px; }
+.bf-settings:not([open]) + .tm-power-cost { display: none; }
+/* the action bar and the Perf & power settings line share a line; opened, the settings take their own */
+#outputPane .op-sect-top.tm-top { flex-flow: row wrap; align-items: center; column-gap: 18px; }
+#outputPane .tm-top > .bf-settings { margin: 0; }
+#outputPane .tm-top > :is(.bf-settings[open], .tm-power-cost) { flex-basis: 100%; }
+
+.tm-time-column { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tm-ledger-graph { display: block; width: 100%; height: 54px; margin-top: 4px; }
+.tm-ledger-graph polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.tm-ledger-graph circle { fill: var(--accent); }
+.tm-ledger-count { display: inline-flex; gap: 5px; align-items: center; margin: 4px 0; }
+.tm-ledger-count input { width: 5em; }
+.tm-efficiency { padding: 6px 8px; color: var(--fg); }
+
+/* the Perf & power settings (benchform.js): the launch plan's bench, a row per setting with its unit, default and
+   range beside the box; the summary line names what Perf and Power will do */
+.bf-settings { margin: 2px 8px 6px; }
+.bf-settings > summary { cursor: pointer; color: var(--fg); font-size: var(--ui-font-size); }
+.bf-sum { color: var(--muted); }
+.bf-sum-part { display: inline-block; max-width: 100%; }
+.bf-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 28px; padding: 6px 0 2px 14px; }
+/* each group is at least as wide as a row's name, box and range, so a row never folds inside a wide body; a body
+   narrower than two of them stacks the groups */
+.bf-group { display: flex; flex-direction: column; gap: 3px; flex: 1 1 64ch; min-width: 0; max-width: 100%;
+  font-size: var(--ui-font-size); }
+.bf-h { color: var(--fg); letter-spacing: .02em; }
+/* one row per setting: its name, the box with its unit, then its default and range; a narrow tab wraps the row */
+.bf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+/* the box and its unit take 20ch, so each row's default and range fit beside it in a half-width group; a select
+   (L2, power readings) is as wide as the choice it shows, and at least the box column, so its default sits beside
+   it (sized to the longest choice, 'default cold' fell to a line of its own in a docked pane) and a short one's
+   default lines up with the boxes' */
+.bf-name { flex: 0 0 23ch; max-width: 100%; color: var(--fg); }
+.bf-ctl { flex: 0 0 min(20ch, 100%); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  min-width: 0; }
+.bf-ctl:has(select) { flex-basis: auto; min-width: min(20ch, 100%); max-width: 100%; }
+.bf-ctl input[type="number"], .bf-ctl input[type="text"] {
+  width: calc(8ch + 18px); height: max(22px, calc(1.2em + 4px)); box-sizing: border-box; padding: 0 2px 0 6px;
+  border-radius: 6px; background-color: var(--bg2); border: 1px solid var(--ch-line); color: var(--fg);
+  font-size: var(--control-font-size); font-variant-numeric: tabular-nums; }
+.bf-ctl input[aria-invalid="true"] { border-color: var(--bad); }
+.bf-ctl select { font-size: var(--control-font-size); max-width: 100%; min-width: 0; field-sizing: content; }
+.bf-ctl :disabled { cursor: not-allowed; color: var(--muted); }
+.bf-unit, .bf-range { color: var(--muted); }
+.bf-range { flex: 1 1 auto; min-width: 0; }
+.bf-err { color: var(--bad); }
+.bf-err:empty { display: none; }
+.bf-gnote { color: var(--muted); }
+.bf-note { margin: 4px 0 0 14px; }
+/* the "Time plain runs" switch spans the body above both groups; before a plan is open its box keeps its place unseen */
+.bf-plain { flex: 1 1 100%; font-size: var(--ui-font-size); }
+.bf-timed.bf-unknown .bf-ctl { visibility: hidden; }
+
+/* the Launch times card (launchtimes.js): each launch's GPU time against its launch number, warm-ups shaded, the timed
+   median dashed; y labels left of the plot, launch numbers under it */
+.lt-card .tm-h { display: flex; align-items: baseline; gap: 8px; }
+.lt-card .tm-sub { flex: 1 1 auto; min-width: 0; }
+.lt-csv { margin-left: auto; font-size: var(--control-font-size); }
+.lt-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 6px; margin-top: 6px; }
+.lt-yaxis { display: flex; flex-direction: column; justify-content: space-between; height: 120px; color: var(--muted);
+  font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.lt-area { position: relative; min-width: 0; }
+.lt-svg { display: block; width: 100%; overflow: visible;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.lt-svg .lt-warm { fill: color-mix(in srgb, var(--fg) 7%, transparent); }
+.lt-svg .lt-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.lt-svg .lt-med { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.lt-svg .lt-clip { fill: none; stroke: var(--warn); stroke-width: 2; }
+.lt-svg .lt-hit { fill: transparent; }
+.lt-svg .lt-hit:hover { fill: color-mix(in srgb, var(--fg) 10%, transparent); }
+.lt-warm-lbl { position: absolute; top: 2px; box-sizing: border-box; padding: 0 4px; overflow: hidden; white-space: nowrap;
+  color: var(--muted); pointer-events: none; }
+.lt-med-lbl { position: absolute; right: 4px; transform: translateY(-100%); color: var(--muted); pointer-events: none;
+  font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--bg) 70%, transparent); padding: 0 3px; }
+/* a median line near the plot's top: its label hangs under the line (launchtimes.js MED_LABEL_PX) */
+.lt-med-lbl.lt-med-under { transform: none; }
+.lt-xaxis { display: flex; justify-content: space-between; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lt-note { margin-top: 4px; color: var(--muted); }

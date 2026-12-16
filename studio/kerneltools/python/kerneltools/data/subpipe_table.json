@@ -1,0 +1,62 @@
+{
+ "SUBPIPE_BY_ARCH": {
+  "sm_120a": {
+   "alu": {
+    "measured_subpipes": [
+     "alu_size_64b",
+     "aluheavy"
+    ],
+    "n_opcodes": 38,
+    "peak_inst_per_sm_cy_range": [
+     1.97,
+     3.9
+    ],
+    "split_note": "aluheavy ~2/cy; light ALU ops dual-issue to ~3.9; 64-bit operands halve throughput"
+   },
+   "fma": {
+    "measured_subpipes": [
+     "fma_type_fp16",
+     "fmaheavy",
+     "fmaheavy_subpipe_alulite",
+     "fmaheavy_subpipe_fmaheavy",
+     "fmalite"
+    ],
+    "n_opcodes": 26,
+    "peak_inst_per_sm_cy_range": [
+     1.0,
+     3.9
+    ],
+    "split_note": "two sub-pipes (fmaheavy + fmalite), each accepting one warp-instruction per 2 cy. FFMA/FADD/FMUL/FHFMA take ONE and steer between them, so they reach ~3.9/cy (NCU fmaheavy 0.49 + fmalite 0.49). HFMA2/HADD2/HMUL2/FFMA2 take BOTH, so they cap at ~2/cy (NCU ~0.99 + ~0.99) and no other FMA op can fill the gap. IMAD takes fmaheavy only (~2/cy) and leaves fmalite free for a scalar FMA. .WIDE/.HI ~1 (writeback-limited). The gap cycle of any 2-cy FMA op is a FREE issue slot for a different port -- a LOP3 beside an HFMA2 costs nothing (, sm_100a)."
+   },
+   "fp64": {
+    "measured_subpipes": [
+     "fp64_op_fp64"
+    ],
+    "n_opcodes": 19,
+    "peak_inst_per_sm_cy_range": [
+     0.05,
+     0.06
+    ],
+    "split_note": "single fp64 sub-pipe, ~0.06/cy (consumer Blackwell has minimal fp64)"
+   },
+   "uniform": {
+    "measured_subpipes": [],
+    "n_opcodes": 1,
+    "peak_inst_per_sm_cy_range": [
+     3.9,
+     3.9
+    ],
+    "split_note": "uniform datapath (one lane/warp), peak 3.9/cy (0.03 was a pipe_uniform attribution artifact, corrected 2026-07-01) — body-patch-hang-risky (§3j)"
+   },
+   "xu": {
+    "measured_subpipes": [],
+    "n_opcodes": 15,
+    "peak_inst_per_sm_cy_range": [
+     0.5,
+     0.5
+    ],
+    "split_note": "transcendental/conversion (MUFU/FLO/POPC/narrow-convert), ~0.5/cy"
+   }
+  }
+ }
+}

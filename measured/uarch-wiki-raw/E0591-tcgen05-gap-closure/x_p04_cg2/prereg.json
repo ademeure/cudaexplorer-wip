@@ -1,0 +1,16 @@
+{
+ "written_utc": "2026-10-12T23:28:09Z", "note": "written while batches A/B were in flight, before any result was read",
+ "a_legality": "every 2-CTA cell at N%16==8 (N72..248, 16 cells) traps 715; 2-CTA sparse s8 at N72/N248 traps 715; 1-CTA sparse s8: N24 M128 runs (gate 0), N72 M128 and N40 M64 trap 715 (dense i8 rule)",
+ "b_ss_m128_refit": "max(N/4, 16+N/8+[N<=96]) for every kind; tolerance 0.01",
+ "b_ss_m256_table": {"16": 39, "32": 39, "48": 41, "64": "43 dense / 43.337 block-scaled", "80": "45.337 dense / 46 block-scaled", "96": 49.332, "112": 56, "128": 64, ">=144": "N/2", "tolerance": "0.01 integer entries, 0.05 non-integer (ladders not a multiple of 3)"},
+ "b_ts": "M256 max(12, N/2); M128 max(13, 10+N/8, N/4); tolerance 0.01",
+ "c_sparse_candidates": {
+   "TS (M128 and M256)": "N/2 for N>=32",
+   "SS M128 L1": "max(39, N/2)", "SS M128 L1b": "max(39, 31+N/8, N/2)",
+   "SS M256 L2": "max(51, N/2) (52 block-scaled)", "SS M256 L2b": "max(51, 43+N/8, N/2) (52 floor block-scaled)",
+   "basis": "only N64 and N256 were measured (res_legal_sp.json): SS M128 39/128, SS M256 51 (52 bs)/128, TS 32/128; all candidates fit both points"},
+ "c_sp16": "2-CTA sparse bf16 N16 M128/M256 runs (not trap)",
+ "ctl": {"ctl_expect": "bad_val 606208/rank", "ctl_dev_footprint_M256": "bad_sent 151552/rank", "ctl_dev_footprint_M128": "bad_sent 151552/rank", "ctl_pos": 0,
+         "skip1_M256": "bad_val 606208/rank, lane0 col0 = 24128.0 (1508*16)", "skip1_M128": "bad_val 303104/rank, lane0 col0 = 24128.0", "skip1_pos_nostamps": 0},
+ "slow_pairs": "2-CTA TS N16: some clusters with SM pairs inside 16..31 show slope +1; the same SMs in 1-CTA TS N16 (same board uuid) are at the board median (|slope - median| < 0.5)"
+}

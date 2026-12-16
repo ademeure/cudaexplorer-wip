@@ -1,0 +1,280 @@
+{
+ "key": "p06_commit",
+ "result": {
+  "topic": "p06_commit: UTCBAR commit arrival vs outstanding MMAs (TS/.ws/block-scaled, k=1..256), UTCBAR.2CTA(.MULTICAST) timing, UTCBAR details and the two-commit hang mechanism (E0590 follow-up to E0589)",
+  "findings_md": "## p06_commit: results (B200, all 148 SMs unless noted)\n\nAll three CORE items were measured. Two builds were needed: `tc5x_p06_commit_1` (built from `p06.cu`, 7 kernels) and `tc5x_p06_commit_2` (built from `p06b.cu`, a follow-up for the mbarrier state readout). There were two GPU batches.\n\n**GPU: `kbrun.gpu_spent()` = 60.43 s of 70.** The batches were 44.1 s (11 items) and 16.33 s (1 item), per `gpu_ledger.jsonl`. Wall clock was about 27 min.\n\n`verdicts.json` has 92 claims: 88 CONFIRMED, 3 REFUTED (all three are measured findings, listed below) and 1 NOT-EVALUATED. Raw returns are `raw_p06_b1.json` and `raw_p06b.json`, with volume outputs inlined. Decoded data is in `res_p06_b1.json` and `res_p06b.json`. Per-rung tables and laws are in `result_p06.json` and `ana_p06.json`.\n\n### CORE 1: commit arrival against outstanding MMAs, k = 1,2,3,4,8,16,32,64,128,256\nSource: `res_p06_b1.json`, cell `core1` (5 plan steps `cm_<form>`). Each value is the 3-rep median over 148 SMs. The min equals the max in every cell, and every value gate is bad = 0 (13/13).\n\n- **Law: total(k) = T1 + (k\u22121)\u00b7MMA_cy.** CONFIRMED with residual 0 at all 10 rungs in all 13 cells, using the README \u00a73.3 cy/MMA.\n\n| cell | cy | T1 | commit\u2192arrive, k = 1/2/3/4/8/16/32/64/128/256 | plateau | UTCBAR issue stall at plateau |\n|---|---|---|---|---|---|\n| h_ss M128N256 | 128 | 232 | 196/296/396/496/875/896/\u2026 | 896 (k \u2265 16) | 106 |\n| h_ss M128N64 | 48 | 136 | 100/120/140/160/240/315/\u2026 | 315 (k \u2265 16) | 26 |\n| h_ss M64N64 | 32 | 120 | 84/88/92/96/112/144/208/235/235/235 | **235 (k \u2265 64)** | 10 |\n| h_ts M128N256 | 128 | 198 | 164/264/364/464/864/994/\u2026 | 994 | 106 |\n| h_ts M128N64 = M64N64 | 32 | 102 | 68/72/76/80/96/128/192/274/\u2026 | 274 (k \u2265 64) | 10 |\n| hws_ss M128N64 | 48 | 136 | same as h_ss M128N64 | 315 | 26 |\n| hws_ss M64N64 | 32 | 106 | 70/74/78/82/98/130/194/221/\u2026 | 221 (k \u2265 64) | 10 |\n| hws_ss M32N64 | 28 | 98 | 62 at every k | 62 (no backlog) | 2 |\n| qs_ss (mxf8) M128N256 / N64 | 128 / 48 | 230 / 134 | 197/295/393/491/875/896\u2026 \u00b7 101/119/137/155/227/315\u2026 | 896 / 315 | 106 / 26 |\n| o4_ts (nvf4) M128N256 / N64 | 128 / 32 | 202 / 104 | 169/269/\u2026/869/994\u2026 \u00b7 71/75/\u2026/195/274\u2026 | 994 / 274 | 106 / 10 |\n\n- **The M64N64 SS plateau is now established: 235 cy at k = 64, 128 and 256.** It was open in \u00a75.12.\n- **Commit\u2192arrive grows by (MMA_cy \u2212 loop issue cy) per extra MMA before the plateau.** CONFIRMED in 13/13 cells. The loop issue cost is 28 cy, or 30 cy for UTCQMMA with scale factors, so qs N256 grows by +98 rather than +100.\n- **The x_alloc \u00a75.12 commit\u2192arrive table is reproduced exactly at 24/24 points**, including the issue-stall brackets [23]/[106], [26] and [10].\n  - T1 is +9 cy here (232/136/120 against x_alloc's 223/127/111). That equals the README's `gen/res_bf16_ss.json` single_done.\n  - The offset sits in the MMA-issue segment (k = 1 MMA issue is 34 cy here). Its source was not isolated.\n- **The 1-CTA UTCBAR issue stall is a step function** with values 2 / 10 / 26 / 106, by cell as in the table.\n\n### CORE 2: UTCBAR.2CTA(.MULTICAST), bf16 SS M256, 74 clusters\nSource: `res_p06_b1.json`, cells `core2_mc` (steps 0 and 1), `core2_nomc` and `cg2err_*`. The value gate passes on both ranks in every row.\n\n- **Issuer own-bar arrival follows total = T1 + (k\u22121)\u00b7cy, CONFIRMED.**\n  - At N64: T1 = 188 and cy = 43, with residuals 0/\u22121.\n  - At N256: T1 = 284 and cy = 128, with residuals 0 at k = 1..64.\n  - For a single MMA, commit\u2192own arrival is 143 cy (N64) and 239 cy (N256).\n  - At N256, commit\u2192own plateaus at 2803 cy for k = 32 and 64, with a 106 cy issue stall. At N64, k = 64 shows a 21 cy stall.\n- **An empty 2-CTA commit (k = 0) arrives 74 cy after issue** (73 cy without multicast). The 1-CTA empty commit takes 45 cy.\n- **Peer side, bound only.** The round trip (commit \u2192 peer TRYWAIT observes \u2192 lane-0 `arrive.release.cluster` \u2192 issuer observes) minus the issuer's own arrival is **383 cy at all 16 (k, N) points, including k = 0**. So the peer arrival trails the issuer's by a constant that does not depend on k, at most 383 cy. Rep 0 of the first k is a warm-up outlier (1020 / 1117 cy).\n- **Mask 1:** the issuer arrives 12/12 times and the peer bar never completes (0/12, bounded). This is the negative control.\n- **`UTCBAR.2CTA [bar], URZ` without multicast** (never executed before) runs.\n  - It arrives only on the issuing CTA's barrier: r1_ok = 0/12, so the \"also completes the peer bar\" claim is REFUTED.\n  - Its timing is identical to the multicast form (143/157/187 cy).\n  - In the mask-1 and no-multicast rows, the \"round trip\" column is just rank 1's bounded-wait timeout, not a latency.\n- **The 5 `cg2_h_ss` ERROR rows of `gen/res_cg2.json`** (M128N8, M256N8, M64N64, M128N24, M256N24) each trap with CUDA_ERROR_ILLEGAL_INSTRUCTION (715) as gated single cells, while the same kernel and commit run at M256 N64/N256. The MMA-shape attribution is CONFIRMED for these rows.\n\n### CORE 4: UTCBAR details (`res_p06_b1.json` cell `core4_safe` steps 0 and 1, `core4_mcast_*`; `res_p06b.json`)\n- **(a) Unrolled UTCBAR stream with no loop tail: 4.0 cy per UTCBAR.**\n  - U = 16/32/64 issue in 66/130/258 cy, identical on every SM and every rep.\n  - In the stamped stream, the first 4 UTCBARs are 2 cy apart and every later one 4 cy.\n  - A commit issued after the stream is observed 48 cy after the stream ends, whatever the stream length.\n- **(b) The 57 vs 49 cy difference between cbt modes 0 and 6 is explained.**\n  - Both replicas reproduce 57/49 cy, and swapping their order does not change them, so it is not a first-commit effect.\n  - Distance sweep: with the clock read before the R2UR and d NOPs between the R2UR and the UTCBAR, the UTCBAR issues at max(16, d+4) cy for d = 0..24. The barrier UR therefore has to be about 12 cy old.\n  - Commit\u2192observe is a constant 45 cy at every d.\n  - So the gap comes from the R2UR\u2192UTCBAR forwarding distance (CONFIRMED).\n- **(c) The two-commit hang mechanism is now measured, not inferred** (`res_p06b.json`, PTX `mbarrier.arrive` state token plus `pending_count`).\n  - **Token encoding,** calibrated with software arrivals only: bit 63 is the parity of the current phase, and bits [43:63) hold (2^20 \u2212 pending) mod 2^20.\n  - **Each UTCBAR is one arrival, CONFIRMED with unique predictions** (pending = count \u2212 n):\n    - count 3 + 1 empty commit \u2192 2;\n    - count 3 + 2 commits \u2192 1;\n    - count 5 + 2 \u2192 3;\n    - count 5 + 3 \u2192 2.\n  - **On a count-1 barrier the phase bit tracks the number of commits:**\n    - after MMA, CB the phase bit is 1;\n    - after MMA, CB, CB it is 0, the same token as a fresh barrier (two completions);\n    - after MMA, CB, CB, CB it is 1;\n    - after CB, CB with no MMA it is 0.\n  - The wait test in `res_p06_b1.json` C agrees. After MMA, CB, CB a parity-1 wait passes at the first TRYWAIT and a parity-0 wait never completes within 4 TRYWAITs. The controls (MMA, CB at count 1; MMA, CB, CB at count 2) give the opposite result.\n- **(c) REFUTED: a plain `ld.volatile.shared` of the 8-byte mbarrier word does not show phase or pending count.**\n  - After `mbarrier.inval` + `mbarrier.init` it reads lo = (2^20\u2212count)<<1 and hi = (2^20\u2212count)<<11 for 6 unique counts, and then never changes on UTCBAR or PTX arrivals.\n  - After a plain init it reads 0.\n- **(d) UTCBAR.MULTICAST in a non-cluster launch:**\n  - mask 1 traps 715 (`core4_mcast_mask1`);\n  - mask 0x80000000 does not trap, issues in 11 cy, and never arrives within 8 TRYWAITs (62,373 cy) (`core4_mcast_mask80000000`).\n  - So the README's \"illegal outside a cluster\" holds for mask 1 only.",
+  "files": [
+   "<scratch>/tc5/x_p06_commit/verdicts.json",
+   "<scratch>/tc5/x_p06_commit/result_p06.json",
+   "<scratch>/tc5/x_p06_commit/res_p06_b1.json",
+   "<scratch>/tc5/x_p06_commit/raw_p06_b1.json",
+   "<scratch>/tc5/x_p06_commit/res_p06b.json",
+   "<scratch>/tc5/x_p06_commit/raw_p06b.json",
+   "<scratch>/tc5/x_p06_commit/ana_p06.json",
+   "<scratch>/tc5/x_p06_commit/gen_p06.py",
+   "<scratch>/tc5/x_p06_commit/p06.cu",
+   "<scratch>/tc5/x_p06_commit/run_p06.py",
+   "<scratch>/tc5/x_p06_commit/gen_p06b.py",
+   "<scratch>/tc5/x_p06_commit/p06b.cu",
+   "<scratch>/tc5/x_p06_commit/run_p06b.py",
+   "<scratch>/tc5/x_p06_commit/ana_p06.py",
+   "<scratch>/tc5/x_p06_commit/mk_results.py",
+   "<scratch>/tc5/x_p06_commit/mk_results_b.py",
+   "<scratch>/tc5/x_p06_commit/gpu_ledger.jsonl",
+   "<scratch>/tc5/x_p06_commit/tc5x_p06_commit_1.patches.json",
+   "<scratch>/tc5/x_p06_commit/tc5x_p06_commit_2.patches.json",
+   "<scratch>/tc5/x_p06_commit/run_b1.log",
+   "<scratch>/tc5/x_p06_commit/run_b2.log"
+  ],
+  "open": [
+   "The 5 cg2_o4_ss (nvf4) ERROR rows of gen/res_cg2.json were not re-run, because no 2-CTA block-scaled commit kernel was built (NOT-EVALUATED in verdicts.json).",
+   "2-CTA commit timing was measured for bf16 SS M256 N64/N256 only. The 2-CTA TS, .ws and block-scaled forms, M128 2-CTA, and UTCBAR.2CTA.MULTICAST with mask 2 (peer only) were not run.",
+   "The one-way commit to peer arrival latency is still unresolved. Only the bound exists: the peer trails the issuer's own arrival by a k-independent amount of at most 383 cy (round trip minus own arrival).",
+   "The +9 cy T1 offset between this instrument and x_alloc al2b_cm is unexplained. Commit to arrive is identical; the offset sits in the MMA-issue segment, and its source was not isolated.",
+   "Why a generic ld.volatile.shared of the mbarrier word reads the init encoding after inval+init but 0 after a plain init, and never reflects arrivals, was not investigated.",
+   "Two stamped-stream points need a test: the first 4 UTCBARs at 2 cy then 4 cy each (a 4-deep issue buffer is the guess), and the 2-CTA N256 commit to arrive plateau of 2803 cy (vs 896 for 1-CTA M128N256).",
+   "UTCBAR WAKEUP/A0TX and the 2nd UR operand [32:40) were not touched (outside this package's items).",
+   "GPU budget left: about 9.6 s of 70 (kbrun.gpu_spent() = 60.43), too little for another batch."
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "GPU: kbrun.gpu_spent() = 60.43 s of 70; batches 44.1 s (11 items) and 16.33 s (1 item) per gpu_ledger.jsonl",
+    "status": "CONFIRMED",
+    "note": "The ledger gpu_s values are 44.1 and 16.33, which sum to 60.43. run_b2.log prints 'GPU spent 60.43'. The 44.1 figure is the patched billed_s; the batch's own log printed 43.56."
+   },
+   {
+    "claim": "Wall clock about 27 min",
+    "status": "CONFIRMED",
+    "note": "Approximate only. File mtimes run from gpu_budget_s at 23:18 to verdicts.json at 23:44, about 26 min."
+   },
+   {
+    "claim": "Two builds: tc5x_p06_commit_1 from p06.cu (7 kernels) and tc5x_p06_commit_2 from p06b.cu",
+    "status": "CONFIRMED",
+    "note": "p06.cu has 7 kernels: cm_h_ss/h_ts/hws_ss/qs_ss/o4_ts, c2_cm and cbt2. p06b.cu has 1 (mbs). Re-running gen_p06.py and gen_p06b.py reproduces both .cu files byte-identically. The patches.json SHAs match the logs."
+   },
+   {
+    "claim": "verdicts.json has 92 claims: 88 CONFIRMED, 3 REFUTED, 1 NOT-EVALUATED",
+    "status": "CONFIRMED",
+    "note": "Counter over verdicts.json. One wording issue: the cg2err CONFIRMED claim text says 'the 10 gen/res_cg2.json ERROR rows', but only 5 were run. The NOT-EVALUATED entry covers the other 5."
+   },
+   {
+    "claim": "CORE 1: each value is the 3-rep median over 148 SMs, min = max in every cell, value gate bad = 0 (13/13)",
+    "status": "CONFIRMED",
+    "note": "Independent decode of raw_p06_b1.json item 0, steps 0-4. There are 444 samples per rung, min = max at every rung, nsm = 148, and bad = 0 in all 13 cells. The block-0 dumps also match nmma*expect on all live lanes. At M64 only lanes 0-15 of each quadrant are written; the other lanes hold the previous row's value."
+   },
+   {
+    "claim": "Law total(k) = T1 + (k-1)*MMA_cy (README \u00a73.3 cy) with residual 0 at all 10 rungs in all 13 cells",
+    "status": "CONFIRMED",
+    "note": "Re-derived: residual 0 at all 130 points. The \u00a73.3 cy values match what run_p06.py used (SS M128 N256/N64/M64N64 = 128/48/32, TS = 128/32, .ws M32/64/128 N64 = 28/32/48, block-scaled = dense). At hws_ss M32N64, cy = 28 equals the loop issue cost, so that cell cannot tell an MMA-bound pipeline from an issue-bound one."
+   },
+   {
+    "claim": "Per-cell table (cy, T1, commit->arrive per k, plateau, UTCBAR issue stall at plateau) for all 13 cells",
+    "status": "CONFIRMED",
+    "note": "Every number in the table matches my decode, including h_ts M128N64 = M64N64 and hws_ss M128N64 = h_ss M128N64 at every rung."
+   },
+   {
+    "claim": "The M64N64 SS plateau is established: 235 cy at k = 64, 128, 256",
+    "status": "CONFIRMED",
+    "note": "h_ss M64N64 commit->arrive is 235 at k = 64, 128 and 256, with min = max. README \u00a75.12 had only k = 64."
+   },
+   {
+    "claim": "Commit->arrive grows by (MMA_cy - loop issue cy) per extra MMA before the plateau, CONFIRMED in 13/13 cells",
+    "status": "WRONG",
+    "note": "The verdict only tested k = 1..4. There are two unnamed misses before the plateau. h_ss M128N256 k=8 gives 875, but the line predicts 896 (plateau at k \u2265 16). qs_ss M128N256 k=8 gives 875, but the line predicts 883. In both, the UTCBAR issue stall has already risen (23 and 10 cy) and absorbs the difference: stall + commit->arrive stays on the line (898 = 2+896, 885 = 2+883). The law holds at k = 1..4 in 13/13 cells and at every pre-plateau rung in the other 11 cells."
+   },
+   {
+    "claim": "Loop issue cost is 28 cy, or 30 cy for UTCQMMA with scale factors, so qs N256 grows by +98",
+    "status": "CONFIRMED",
+    "note": "MMA issue segments: h_ss 34/62/90/118, qs_ss 31/61/91/121, so 30/MMA, and growth is 98/98/98. This is specific to the form: o4_ts (UTCOMMA.4X, also with scale factors) issues at 28/MMA."
+   },
+   {
+    "claim": "x_alloc \u00a75.12 commit->arrive table reproduced exactly at 24/24 points, including issue-stall brackets [23]/[106], [26], [10]",
+    "status": "CONFIRMED",
+    "note": "Compared against x_alloc/res_al2_cm_B2.json directly. commit_to_arrive and commit_issue are equal at 24/24 points (k = 1..64 \u00d7 3 shapes). Same kernel design, so systematic effects would be shared."
+   },
+   {
+    "claim": "T1 is +9 cy vs x_alloc (232/136/120 vs 223/127/111) and equals gen/res_bf16_ss.json single_done",
+    "status": "CONFIRMED",
+    "note": "gen/res_bf16_ss.json single_done is 232/136/120 for M128N256/M128N64/M64N64."
+   },
+   {
+    "claim": "The +9 offset sits in the MMA-issue segment (k = 1 MMA issue 34 cy here); source not isolated",
+    "status": "CONFIRMED",
+    "note": "The mma_issue delta against x_alloc is +9 at all 24 points, and commit_issue and commit->arrive deltas are 0. The first loop iteration is longer than the steady state in every form (h_ss 34 vs 28, h_ts 32 vs 28, qs 31 vs 30, o4 31 vs 28). That fits a setup residue such as R2UR->MMA forwarding inside the t0 window, but this was not isolated."
+   },
+   {
+    "claim": "The 1-CTA UTCBAR issue stall is a step function with values 2 / 10 / 26 / 106 by cell",
+    "status": "WRONG",
+    "note": "The plateau values are 2/10/26/106, but the transition is not a clean step. h_ss M128N256 k=8 has a stall of 23, which is not one of the four values. qs_ss M128N256 passes through 10 at k=8 before reaching 106. h_ts/o4_ts N256 jump from 2 to 106."
+   },
+   {
+    "claim": "CORE 2 issuer own-bar arrival total = T1 + (k-1)*cy: N64 T1 188, cy 43, residuals 0/-1; N256 T1 284, cy 128, residuals 0 at k = 1..64",
+    "status": "CONFIRMED",
+    "note": "Totals are issue + commit issue + own. N64: 188, 230, 316, 488, 832, 1520, 2896 (residual 0 at k=1, then -1). N256: residual 0 at k = 1, 2, 4, 8, 16, 32, 64. The cy values match README \u00a73.9."
+   },
+   {
+    "claim": "Single MMA commit->own arrival 143 cy (N64), 239 cy (N256)",
+    "status": "CONFIRMED",
+    "note": "These are medians (N64 range 134-144, N256 239-240)."
+   },
+   {
+    "claim": "N256 commit->own plateaus at 2803 cy for k = 32, 64 with a 106 cy issue stall; N64 k=64 shows a 21 cy stall",
+    "status": "CONFIRMED",
+    "note": "Median 2803 (range 2799-2803) and commit issue 106 at k = 32 and 64; N64 k=64 commit issue is 21. The plateau rests on only 2 rungs; no k = 128/256 at 2-CTA."
+   },
+   {
+    "claim": "Empty 2-CTA commit (k=0) arrives 74 cy after issue (73 without multicast); the 1-CTA empty commit takes 45 cy",
+    "status": "CONFIRMED",
+    "note": "Values re-derived: 74 (range 74-75) multicast, 73 no multicast, and 45 from the cbt2 distance sweep. The two numbers come from different wait loops: the 2-CTA path uses the bounded loop (extra MOV, SEL and MOV), the 1-CTA path the plain spin. So the 29-cy difference is not a clean 2-CTA cost."
+   },
+   {
+    "claim": "Round trip minus issuer own arrival is 383 cy at all 16 (k, N) points including k=0",
+    "status": "CONFIRMED",
+    "note": "Per sample (reps 1-2, and rep 0 except the first k of each cfg row) it is 383 in 67 clusters and 384 in 7, at every k including N256 k = 32/64, where rank 1 used extra TRYWAITs."
+   },
+   {
+    "claim": "So the peer arrival trails the issuer's by a k-independent constant of at most 383 cy",
+    "status": "UNSUPPORTED",
+    "note": "The design gives only an upper bound: peer - own \u2264 383 - (peer observe + remote arrive + issuer observe) + own-observe latency. Nothing bounds it from below, so 'trails' (peer later than issuer) is not shown; the peer may arrive at the same time or earlier. k-independence is inferred from the constant sum, which is reasonable."
+   },
+   {
+    "claim": "Rep 0 of the first k is a warm-up outlier (1020 / 1117 cy)",
+    "status": "CONFIRMED",
+    "note": "1020 and 1117 are cluster 0's rep 0 at k=1 (N64/N256). Across clusters the range is 645-1030 and 734-1134. Rep 0 of k=16, the first k of the second cfg row, is also an outlier: 863-1232 and 2231-2626. Medians over 222 samples are unaffected."
+   },
+   {
+    "claim": "Mask 1: issuer arrives 12/12, peer bar never completes 0/12 (negative control)",
+    "status": "CONFIRMED",
+    "note": "r0_ok is 12 and r1_ok 0 in all 74 clusters. r1 used 96 TRYWAIT iterations (12 \u00d7 8), so the peer check can fail."
+   },
+   {
+    "claim": "UTCBAR.2CTA [bar], URZ without multicast runs and arrives only on the issuing CTA's barrier (r1_ok = 0/12); 'also completes the peer bar' REFUTED",
+    "status": "CONFIRMED",
+    "note": "r0_ok is 12 and r1_ok 0 in all 74 clusters, bounded by 4 TRYWAITs (about 31,300 cy). Only the peer barrier at the same smem offset was checked."
+   },
+   {
+    "claim": "UTCBAR.2CTA without multicast was never executed before",
+    "status": "NOT-CHECKABLE",
+    "note": "This is a claim about history and cannot be re-derived from this package's outputs. The README lists only the PTX->SASS mapping for it."
+   },
+   {
+    "claim": "No-multicast timing identical to multicast (143/157/187 cy)",
+    "status": "CONFIRMED",
+    "note": "Own arrival is 143/157/187 at k = 1/2/4 in both forms. k=0 is 73 vs 74."
+   },
+   {
+    "claim": "In mask-1 and no-multicast rows the round-trip column is rank 1's bounded-wait timeout",
+    "status": "CONFIRMED",
+    "note": "About 62,400 cy, which is 8 TRYWAITs at about 7.8k each, and about 31,300 cy, which is 4."
+   },
+   {
+    "claim": "The 5 cg2_h_ss ERROR rows (M128N8, M256N8, M64N64, M128N24, M256N24) trap 715 as gated single cells while the same kernel/commit runs at M256 N64/N256; MMA-shape attribution CONFIRMED",
+    "status": "CONFIRMED",
+    "note": "Items 3-7 each failed with 715, with no outputs. These are exactly the 5 cg2_h_ss ERROR rows in gen/res_cg2.json. All five have N%16 \u2260 0 or M = 64, consistent with the \u00a73.9 2-CTA legal set. The positive controls here are only M256; M128 vs N is not separated within this kernel."
+   },
+   {
+    "claim": "(a) Unrolled UTCBAR stream: 4.0 cy per UTCBAR; U = 16/32/64 issue in 66/130/258 cy on every SM and rep",
+    "status": "CONFIRMED",
+    "note": "min = max = 66/130/258 over 148 SMs \u00d7 3 reps, giving a slope of 4.0."
+   },
+   {
+    "claim": "Stamped stream: first 4 UTCBARs 2 cy apart, every later one 4 cy",
+    "status": "CONFIRMED",
+    "note": "Approximate, from medians. Stamps are 11, 13, 15, 17, 22, 26, \u2026: gaps of 2/2/2, then 5, then 4. Later stamps vary across SMs by up to +46 cy. This model also accounts for the unrolled intercept (66 = 11 + 3\u00b72 + 12\u00b74 + 1)."
+   },
+   {
+    "claim": "A commit issued after the stream is observed 48 cy after the stream ends, for any stream length",
+    "status": "CONFIRMED",
+    "note": "drained - issue is 114-66, 178-130 and 306-258, which is 48 each time (U = 16/32/64 only)."
+   },
+   {
+    "claim": "(b) 57/49 cy reproduce in both replicas, and swapping order does not change them (not a first-commit effect)",
+    "status": "CONFIRMED",
+    "note": "Step 0 gives mode0 57/57 and mode6 49/49; step 1 (swapped) gives the same. In step 1 the mode-6 replica is the kernel's first commit, and it is still 49."
+   },
+   {
+    "claim": "Distance sweep: UTCBAR issues at max(16, d+4) for d = 0..24, so the barrier UR must be ~12 cy old",
+    "status": "CONFIRMED",
+    "note": "d = 0..12 gives 16, d = 16 gives 20 and d = 24 gives 28. Twelve d values were tested; d = 7, 9, 11 and 13-15 were not, so the break between 12 and 16 is only bracketed."
+   },
+   {
+    "claim": "Commit->observe is a constant 45 cy at every d",
+    "status": "CONFIRMED",
+    "note": "arrive - issue is 45 at all 12 d, both reps, both steps."
+   },
+   {
+    "claim": "The 57 vs 49 gap comes from the R2UR->UTCBAR forwarding distance",
+    "status": "CONFIRMED",
+    "note": "This is a consistent model, not a direct measurement: the replicas have no issue stamp. 57 = ~12 + 45 for an R2UR right before t0, and 49 = ~4 + 45 with 5 instructions between R2UR UV1 and t0."
+   },
+   {
+    "claim": "(c) Token encoding: bit 63 = current-phase parity, bits [43:63) = (2^20 - pending) mod 2^20 (software arrivals only)",
+    "status": "CONFIRMED",
+    "note": "raw_p06b.json re-decoded. fresh_c1/c3 give 7ffff800/7fffe800 with pending_count 1/3. ptx_arrive_x2_c1 token2 is fffff800 (phase flips), and ptx_arrive_x2_c3 token2 is 7ffff000 (pending 2). The low word is 0. 148 SMs, tags OK."
+   },
+   {
+    "claim": "Each UTCBAR is one arrival: count3+1 empty -> 2, count3+2 -> 1, count5+2 -> 3, count5+3 -> 2",
+    "status": "CONFIRMED",
+    "note": "All four match pending = count - n, and dedup / empty-commit-skipped predictions differ in each case."
+   },
+   {
+    "claim": "On a count-1 barrier the phase bit tracks the number of commits (MMA,CB -> 1; MMA,CB,CB -> 0; MMA,CB,CB,CB -> 1; CB,CB -> 0)",
+    "status": "CONFIRMED",
+    "note": "Tokens are fffff800 / 7ffff800 / fffff800 / 7ffff800. This excludes both 'zero completions yet' (MMA,CB,CB,CB would be 0) and dedup (MMA,CB,CB would be 1)."
+   },
+   {
+    "claim": "b1 wait test: after MMA,CB,CB a parity-1 wait passes at first TRYWAIT, parity-0 never in 4; controls give the opposite",
+    "status": "CONFIRMED",
+    "note": "Re-derived from the b1 C section. Caveat: 'parity-1 passes, parity-0 fails' is also what a barrier with zero completions gives (b2 fresh_c3: test_wait parity 1 = 1 on an incomplete phase 0). So this test alone does not separate 2 completions from 0; the controls and the b2 tokens settle it."
+   },
+   {
+    "claim": "(c) REFUTED: ld.volatile.shared of the mbarrier word after inval+init reads lo = (2^20-count)<<1, hi = (2^20-count)<<11 for 6 counts and never changes on UTCBAR or PTX arrivals",
+    "status": "CONFIRMED",
+    "note": "The mapping holds for counts 1, 2, 3, 5, 42 and 1048575. nchg is 0 in all 4 C subtests (96-poll loop), word_before = word_after, and the count-3/count-1 words after one PTX arrive are unchanged."
+   },
+   {
+    "claim": "After a plain init the word reads 0",
+    "status": "CONFIRMED",
+    "note": "Observed in all 12 mbs tests \u00d7 3 reads (res_p06b.json). The contrast with inval+init crosses two kernels and builds: b1 never LDS-read its plain-init barriers (mbar, msink). So the init form is not isolated as the cause."
+   },
+   {
+    "claim": "(d) UTCBAR.MULTICAST mask 1 in a non-cluster launch traps 715",
+    "status": "CONFIRMED",
+    "note": "Item 9 failed with 715; the same kernel and section with mask 0x80000000 ran. This package has no in-cluster 1-CTA multicast control; README x_alloc shows mask 1 working in a 2-CTA cluster."
+   },
+   {
+    "claim": "Mask 0x80000000 does not trap, issues in 11 cy, never arrives within 8 TRYWAITs (62,373 cy)",
+    "status": "CONFIRMED",
+    "note": "One CTA, n = 1: issue 11, ok 0, t_end 62373."
+   },
+   {
+    "claim": "So the README's 'illegal outside a cluster' holds for mask 1 only",
+    "status": "UNSUPPORTED",
+    "note": "Only masks 1 and 0x80000000 were run, so 'only' generalizes beyond the tested cells. Supported wording: it holds for mask 1; mask 0x80000000 does not trap; other masks are untested."
+   },
+   {
+    "claim": "OPEN: GPU budget left about 9.6 s of 70",
+    "status": "CONFIRMED",
+    "note": "70 - 60.43 = 9.57."
+   }
+  ],
+  "method_flaws": [
+   "Verdicts for the CORE 1 growth law tested only k = 1..4, and the findings call it CONFIRMED 'before the plateau' in 13/13 cells. The two pre-plateau misses at k = 8 (h_ss M128N256 875 vs 896, qs_ss M128N256 875 vs 883) are not named, against the repo rule to name every miss of a law.",
+   "The 'step function 2/10/26/106' statement ignores transitional stall values in the raw data: 23 at h_ss N256 k=8, and 10 at qs_ss N256 k=8 on the way to 106.",
+   "The timing window from t0 includes setup residue. The first MMA loop iteration is longer than the steady state (h_ss 34 vs 28, h_ts 32 vs 28, o4 31 vs 28, qs 31 vs 30 cy), consistent with R2UR->MMA forwarding after CS2R t0. T1 is therefore instrument-specific, which bears on the open +9 cy offset against x_alloc.",
+   "The 2-CTA own arrival is timed with a bounded wait loop (MOV before, SEL+MOV after), while the 1-CTA empty commit (45 cy) uses the plain spin. The 74 vs 45 cy comparison mixes instruments.",
+   "The peer round trip bounds only the sum (peer offset + peer observe + remote arrive + issuer observe). It gives an upper bound with no lower bound, so 'peer trails issuer' is not shown. Rank 0 waits on its own barrier before waiting on back, so the bound is relative to the observed own arrival.",
+   "The b1 wait-test signature after MMA,CB,CB (parity 1 passes, parity 0 fails) is the same as for a barrier with zero completions; b2 fresh_c3 shows test_wait parity 1 = 1 on an incomplete phase. b1 had no fresh or no-commit control. The conclusion rests on the count-2 control and the b2 tokens.",
+   "The LDS-word contrast (inval+init reads the init encoding, plain init reads 0) comes from two different kernels and builds. b1 never read its plain-init barriers (mbar, msink) with LDS, so the init form is not isolated as the cause.",
+   "UTCBAR.MULTICAST outside a cluster: only 2 mask values were run, each on one CTA with grid 1. There is no in-cluster 1-CTA multicast control in this package, so the 'only mask 1' generalization goes beyond the tested cells.",
+   "The cg2err re-runs have positive controls only at M256 N64/N256 in c2_cm. M vs N as the cause is not separated within this kernel; gen/res_cg2.json shows M128 N16 running in cg2_h_ss. The verdicts.json claim text says '10 ERROR rows' while 5 were run.",
+   "In hws_ss M32N64, cy (28) equals the loop issue cost. The constant 62 cy commit->arrive and the growth law are trivially satisfied there and cannot separate MMA-bound from issue-bound behaviour.",
+   "The 2-CTA N256 'plateau' (2803 cy) rests on 2 rungs (k = 32, 64), unlike the 1-CTA plateaus with k up to 256.",
+   "The distance sweep leaves d = 7, 9, 11 and 13-15 untested, so the break of max(16, d+4) is bracketed, not resolved. The 57/49 decomposition is inferred: the replicas have no issue stamp.",
+   "The stamped-stream spacing (2 cy then 4 cy) is a median. Later stamps spread by up to +46 cy across SMs; only the unrolled stream is identical on all SMs."
+  ],
+  "corrected_md": "## p06_commit: results (B200, all 148 SMs unless noted), reviewed\n\nAll three CORE items were measured. Two builds were used:\n- `tc5x_p06_commit_1`, from `p06.cu` (7 kernels: cm_h_ss/h_ts/hws_ss/qs_ss/o4_ts, c2_cm, cbt2);\n- `tc5x_p06_commit_2`, from `p06b.cu` (kernel mbs).\n\nBoth sources regenerate byte-identically from `gen_p06.py` and `gen_p06b.py`.\n\n**GPU:** `kbrun.gpu_spent()` = 60.43 s of 70, per `gpu_ledger.jsonl`:\n- batch 1: 44.1 s billed for 11 items (the log printed 43.56);\n- batch 2: 16.33 s for 1 item.\n\nWall clock was about 26 min. `verdicts.json` holds 92 claims: 88 CONFIRMED, 3 REFUTED and 1 NOT-EVALUATED. One wording issue: the cg2err claim text says \"10 rows\", but 5 were run.\n\n### CORE 1: commit arrival against outstanding MMAs, k = 1,2,3,4,8,16,32,64,128,256\nSource: `res_p06_b1.json` cell `core1`, re-decoded from `raw_p06_b1.json`. Each value is the median of 444 samples (148 SMs \u00d7 3 reps), and min = max at every rung. The value gate is bad = 0 in 13/13 cells.\n\n- **Law total(k) = T1 + (k\u22121)\u00b7MMA_cy** (README \u00a73.3 cy): residual 0 at all 130 points (13 cells \u00d7 10 rungs). Caveat: at hws_ss M32N64, cy = 28 equals the loop issue cost, so that cell cannot separate MMA-bound from issue-bound.\n\n| cell | cy | T1 | commit\u2192arrive, k = 1/2/3/4/8/16/32/64/128/256 | plateau | UTCBAR issue (t2\u2212t1) at plateau |\n|---|---|---|---|---|---|\n| h_ss M128N256 | 128 | 232 | 196/296/396/496/875/896/\u2026 | 896 (k \u2265 16) | 106 |\n| h_ss M128N64 | 48 | 136 | 100/120/140/160/240/315/\u2026 | 315 (k \u2265 16) | 26 |\n| h_ss M64N64 | 32 | 120 | 84/88/92/96/112/144/208/235/235/235 | 235 (k \u2265 64) | 10 |\n| h_ts M128N256 | 128 | 198 | 164/264/364/464/864/994/\u2026 | 994 (k \u2265 16) | 106 |\n| h_ts M128N64 = M64N64 | 32 | 102 | 68/72/76/80/96/128/192/274/\u2026 | 274 (k \u2265 64) | 10 |\n| hws_ss M128N64 | 48 | 136 | same as h_ss M128N64 | 315 | 26 |\n| hws_ss M64N64 | 32 | 106 | 70/74/78/82/98/130/194/221/\u2026 | 221 (k \u2265 64) | 10 |\n| hws_ss M32N64 | 28 | 98 | 62 at every k | 62 (no backlog) | 2 |\n| qs_ss (mxf8) M128N256 / N64 | 128 / 48 | 230 / 134 | 197/295/393/491/875/896\u2026 \u00b7 101/119/137/155/227/315\u2026 | 896 / 315 | 106 / 26 |\n| o4_ts (nvf4) M128N256 / N64 | 128 / 32 | 202 / 104 | 169/269/\u2026/869/994\u2026 \u00b7 71/75/\u2026/195/274\u2026 | 994 / 274 | 106 / 10 |\n\n- **M64N64 SS plateau established:** 235 cy at k = 64, 128 and 256. It was open in \u00a75.12.\n- **Commit\u2192arrive grows by (MMA_cy \u2212 loop issue cy) per extra MMA.**\n  - It holds at k = 1..4 in 13/13 cells, and at every pre-plateau rung in 11/13.\n  - Misses: h_ss M128N256 at k = 8 gives 875 against a predicted 896. qs_ss M128N256 at k = 8 gives 875 against 883.\n  - In both misses the UTCBAR issue stall has already risen, to 23 and 10 cy. Measured from t1 (stall + commit\u2192arrive), the line still holds: 898 = 2 + 896 and 885 = 2 + 883.\n  - Loop issue cost is 28 cy/MMA. qs_ss (UTCQMMA with scale factors) is 30 cy, so it grows by +98. o4_ts (UTCOMMA.4X, also with scale factors) is 28.\n- **x_alloc \u00a75.12 table reproduced at 24/24 points.** Checked directly against `x_alloc/res_al2_cm_B2.json`:\n  - commit\u2192arrive and the UTCBAR issue column ([23]/[106], [26], [10]) are equal at every point;\n  - T1 is +9 cy (232/136/120 against 223/127/111), the same as `gen/res_bf16_ss.json` single_done;\n  - the +9 sits entirely in the MMA-issue segment (k = 1 issue is 34 here, 25 in x_alloc) at all 24 points.\n  - The first loop iteration is longer than the steady state in every form (h_ss 34 vs 28, h_ts 32 vs 28, o4 31 vs 28, qs 31 vs 30). That fits a setup residue such as R2UR\u2192MMA forwarding inside the t0 window. The source of the offset was not isolated.\n- **UTCBAR issue (t2\u2212t1, CS2R included):**\n  - 2 cy until the queue backs up;\n  - plateau values 106 (N256), 26 (SS M128N64), 10 (M64N64 SS/.ws, TS N64) and 2 (.ws M32);\n  - the transition is not a clean step: h_ss N256 has 23 at k = 8, and qs_ss N256 has 10 at k = 8 before 106.\n\n### CORE 2: UTCBAR.2CTA(.MULTICAST), bf16 SS M256, 74 clusters\nSource: `res_p06_b1.json` cells `core2_mc` (steps 0 and 1), `core2_nomc` and `cg2err_*`. The value gate passes on both ranks in every row.\n\n- **Issuer own-bar arrival: total = T1 + (k\u22121)\u00b7cy, CONFIRMED.**\n  - N64: T1 = 188, cy = 43, residuals 0 at k = 1 and \u22121 at k = 2..64.\n  - N256: T1 = 284, cy = 128, residual 0 at k = 1, 2, 4, 8, 16, 32, 64.\n  - Single-MMA commit\u2192own arrival: 143 cy (N64) and 239 cy (N256), medians.\n  - N256 commit\u2192own is 2803 cy (range 2799\u20132803) at k = 32 and 64, with a 106-cy UTCBAR issue. This plateau rests on 2 rungs.\n  - N64 at k = 64 shows a 21-cy UTCBAR issue.\n- **Empty 2-CTA commit (k = 0):** observed 74 cy after issue (73 without multicast). This uses the bounded wait loop.\n  - The 1-CTA empty commit (cbt2 distance sweep, plain spin loop) is 45 cy.\n  - The two wait loops differ, so the difference is not a clean 2-CTA cost.\n- **Peer side, upper bound only.** The round trip runs commit \u2192 peer TRYWAIT observes \u2192 lane-0 `arrive.release.cluster` \u2192 issuer observes.\n  - Round trip minus issuer own arrival is 383 cy in 67 clusters and 384 in 7, at all 16 (k, N) points including k = 0.\n  - Hence peer arrival \u2212 own arrival \u2264 ~383 cy, minus the peer-observe + remote-arrive + issuer-observe chain. The sum is k-independent.\n  - There is no lower bound, so whether the peer arrives after the issuer is not determined.\n  - Rep 0 of the first k in each cfg row is a warm-up outlier:\n    - k = 1: 645\u20131030 cy (N64) and 734\u20131134 cy (N256); cluster 0 gave 1020 / 1117.\n    - k = 16: 863\u20131232 and 2231\u20132626.\n- **Mask 1 (negative control):** the issuer arrives 12/12 and the peer barrier never completes (0/12, 8 TRYWAITs). The peer check can fail.\n- **`UTCBAR.2CTA [bar], URZ` (no multicast) runs.**\n  - It arrives on the issuing CTA's barrier (12/12) but not on the peer barrier at the same offset (r1_ok = 0/12 within 4 TRYWAITs, about 31,300 cy). \"Also completes the peer bar\" is REFUTED.\n  - Its timing equals the multicast form (143/157/187 cy).\n  - In the mask-1 and no-multicast rows, the round-trip column is rank 1's timeout (about 62.4k / 31.3k cy), not a latency.\n- **The 5 cg2_h_ss ERROR rows of `gen/res_cg2.json`** (M128N8, M256N8, M64N64, M128N24, M256N24) each trap 715 as single cells. The same kernel and commit run at M256 N64/N256.\n  - The trap follows the MMA shape. All five have N % 16 \u2260 0 or M = 64, outside the \u00a73.9 2-CTA legal set.\n  - M vs N as the cause is not separated within this kernel.\n\n### CORE 4: UTCBAR details (`res_p06_b1.json` cell `core4_safe` steps 0 and 1, `core4_mcast_*`; `res_p06b.json`)\n- **(a) Unrolled UTCBAR stream with no loop tail: 4.0 cy per UTCBAR.**\n  - U = 16/32/64 issue in 66/130/258 cy on every SM and every rep.\n  - Stamped stream (medians): the stamps are 11, 13, 15, 17, 22, 26, \u2026 cy. That is 2 cy apart for UTCBARs 1\u20134, 5 cy to the fifth, then 4 cy each. Later stamps spread by up to +46 cy across SMs.\n  - A commit issued after the stream is observed 48 cy after the stream ends, at U = 16/32/64.\n- **(b) 57 vs 49 cy (cbt modes 0 and 6).**\n  - Both replicas reproduce 57/49 in both orders, so it is not a first-commit effect.\n  - Distance sweep (clock read before the R2UR, d NOPs before the UTCBAR): UTCBAR issue = max(16, d+4) for the 12 tested d in 0..24, with the break bracketed between 12 and 16. Commit\u2192observe is a constant 45 cy.\n  - So the UTCBAR waits about 12 cy for its barrier UR. The 57/49 gap fits the R2UR\u2192UTCBAR distance (\u224812 + 45 vs \u22484 + 45). This is a consistent model: the replicas themselves have no issue stamp.\n- **(c) Two-commit hang mechanism, measured** (`res_p06b.json`; PTX `mbarrier.arrive` state token + `pending_count`; 148 SMs).\n  - **Token encoding,** calibrated with software arrivals: bit 63 = parity of the current phase; bits [43:63) = (2^20 \u2212 pending) mod 2^20; low word 0.\n  - **Each UTCBAR is one arrival** (pending = count \u2212 n), 4/4 unique predictions:\n    - count 3 + 1 empty commit \u2192 2;\n    - count 3 + 2 \u2192 1;\n    - count 5 + 2 \u2192 3;\n    - count 5 + 3 \u2192 2.\n  - **On a count-1 barrier the phase bit is the parity of the number of commits:**\n    - MMA,CB \u2192 1;\n    - MMA,CB,CB \u2192 0 (same token as fresh);\n    - MMA,CB,CB,CB \u2192 1;\n    - CB,CB \u2192 0.\n    - This excludes both dedup and \"not yet landed\".\n  - **Wait test** (`res_p06_b1.json` C): after MMA,CB,CB at count 1, parity 1 passes at the first TRYWAIT and parity 0 never passes within 4. The controls (MMA,CB at count 1; MMA,CB,CB at count 2) give the opposite.\n    - The same signature would come from a barrier with zero completions: parity 1 passes on an incomplete phase 0 (b2 fresh_c3).\n    - The tokens and the controls are what settle two completions.\n- **(c) REFUTED: plain `ld.volatile.shared` of the 8-byte mbarrier word does not show phase or pending count.**\n  - In cbt2, after `mbarrier.inval` + `mbarrier.init`, it reads lo = ((2^20\u2212count) mod 2^20)<<1 and hi = same<<11 for 6 counts.\n  - It never changes on UTCBAR or PTX arrivals.\n  - In mbs, where barriers had only a plain init, it reads 0 in every read. That contrast crosses kernels; the init form is not isolated as its cause.\n- **(d) UTCBAR.MULTICAST in a non-cluster launch** (grid 1):\n  - mask 1 traps 715;\n  - mask 0x80000000 does not trap, issues in 11 cy, and never arrives within 8 TRYWAITs (62,373 cy; n = 1 CTA).\n  - The README's \"illegal outside a cluster\" holds for mask 1 (and x_alloc shows mask 1 working inside a cluster). Other masks are untested.\n\nOPEN:\n- The 5 cg2_o4_ss (nvf4) ERROR rows were not re-run, because no 2-CTA block-scaled commit kernel was built.\n- 2-CTA commit timing exists only for bf16 SS M256 N64/N256. Not run:\n  - 2-CTA TS, .ws and block-scaled forms;\n  - M128 2-CTA;\n  - k \u2265 128;\n  - UTCBAR.2CTA.MULTICAST with mask 2.\n- Peer one-way latency is unresolved. Only the upper bound exists (\u2264 ~383 cy relative to the issuer's observed own arrival); the direction of the peer offset is unknown.\n- The +9 cy T1 offset against x_alloc lies in the MMA-issue segment. A setup residue (first iteration 34 vs 28 cy) is the likely candidate; it was not isolated.\n- The LDS-word behaviour (init encoding after inval+init, 0 after a plain init, never tracking arrivals) needs a within-kernel test.\n- Still untested:\n  - the 2 cy / 4 cy stamped-stream onset;\n  - the 2-CTA N256 2803-cy plateau beyond k = 64;\n  - the UTCBAR issue-stall transition values (23, 10).\n- UTCBAR WAKEUP/A0TX and the 2nd UR operand [32:40) were not touched.\n- GPU budget left: about 9.6 s of 70."
+ }
+}

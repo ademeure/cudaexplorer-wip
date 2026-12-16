@@ -1,0 +1,172 @@
+/* notices.css: a release's lines, the trace-diff overlay and the notice strip. Lines 551 to 715 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ---- a release's lines: its countdown (releasenotice.js) at the top, a request held for its restart
+   (kssession.js) at the bottom, each one banner fixed above the panes, so neither covers the other ---- */
+#releaseNotice, #serveRestarting { position: fixed; left: 50%; transform: translateX(-50%); z-index: 2100;
+  max-width: min(640px, calc(100vw - 32px)); padding: 6px 14px; border-radius: 8px; border: 1px solid;
+  background: color-mix(in srgb, var(--warn) 14%, var(--panel));
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); color: var(--fg); line-height: 1.5;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+  box-shadow: 0 4px 14px var(--c00000088); }
+#releaseNotice { top: 4px; }
+#serveRestarting { bottom: 18px; }
+
+/* ---- trace-diff overlay (only present when a .tdiff artifact is loaded) ---- */
+#diffbanner.diffbanner { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.6; border: 1px solid; display: flex; flex-wrap: wrap;
+  align-items: center; gap: 4px 10px; }
+.diffbanner.bad { background: var(--c2a1418); border-color: var(--cff5f6d66); color: var(--cffd7dc); }
+.diffbanner.ok  { background: var(--c12251a); border-color: var(--c2ea04366); color: var(--cb9f5c9); }
+.diffbanner .dbttl { text-transform: uppercase; letter-spacing: .06em; font-weight: 700;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--cff8c86); background: var(--cff5f6d24); padding: 2px 7px; border-radius: 6px; }
+.diffbanner code { color: var(--cffe3a3); }
+.diffbanner .av { color: var(--ccbd6e8); } .diffbanner .bv { color: var(--cff9aa5); }
+.diffbanner .dbmeta { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); margin-left: auto; }
+.diffbanner .db-jump { cursor: pointer; background: var(--cff5f6d); color: var(--c240d0f); border: 0;
+  border-radius: 6px; padding: 3px 10px; font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 700; }
+.diffbanner .db-jump:hover { background: var(--cff8189); }
+/* ---- the notice strip (index.html #ksNotices, app.js _noticeStrip) -------
+   Deep-link, load-error and mega-artifact notices live HERE, under the
+   header — never inside it. The desktop header is ONE nowrap line
+   (body.lp header). With nothing showing, the strip takes no space at all:
+   the build-freshness notice (staleness.js) was a hidden row on every page,
+   36 px of empty band under the header. */
+#ksNotices { display: flex; flex-wrap: wrap; align-items: flex-start;
+  gap: 6px 10px; padding: 0 16px; }
+#ksNotices:not(:has(> :not([hidden]))) { display: none; }
+#ksNotices > * { margin: 6px 0 0; }
+#buildFreshness[hidden] { display: none; }
+#buildFreshness { display: flex; align-items: center; gap: 8px; min-height: 30px;
+  flex: 0 1 auto; max-width: 100%; min-width: 0;
+  color: var(--warn); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+/* a long refusal wraps, because it is the only word on why a rebuild failed; only a very long one scrolls */
+#buildFreshnessText { flex: 0 1 auto; min-width: 0; max-height: 8lh; overflow-y: auto; overflow-wrap: anywhere; }
+/* a copy that differs from its tutorial's original is the person's own, not a warning, even beside one */
+#buildFreshnessText .ks-calm { color: var(--muted); }
+/* the notice hugs its sentence and each button follows it, as wide as its words and on one line, so one coming or
+   going moves no word of the sentence, and a link notice can share the row (spread over the whole row, Restore
+   original sat 930 px from its words at 1440 px); fixed 26ch and 17ch boxes wrapped "Update to the new original" and
+   "Restore original" onto a second line the 25 px row cut off */
+#buildFreshness button { flex: none; border: 1px solid var(--border); border-radius: 4px; padding: 0 10px;
+  background: var(--panel); color: var(--fg); font: inherit; cursor: pointer; height: 25px; white-space: nowrap; }
+/* while a rebuild runs (its clock and stop are the busy chip's) */
+#buildFreshness button:disabled { opacity: .6; cursor: default; }
+/* the ✕ that hides the copy's line (staleness.js paint): a quiet square beside Restore original */
+#buildFreshness #hideDiffers { padding: 0 6px; border-color: transparent; background: transparent; color: var(--muted); }
+#buildFreshness #hideDiffers:hover { color: var(--fg); border-color: var(--border); }
+/* 8ch: the longest of its words, "outdated" */
+.ks-pick-badge { width: 8ch; box-sizing: content-box; text-align: center; }
+.ks-pick-empty { visibility: hidden; }
+.ks-pick-badge.ks-pick-differs { color: var(--muted); border-color: var(--border); }
+/* a kernel that runs only on a GPU this server lacks (staleness.js elsewhere): a fact, not a warning, as wide as its
+   words ("H100/H200 only"), so its own row's slot grows past 9ch; the notice's chip adds "compile here" */
+.ks-pick-badge.ks-pick-elsewhere { width: auto; min-width: 8ch; color: var(--muted); border-color: var(--border); }
+.ks-pick-badge-slot:has(.ks-pick-elsewhere) { flex: 0 0 auto; width: auto; min-width: 9ch; }
+#buildFreshnessText .ks-elsewhere { color: var(--muted); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0 6px; white-space: nowrap; cursor: help; }
+.ks-pick-badge-slot { flex: 0 0 9ch; width: 9ch; text-align: center; }
+/* a narrow window: the sentence gets up to two lines of its own, and the buttons follow at the right end, each still
+   one line as wide as its words; one that does not fit beside the other takes the next line (two half-width grid
+   cells made each box wider than its words, and too narrow for "Update to the new original" at 320 px) */
+@media (max-width: 700px) {
+  #buildFreshness { flex: 0 0 100%; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; padding-bottom: 2px;
+    font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+  #buildFreshnessText { flex: 0 0 100%; line-height: 16px; }
+}
+/* the SMALL face of the deep-link notice (app.js _noteChip): ONE line with
+   the short reason. The whole sentence rides the hover title, one action
+   button fixes it, and the ✕ hides it. */
+.ks-note { display: inline-flex; align-items: baseline; gap: 6px;
+  max-width: min(74ch, 100%); box-sizing: border-box;
+  border: 1px solid var(--cff5f6d66); background: var(--c2a1418);
+  color: var(--cffd7dc); border-radius: 9px; padding: 2px 4px 2px 9px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.7;
+  cursor: help; }
+.ks-note .ksn-ico { flex: 0 0 auto; color: var(--cff9aa5); }
+.ks-note .ksn-txt { flex: 0 1 auto; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+/* A link notice's short reason is the words that say what is wrong, and short by construction (app_state.js
+   _kernelHashWarn cuts the name it quotes), so it takes the strip's whole width rather than the 74ch cap, which cut a
+   20-character function name's "is not here" beside an empty strip; a strip too narrow for it (a phone) wraps it. */
+#kernelHashWarn { max-width: 100%; }
+#kernelHashWarn .ksn-txt { white-space: normal; }
+/* the hover layer is mouse-only, so the line also opens on click or Enter */
+.ks-note .ksn-more { cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: .3em; }   /* clear of an underscore in a name */
+.ks-note:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the WRAPPING face: a restore result reads without a hover, so its text
+   wraps instead of ellipsizing, and only where the strip's whole width is too
+   narrow for one line (in 74ch a bad link's sentence took three lines beside
+   an empty strip) */
+.ks-note.ksn-wrap { align-items: flex-start; cursor: default; max-width: 100%; }
+.ks-note.ksn-wrap .ksn-txt { white-space: normal; overflow: visible; }
+.ks-note .ksn-act, .ks-note .ksn-x { flex: 0 0 auto; cursor: pointer;
+  font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+  color: inherit; background: none; border: 1px solid var(--cff5f6d66);
+  border-radius: 6px; padding: 0 6px; align-self: center; }
+.ks-note .ksn-act:hover, .ks-note .ksn-x:hover { background: var(--cff5f6d24); }
+.ks-note .ksn-x { border-color: transparent; opacity: .65; padding: 0 4px; position: relative; }
+/* a 24 px target round the small ✕ (UX audit 2): a transparent ::after, not a bigger drawing */
+.ks-note .ksn-x::after { content: ""; position: absolute; inset: -4px -5px; }
+.ks-note .ksn-x:hover { opacity: 1; }
+/* ux-newkernel-gpu: the NEUTRAL face of a notice that is not a fault (a link
+   that names no target): panel colours, no red */
+.ks-note.ksn-info { border-color: var(--border); background: var(--panel);
+  color: var(--muted); }
+.ks-note.ksn-info .ksn-ico { color: var(--accent); }
+.ks-note.ksn-info .ksn-act { border-color: var(--border); }
+.ks-note.ksn-info .ksn-act:hover { background: var(--chip); }
+/* the mega-artifact guard banner (app.js showMegaBanner) and the load error
+   keep the full banner look: they carry controls, not one short reason */
+#megaBanner.diffbanner, #kernelLoadError.diffbanner {
+  padding: 6px 10px; border-radius: 8px;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.7;
+  border: 1px solid; display: block; width: fit-content; max-width: 100%; }
+.diffbanner.warn { background: var(--cbb800033); border-color: var(--cbb800055); color: var(--ce3b341); }
+#megaBanner button { cursor: pointer; margin-left: 6px;
+  font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#megaBanner select { cursor: pointer; margin-left: 6px; }
+#megaBanner select { max-width: 44ch; }
+/* capped instruction panes (panes.js capRowHtml — the mega-render bound) */
+/* the line wraps between its words and buttons, never inside a button, so both buttons stay inside a narrow card */
+.row.lp-cap .code { color: var(--muted); font-style: italic; white-space: normal; }
+.lp-more { cursor: pointer; white-space: nowrap; font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.sbcard.sb-capcard { padding: 4px 8px; }
+/* per-cell diff state, layered over the normal heat cell. The rings are
+   box-shadow, so they never fight the row-min/max outlines. */
+td.cell.dv { box-shadow: inset 0 0 0 2px var(--cff5f6d); }
+td.cell.dvfirst { box-shadow: inset 0 0 0 3px var(--cff2d43), 0 0 9px var(--cff2d4399);
+  position: relative; z-index: 1; }
+td.cell.dvchg { opacity: .72; box-shadow: inset 0 0 0 1.5px var(--ce3b34188); }
+td.cell.dvabsent { opacity: .7; box-shadow: inset 0 0 0 2px var(--c7d8aa0aa); }
+td.cell.dvflash { animation: dvflash .6s ease-in-out 2; }
+/* an outlined cell whose two values print alike: the digits that tell them apart, small, under the value
+   (waveform.js tailLine), inside the cell's own height and width */
+td.cell.dvtwo { line-height: 1.05; }
+td.cell.dvtwo.dvexp { font-size: .8em; line-height: 1; white-space: nowrap; letter-spacing: -.5px; }
+td.cell .dvtail { display: block; font-size: .85em; font-weight: 500; line-height: 1; letter-spacing: -.3px;
+  white-space: nowrap; }
+@keyframes dvflash { 50% { box-shadow: inset 0 0 0 3px var(--cffffff), 0 0 14px var(--cff2d43); } }
+tr.winst.dvrow-chg td.rowhdr { border-left-color: var(--ce3b341); }
+/* [reference] / [actual] pair: the twin sits ABOVE its row and dimmer, so the
+   pair reads as one unit */
+tr.winst.refrow td { opacity: .82; }
+tr.winst.refrow td.rowhdr { border-left-color: var(--c7d8aa0); font-style: italic; }
+.xn.abchip { border-radius: 3px; padding: 0 3px; margin-left: 4px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); letter-spacing: .02em; }
+.xn.abchip.bchip { color: var(--c7d8aa0); border: 1px solid var(--c7d8aa0aa); }
+.xn.abchip.achip { color: var(--cff5f6d); border: 1px solid var(--cff5f6d); }
+.lg.dvsep { color: var(--c33415e); }
+.sw.swdv { box-shadow: inset 0 0 0 2px var(--cff5f6d); background: var(--c26304a); }
+.sw.swdvf { box-shadow: inset 0 0 0 2px var(--cff2d43), 0 0 6px var(--cff2d4399); background: var(--c26304a); }
+.sw.swdvchg { box-shadow: inset 0 0 0 2px var(--ce3b341); background: var(--c26304a); opacity: .72; }
+.sw.swdvabs { box-shadow: inset 0 0 0 2px var(--c7d8aa0); background: var(--c26304a); opacity: .7; }
+
+/* pane framework — a two-lane dockboard. The top work lane and the bottom
+   wide lane each own resizable columns; the horizontal sash sizes the lanes. */
+.pane-bar { display: flex; gap: 4px; align-items: center; padding: 3px 12px;
+  background: linear-gradient(180deg, var(--c111720) 0%, var(--c0d1117) 100%);
+  border-bottom: 1px solid var(--c334155); flex-wrap: wrap; position: relative; z-index: 20;
+  box-shadow: 0 1px 0 var(--c00000088);
+  /* reserve one pill row: the bar is built by JS after first paint, and an
+     unreserved bar pushes <main> down as it fills (layout stability) */
+  min-height: calc(15px + 15.4px * var(--chrome-scale) + 4px * var(--density)); }

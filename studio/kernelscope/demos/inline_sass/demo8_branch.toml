@@ -1,0 +1,25 @@
+# Switch the shape to change only the inner loop count.
+grid = [1, 1, 1]
+block = [32, 1, 1]
+atol = 0
+rtol = 0
+default_shape = "twice"
+
+[dims]
+K = 2
+
+[shapes.skip]
+K = 0
+
+[shapes.once]
+K = 1
+
+[shapes.twice]
+K = 2
+
+[args]
+a = [-1.0, -0.25, 0.0, 0.5, 0.75, 1.0, 0.125, 0.25]
+c = { fill = "randn", n = 8, seed = 8 }
+out = { fill = "zero", n = 8 }
+n = 8
+iters = "K"

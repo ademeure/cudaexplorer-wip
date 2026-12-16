@@ -1,0 +1,1296 @@
+/* ISA viewer domain styles: corpus search, facets, PTX<->SASS example windows, and attestation. */
+
+/* ISA viewer — dark-first, information-dense, legible */
+.evidence-explorer-link { align-self: center; padding: 8px 12px; color: var(--fg-1); text-decoration: none; white-space: nowrap; }
+.px-corr-loading { color: var(--fg-2); font-style: italic; font-size: 11px; }
+
+/* PTX↔SASS oracle (synthetic-probe) tier: badged rows beside statistical
+   corpus rows; probe-only heads get a dim pill instead of a hit count. */
+
+.px-probe-badge {
+  font: 9px/1.6 var(--mono); color: var(--warn); border: 1px solid var(--warn);
+  border-radius: 3px; padding: 0 4px; opacity: 0.8; white-space: nowrap;
+}
+.px-probe-badge-end { margin-left: auto; }
+.px-total.px-probe-only { color: var(--warn); font-style: italic; }
+.px-more-note, .px-list-note {
+  font: 10px var(--mono); color: var(--fg-2); font-style: italic;
+  padding: 2px 6px;
+}
+.px-list-note { text-align: center; opacity: 0.8; padding: 8px; }
+/* Sequence-bearing probe records align with the statistical rows; their
+   PTX↔SASS pair panel opens as a hover card (.ptx-co-card.ptx-probe-card). */
+.px-probe-row[data-probe-ex] { cursor: help; }
+.px-probe-seq-n {
+  margin-left: auto; padding-left: 10px; font: 10px var(--mono);
+  color: var(--fg-2); white-space: nowrap;
+}
+.px-ex-why { font-size: 11px; font-style: italic; color: var(--accent); opacity: .9; margin-bottom: 2px; }
+.px-ex-why .px-ex-n { font-style: normal; color: var(--fg-2); }
+.px-ex-probe { margin: 2px 0 6px 0; }  
+.px-probe-seq li { display: flex; align-items: baseline; gap: 6px; }
+.px-probe-seq li code { min-width: 0; overflow-wrap: anywhere; }
+.px-probe-seq-hit > code { color: var(--accent); font-weight: 600; }
+/* LINEINFO-exact PTX↔SASS attribution (oracle meta.format 2) */
+.px-ex-probe .px-ex-cap { padding-left: 0; }
+.px-ex-probe li[data-pl] { border-radius: 3px; }
+/* Hovering one statement lights every row sharing its statement index. */
+.px-ex-probe li.px-pl-hover { background: var(--accent-dim); }
+/* Persistent target emphasis on the payload statement and its lowering. */
+.px-ex-probe li.px-pl-target { box-shadow: inset 2px 0 0 var(--accent); }
+.px-ex-probe li.px-pl-target > code { font-weight: 600; }
+.px-ex-probe .px-ex-ptx-list:not(.px-probe-seq) li.px-pl-target > code { color: var(--fg-0); }
+.px-ex-probe .px-ex-ptx-list li.px-pl-target::before { color: var(--accent); opacity: 1; }
+/* Unattributed SASS rows (null lineinfo) stay visibly secondary. */
+.px-probe-seq li.px-pl-none { color: var(--fg-2); }
+
+.sample-line {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--fg-0);
+  padding: 6px 14px;
+  background: var(--bg-1);
+  border-radius: 8px;
+  border-left: 3px solid var(--accent);
+  margin: 4px 0;
+  /* Three verdict pills ride this line; wrapping beats hiding them behind a
+   horizontal scroll (the SASS text keeps its own nowrap). */
+  white-space: normal;
+}
+.sample-line > code { white-space: nowrap; }
+.sample-line .att-verdict-pill { margin-top: 2px; max-width: calc(100% - 10px); }
+.att-history { font: 11px var(--mono); color: var(--fg-2); }
+
+.att-verdict-pill { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; flex-wrap: wrap; }
+.att-verdict-pill[hidden] { display: none; }  /* inline-flex beats [hidden] otherwise */
+.att-verdict {
+  display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.3px; text-transform: uppercase; border-radius: 4px; padding: 1px 7px;
+  border: 1px solid transparent;
+}
+.att-verdict.corpus-safe { color: var(--accent); background: var(--accent-dim); border-color: var(--accent); }
+.att-verdict.oracle-only { color: var(--warn);   background: var(--warn-dim);   border-color: var(--warn); }
+.att-verdict.not-in-schema { color: var(--fg-2); background: var(--bg-2); border-color: var(--line); }
+.att-chip {
+  display: inline-block; font-family: var(--mono); font-size: 10px;
+  border-radius: 3px; padding: 0 5px; border: 1px solid var(--line);
+  color: var(--fg-1); background: var(--bg-2); cursor: help;
+}
+.att-chip.real   { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-dim); }
+.att-chip.oracle { color: var(--warn);   border-color: var(--warn);         background: var(--warn-dim); }
+.att-chip.na     { color: var(--fg-2); border-style: dashed; background: transparent; }
+.att-chip.variant { font-weight: 600; }
+.att-combo-sep { color: var(--fg-2); font-size: 10px; font-family: var(--mono); margin: 0 2px 0 6px; }
+.mg-badge.att-group-oracle { color: var(--warn); border-color: var(--warn); background: var(--warn-dim); }
+.att-verdict.this-sm   { color: var(--accent); background: var(--accent-dim);     border-color: var(--accent); }
+.att-verdict.other-sm  { color: var(--blue);   background: rgba(78,168,255,0.12); border-color: var(--blue); }
+.att-chip.this-sm   { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-dim); }
+.att-chip.other-sm  { color: var(--blue);   border-color: var(--blue);         background: rgba(78,168,255,0.12); }
+.att-chip.oracle-only   { color: var(--warn); border-color: var(--warn); background: var(--warn-dim); }
+.att-chip.not-in-schema { color: var(--fg-2); border-style: dashed; background: transparent; }
+.att-chip.browsed   { outline: 1px solid var(--fg-1); outline-offset: 1px; font-weight: 700; }
+
+.px-sub-link { color: var(--fg-1); text-decoration: none; border-bottom: 1px dotted transparent; }
+.px-sub-link:hover { color: var(--blue); border-bottom-color: var(--blue); }
+
+.samples-list { margin-top: 10px; display: grid; gap: 4px; }
+.sample-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  padding: 6px 12px;
+  background: var(--bg-1);
+  border-radius: 6px;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.sample-disasm { color: var(--fg-0); }
+.sample-ic { color: var(--blue); }
+.sample-mods { display: flex; gap: 4px; flex-wrap: wrap; }
+.pill {
+  padding: 2px 6px;
+  background: var(--bg-3);
+  color: var(--fg-1);
+  border-radius: 3px;
+  font-size: 10px;
+}
+.pill.empty { color: var(--fg-2); font-style: italic; }
+.sample-row.clickable { cursor: pointer; transition: background-color 100ms ease; }
+.sample-row.clickable:hover { background: rgba(78, 168, 255, 0.06); outline: 1px solid var(--blue); }
+
+.ptx-caption { color: var(--fg-2); font-size: 11px; margin-bottom: 8px; }
+
+/* "+N more PTX forms": a full-width row inside the .px-sub box, bleeding
+   across its 24px/10px side padding so the rule spans edge to edge. */
+.px-sub > .ptx-more { margin: 6px -10px 0 -24px; }
+.ora-list > .ptx-more { margin: 4px 0 0; }
+.ptx-more summary {
+  display: block;
+  list-style: none;
+  text-align: center;
+  cursor: pointer;
+  color: var(--fg-1);
+  font-size: 11px;
+  padding: 4px 0 2px;
+  border-top: 1px solid var(--line);
+  user-select: none;
+}
+.ptx-more summary::-webkit-details-marker { display: none; }
+.ptx-more summary:hover { color: var(--blue); }
+/* Open: the toggle sits at the FOOT of the rows it revealed — between the
+   always-shown rows and the tail it read as a stray separator. */
+.ptx-more[open] { display: flex; flex-direction: column; }
+.ptx-more[open] > summary { order: 1; }
+.ptx-more[open] > summary::after { content: " — click to hide"; color: var(--fg-2); }
+.px-sub > .ptx-more .ptx-more-body { padding: 2px 10px 0 24px; }
+
+/* PTX ↔ SASS itself is ptxmap.css; the toolbar buttons below serve ISA search and cuTile */
+#view-ptx.active { display: flex; }
+.ptx-toolbar {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+.ptx-toolbar-btn {
+  font-family: inherit;
+  font-size: 11px;
+  padding: 4px 10px;
+  background: var(--bg-0);
+  color: var(--fg-1);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ptx-toolbar-btn:hover { background: var(--bg-1); color: var(--fg-0); }
+
+.ptx-co-card {
+  position: fixed;
+  z-index: 1000;
+  width: 360px;
+  max-width: calc(100vw - 20px);
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+  padding: 12px 14px 10px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--fg-0);
+  pointer-events: auto;
+  line-height: 1.4;
+}
+/* Probe pair-panel mode: same card, widened for the two-column example and
+   scrollable for long lowerings. */
+.ptx-co-card.ptx-probe-card { width: 680px; max-height: min(72vh, 640px); overflow-y: auto; }
+.ptx-co-card .cc-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.ptx-co-card .cc-ptx { color: var(--blue); font-weight: 600; }
+.ptx-co-card .cc-arrow { color: var(--fg-2); }
+.ptx-co-card .cc-sass-name { color: var(--accent); font-weight: 600; }
+.ptx-co-card .cc-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ptx-co-card .cc-stats > div { background: var(--bg-1); padding: 6px 8px; border-radius: 4px; }
+.ptx-co-card .cc-label {
+  display: block;
+  color: var(--fg-2);
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.ptx-co-card .cc-val {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg-0);
+}
+.ptx-co-card .cc-verdict { font-size: 10.5px; margin-bottom: 10px; font-style: italic; }
+.ptx-co-card .verdict-solo  { color: #9affbc; }
+.ptx-co-card .verdict-near  { color: #d5f39a; }
+.ptx-co-card .verdict-mid   { color: #ffd28b; }
+.ptx-co-card .verdict-many  { color: #ff9a9a; }
+.ptx-co-card .cc-title {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--fg-2);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.ptx-co-card .cc-table { display: grid; gap: 3px; }
+.ptx-co-card .cc-row {
+  display: grid;
+  grid-template-columns: 1fr 80px 44px 52px;
+  gap: 6px;
+  align-items: center;
+  font-size: 10.5px;
+}
+.ptx-co-card .cc-sass { color: var(--fg-0); }
+.ptx-co-card .cc-row.is-nop .cc-sass,
+.ptx-co-card .cc-row.is-nop .cc-pct,
+.ptx-co-card .cc-row.is-nop .cc-n { color: var(--fg-2); }
+.ptx-co-card .cc-row.is-nop .cc-bar span { background: var(--fg-2); opacity: 0.5; }
+.ptx-co-card .cc-nop-tag {
+  font-size: 8px;
+  color: var(--fg-2);
+  background: var(--bg-2);
+  padding: 1px 4px;
+  border-radius: 2px;
+  margin-left: 4px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.ptx-co-card .cc-bar {
+  height: 6px;
+  background: var(--bg-2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.ptx-co-card .cc-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--blue));
+}
+.ptx-co-card .cc-pct { text-align: right; color: var(--fg-1); }
+.ptx-co-card .cc-n { text-align: right; color: var(--fg-2); font-size: 9.5px; }
+.ptx-co-card .cc-empty { color: var(--fg-2); font-style: italic; font-size: 11px; }
+.ptx-co-card .cc-nop { color: var(--fg-2); font-size: 10px; margin-top: 8px; font-style: italic; }
+.ptx-co-card .cc-actions { margin-top: 10px; text-align: right; }
+.ptx-co-card .cc-ex-btn {
+  background: var(--accent);
+  color: var(--bg-0);
+  border: 0;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ptx-co-card .cc-ex-btn:hover { filter: brightness(1.1); }
+
+.ptx-ex-panel {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 1200;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 20px;
+  overflow-y: auto;
+}
+.ptx-ex-inner {
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px 24px;
+  max-width: 900px;
+  width: 100%;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  position: relative;
+  color: var(--fg-0);
+}
+.ptx-ex-inner h3 {
+  margin: 0 0 4px 0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 16px;
+}
+.ptx-ex-inner h3 .ex-arrow { color: var(--fg-2); }
+.ptx-ex-inner p.ex-hint { color: var(--fg-2); font-size: 12px; margin: 0 0 16px; }
+.ex-close {
+  position: absolute; top: 10px; right: 14px;
+  background: transparent; border: 0;
+  color: var(--fg-2); font-size: 22px; cursor: pointer;
+  padding: 0; line-height: 1;
+}
+.ex-close:hover { color: var(--fg-0); }
+.ex-block {
+  background: var(--bg-1);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.ex-meta { color: var(--fg-2); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.ex-ptx { margin-bottom: 6px; font-size: 12px; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.ex-ptx .ex-k { color: var(--blue); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; margin-right: 6px; }
+.ex-ptx code { color: var(--blue); }
+.ex-sass-group { display: grid; gap: 1px; }
+.ex-sass-line {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 14px;
+  align-items: baseline;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 2px;
+  color: var(--fg-0);
+}
+.ex-sass-line code { color: var(--fg-0); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.ex-sass-line:hover code { color: var(--accent); }
+.ex-sass-line.hit {
+  padding-left: 6px;
+  border-left: 2px solid var(--accent);
+  background: rgba(130, 232, 140, 0.08);
+}
+.ex-addr {
+  color: var(--fg-2);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3px;
+}
+.ex-empty { color: var(--fg-2); font-style: italic; }
+
+.ex-sass-empty { color: var(--fg-2); font-size: 10px; font-style: italic; padding: 2px 6px; }
+
+/* Two-panel PTX/SASS example layout: PTX ±N on top, SASS window below. The
+   PTX line pills are the visual bridge between the two panels. */
+.ex-panel-title {
+  color: var(--fg-2);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 10px 0 4px;
+}
+.ex-ptx-panel, .ex-sass-panel { background: var(--bg-2); border-radius: 4px; padding: 4px; }
+.ex-ptx-row {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  border-radius: 3px;
+  position: relative;
+  cursor: help;
+}
+.ex-ptx-row:hover { background: var(--bg-3); }
+.ex-ptx-row.is-target { background: rgba(130, 232, 140, 0.08); border-left: 2px solid var(--accent); }
+.ex-ptx-row .ex-ptx-text { color: var(--blue); }
+.ex-ptx-row .ex-ptx-count {
+  color: var(--fg-2);
+  font-size: 10px;
+  padding: 1px 6px;
+  background: var(--bg-0);
+  border-radius: 8px;
+}
+.ex-ptx-row .ex-raw {
+  grid-column: 1 / -1;
+  color: var(--fg-2);
+  font-size: 10px;
+  padding-left: 48px;
+}
+.ex-ptx-row .ex-raw code { color: #ffb48a; }
+
+.ex-ptx-row .ex-ptx-hover {
+  display: none;
+  position: absolute;
+  top: calc(100% - 2px);
+  left: 48px;                
+  width: max-content;
+  max-width: min(720px, calc(100vw - 32px));
+  z-index: 20;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+/* Shown by app.js (.ex-hover-open), not :hover — the popover follows the
+   delay-then-skip-it tooltip timing (tooltips.js); the row highlight below
+   stays instant. */
+.ex-ptx-row.ex-hover-open .ex-ptx-hover { display: block; }
+.ex-sass-row {
+  display: grid;
+  grid-template-columns: 60px 40px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  border-radius: 3px;
+  color: var(--fg-1);
+  cursor: help;
+}
+.ex-sass-row:hover { background: var(--bg-3); color: var(--fg-0); }
+.ex-sass-row.is-target-row { background: rgba(130, 232, 140, 0.04); }
+/* Pair target (sassKey opcode match): the PAIR badge alone marks it — a
+ * row-level bar was confusing. */
+/* Hovering a PTX row dims the SASS rows not attributed to it. */
+.ex-sass-row.is-ptx-hover-other { color: var(--fg-2); opacity: 0.55; }
+.ex-sass-row.is-ptx-hover-other .ex-sass-text,
+.ex-sass-row.is-ptx-hover-other .ex-addr,
+.ex-sass-row.is-ptx-hover-other .ex-sass-text code { color: var(--fg-2); }
+.ex-sass-row.is-ptx-hover-match { background: rgba(255, 255, 255, 0.06); }
+/* Full hit = attributed to ★PTX AND matching the pair SASS; takes precedence
+ * over is-pair-target when both classes are set. */
+.ex-sass-row.hit {
+  background: rgba(130, 232, 140, 0.18);
+  color: var(--fg-0);
+  border-left: 2px solid var(--accent);
+  padding-left: 6px;
+}
+.ex-sass-row .ex-sass-text { color: var(--fg-0); }
+.ex-pair-badge {
+  font-family: var(--ui);
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(78, 168, 255, 0.18);
+  color: #8fc2ff;
+  font-weight: 600;
+}
+
+/* PTX-line pills: a fixed palette keyed on row index, so the same pill colour
+   appears in both panels. Every row of a full ±5 window gets a unique colour
+   (p0..p10, no modulo reuse); p5 is the green reserved for the ★ target. */
+.pl-pill {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--bg-0);
+  background: var(--bg-3); 
+  text-align: center;
+  min-width: 28px;
+}
+.pl-p0 { background: #79a6ff; }
+.pl-p1 { background: #ffda7a; }
+.pl-p2 { background: #ff9ac9; }
+.pl-p3 { background: #5ed3c4; }
+.pl-p4 { background: #ff8a80; }
+.pl-p5 { background: #9ad67e; }
+.pl-p6 { background: #c58cff; }
+.pl-p7 { background: #ff9500; }
+.pl-p8 { background: #74cbe8; }
+.pl-p9 { background: #e08ae0; }
+.pl-p10 { background: #e0e0e0; }
+.pl-pill.is-target { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.ptx-triple-card {
+  position: fixed;
+  z-index: 1100;
+  width: 520px;
+  max-width: calc(100vw - 20px);
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+  padding: 12px 14px 10px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--fg-0);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+.ptx-triple-card .tc-head {
+  display: flex; gap: 6px; align-items: baseline;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.ptx-triple-card .tc-target-name { color: var(--accent); font-weight: 600; }
+.ptx-triple-card .tc-other-name { color: #d5f39a; font-weight: 600; }
+.ptx-triple-card .tc-plus { color: var(--fg-2); }
+.ptx-triple-card .tc-for { color: var(--fg-2); margin-left: 6px; font-size: 10px; }
+.ptx-triple-card .tc-ptx-name { color: var(--blue); font-weight: 600; }
+.ptx-triple-card .tc-legend {
+  color: var(--fg-2);
+  font-size: 10px;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+.ptx-triple-card .tc-legend-target { color: var(--accent); }
+.ptx-triple-card .tc-legend-other { color: #d5f39a; }
+.ptx-triple-card .tc-block {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  background: var(--bg-1);
+  border-radius: 4px;
+}
+.ptx-triple-card .tc-cubin {
+  color: var(--fg-2);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.ptx-triple-card .tc-ptx { margin-bottom: 4px; font-size: 11px; }
+.ptx-triple-card .tc-ptx .tc-k {
+  color: var(--fg-2); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; margin-right: 6px;
+}
+.ptx-triple-card .tc-ptx code { color: var(--blue); }
+.ptx-triple-card .tc-sass {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 6px;
+  padding: 1px 4px;
+  color: var(--fg-1);
+  font-size: 11px;
+}
+.ptx-triple-card .tc-sass.tc-target {
+  background: rgba(130, 232, 140, 0.12);
+  color: var(--fg-0);
+  border-left: 2px solid var(--accent);
+}
+.ptx-triple-card .tc-sass.tc-other {
+  background: rgba(213, 243, 154, 0.10);
+  color: var(--fg-0);
+  border-left: 2px solid #d5f39a;
+}
+.ptx-triple-card .tc-addr { color: var(--fg-2); font-size: 10px; }
+
+.ptx-co-card .cc-row.cc-has-ex { cursor: help; }
+.ptx-co-card .cc-row.cc-has-ex:hover { background: var(--bg-1); border-radius: 3px; }
+.ptx-two-col {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 16px;
+  padding-bottom: 20px;
+}
+.ptx-col { display: flex; flex-direction: column; min-height: 0; }
+.ptx-browse { flex: 1; overflow-y: auto; padding-right: 4px; }
+.ptx-col h3 { color: var(--fg-0); margin: 0 0 4px 0; font-size: 15px; }
+.ptx-col-hint { color: var(--fg-2); font-size: 11px; margin-bottom: 10px; }
+.px-entry {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  margin: 3px 0;
+  overflow: hidden;
+}
+.px-entry summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 5px 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.px-entry summary .px-total { margin-left: auto; }
+.px-entry summary::-webkit-details-marker { display: none; }
+.px-entry summary::before {
+  content: '▸';
+  color: var(--fg-2);
+  margin-right: 6px;
+  font-size: 10px;
+}
+.px-entry[open] summary::before { content: '▾'; }
+.px-name { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; }
+.px-name.ptx { color: var(--blue); }
+.px-name.sass { color: var(--accent); }
+.px-total { font-size: 10px; color: var(--fg-2); }
+.px-sub { padding: 4px 10px 8px 24px; border-top: 1px solid var(--line); background: var(--bg-2); }
+.px-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+}
+.px-sub-name { color: var(--fg-1); flex: 0 0 auto; white-space: nowrap; }
+.px-sub-co { flex: 0 0 auto; }
+.px-sub-cnt {
+  color: var(--fg-2);
+  margin-left: auto;
+  text-align: right;
+  min-width: 64px;
+}
+.px-sub-warn {
+  display: inline-block;
+  width: 16px;
+  height: 14px;
+  text-align: center;
+  color: transparent;
+  cursor: help;
+  flex: 0 0 16px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  border-radius: 3px;
+}
+.px-sub-warn.warn-soft { color: #1a0c00; background: #ffce73; }
+.px-sub-warn.warn-hard { color: #1a0000; background: #ff6b6b; }
+.px-sub-warn.warn-soft::before { content: ''; }
+.px-sub-warn.warn-hard::before { content: ''; }
+.px-sub-row { cursor: pointer; }
+.px-sub-row:hover { background: var(--bg-1); border-radius: 3px; }
+.px-sub-co {
+  display: inline-block;
+  min-width: 38px;
+  text-align: center;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  cursor: help;
+}
+.px-sub-co.px-co-solo { background: #164c29; color: #9affbc; }
+.px-sub-co.px-co-near { background: #364a1a; color: #d5f39a; }
+.px-sub-co.px-co-mid  { background: #5a4517; color: #ffd28b; }
+.px-sub-co.px-co-many { background: #5a1f1f; color: #ff9a9a; }
+
+.px-ex-wrap { margin-top: 6px; }
+.px-ex-wrap summary {
+  cursor: pointer;
+  color: var(--fg-2);
+  font-size: 10px;
+  padding: 2px 0;
+}
+.px-ex-wrap summary:hover { color: var(--blue); }
+.px-ex {
+  margin: 8px 0;
+  padding: 8px 10px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--blue);
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.px-ex code { color: var(--fg-0); }
+.px-ex-row {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+.px-ex-k {
+  color: var(--fg-2);
+  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-align: right;
+  padding-top: 2px;
+  font-family: var(--ui);
+}
+.px-ex-k-sass { color: var(--accent); }
+.px-ex-val { min-width: 0; }
+.px-ex-sass {
+  color: var(--fg-0);
+  background: var(--bg-0);
+  padding: 2px 6px;
+  border-radius: 3px;
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  word-break: break-all;
+}
+.px-ex-ptx-line { color: var(--fg-1); word-break: break-all; }
+.px-ex-ptx-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.px-ex-ptx-list li { display: block; padding-left: 10px; position: relative; }
+.px-ex-ptx-list li::before {
+  content: '›';
+  position: absolute;
+  left: 0;
+  color: var(--fg-2);
+  opacity: 0.6;
+}
+.px-ex-ptx-list code { color: var(--fg-1); }
+.px-ex-src {
+  color: var(--fg-2);
+  font-size: 10px;
+  margin-top: 2px;
+  padding-left: 50px;
+  font-family: var(--mono);
+}
+
+/* The statistical rows box and the ptxas-verified list are two sub-blocks of
+   ONE section, so they must start at the same x — .px-sub's 24px indent is
+   for its other life as a <details> body. */
+.ptx-corr-section .px-sub { padding-left: 8px; padding-right: 8px; }
+.ptx-corr-section h3 .px-total { margin-left: 8px; }
+
+/* ============================================================ */
+/* Corpus-wide SASS search tab                                  */
+/* ============================================================ */
+/* The view is a flex row: a page that does not claim the row is sized by its
+   own content, and #view-search then clips the right-hand controls with no
+   way to scroll to them. */
+.search-page {
+  display: flex; flex-direction: column; height: 100%; min-height: 0;
+  flex: 1 1 auto; width: 100%; min-width: 0; overflow-y: auto;
+}
+.search-intro { padding: 18px 24px 10px; flex: 0 0 auto; }
+.search-intro h2 { margin: 0 0 6px; font-size: 20px; }
+.search-intro .hint { max-width: 880px; }
+.search-intro code { font-family: var(--mono); background: var(--bg-2); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+.search-intro kbd { font-family: var(--mono); font-size: 11px; color: var(--fg-1); background: var(--bg-2);
+  border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+
+.search-bar { display: flex; gap: 10px; align-items: center; margin: 12px 0 8px; flex-wrap: wrap; }
+.search-opt { font-size: 13px; color: var(--fg-1); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+.search-opt[hidden] { display: none; }  /* inline-flex beats [hidden] — keeps #corpusSrcOpt truly hidden */
+.search-opt input { margin: 0; }
+
+.search-examples { font-size: 12px; color: var(--fg-2); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.search-eg {
+  font-family: var(--mono); font-size: 11.5px;
+  background: var(--bg-2); color: var(--blue);
+  border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; cursor: pointer;
+}
+.search-eg:hover { border-color: var(--blue); background: var(--bg-3); }
+
+/* Proximity (double) search row + PTX filter. */
+.search-bar-prox { margin-top: 2px; }
+.search-prox-lbl { font-size: 12px; color: var(--fg-2); white-space: nowrap; }
+/* A shared studio keeps the Followed-by search off (app/arch.js showSharedSearch). */
+.search-prox-off { font-size: 12px; color: var(--fg-2); }
+
+.search-input-b {
+  flex: 1 1 320px; min-width: 220px;
+  font-family: var(--mono); font-size: 13px;
+  background: var(--bg-2); color: var(--fg-0);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 12px; outline: none;
+}
+.search-input-b:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(78,168,255,0.18); }
+/* All filter <select>s share one look; the scope select keeps its own accent
+   styling below. */
+.search-ptx-opt select, .search-dep-opt select, .search-src-opt select,
+.search-stall-opt select {
+  font-size: 12px; font-family: inherit;
+  background: var(--bg-2); color: var(--fg-0);
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; cursor: pointer;
+}
+.search-ptx-opt, .search-dep-opt, .search-src-opt { gap: 4px; }
+/* The four stall-bound selects are tiny: two digits or "any". */
+.search-stall-opt { gap: 3px; }
+.search-stall-opt select { padding: 4px 3px; }
+.search-stall-dash { color: var(--fg-2); }
+/* Pair-only bounds without a next-instruction pattern: kept, but visibly inert. */
+.search-opt-inert { opacity: 0.5; }
+.search-opt-inert select { cursor: not-allowed; }
+.search-scope-opt {
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 4.5%, transparent);
+}
+.search-scope-opt select {
+  color: var(--accent);
+  font-weight: 700;
+  background: var(--bg-1);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  border-radius: 6px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+/* Native <option> rows inherit the UA colour scheme, not the select's, so the
+   open dropdown must be styled explicitly or accent-green lands on white. */
+.search-scope-opt select option { background: var(--bg-1); color: var(--fg-0); font-weight: 600; }
+
+.search-status { font-size: 13px; color: var(--fg-1); min-height: 18px; margin: 4px 0; }
+.search-status b { color: var(--fg-0); }
+.search-pending { color: var(--warn); }
+.search-err { color: var(--err); }
+.search-latency { color: var(--fg-2); font-family: var(--mono); font-size: 12px; }
+.search-trunc { color: var(--warn); font-size: 12px; }
+.search-prox-meta { color: var(--fg-2); font-size: 12px; }
+.search-ptxnote { color: var(--blue); font-size: 12px; }
+
+.search-arch-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 2px; }
+.search-arch-chip {
+  font-family: var(--mono); font-size: 11.5px;
+  background: var(--bg-2); color: var(--fg-1);
+  border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; cursor: pointer;
+}
+.search-arch-chip:hover { border-color: var(--fg-2); }
+.search-arch-chip.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.search-arch-chip .chip-n { color: var(--fg-2); margin-left: 3px; }
+
+.search-results { flex: 1 1 auto; overflow-y: auto; padding: 4px 24px 8px; min-height: 0; }
+.search-empty { color: var(--fg-2); padding: 30px 8px; text-align: center; font-size: 14px; }
+.search-empty .search-reset { margin: 8px 0 0 6px; }
+
+.search-kernel { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; background: var(--bg-1); overflow: hidden; }
+.search-kernel.expanded { border-color: var(--blue); }
+.skr-head {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer;
+  user-select: none;
+}
+.skr-head:hover { background: var(--bg-2); }
+.skr-caret { color: var(--fg-2); font-size: 10px; transition: transform 0.12s; display: inline-block; width: 10px; }
+.search-kernel.expanded .skr-caret { transform: rotate(90deg); color: var(--blue); }
+.skr-arch { font-family: var(--mono); font-size: 11px; color: var(--purple); background: var(--bg-2); padding: 1px 6px; border-radius: 4px; flex: 0 0 auto; }
+.skr-matchcount { font-family: var(--mono); font-size: 12.5px; color: var(--fg-0); font-weight: 600; flex: 0 0 auto;
+  min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.skr-unit { color: var(--fg-2); font-weight: 400; }
+/* The share of the kernel's instructions that match: a hairline meter beside the count. */
+.skr-dens { flex: 0 0 auto; position: relative; width: 26px; height: 4px; border-radius: 2px; background: var(--bg-3); overflow: hidden; }
+.skr-dens::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; min-width: 2px;
+  width: calc(var(--d, 0) * 100%); border-radius: 2px; background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.skr-badge { font-size: 9.5px; font-weight: 600; letter-spacing: .03em; padding: 0 5px; border-radius: 4px; flex: 0 0 auto; line-height: 16px; background: transparent; }
+.skr-badge-ptx { color: color-mix(in srgb, var(--blue) 85%, var(--fg-1)); border: 1px solid rgba(78,168,255,0.28); }
+/* Source badge — same hue as the CUDA-source pane (--src orange). */
+.skr-badge-src { color: color-mix(in srgb, var(--src, #f0a868) 85%, var(--fg-1)); border: 1px solid rgba(240,168,104,0.28); }
+/* The cubin path: its source muted, then the file in plain white. */
+.skr-fn { font-family: var(--mono); font-size: 12.5px; color: var(--fg-0); flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: baseline; overflow: hidden; white-space: nowrap; }
+.skr-src { flex: 0 0 auto; max-width: 26ch; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; }
+.skr-src::after { content: " ›"; padding-right: 1ch; opacity: .7; }
+.skr-file { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.skr-meta { font-size: 11px; color: var(--fg-2); flex: 0 1 auto; font-family: var(--mono);
+  max-width: 44ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* One SM in view: the per-card SM chip repeats the scope, so it is read out but not drawn. */
+.skr-one-arch .skr-arch { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Result-row head actions: ⛶ Full screen then ↗ Instruction, quiet until the card is under the
+   pointer or holds the focus (always shown where nothing hovers). .skr-headbtn covers every head action. */
+.skr-acts { display: inline-flex; gap: 6px; flex: 0 0 auto; }
+.skr-fullscreen, .skr-headbtn {
+  font-family: var(--ui); font-size: 11.5px; font-weight: 500;
+  color: var(--fg-1); background: transparent;
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 1px 8px; cursor: pointer; flex: 0 0 auto; opacity: 0;
+  white-space: nowrap; transition: opacity .12s, color .12s, border-color .12s, background .12s;
+}
+.search-kernel:hover .skr-headbtn, .search-kernel:focus-within .skr-headbtn,
+.search-kernel.expanded .skr-headbtn, .skr-headbtn:focus-visible { opacity: 1; }
+.skr-fullscreen:hover, .skr-headbtn:hover { color: var(--fg-0); border-color: var(--fg-2); background: var(--bg-3); }
+.skr-fullscreen:disabled, .skr-headbtn:disabled {
+  color: var(--fg-2); border-color: var(--line); background: none;
+  cursor: not-allowed; opacity: 0.6;
+}
+@media (hover: none) { .skr-fullscreen, .skr-headbtn { opacity: 1; } }
+.skr-examples { padding: 0 12px 8px 34px; display: flex; flex-direction: column; gap: 1px; }
+/* A hit whose control words need nvdisasm, which a shared studio keeps off. */
+.skr-off { padding: 0 12px 8px 34px; font-size: 12px; color: var(--fg-2); }
+.search-kernel.expanded .skr-examples { display: none; }
+/* A result line: guard, head and operands in columns that line up within the card (--skr-pd and
+   --skr-hd are the card's widest guard and head, in ch). The head is plain white, operands softer. */
+.skr-ex { font-family: var(--mono); font-size: 12px; color: var(--fg-1); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.skr-ex-pd { display: inline-block; min-width: calc(var(--skr-pd, 0) * 1ch); color: var(--pink); }
+.skr-ex-hd { display: inline-block; min-width: calc(var(--skr-hd, 0) * 1ch); color: var(--fg-0); }
+.skr-ex-ops { color: var(--fg-1); }
+
+/* Proximity result rows: each A→B pair is a two-row grid sharing ONE column
+   track set (side-tag · gap-link · control-gutter · predicate · mnemonic ·
+   operands · ⌕), so mnemonics and operands line up. .skr-pair-row uses
+   display: contents so its cells become items of that shared track set. */
+.skr-examples-prox { gap: 8px; }
+.skr-pair {
+  display: grid;
+  grid-template-columns:
+    [tag] 1.4ch [link] auto [ctrl] auto [pred] auto [mn] auto [ops] 1fr [btn] auto;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 1px;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 2px 0;
+  border-left: 2px solid var(--line);
+  padding-left: 8px;
+}
+.skr-pair-row { display: contents; }
+.skr-pair-tag { grid-column: tag; color: var(--fg-2); font-size: 10px; font-weight: 700; }
+.skr-pair-row[data-side="A"] .skr-pair-tag { color: var(--accent); }
+.skr-pair-row[data-side="B"] .skr-pair-tag { color: var(--blue); }
+/* The gap chip sits once, on the A row; the B row reserves the same cell. */
+.skr-pair-link { grid-column: link; color: var(--purple); font-size: 10px; white-space: nowrap; min-width: 2ch; }
+/* Dependency badge: a dep/indep chip spanning the full pair width above the
+   A/B rows, so a read-after-write dependency is self-evident. */
+.skr-pair-dep {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 0 5px;
+  border-radius: 8px;
+  line-height: 1.5;
+  margin-bottom: 1px;
+}
+.skr-pair-dep-yes { color: #06140a; background: var(--warn); }
+.skr-pair-dep-no { color: var(--fg-2); background: var(--bg-3); }
+.skr-pair[data-dep="yes"] { border-left-color: var(--warn); }
+.skr-pair-pred { grid-column: pred; color: var(--pink); white-space: pre; min-width: 0; }
+.skr-pair-mn { grid-column: mn; color: var(--fg-0); white-space: pre; min-width: 0; }
+.skr-pair-ops { grid-column: ops; color: var(--fg-1); white-space: pre; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.skr-pair .skr-ex-acts { grid-column: btn; align-self: baseline; }
+.skr-pair:hover .skr-ex-acts, .skr-pair:focus-within .skr-ex-acts { opacity: 1; }
+.skr-pair-pred mark, .skr-pair-mn mark, .skr-pair-ops mark {
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: inherit; border-radius: 2px; padding: 0;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.skr-pair .skr-ex-b mark {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--blue) 70%, transparent);
+}
+
+.skr-body { display: none; }
+.search-kernel.expanded .skr-body { display: block; border-top: 1px solid var(--line); }
+.skr-action-status {
+  padding: 8px 12px;
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ---- Corpus Search: line actions, the control-word cell, the steering strip, hover links ---- */
+/* A line's actions (◆ atlas, ↗ its bits, ⌕ same instruction) wait for the pointer or the focus. */
+.skr-ex-acts { display: inline-flex; align-items: center; gap: 1px; flex: 0 0 auto; opacity: 0; transition: opacity .1s; }
+.skr-ex-wrap:hover .skr-ex-acts, .skr-ex-wrap:focus-within .skr-ex-acts { opacity: 1; }
+.skr-ex-acts .sass-search-btn { opacity: 1; }
+.skr-ex-btn {
+  font-size: 11px; line-height: 1; padding: 2px 5px; border-radius: 4px; cursor: pointer;
+  border: 1px solid transparent; background: transparent; color: var(--fg-2);
+  transition: color .1s, border-color .1s, background .1s;
+}
+.skr-ex-btn:hover, .skr-ex-btn:focus-visible { color: var(--fg-0); border-color: var(--line); background: var(--bg-3); }
+.skr-ex-btn.busy { opacity: .5; cursor: progress; }
+@media (hover: none) { .skr-ex-acts { opacity: 1; } }
+
+/* The control word of a result line: the stall count beside a 0-15 meter, y when the warp may yield,
+   the scoreboards it sets (↑ write, ↓ read) and six dots, lit for each scoreboard it waits on. The
+   tooltip reads it out; the legend in the steering strip names the parts. */
+.skr-cw {
+  display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; width: 15ch;
+  font-family: var(--mono); font-size: 10.5px; color: var(--fg-2); cursor: help;
+}
+.skr-cw-st { display: inline-flex; align-items: center; gap: 4px; width: 5ch; color: var(--fg-1); font-variant-numeric: tabular-nums; }
+.skr-cw-st::before {
+  content: ""; flex: 0 0 auto; width: 14px; height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, currentColor calc(var(--st, 0) / 15 * 100%), color-mix(in srgb, var(--fg-2) 25%, transparent) 0);
+  opacity: .8;
+}
+.skr-cw-hi .skr-cw-st { color: var(--warn); }
+.skr-cw-y { width: 1ch; color: var(--warn); }
+.skr-cw-sb { display: inline-flex; gap: 3px; width: 5.4ch; }
+.skr-cw-sb b { font-weight: 500; }
+.skr-cw-sb .w { color: #c39bff; }
+.skr-cw-sb .r { color: #5ec8d8; }
+.skr-cw-wt { display: inline-flex; gap: 2px; }
+.skr-cw-wt i { width: 4px; height: 4px; border-radius: 50%; background: var(--fg-2); opacity: .22; }
+.skr-cw-wt i.on { background: var(--pink); opacity: 1; box-shadow: 0 0 4px color-mix(in srgb, var(--pink) 60%, transparent); }
+.skr-pair-ctrl .skr-cw { width: auto; }
+
+/* The steering strip: labelled rows of chips at the top of the results. */
+.search-facets {
+  display: flex; flex-direction: column; gap: 7px; margin: 2px 0 10px; padding: 9px 12px 10px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: linear-gradient(180deg, var(--bg-1), color-mix(in srgb, var(--bg-1) 55%, var(--bg-0)));
+}
+.search-facets:empty { display: none; }
+.sf-row { display: grid; grid-template-columns: 15ch minmax(0, 1fr); gap: 12px; align-items: start; }
+.sf-lbl {
+  font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-2);
+  padding-top: 5px; cursor: help; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sf-chips { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; align-items: center; }
+.sf-chip {
+  position: relative; display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%;
+  font-family: var(--mono); font-size: 11.5px; color: var(--fg-0); line-height: 1.35;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 7px;
+  padding: 3px 8px 5px; cursor: pointer; overflow: hidden;
+  transition: border-color .12s, background .12s, color .12s;
+}
+.sf-chip .sf-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-chip:hover, .sf-chip:focus-visible, .sf-chip.sf-lit { border-color: var(--fg-2); background: var(--bg-3); }
+.sf-chip.active { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 8%, var(--bg-2)); }
+.sf-chip:disabled { cursor: default; opacity: .6; }
+.sf-mn { color: var(--fg-2); }
+.sf-n { color: var(--fg-2); font-size: 10.5px; }
+/* A chip's share of the row, as a hairline along its foot. */
+.sf-bar {
+  position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--w, 0) * 100%);
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.sf-chip.active .sf-bar { background: var(--accent); }
+.sf-more { font-size: 11px; color: var(--fg-2); background: none; border: 0; cursor: pointer; padding: 3px 4px; }
+.sf-more:hover, .sf-more:focus-visible { color: var(--fg-0); }
+.sf-atlas { font-size: 11.5px; color: var(--fg-2); text-decoration: none; margin-left: 4px; padding: 3px 4px; white-space: nowrap; }
+.sf-atlas:hover, .sf-atlas:focus-visible { color: var(--fg-0); }
+.sf-legend {
+  align-self: flex-end; display: inline-flex; align-items: center; gap: 8px; margin-top: -2px;
+  font-size: 10.5px; color: var(--fg-2); cursor: help;
+}
+.sf-legend .skr-cw { width: auto; }
+.search-arch-chips .sf-lbl { padding-top: 0; margin-right: 4px; align-self: center; }
+
+/* Before a search: the heads the SM prints most, as chips. */
+.search-landing { max-width: 980px; margin: 14px 0 0; }
+.search-landing:empty { display: none; }
+.search-landing .sf-chips { gap: 6px; }
+.search-landing .sl-sub { cursor: auto; white-space: normal; }
+.sl-examples {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px; margin: 12px 0 20px;
+}
+.sl-example {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+  color: var(--fg-1); background: var(--bg-1); text-decoration: none;
+}
+.sl-example code { color: var(--accent); font: 12px var(--mono); }
+.sl-example strong { color: var(--fg-0); font-size: 14px; }
+.sl-example span { font-size: 12px; line-height: 1.45; }
+.sl-example:hover, .sl-example:focus-visible {
+  background: var(--bg-2); border-color: var(--accent); text-decoration: none;
+}
+.search-empty:has(+ .search-landing) { text-align: left; padding: 16px 0 0; }
+.search-empty + .search-landing { margin-top: 14px; }
+
+/* Hover links: what a chip names stays lit, the rest of the results steps back. */
+.search-kernel, .skr-ex-wrap, .skr-pair { transition: opacity .12s; }
+.search-results[data-hot] .search-kernel:not(.skr-lit) { opacity: .3; }
+.search-results[data-hot="op"] .search-kernel.skr-lit .skr-ex-wrap:not(.skr-lit),
+.search-results[data-hot="head"] .search-kernel.skr-lit .skr-ex-wrap:not(.skr-lit),
+.search-results[data-hot="op"] .search-kernel.skr-lit .skr-pair:not(.skr-lit),
+.search-results[data-hot="head"] .search-kernel.skr-lit .skr-pair:not(.skr-lit) { opacity: .35; }
+
+/* A search in flight: the results on screen are the previous answer, so they fade (after a beat, so a
+   quick answer never flickers). */
+.search-results > * { transition: opacity .18s; }
+.search-results.skr-busy > * { opacity: .45; transition: opacity .25s .2s; }
+
+/* A card head holds the keyboard focus (↑ ↓ move, Enter opens). */
+.skr-head:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: -2px; border-radius: 8px; }
+
+/* When the controls can fill the window, scroll them with the results.
+   Keep overflow visible here so revealKernelCard uses the page scroller. */
+.search-page:has(.search-intro details[open]) .search-results {
+  flex: 0 0 auto; overflow: visible; min-height: auto;
+}
+@media (max-width: 720px), (max-height: 600px) {
+  .search-results { flex: 0 0 auto; overflow: visible; min-height: auto; }
+}
+@media (max-width: 720px) {
+  .search-results { padding: 4px 12px 8px; }
+  .search-intro { padding: 14px 14px 6px; }
+  .skr-head { flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px; }
+  .skr-fn { order: 10; flex: 1 1 100%; }
+  .skr-acts { margin-left: auto; }
+  .skr-btn-lbl { display: none; }
+  .skr-examples { padding: 0 10px 8px 10px; }
+  .skr-ex-wrap .skr-cw, .skr-pair-ctrl { display: none; }
+  .skr-ex-wrap { gap: 6px; }
+  .skr-ex-btn, .skr-ex-acts .sass-search-btn { padding: 3px 4px; }
+  .sf-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .sf-lbl { padding-top: 0; }
+  /* One swipeable line of chips per row, so the strip stays short above the results; the fade at
+     the right edge says there is more. */
+  .sf-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .sf-chips::-webkit-scrollbar { display: none; }
+  .sf-chip, .sf-more, .sf-atlas { flex: 0 0 auto; }
+  .sf-legend { display: none; }
+  /* Before a search the chips are the page: they wrap. */
+  .search-landing .sf-chips { flex-wrap: wrap; overflow: visible; mask-image: none; }
+}
+
+.search-pager { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px; border-top: 1px solid var(--line); }
+.search-pager:empty { display: none; }
+.search-page-btn { background: var(--bg-2); color: var(--fg-0); border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
+.search-page-btn:hover:not(:disabled) { border-color: var(--accent); }
+.search-page-btn:disabled { opacity: 0.4; cursor: default; }
+.search-page-info { font-size: 12px; color: var(--fg-2); font-family: var(--mono); }
+
+/* ⌕ "search same SASS" affordance + cross-link highlights */
+/* The ⌕ button beside every SASS line stays quiet until its row is hovered. */
+.sass-search-btn {
+  flex: 0 0 auto;
+  background: transparent;
+  color: var(--fg-2);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+  padding: 1px 5px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s, color 0.1s, border-color 0.1s, background 0.1s;
+}
+.sass-search-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  opacity: 1;
+}
+/* The code keeps its single-line ellipsis (needs min-width:0 inside the flex
+   row); the ⌕ never shrinks. */
+.skr-ex-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 1px 6px; margin: 0 -6px; border-radius: 5px; }
+.skr-ex-wrap .skr-ex { cursor: pointer; min-width: 0; flex: 0 1 auto; }
+.skr-ex-wrap .sass-search-btn { flex: 0 0 auto; }
+
+.search-kernel-standalone { border-color: var(--blue); }
+.skr-standalone-lbl {
+  font-family: var(--mono); font-size: 12px; color: var(--blue);
+  flex: 1 1 auto;
+}
+
+.search-bar .search-opt { white-space: nowrap; }
+
+.sample-corpus-btn {
+  margin-left: 12px;
+  background: var(--bg-2);
+  color: var(--fg-1);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: color 0.1s, border-color 0.1s, background 0.1s;
+}
+.sample-corpus-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+
+.px-ex-row .px-sass-search { margin-left: 6px; }
+
+/* ===== PTX↔SASS: ptxas-verified oracle + example-window provenance ===== */
+.ora-section { margin-top: 14px; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--accent) 25%, transparent); }
+.ora-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ora-badge {
+  display: inline-block;
+  background: var(--accent-dim);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 1px 7px;
+  text-transform: uppercase;
+}
+.ora-sub { color: var(--fg-2); font-size: 11px; }
+.ora-list { display: flex; flex-direction: column; gap: 2px; }
+.ora-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 3px 8px;
+  background: var(--bg-2);
+  border-radius: 3px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11.5px;
+}
+.ora-ptx { color: var(--blue); }
+.ora-arrow { color: var(--fg-2); }
+.ora-sass { color: var(--fg-0); }
+.arch-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-left: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.arch-chip {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 9px;
+  color: var(--fg-1);
+  background: var(--bg-1);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 3px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+/* archChipsVs states. Absence of probe EVIDENCE must not wear
+   negative-verdict pixels: −arch = the arch has an oracle tier but this form
+   is unprobed there (amber, dashed); ∅arch = the arch contributed zero
+   oracle records artifact-wide (dim, dashed) — a data gap, not a verdict. */
+.arch-chip-all { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.arch-chip-missing { color: var(--warn, #e0a030); border-style: dashed; border-color: rgba(224,160,48,0.45); }
+.arch-chip-nodata { color: var(--fg-2); border-style: dashed; border-color: rgba(255,255,255,0.18); }
+.arch-chip-count { color: var(--fg-1); }
+/* Register tokens are an arbitrary allocation choice — dimmed so the op form
+   reads first. */
+.ora-reg { color: var(--fg-1); }
+/* Provenance (arch · source): the pooled multi-arch corpus tags each example
+   with where it came from. */
+.ex-prov { color: var(--blue); font-weight: 600; }
+/* Rows outside the ±EX_NEAR band around the target stay hidden until the
+   block is expanded. */
+.ex-block:not(.is-expanded) .ex-row-far { display: none !important; }
+.ex-expand-btn {
+  appearance: none;
+  background: var(--bg-2);
+  color: var(--blue);
+  border: 1px solid var(--border, rgba(255,255,255,0.12));
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-family: var(--mono);
+  letter-spacing: 0.3px;
+  padding: 3px 9px;
+  margin: 0 0 8px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.ex-expand-btn:hover { background: var(--bg-3, var(--bg-1)); color: var(--accent); }
+.ex-block.is-expanded .ex-expand-btn { color: var(--fg-2); }
+.pill-rsv { color: var(--fg-2); font-style: italic; cursor: help; }
+
+/* Corpus search: cubin-name filters + autocomplete */
+.search-bar-names { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.search-name-opt { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; }
+.name-ac { position: relative; display: inline-block; min-width: 0; max-width: 100%; }
+.name-ac input { width: 340px; max-width: 100%; font: 12px var(--mono); padding: 5px 8px;
+  background: var(--bg-0); color: var(--fg-0); border: 1px solid var(--line); border-radius: 5px; }
+.name-ac input:focus-visible { outline: 1px solid var(--accent); }
+.search-names-hint { color: var(--fg-2); font-size: 11px; }
+.search-names-disabled { opacity: 0.45; }
+.search-names-disabled input { cursor: not-allowed; }
+.name-ac-list { position: absolute; z-index: 40; top: 100%; left: 0;
+  min-width: 100%; max-width: 560px; max-height: 320px; overflow-y: auto;
+  background: var(--bg-1); border: 1px solid var(--bg-3); border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+.name-ac-opt { display: flex; justify-content: space-between; gap: 12px;
+  padding: 3px 8px; font-family: var(--mono); font-size: 11.5px;
+  cursor: pointer; white-space: nowrap; }
+.name-ac-opt:hover, .name-ac-sel { background: var(--bg-2); }
+.name-ac-name { overflow: hidden; text-overflow: ellipsis; }
+.name-ac-n { color: var(--fg-2); flex: 0 0 auto; }
+
+/* Result example lines: control-word gutter + click-to-open-at-instruction. */
+.skr-ex-wrap[data-addr] { cursor: pointer; }
+.skr-ex-wrap[data-addr]:hover { background: var(--bg-2); }
+.skr-pair-row[data-addr] { cursor: pointer; }
+.skr-pair-row[data-addr]:hover .skr-pair-mn { text-decoration: underline; }
+
+/* ±1 example context: adjacent rows use secondary text; ⋯ separates windows that
+   are not adjacent in the kernel. */
+.skr-ex-wrap.skr-ex-ctx { color: var(--fg-2); }
+.skr-ex-ctx .skr-ex, .skr-ex-ctx .skr-ex-hd, .skr-ex-ctx .skr-ex-pd, .skr-ex-ctx .skr-ex-ops { color: var(--fg-2); }
+.skr-ex-gap { opacity: 0.45; margin-left: 26px; user-select: none;
+              line-height: 0.8; }
+.nav-more-menu .evidence-explorer-link:hover { color: var(--fg-0); background: var(--bg-2); }
+.search-refine { margin: 10px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-1); }
+.search-refine > summary { cursor: pointer; color: var(--fg-1); padding: 8px 12px; font-size: 12px; }
+.search-refine-body { padding: 0 12px 12px; }
+.search-refine-body .search-bar { margin-top: 8px; }
+.search-refine-body .search-bar-names { flex-wrap: wrap; }

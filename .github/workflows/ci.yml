@@ -1,0 +1,138 @@
+# Checks each pull request on free GitHub runners. It needs no secrets, GPU or Modal account.
+# Locally, the same checks are make test, make extra-tests, make check-tools, make native-tests,
+# uv run deploy.py check and the browser tests in CONTRIBUTING.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            tests/*.py
+            deploy.py
+            local.py
+            sass-isa/viewer/serve.py
+          cache-suffix: python
+      - run: make test
+      - if: runner.os == 'Linux'
+        run: make extra-tests
+      # Packs the committed tree of each installation mode. Nothing is uploaded. An assembler change
+      # without a repin shows as a warning on the pull request, because only Linux can repin.
+      - if: runner.os == 'Linux'
+        run: |
+          uv run deploy.py check 2>&1
+          uv run deploy.py check --kernelbox-only 2>&1
+
+  native:
+    name: Rust ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: assembler
+            workspaces: sass-isa/regen-rs sass-isa/native/sass_engine
+            # make check-tools also builds cuda-edit.
+            cache: cudaparsers
+          - name: scheduler
+            workspaces: sass-isa/sched_rs
+          - name: libraries
+            workspaces: >-
+              core/native/idwalk cudaparsers cudaparsers/ffi sass-isa/native/cfgwalk sass-isa/native/regflow
+              sass-isa/native/sassrw sass-isa/native/stallwalk sass-isa/native/timing sass-isa/native/viewerstore
+              studio/kernelscope/native/tracedec
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: matrix.name == 'assembler'
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            tests/*.py
+            deploy.py
+            local.py
+            sass-isa/viewer/serve.py
+          cache-suffix: native
+      - name: Prepare the cache paths
+        env:
+          WORKSPACES: ${{ matrix.workspaces }}
+          EXTRA: ${{ matrix.cache }}
+        run: |
+          {
+            echo 'TARGETS<<EOF'
+            for dir in $WORKSPACES $EXTRA; do echo "$dir -> target"; done
+            echo EOF
+          } >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.name }}
+          workspaces: ${{ env.TARGETS }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Builds sass and cuda-edit, checks every table with them and round-trips a cubin.
+      - if: matrix.name == 'assembler'
+        run: |
+          make check-tools
+          uv run tests/extra.py extra-tests/isa/test_assembler_tables.py extra-tests/isa/test_assembler_every_word.py
+      - run: make native-tests CARGO_WORKSPACES="$WORKSPACES"
+        env:
+          WORKSPACES: ${{ matrix.workspaces }}
+
+  browser:
+    name: Browser smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            tests/*.py
+            deploy.py
+            local.py
+            sass-isa/viewer/serve.py
+          cache-suffix: browser
+      - run: uv run --python 3.12 --with playwright==1.60.0 playwright install --with-deps --only-shell chromium
+      - name: Offline editor
+        run: |
+          uv run local.py --port 8764 > editor.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          timeout 60 bash -c 'until curl -sf -m 5 http://127.0.0.1:8764/ > /dev/null; do sleep 1; done' ||
+            { cat editor.log; exit 1; }
+          timeout 120 uv run tests/editor.py --port 8764 || { cat editor.log; exit 1; }
+      - name: ISA Viewer and Corpus Search
+        run: |
+          uv run local.py --viewer --port 8765 > viewer.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          timeout 120 bash -c 'until curl -sf -m 5 http://127.0.0.1:8765/ > /dev/null; do sleep 1; done' ||
+            { cat viewer.log; exit 1; }
+          timeout 300 uv run tests/viewer.py --port 8765 || { cat viewer.log; exit 1; }

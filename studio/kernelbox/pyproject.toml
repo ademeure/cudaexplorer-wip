@@ -1,0 +1,23 @@
+[project]
+name = "kernelbox-workspace"
+version = "0.0.0"
+license = "MIT"
+# the floor of the kernelbox distribution it installs
+requires-python = ">=3.11"
+dependencies = [
+    "kernelbox",
+    # Capped below 2 by the owner's ruling. An uncapped range resolves mcp 2.x on a fresh install,
+    # and the KernelBox server does not import under 2.x. core/rsi_core/mcp.py also keeps a copy of
+    # a private 1.x SDK method so that calls can share one TCP connection. Moving to 2.x is a port
+    # of both, so raise this cap in the same change as that port.
+    # The floor is the kernelbox[mcp] extra's, because a stateful session's owner check needs the SDK
+    # 1.30.0. Keep the two ranges equal.
+    "mcp>=1.30.0,<2",
+    "triton",
+]
+
+[tool.uv.sources]
+kernelbox = { path = "python", editable = true }
+rsi-kerneltools = { path = "../kerneltools/python", editable = true }
+rsi-core = { path = "../../core", editable = true }
+

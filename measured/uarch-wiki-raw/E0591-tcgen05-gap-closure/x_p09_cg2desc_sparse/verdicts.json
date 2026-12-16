@@ -1,0 +1,721 @@
+[
+ {
+  "claim": "cg2 M=256: smem A-descriptor laws (K-major none with non-dense LBO/SBO incl. start+400, 128B SBO 1152, 128B bo5, 64B bo3, 32B bo1, MN-major none/128B/32B) hold per CTA: global row m is read from CTA m//128 smem as local row m%128 under the 1-CTA law",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 M256 N64 A-tag K none (2048,128)",
+   "cg2 M256 N64 A-tag K none (4112,2832)",
+   "cg2 M256 N64 A-tag K none (128,256) start+400",
+   "cg2 M256 N64 A-tag K 128B SBO1152",
+   "cg2 M256 N64 A-tag K 128B SBO1024 bo5",
+   "cg2 M256 N64 A-tag K 64B SBO640 bo3",
+   "cg2 M256 N64 A-tag K 32B SBO384 bo1",
+   "cg2 M256 N64 A-tag MN none (128,2048)",
+   "cg2 M256 N64 A-tag MN 128B (2048,1024)",
+   "cg2 M256 N64 A-tag MN 32B (512,256)"
+  ],
+  "evidence": "cg2 M256 N64 A-tag K none (2048,128): match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 1024}, stray 0; cg2 M256 N64 A-tag K none (4112,2832): match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 1024}, stray 0; cg2 M256 N64 A-tag K none (128,256) start+400: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 1024}, stray 0; cg2 M256 N64 A-tag K 128B SBO1152: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'swizzle ignored': 256}, stray 0; cg2 M256 N64 A-tag K 128B SBO1024 bo5: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'swizzle ignored': 0, 'bo ignored': 0}, stray 0; cg2 M256 N64 A-tag K 64B SBO640 bo3: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'swizzle ignored': 512, 'bo ignored': 0}, stray 0; cg2 M256 N64 A-tag K 32B SBO384 bo1: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'swizzle ignored': 1536, 'bo ignored': 0}, stray 0; cg2 M256 N64 A-tag MN none (128,2048): match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 1024}, stray 0; cg2 M256 N64 A-tag MN 128B (2048,1024): match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'swizzle ignored': 64}, stray 0; cg2 M256 N64 A-tag MN 32B (512,256): match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'swizzle ignored': 512}, stray 0"
+ },
+ {
+  "claim": "cg2 M=128: the same A-descriptor laws hold per CTA with local row m%64 in CTA m//64",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 M128 N64 A-tag K none (2048,128)",
+   "cg2 M128 N64 A-tag K 128B SBO1152",
+   "cg2 M128 N64 A-tag K 128B SBO1024 bo5",
+   "cg2 M128 N64 A-tag K 32B SBO384 bo1",
+   "cg2 M128 N64 A-tag MN none (128,2048)",
+   "cg2 M128 N64 A-tag MN 128B (2048,1024)"
+  ],
+  "evidence": "cg2 M128 N64 A-tag K none (2048,128): match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'LBO/SBO swapped': 1024}, stray 0; cg2 M128 N64 A-tag K 128B SBO1152: match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'swizzle ignored': 128}, stray 0; cg2 M128 N64 A-tag K 128B SBO1024 bo5: match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'swizzle ignored': 0, 'bo ignored': 0}, stray 0; cg2 M128 N64 A-tag K 32B SBO384 bo1: match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'swizzle ignored': 768, 'bo ignored': 0}, stray 0; cg2 M128 N64 A-tag MN none (128,2048): match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'LBO/SBO swapped': 1024}, stray 0; cg2 M128 N64 A-tag MN 128B (2048,1024): match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'swizzle ignored': 64}, stray 0"
+ },
+ {
+  "claim": "cg2 M=256: smem B-descriptor laws (K none (2048,128), 128B bo5, MN none, 32B bo1, N=256 split) hold per CTA: B row n read from CTA n//(N/2) as local row n%(N/2)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 M256 N64 B-tag K none (2048,128)",
+   "cg2 M256 N64 B-tag K 128B SBO1024 bo5",
+   "cg2 M256 N64 B-tag MN none (128,2048)",
+   "cg2 M256 N64 B-tag K 32B SBO384 bo1",
+   "cg2 M256 N256 B-tag K none (128,256) (B split at max N)"
+  ],
+  "evidence": "cg2 M256 N64 B-tag K none (2048,128): match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 4096}, stray 0; cg2 M256 N64 B-tag K 128B SBO1024 bo5: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'bo ignored': 0}, stray 0; cg2 M256 N64 B-tag MN none (128,2048): match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 4096}, stray 0; cg2 M256 N64 B-tag K 32B SBO384 bo1: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'bo ignored': 0}, stray 0; cg2 M256 N256 B-tag K none (128,256) (B split at max N): match 65536/65536, rivals {'no_split(1-CTA rows, rank0)': 32768, 'LBO/SBO swapped': 4096}, stray 0"
+ },
+ {
+  "claim": "cg2 M=128: the same B-descriptor laws hold per CTA (local row n%(N/2) in CTA n//(N/2)), incl. N=128",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 M128 N64 B-tag K none (2048,128)",
+   "cg2 M128 N64 B-tag K 128B SBO1024 bo5",
+   "cg2 M128 N64 B-tag MN none (128,2048)",
+   "cg2 M128 N128 B-tag K none (128,256) (B split at max N)"
+  ],
+  "evidence": "cg2 M128 N64 B-tag K none (2048,128): match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'LBO/SBO swapped': 2048}, stray 0; cg2 M128 N64 B-tag K 128B SBO1024 bo5: match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'bo ignored': 0}, stray 0; cg2 M128 N64 B-tag MN none (128,2048): match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'LBO/SBO swapped': 2048}, stray 0; cg2 M128 N128 B-tag K none (128,256) (B split at max N): match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 2048}, stray 0"
+ },
+ {
+  "claim": "cg2 D column offset (+2, +100) is honoured exactly on both CTAs at M=256 and M=128 (no 32-column alignment)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 M256 N64 A-tag D col +2",
+   "cg2 M256 N64 A-tag D col +100",
+   "cg2 M128 N64 A-tag D col +2",
+   "cg2 M128 N64 A-tag D col +100"
+  ],
+  "evidence": "cg2 M256 N64 A-tag D col +2: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 1024}, stray 0; cg2 M256 N64 A-tag D col +100: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 1024}, stray 0; cg2 M128 N64 A-tag D col +2: match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'LBO/SBO swapped': 1024}, stray 0; cg2 M128 N64 A-tag D col +100: match 8192/8192, rivals {'no_split(1-CTA rows, rank0)': 4096, 'LBO/SBO swapped': 1024}, stray 0"
+ },
+ {
+  "claim": "cg2 M=256 odd D column (+1) traps (as 1-CTA 716)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 M256 N64 A-tag D col +1 (odd)"
+  ],
+  "evidence": "ERR 716"
+ },
+ {
+  "claim": "cg2 M=256 D lane field +32 is ignored (same map as no offset)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 M256 N64 A-tag D lane +32"
+  ],
+  "evidence": "cg2 M256 N64 A-tag D lane +32: match 16384/16384, rivals {'no_split(1-CTA rows, rank0)': 8192, 'LBO/SBO swapped': 1024}, stray 0"
+ },
+ {
+  "claim": "cg2 M=256 TS-A: A row m is read from CTA m//128 TMEM lane m%128, column a + k//2 (bf16 halves), incl. a col +4 and N=128",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 TS M256 N64 a+0",
+   "cg2 TS M256 N64 a col +4",
+   "cg2 TS M256 N128 a+0"
+  ],
+  "evidence": "cg2 TS M256 N64 a+0: match 16384/16384, rivals {}, stray 0; cg2 TS M256 N64 a col +4: match 16384/16384, rivals {'A col offset ignored': 0}, stray 0; cg2 TS M256 N128 a+0: match 32768/32768, rivals {}, stray 0"
+ },
+ {
+  "claim": "cg2 M=128 TS-A: A for D element (m,n) is read at the D lane of (m,n) (CTA m//64, lane 64*(n//(N/2)) + m%64), col a + k//2 (incl. a col +8)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 TS M128 N64 a+0",
+   "cg2 TS M128 N64 a col +8"
+  ],
+  "evidence": "cg2 TS M128 N64 a+0: match 8192/8192, rivals {'A lane = m%64 (low half)': 4096, 'A lane = 64+m%64 (high half)': 4096}, stray 0; cg2 TS M128 N64 a col +8: match 8192/8192, rivals {'A lane = m%64 (low half)': 4096, 'A lane = 64+m%64 (high half)': 4096, 'A col offset ignored': 0}, stray 0"
+ },
+ {
+  "claim": "cg2 M=256 TS-A column +2 traps (1-CTA bf16: multiple of 4 required)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 TS M256 N64 a col +2"
+  ],
+  "evidence": "ERR 716"
+ },
+ {
+  "claim": "cg2 M=256 TS-A lane field +32 is ignored",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 TS M256 N64 a lane +32"
+  ],
+  "evidence": "cg2 TS M256 N64 a lane +32: match 16384/16384, rivals {}, stray 0"
+ },
+ {
+  "claim": "cg2 sparse metadata column offset +2 (258) is honoured (bf16 16-bit law and e4m3 8-bit law, M=256 per-CTA M128 law, M=128 per-CTA M64 law)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse bf16 M256 N64 meta col +2 (258)",
+   "cg2 sparse bf16 M128 N64 meta col +2 (258)",
+   "cg2 sparse e4m3 M256 N64 meta col +2 (258)",
+   "cg2 sparse e4m3 M128 N64 meta col +2 (258)"
+  ],
+  "evidence": "cg2 sparse bf16 M256 N64 meta col +2 (258): mismatches 0/16384, rivals {'meta col offset ignored': 349}, stray 0, sentinel-in-footprint 0; cg2 sparse bf16 M128 N64 meta col +2 (258): mismatches 0/8192, rivals {'meta col offset ignored': 180}, stray 0, sentinel-in-footprint 0; cg2 sparse e4m3 M256 N64 meta col +2 (258): mismatches 0/16384, rivals {'meta col offset ignored': 76}, stray 0, sentinel-in-footprint 0; cg2 sparse e4m3 M128 N64 meta col +2 (258): mismatches 0/8192, rivals {'meta col offset ignored': 43}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "cg2 M=256 sparse metadata lane field +32 is ignored",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse bf16 M256 N64 meta lane +32"
+  ],
+  "evidence": "cg2 sparse bf16 M256 N64 meta lane +32: mismatches 0/16384, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "cg2 M=256 mxf8 N=64 SFA location model: rank=m//(M/2), col=sfa+ml//32 (1-CTA law, local row)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SF map SA1",
+  "evidence": "16384/16384 cells (decoded 16384/16384, non-power-of-2 0); all models {'rank=m//(M/2), col=sfa+ml//32 (1-CTA law, local row)': '16384/16384', 'col=sfa+m//32 (global row)': '8192/16384', 'col offset ignored: col=ml//32 + (sfa-384)': '16384/16384'}"
+ },
+ {
+  "claim": "cg2 M=256 mxf8 N=64 SFA location model: col=sfa+m//32 (global row)",
+  "verdict": "REFUTED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SF map SA1",
+  "evidence": "8192/16384 cells (decoded 16384/16384, non-power-of-2 0); all models {'rank=m//(M/2), col=sfa+ml//32 (1-CTA law, local row)': '16384/16384', 'col=sfa+m//32 (global row)': '8192/16384', 'col offset ignored: col=ml//32 + (sfa-384)': '16384/16384'}"
+ },
+ {
+  "claim": "cg2 M=256 mxf8 N=64 SFA location model: lane=ml (1-CTA law, local row)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SF map SA2",
+  "evidence": "16384/16384 cells (decoded 16384/16384, non-power-of-2 0); all models {'lane=ml (1-CTA law, local row)': '16384/16384', 'lane=D lane of (m,n)': '16384/16384'}"
+ },
+ {
+  "claim": "cg2 M=256 mxf8 N=64 SFA location model: lane=D lane of (m,n)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SF map SA2",
+  "evidence": "16384/16384 cells (decoded 16384/16384, non-power-of-2 0); all models {'lane=ml (1-CTA law, local row)': '16384/16384', 'lane=D lane of (m,n)': '16384/16384'}"
+ },
+ {
+  "claim": "cg2 M=256 mxf8 N=64 SFB location model: rank=rank of D row, col=sfb+n//32",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SF map SB1",
+  "evidence": "16384/16384 cells (decoded 16384/16384, non-power-of-2 0); all models {'rank=rank of D row, col=sfb+n//32': '16384/16384', 'rank=n//(N/2) (B-half owner), col=sfb+n//32': '8192/16384', 'rank=rank of D row, col=sfb+(n%(N/2))//32': '8192/16384'}"
+ },
+ {
+  "claim": "cg2 M=256 mxf8 N=64 SFB location model: rank=n//(N/2) (B-half owner), col=sfb+n//32",
+  "verdict": "REFUTED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SF map SB1",
+  "evidence": "8192/16384 cells (decoded 16384/16384, non-power-of-2 0); all models {'rank=rank of D row, col=sfb+n//32': '16384/16384', 'rank=n//(N/2) (B-half owner), col=sfb+n//32': '8192/16384', 'rank=rank of D row, col=sfb+(n%(N/2))//32': '8192/16384'}"
+ },
+ {
+  "claim": "cg2 M=256 mxf8 N=64 SFB location model: rank=rank of D row, col=sfb+(n%(N/2))//32",
+  "verdict": "REFUTED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SF map SB1",
+  "evidence": "8192/16384 cells (decoded 16384/16384, non-power-of-2 0); all models {'rank=rank of D row, col=sfb+n//32': '16384/16384', 'rank=n//(N/2) (B-half owner), col=sfb+n//32': '8192/16384', 'rank=rank of D row, col=sfb+(n%(N/2))//32': '8192/16384'}"
+ },
+ {
+  "claim": "cg2 M=256 mxf8 N=64 SFB location model: lane=32*(ml//32)+n%32 (1-CTA law, local row)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SF map SB2",
+  "evidence": "16384/16384 cells (decoded 16384/16384, non-power-of-2 0); all models {'lane=32*(ml//32)+n%32 (1-CTA law, local row)': '16384/16384', 'lane=32*(Dlane//32)+n%32': '16384/16384'}"
+ },
+ {
+  "claim": "cg2 M=256 mxf8 N=64 SFB location model: lane=32*(Dlane//32)+n%32",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SF map SB2",
+  "evidence": "16384/16384 cells (decoded 16384/16384, non-power-of-2 0); all models {'lane=32*(ml//32)+n%32 (1-CTA law, local row)': '16384/16384', 'lane=32*(Dlane//32)+n%32': '16384/16384'}"
+ },
+ {
+  "claim": "cg2 M=128 mxf8 N=64 SFA location model: rank=m//(M/2), col=sfa+ml//32 (1-CTA law, local row)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M128 N64 SF map SA1",
+  "evidence": "8192/8192 cells (decoded 8192/8192, non-power-of-2 0); all models {'rank=m//(M/2), col=sfa+ml//32 (1-CTA law, local row)': '8192/8192', 'col=sfa+m//32 (global row)': '4096/8192', 'col offset ignored: col=ml//32 + (sfa-384)': '8192/8192'}"
+ },
+ {
+  "claim": "cg2 M=128 mxf8 N=64 SFA location model: col=sfa+m//32 (global row)",
+  "verdict": "REFUTED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M128 N64 SF map SA1",
+  "evidence": "4096/8192 cells (decoded 8192/8192, non-power-of-2 0); all models {'rank=m//(M/2), col=sfa+ml//32 (1-CTA law, local row)': '8192/8192', 'col=sfa+m//32 (global row)': '4096/8192', 'col offset ignored: col=ml//32 + (sfa-384)': '8192/8192'}"
+ },
+ {
+  "claim": "cg2 M=128 mxf8 N=64 SFA location model: lane=ml (1-CTA law, local row)",
+  "verdict": "REFUTED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M128 N64 SF map SA2",
+  "evidence": "4096/8192 cells (decoded 8192/8192, non-power-of-2 0); all models {'lane=ml (1-CTA law, local row)': '4096/8192', 'lane=D lane of (m,n)': '8192/8192'}"
+ },
+ {
+  "claim": "cg2 M=128 mxf8 N=64 SFA location model: lane=D lane of (m,n)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M128 N64 SF map SA2",
+  "evidence": "8192/8192 cells (decoded 8192/8192, non-power-of-2 0); all models {'lane=ml (1-CTA law, local row)': '4096/8192', 'lane=D lane of (m,n)': '8192/8192'}"
+ },
+ {
+  "claim": "cg2 M=128 mxf8 N=64 SFB location model: rank=rank of D row, col=sfb+n//32",
+  "verdict": "REFUTED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M128 N64 SF map SB1",
+  "evidence": "4096/8192 cells (decoded 8192/8192, non-power-of-2 0); all models {'rank=rank of D row, col=sfb+n//32': '4096/8192', 'rank=n//(N/2) (B-half owner), col=sfb+n//32': '2048/8192', 'rank=rank of D row, col=sfb+(n%(N/2))//32': '8192/8192'}"
+ },
+ {
+  "claim": "cg2 M=128 mxf8 N=64 SFB location model: rank=n//(N/2) (B-half owner), col=sfb+n//32",
+  "verdict": "REFUTED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M128 N64 SF map SB1",
+  "evidence": "2048/8192 cells (decoded 8192/8192, non-power-of-2 0); all models {'rank=rank of D row, col=sfb+n//32': '4096/8192', 'rank=n//(N/2) (B-half owner), col=sfb+n//32': '2048/8192', 'rank=rank of D row, col=sfb+(n%(N/2))//32': '8192/8192'}"
+ },
+ {
+  "claim": "cg2 M=128 mxf8 N=64 SFB location model: rank=rank of D row, col=sfb+(n%(N/2))//32",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M128 N64 SF map SB1",
+  "evidence": "8192/8192 cells (decoded 8192/8192, non-power-of-2 0); all models {'rank=rank of D row, col=sfb+n//32': '4096/8192', 'rank=n//(N/2) (B-half owner), col=sfb+n//32': '2048/8192', 'rank=rank of D row, col=sfb+(n%(N/2))//32': '8192/8192'}"
+ },
+ {
+  "claim": "cg2 M=128 mxf8 N=64 SFB location model: lane=32*(ml//32)+n%32 (1-CTA law, local row)",
+  "verdict": "REFUTED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M128 N64 SF map SB2",
+  "evidence": "4096/8192 cells (decoded 8192/8192, non-power-of-2 0); all models {'lane=32*(ml//32)+n%32 (1-CTA law, local row)': '4096/8192', 'lane=32*(Dlane//32)+n%32': '8192/8192'}"
+ },
+ {
+  "claim": "cg2 M=128 mxf8 N=64 SFB location model: lane=32*(Dlane//32)+n%32",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M128 N64 SF map SB2",
+  "evidence": "8192/8192 cells (decoded 8192/8192, non-power-of-2 0); all models {'lane=32*(ml//32)+n%32 (1-CTA law, local row)': '4096/8192', 'lane=32*(Dlane//32)+n%32': '8192/8192'}"
+ },
+ {
+  "claim": "cg2 SFA column offset +2 is used as given",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SFA col +2",
+  "evidence": "decoded 16384/16384, models {'rank=m//(M/2), col=sfa+ml//32 (1-CTA law, local row)': '16384/16384', 'col=sfa+m//32 (global row)': '8192/16384', 'col offset ignored: col=ml//32 + (sfa-384)': '0/16384'}"
+ },
+ {
+  "claim": "cg2 SFB column offset +2 is used as given",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SFB col +2",
+  "evidence": "decoded 16384/16384, models {'rank=rank of D row, col=sfb+n//32': '16384/16384', 'rank=n//(N/2) (B-half owner), col=sfb+n//32': '8192/16384', 'rank=rank of D row, col=sfb+(n%(N/2))//32': '8192/16384'}"
+ },
+ {
+  "claim": "cg2 SFA lane field +32 is ignored",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SFA lane +32",
+  "evidence": "decoded 16384/16384, models {'lane=ml (1-CTA law, local row)': '16384/16384', 'lane=D lane of (m,n)': '16384/16384'}"
+ },
+ {
+  "claim": "cg2 SFB lane field +32 is ignored",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": "cg2 mxf8 M256 N64 SFB lane +32",
+  "evidence": "decoded 16384/16384, models {'lane=32*(ml//32)+n%32 (1-CTA law, local row)': '16384/16384', 'lane=32*(Dlane//32)+n%32': '16384/16384'}"
+ },
+ {
+  "claim": "cg2 sparse values exact for tf32 and f16 (M=256 and M=128) under the per-CTA metadata laws",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse tf32 M256 N64",
+   "cg2 sparse tf32 M128 N64",
+   "cg2 sparse f16 M256 N64",
+   "cg2 sparse f16 M128 N64"
+  ],
+  "evidence": "cg2 sparse tf32 M256 N64: mismatches 0/16384, rivals {'M128 law per CTA (M=128 cg2)': 16384}, stray 0, sentinel-in-footprint 0; cg2 sparse tf32 M128 N64: mismatches 0/8192, rivals {'M128 law per CTA (M=128 cg2)': 2156}, stray 0, sentinel-in-footprint 0; cg2 sparse f16 M256 N64: mismatches 0/16384, rivals {}, stray 0, sentinel-in-footprint 0; cg2 sparse f16 M128 N64: mismatches 0/8192, rivals {'M128 law per CTA (M=128 cg2)': 2165}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "cg2 sparse values exact for u8 (M=256, M=128) and s8 (M=256) on UTCIMMA.2CTA",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse u8 M256 N64",
+   "cg2 sparse u8 M128 N64",
+   "cg2 sparse s8 M256 N64"
+  ],
+  "evidence": "cg2 sparse u8 M256 N64: mismatches 0/16384, rivals {}, stray 0, sentinel-in-footprint 0; cg2 sparse u8 M128 N64: mismatches 0/8192, rivals {'M128 law per CTA (M=128 cg2)': 2058}, stray 0, sentinel-in-footprint 0; cg2 sparse s8 M256 N64: mismatches 0/16384, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "cg2 sparse e5m2 M=256 values exact",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse e5m2 M256 N64"
+  ],
+  "evidence": "cg2 sparse e5m2 M256 N64: mismatches 0/16384, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "cg2 selector 1 reads column meta+1 for tf32 (M256) and f16 (M128)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse tf32 M256 N64 sel1",
+   "cg2 sparse f16 M128 N64 sel1"
+  ],
+  "evidence": "cg2 sparse tf32 M256 N64 sel1: mismatches 0/16384, rivals {'selector ignored': 0}, stray 0, sentinel-in-footprint 0; cg2 sparse f16 M128 N64 sel1: mismatches 0/8192, rivals {'selector ignored': 163}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "cg2 selector 2 traps (bf16 M256)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse bf16 M256 N64 sel2"
+  ],
+  "evidence": "ERR 715"
+ },
+ {
+  "claim": "cg2 selector 3 traps (bf16 M256)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse bf16 M256 N64 sel3"
+  ],
+  "evidence": "ERR 715"
+ },
+ {
+  "claim": "block-scaled sparse at cg2 M=256: mxf8 values exact (uniform SF, per-CTA 8-bit metadata law)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse mxf8 M256 N64 (block-scaled sparse values)"
+  ],
+  "evidence": "cg2 sparse mxf8 M256 N64 (block-scaled sparse values): mismatches 0/16384, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "block-scaled sparse at cg2 M=256: mxf4 values exact (uniform SF, per-CTA fp4 metadata law), dense control exact",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "cg2 sparse mxf4 M256 N64 (block-scaled sparse values)",
+   "cg2 dense mxf4 M256 N64 (control)"
+  ],
+  "evidence": "cg2 sparse mxf4 M256 N64 (block-scaled sparse values): mismatches 0/16384, rivals {}, stray 0, sentinel-in-footprint 0; cg2 dense mxf4 M256 N64 (control): mismatches 0/16384, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "mxf4 TS (o2_ts) sparse M=128: compressed A in 8 columns (nibble j%8 of column a + j//8) at the D lane, values exact; dense TS control exact",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse mxf4 TS M128 N64",
+   "1CTA dense mxf4 TS M128 N64 (control)"
+  ],
+  "evidence": "1CTA sparse mxf4 TS M128 N64: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense mxf4 TS M128 N64 (control): mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "8-bit .ws TS dense (UTCQMMA.WS / UTCIMMA.WS with A in TMEM) runs and is exact (controls)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA .ws TS dense e4m3 M128 N64 (control)",
+   "1CTA .ws TS dense e4m3 M64 N64 (control)",
+   "1CTA .ws TS dense u8 M128 N64 (control)"
+  ],
+  "evidence": "1CTA .ws TS dense e4m3 M128 N64 (control): mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA .ws TS dense e4m3 M64 N64 (control): mismatches 0/4096, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA .ws TS dense u8 M128 N64 (control): mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "8-bit .ws TS sparse exact (e4m3 M128/M64/M32, u8 M64) with A and metadata replicated per lane block",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA .ws TS sparse e4m3 M128 N64",
+   "1CTA .ws TS sparse e4m3 M64 N64",
+   "1CTA .ws TS sparse e4m3 M32 N64",
+   "1CTA .ws TS sparse u8 M64 N64"
+  ],
+  "evidence": "1CTA .ws TS sparse e4m3 M128 N64: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA .ws TS sparse e4m3 M64 N64: mismatches 0/4096, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA .ws TS sparse e4m3 M32 N64: mismatches 0/2048, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA .ws TS sparse u8 M64 N64: mismatches 0/4096, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "sparse 64B swizzle (bf16, e4m3): values exact, A K-block advance +32 B",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse bf16 64B A+0",
+   "1CTA sparse bf16 64B A+32",
+   "1CTA sparse e4m3 64B A+0",
+   "1CTA sparse e4m3 64B A+32"
+  ],
+  "evidence": "1CTA sparse bf16 64B A+0: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA sparse bf16 64B A+32: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA sparse e4m3 64B A+0: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA sparse e4m3 64B A+32: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "sparse 32B swizzle (bf16, e4m3): B reads 64 B of K per row as two 32-B atom rows, the second at +LBO (K-major swizzled LBO honoured), incl. bo=1",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse bf16 32B B LBO4096 SBO512",
+   "1CTA sparse bf16 32B B LBO12288 SBO512 bo1",
+   "1CTA sparse e4m3 32B B LBO4096 SBO512",
+   "1CTA sparse e4m3 32B B LBO12288 SBO512 bo1"
+  ],
+  "evidence": "1CTA sparse bf16 32B B LBO4096 SBO512: mismatches 0/8192, rivals {'B chunk1 at next atom row (+256), LBO ignored': 206}, stray 0, sentinel-in-footprint 0; 1CTA sparse bf16 32B B LBO12288 SBO512 bo1: mismatches 0/8192, rivals {'B chunk1 at next atom row (+256), LBO ignored': 198}, stray 0, sentinel-in-footprint 0; 1CTA sparse e4m3 32B B LBO4096 SBO512: mismatches 0/8192, rivals {'B chunk1 at next atom row (+256), LBO ignored': 54}, stray 0, sentinel-in-footprint 0; 1CTA sparse e4m3 32B B LBO12288 SBO512 bo1: mismatches 0/8192, rivals {'B chunk1 at next atom row (+256), LBO ignored': 36}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "sparse selector 1 traps on e5m2 (1-CTA M128)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse e5m2 M128 N64 sel1"
+  ],
+  "evidence": "ERR 715"
+ },
+ {
+  "claim": "sparse selector 1 traps on s8 (1-CTA M128)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse s8 M128 N64 sel1"
+  ],
+  "evidence": "ERR 715"
+ },
+ {
+  "claim": "sparse selector 1 traps on e2m1 (1-CTA M128)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse e2m1 M128 N64 sel1"
+  ],
+  "evidence": "ERR 715"
+ },
+ {
+  "claim": "sparse selector 1 traps on e3m2 (1-CTA M128)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse e3m2 M128 N64 sel1"
+  ],
+  "evidence": "ERR 715"
+ },
+ {
+  "claim": "odd metadata column 259 traps (bf16)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse bf16 M128 N64 meta col 259"
+  ],
+  "evidence": "ERR 716"
+ },
+ {
+  "claim": "odd metadata column 259 traps (e4m3)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse e4m3 M128 N64 meta col 259"
+  ],
+  "evidence": "ERR 716"
+ },
+ {
+  "claim": "selector 1 with an offset (even) metadata column reads meta+1: bf16 meta 258 -> 259",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse bf16 M128 N64 meta col 258 sel1 (reads 259)"
+  ],
+  "evidence": "1CTA sparse bf16 M128 N64 meta col 258 sel1 (reads 259): mismatches 0/8192, rivals {'meta col offset ignored': 194, 'selector ignored': 167}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "metadata column parity applies to the base column only: base 258 (even) + selector 1 reads odd column 259 exactly, while base 259 traps 716 (bf16, e4m3)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse bf16 M128 N64 meta col 258 sel1 (reads 259)",
+   "1CTA sparse bf16 M128 N64 meta col 259",
+   "1CTA sparse e4m3 M128 N64 meta col 259"
+  ],
+  "evidence": "1CTA sparse bf16 M128 N64 meta col 258 sel1 (reads 259): mismatches 0/8192, rivals {'meta col offset ignored': 194, 'selector ignored': 167}, stray 0, sentinel-in-footprint 0; 1CTA sparse bf16 M128 N64 meta col 259: ERR 716; 1CTA sparse e4m3 M128 N64 meta col 259: ERR 716"
+ },
+ {
+  "claim": "E0589 4.5 hypothesis: selector legality (8-bit kinds sel>=1 illegal) is explained by an even-column / column-pair alignment of the metadata",
+  "verdict": "REFUTED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse e5m2/s8/e2m1/e3m2 M128 N64 sel1",
+   "1CTA sparse bf16 M128 N64 meta col 259",
+   "1CTA sparse e4m3 M128 N64 meta col 259",
+   "1CTA sparse bf16 M128 N64 meta col 258 sel1 (reads 259)"
+  ],
+  "evidence": "8-bit sel1 traps 715 (CUDA_ERROR_ILLEGAL_INSTRUCTION), whereas a misaligned (odd base) metadata column traps 716 (CUDA_ERROR_MISALIGNED_ADDRESS) for both bf16 and e4m3; and a 16-bit selector-1 read of an odd effective column (258+1) is legal and exact. The 8-bit selector rule is an instruction-legality check, not a metadata-alignment check."
+ },
+ {
+  "claim": "selector 1 with an offset metadata column reads meta+1: f16 meta 260, tf32 meta 262",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA sparse f16 M128 N64 meta col 260 sel1",
+   "1CTA sparse tf32 M128 N64 meta col 262 sel1"
+  ],
+  "evidence": "1CTA sparse f16 M128 N64 meta col 260 sel1: mismatches 0/8192, rivals {'meta col offset ignored': 201, 'selector ignored': 195}, stray 0, sentinel-in-footprint 0; 1CTA sparse tf32 M128 N64 meta col 262 sel1: mismatches 0/8192, rivals {'meta col offset ignored': 0, 'selector ignored': 0}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 6 is ignored on tf32 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense tf32 M128 N64 control",
+   "1CTA dense tf32 M128 N64 idesc bit 6"
+  ],
+  "evidence": "1CTA dense tf32 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense tf32 M128 N64 idesc bit 6: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 23 is ignored on tf32 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense tf32 M128 N64 control",
+   "1CTA dense tf32 M128 N64 idesc bit 23"
+  ],
+  "evidence": "1CTA dense tf32 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense tf32 M128 N64 idesc bit 23: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 29 is ignored on tf32 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense tf32 M128 N64 control",
+   "1CTA dense tf32 M128 N64 idesc bit 29"
+  ],
+  "evidence": "1CTA dense tf32 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense tf32 M128 N64 idesc bit 29: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 6 is ignored on f16 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense f16 M128 N64 control",
+   "1CTA dense f16 M128 N64 idesc bit 6"
+  ],
+  "evidence": "1CTA dense f16 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense f16 M128 N64 idesc bit 6: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 23 is ignored on f16 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense f16 M128 N64 control",
+   "1CTA dense f16 M128 N64 idesc bit 23"
+  ],
+  "evidence": "1CTA dense f16 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense f16 M128 N64 idesc bit 23: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 29 is ignored on f16 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense f16 M128 N64 control",
+   "1CTA dense f16 M128 N64 idesc bit 29"
+  ],
+  "evidence": "1CTA dense f16 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense f16 M128 N64 idesc bit 29: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 6 is ignored on e4m3 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense e4m3 M128 N64 control",
+   "1CTA dense e4m3 M128 N64 idesc bit 6"
+  ],
+  "evidence": "1CTA dense e4m3 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense e4m3 M128 N64 idesc bit 6: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 23 is ignored on e4m3 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense e4m3 M128 N64 control",
+   "1CTA dense e4m3 M128 N64 idesc bit 23"
+  ],
+  "evidence": "1CTA dense e4m3 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense e4m3 M128 N64 idesc bit 23: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 29 is ignored on e4m3 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense e4m3 M128 N64 control",
+   "1CTA dense e4m3 M128 N64 idesc bit 29"
+  ],
+  "evidence": "1CTA dense e4m3 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense e4m3 M128 N64 idesc bit 29: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 6 is ignored on u8 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense u8 M128 N64 control",
+   "1CTA dense u8 M128 N64 idesc bit 6"
+  ],
+  "evidence": "1CTA dense u8 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense u8 M128 N64 idesc bit 6: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 23 is ignored on u8 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense u8 M128 N64 control",
+   "1CTA dense u8 M128 N64 idesc bit 23"
+  ],
+  "evidence": "1CTA dense u8 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense u8 M128 N64 idesc bit 23: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "dense idesc bit 29 is ignored on u8 (D equals the reference and the bit-off control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA dense u8 M128 N64 control",
+   "1CTA dense u8 M128 N64 idesc bit 29"
+  ],
+  "evidence": "1CTA dense u8 M128 N64 control: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0; 1CTA dense u8 M128 N64 idesc bit 29: mismatches 0/8192, rivals {}, stray 0, sentinel-in-footprint 0"
+ },
+ {
+  "claim": "block-scaled idesc bit 3 is ignored on mxf8",
+  "verdict": "NOT-EVALUATED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA mxf8 M128 N64 random SF control",
+   "1CTA mxf8 M128 N64 random SF idesc bit 3",
+   "1CTA mxf8 M128 N64 random SF idesc bit 6"
+  ],
+  "evidence": "the grouped item (control, bit 3, bit 6 in one launch) trapped 715; the control is the standard legal cfg, so bit 3 and/or bit 6 traps on mxf8, but which one is not isolated"
+ },
+ {
+  "claim": "block-scaled idesc bit 6 is ignored on mxf8",
+  "verdict": "NOT-EVALUATED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA mxf8 M128 N64 random SF control",
+   "1CTA mxf8 M128 N64 random SF idesc bit 3",
+   "1CTA mxf8 M128 N64 random SF idesc bit 6"
+  ],
+  "evidence": "the grouped item (control, bit 3, bit 6 in one launch) trapped 715; the control is the standard legal cfg, so bit 3 and/or bit 6 traps on mxf8, but which one is not isolated"
+ },
+ {
+  "claim": "block-scaled idesc bit 3 is ignored on mxf4",
+  "verdict": "NOT-EVALUATED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA mxf4 M128 N64 random SF control",
+   "1CTA mxf4 M128 N64 random SF idesc bit 3",
+   "1CTA mxf4 M128 N64 random SF idesc bit 6"
+  ],
+  "evidence": "the grouped item (control, bit 3, bit 6 in one launch) trapped 715; the control is the standard legal cfg, so bit 3 and/or bit 6 traps on mxf4, but which one is not isolated"
+ },
+ {
+  "claim": "block-scaled idesc bit 6 is ignored on mxf4",
+  "verdict": "NOT-EVALUATED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA mxf4 M128 N64 random SF control",
+   "1CTA mxf4 M128 N64 random SF idesc bit 3",
+   "1CTA mxf4 M128 N64 random SF idesc bit 6"
+  ],
+  "evidence": "the grouped item (control, bit 3, bit 6 in one launch) trapped 715; the control is the standard legal cfg, so bit 3 and/or bit 6 traps on mxf4, but which one is not isolated"
+ },
+ {
+  "claim": "block-scaled idesc bit 3 is ignored on nvf4",
+  "verdict": "NOT-EVALUATED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA nvf4 M128 N64 random SF control",
+   "1CTA nvf4 M128 N64 random SF idesc bit 3",
+   "1CTA nvf4 M128 N64 random SF idesc bit 6"
+  ],
+  "evidence": "the grouped item (control, bit 3, bit 6 in one launch) trapped 715; the control is the standard legal cfg, so bit 3 and/or bit 6 traps on nvf4, but which one is not isolated"
+ },
+ {
+  "claim": "block-scaled idesc bit 6 is ignored on nvf4",
+  "verdict": "NOT-EVALUATED",
+  "file": "x_p09_cg2desc_sparse/p09_result.json",
+  "cell": [
+   "1CTA nvf4 M128 N64 random SF control",
+   "1CTA nvf4 M128 N64 random SF idesc bit 3",
+   "1CTA nvf4 M128 N64 random SF idesc bit 6"
+  ],
+  "evidence": "the grouped item (control, bit 3, bit 6 in one launch) trapped 715; the control is the standard legal cfg, so bit 3 and/or bit 6 traps on nvf4, but which one is not isolated"
+ }
+]

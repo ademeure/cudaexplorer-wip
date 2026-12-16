@@ -1,0 +1,44 @@
+/* history.css: the History pane's runs and journal views. Lines 2334 to 2376 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ── History pane, `runs` view (history.js): the data/rindex.json execution
+   catalog ─────────────────────────────────────────────────────────────── */
+.runs-body { padding: 8px 12px; }
+.runs-empty, .h5-empty { color: var(--muted); padding: 8px 4px;
+  white-space: normal; max-width: 78ch; line-height: 1.5; }
+.runs-tab { border-collapse: collapse; font-size: calc(var(--ui-font-size) - 1px * var(--ui-scale, 1)); width: 100%; }
+.runs-tab th, .et-tab th { text-align: left; color: var(--muted); font-weight: 600;
+  padding: 2px 10px 4px 0; border-bottom: 1px solid var(--border);
+  text-transform: uppercase; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); letter-spacing: .05em; }
+.runs-tab td { padding: 2px 10px 2px 0; border-bottom: 1px solid var(--c2d333b55);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26ch; }
+/* a maximised History has the width for a kernel cell's name, patch, version and actor chips */
+#historyPane.pane-focused .runs-tab td.runs-what { max-width: 64ch; }
+.runs-row { cursor: pointer; }
+.runs-row:hover td, .runs-row:focus-visible td { background: var(--c1f6feb14); }
+.runs-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.runs-row.runs-open td { background: var(--c1f6feb1f); }
+.runs-num, .runs-tab th.runs-num { text-align: right; }
+.runs-when { color: var(--muted); }
+/* a phone spends 40 % of its width on "2026-10-07 03:40:42": it shows the short form (history.js whenTd) */
+.runs-when .rw-short, body.ks-mobile .runs-when .rw-full { display: none; }
+body.ks-mobile .runs-when .rw-short { display: inline; }
+.runs-detail pre { margin: 4px 0 8px; padding: 6px 10px; background: var(--c0d1117);
+  border: 1px solid var(--border); border-radius: 6px; overflow: auto;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); max-height: 300px; white-space: pre; }
+
+/* ── History pane, `journal` view (history.js): the git-backed run journal —
+   reuses the runs-row/runs-detail interaction styles above ─────────────── */
+.jr-table { border-collapse: collapse; font-size: calc(var(--ui-font-size) - 1px * var(--ui-scale, 1)); width: 100%; }
+.jr-table th { text-align: left; color: var(--muted); font-weight: 600;
+  padding: 2px 10px 4px 0; border-bottom: 1px solid var(--border);
+  text-transform: uppercase; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); letter-spacing: .05em; }
+.jr-table td { padding: 2px 10px 2px 0; border-bottom: 1px solid var(--c2d333b55);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 40ch; }
+.jr-chip { display: inline-block; padding: 0 6px; border-radius: 8px;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); border: 1px solid var(--border); background: var(--c0d1117);
+  color: var(--muted); }
+.jr-ret { color: var(--muted); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); display: inline-flex;
+  gap: 5px; align-items: center; }
+.jr-ret input { width: 5.5ch; background: var(--c0d1117); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; }
+

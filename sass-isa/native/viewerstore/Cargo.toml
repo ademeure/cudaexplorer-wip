@@ -1,0 +1,23 @@
+# The ISA viewer's schema store (sass-isa/tools/viewerstore.py): its own workspace, beside
+# stallwalk and cfgwalk, outside regen-rs. It has no dependencies (src/lib.rs reads JSON itself),
+# so it builds offline from the checkout alone.
+[workspace]
+
+[package]
+name = "viewerstore"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Native index of the ISA viewer's schema store: where each member of a JSON object is, and the scans the viewer runs over every variant (sass-isa/tools/viewerstore.py is the reference)."
+
+[lib]
+name = "viewerstore"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

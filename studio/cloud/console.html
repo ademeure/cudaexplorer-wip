@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://*.modal.run; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>CUDA Explorer Console</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14171a;--mute:#5b6570;--line:#dfe3e8;--acc:#2b6cb0;--accfg:#fff;--warn:#9a5b00;--warnbg:#fff6e5;--bad:#c53030;--ok:#2f855a;--code:#f0f2f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1215;--card:#171b20;--fg:#e6e8eb;--mute:#9aa4ae;--line:#2a3038;--acc:#4f8fd6;--accfg:#fff;--warn:#f0b35a;--warnbg:#2a2214;--bad:#f07070;--ok:#5fc08a;--code:#1e242b}}
+:root[data-theme="dark"]{--bg:#0f1215;--card:#171b20;--fg:#e6e8eb;--mute:#9aa4ae;--line:#2a3038;--acc:#4f8fd6;--accfg:#fff;--warn:#f0b35a;--warnbg:#2a2214;--bad:#f07070;--ok:#5fc08a;--code:#1e242b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 16px}
+label{display:block;font-weight:600;margin:10px 0 4px}
+.hint{color:var(--mute);font-size:13px;margin:4px 0 0}
+input[type=text],input[type=password],input[type=number],select{width:100%;padding:9px 10px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1 1 200px;min-width:0}
+button{font:inherit;padding:9px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
+button:disabled{opacity:.5;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:10px 12px;font-size:14px;margin-top:8px}
+.msg{min-height:1.5em;margin-top:10px;font-size:14px;overflow-wrap:anywhere}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+code,pre{background:var(--code);border-radius:4px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+code{padding:1px 4px}pre{padding:10px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400}.check input{margin-top:4px}
+.mode{background:var(--code);border-radius:6px;padding:10px 12px;font-size:14px;margin:0 0 16px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{color:var(--mute);font-weight:600}td button{padding:4px 10px;font-size:13px;margin:2px 4px 2px 0}td.pid{white-space:nowrap;overflow-wrap:normal;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (max-width:560px){#ptable thead{display:none}#ptable tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}#ptable td{display:inline-block;border:0;padding:2px 10px 2px 0}#ptable td:last-child{display:block}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>CUDA Explorer owner console</h1>
+<p class="sub static-only">Connect to your own deployment (<code>studio/cloud</code>). This page has no server: what you enter stays in this browser and goes only to your deployment's <code>*.modal.run</code> address.</p>
+<p class="sub served-only" hidden>This deployment's owner console, served by the deployment itself at <code>/_kg/console</code> for the signed-in owner.</p>
+<p class="warn" id="savewarn" hidden></p>
+<p class="mode" id="cpuonly" hidden>This CPU-only installation can compile CUDA and inspect and edit SASS. To run on a GPU, update the same environment with <code>uv run deploy.py --gpu L4</code>.</p>
+
+<section class="card" id="connect">
+<h2>Deployment</h2>
+<div class="static-only">
+<div class="row">
+  <div><label for="ws">Modal workspace</label><input id="ws" type="text" autocomplete="off" spellcheck="false" placeholder="my-workspace"></div>
+  <div><label for="app">App name</label><input id="app" type="text" autocomplete="off" spellcheck="false" value="cudaexplorer"></div>
+</div>
+<label for="env">Modal environment <span class="hint">(the name you used with --env)</span></label>
+<input id="env" type="text" autocomplete="off" spellcheck="false" value="cudaexplorer">
+<label for="sfx">Address suffix <span class="hint">(the 10 letters and digits after the app name in your studio's address; empty if it ends in the app name)</span></label>
+<input id="sfx" type="text" autocomplete="off" spellcheck="false" placeholder="none">
+<label for="region">Region <span class="hint">(only if your studio's address has one before <code>.modal.run</code>, such as <code>us-east</code>; else leave it empty)</span></label>
+<input id="region" type="text" autocomplete="off" spellcheck="false" placeholder="none">
+<label for="tok">Owner token</label>
+<input id="tok" type="password" autocomplete="off" placeholder="owner token">
+<p class="hint">The deployment's own token (made by <code>deploy.py init</code>), not your Modal account token. It is sent only as an <code>Authorization</code> header, never in a URL.</p>
+<label class="check"><input id="remember" type="checkbox"> Remember on this device (otherwise it is forgotten when this tab closes)</label>
+</div>
+<div class="actions">
+  <button class="primary" id="b-status">Connect</button>
+  <button id="b-open">Open CUDA Explorer</button>
+  <button id="b-viewer">Open SASS ISA Viewer</button>
+  <button id="b-forget">Forget</button>
+</div>
+<div class="msg" id="m-connect"></div>
+</section>
+
+<section class="card" id="settings" hidden>
+<h2>Settings</h2>
+<div class="row">
+  <div><label for="warm">Stay warm after the last request (minutes)</label>
+    <input id="warm" type="number" min="1" max="360" step="1">
+    <p class="hint">The default is 3 minutes. Choose 1 to 360 minutes. Idle CPU time still costs money. Your next request starts a stopped studio. For more than 60 minutes, save and redeploy to enable the scheduled guard. Until then the maximum is 60 minutes. <span id="gpu-idle">GPU workers have their own idle settings.</span></p></div>
+  <div><label for="np">Capacity</label>
+    <select id="np"><option value="false">Preemptible (recommended)</option><option value="true">Non-preemptible</option></select>
+    <div class="warn">Non-preemptible CPU and memory cost more. If Modal interrupts a preemptible studio, the next start restores the last successful save. Check for unfinished work before repeating a paid operation.</div></div>
+</div>
+<div class="row">
+  <div><label for="pmode">What is kept between restarts</label>
+    <select id="pmode">
+      <option value="essentials">Essentials: kernels, versions, projects, settings (recommended)</option>
+      <option value="full">Everything: also run history, traces, NCU reports, build files</option>
+      <option value="off">Nothing new: stop saving (the last saved copy is kept and restored)</option>
+    </select></div>
+  <div><label for="pcap">Storage cap (MiB)</label>
+    <input id="pcap" type="number" min="16" max="20480" step="16">
+    <p class="hint">Essentials can exceed this cap. Saving stops if they need more than 20 GiB. With Everything, recent history gets first use of the remaining space. Download results you need to keep.</p></div>
+</div>
+<div class="row" id="kboxrow">
+  <div><label for="kbox">KernelBox GPU router</label>
+    <select id="kbox"><option value="scale-to-zero">Scale to zero when idle (recommended)</option><option value="always-on">Always on</option></select>
+    <p class="hint">KernelBox routes GPU jobs. Its first request after a stop takes longer. Keep the router on for a CompileIQ campaign or to retain unclaimed batch results. Always on incurs charges while idle.</p></div>
+  <div><label for="kidle">KernelBox router idle time (minutes)</label>
+    <input id="kidle" type="number" min="1" max="60" step="1">
+    <p class="hint">Choose 1 to 60 minutes. The default is 1 minute after the last call.</p></div>
+</div>
+<div class="row">
+  <div><label for="memreq">Memory request (GiB)</label>
+    <input id="memreq" type="number" min="4" max="32" step="1">
+    <p class="hint">The studio reserves 4 GiB by default. Choose 4 to 32 GiB. More memory increases the cost. Modal can stop a studio using more than its reservation under memory pressure. After saving, rerun <code>uv run deploy.py</code> in this environment to apply the change.</p></div>
+</div>
+<div class="actions"><button class="primary" id="b-save">Save settings</button></div>
+<div class="msg" id="m-save"></div>
+<details style="margin-top:14px"><summary>Delete the saved copy</summary>
+<p class="hint">Deletes everything this deployment saved on its Volume, kernels and projects included, and turns saving off so it stays deleted. It cannot be undone. Type <code>delete the saved copy</code> to confirm.</p>
+<div class="row"><div><input id="delconfirm" type="text" autocomplete="off" spellcheck="false"></div>
+<div style="flex:0 0 auto"><button id="b-delete">Delete</button></div></div>
+<div class="msg" id="m-delete"></div></details>
+</section>
+
+<section class="card" id="done" hidden>
+<h2>When you are done</h2>
+<p class="hint" id="cpuonly-done" hidden>Stop this studio now instead of when its idle time runs out. A job in progress finishes first. The next request starts it again.</p>
+<p class="hint" id="gpu-done">Stop what is kept warm now instead of when its idle time runs out. Work in progress is not cut off: KernelBox's router is kept while it runs or queues GPU jobs or a CompileIQ campaign, and a busy GPU container finishes first. Batch results nobody fetched yet are lost with the router. The next request starts things again.</p>
+<div class="actions">
+  <button id="b-rel-router">Stop KernelBox's router now</button>
+  <button id="b-rel-gpus">Release warm GPUs now</button>
+  <button id="b-rel-all">Stop everything now (router, GPUs, this studio)</button>
+  <button id="b-rel-studio" hidden>Stop this studio now</button>
+</div>
+<div class="msg" id="m-release"></div>
+</section>
+
+<section class="card" id="state" hidden>
+<h2>Status</h2>
+<dl id="dl"></dl>
+</section>
+
+<section class="card" id="mcp" hidden>
+<h2>Agents (MCP)</h2>
+<p class="hint">Use the MCP address below and the studio agent header file saved by the installer. Keep the owner token private.</p>
+<pre id="mcpcmd"></pre>
+</section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const KEY = "kg-studio-console";
+const NAME = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+const SUFFIX = /^[0-9a-f]{10}$/;     // an install's address suffix (deploy.py init, bootstrap.py)
+// Served by the deployment at /_kg/console (frontdoor.console_page adds this
+// meta tag): same origin, the session cookie, and its CSRF token on every
+// call; no workspace, no token, nothing stored. Opened from disk or another
+// origin: the Bearer token to a *.modal.run address, as always.
+const CSRF_META = document.querySelector('meta[name="kg-csrf"]');
+const SERVED = !!CSRF_META, CSRF = SERVED ? CSRF_META.content : "";
+
+function store() { try { return JSON.parse(localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || "{}"); } catch (_) { return {}; } }
+function save(cfg, remember) {
+  try {
+    const s = JSON.stringify(cfg);
+    if (remember) { localStorage.setItem(KEY, s); sessionStorage.removeItem(KEY); }
+    else { sessionStorage.setItem(KEY, s); localStorage.removeItem(KEY); }
+  } catch (_) { /* storage blocked: this page still works for this visit */ }
+}
+function forget() { try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch (_) {} }
+
+function cfg() {
+  if (SERVED) {
+    if (!CSRF) throw new Error("sign in with the owner token at /_kg/login, then open /_kg/console again");
+    return {served: true};
+  }
+  const ws = $("ws").value.trim().toLowerCase(), app = $("app").value.trim().toLowerCase(),
+        env = $("env").value.trim().toLowerCase(), sfx = $("sfx").value.trim().toLowerCase(),
+        region = $("region").value.trim().toLowerCase(), tok = $("tok").value.trim();
+  if (!NAME.test(ws)) throw new Error("the workspace name is letters, digits and dashes");
+  if (!NAME.test(app)) throw new Error("the app name is letters, digits and dashes");
+  if (env && env !== "main" && !NAME.test(env)) throw new Error("the environment name is letters, digits and dashes");
+  if (sfx && !SUFFIX.test(sfx)) throw new Error("the address suffix is the 10 letters a-f and digits after the app name, or empty");
+  if (region && !NAME.test(region)) throw new Error("the region is letters, digits and dashes, such as us-east, or empty");
+  if (tok.length < 24) throw new Error("paste the owner token (24+ characters)");
+  return {ws, app, env, sfx, region, tok};
+}
+// A web function's host is <first>.modal.run, or <first>.<region>.modal.run where
+// Modal serves it in a region, its first label being <workspace>[-<env>]--<label>,
+// the label the app name (preemptible) or <app>-np (non-preemptible), each followed
+// by -<suffix> on an install that has one (app.py WEB_LABEL). Modal shortens a first
+// label longer than 63 characters to its first 56, a dash and the first 6 hex digits
+// of its SHA-256, as its guide states (rsi_core.deploy_guard.modal_first_label quotes
+// it). Built only from validated names.
+async function modalHost(first, region) {
+  const domain = (region ? "." + region : "") + ".modal.run";
+  if (first.length <= 63) return first + domain;
+  // the browser hashes only in a secure context: a file opened from disk or http://127.0.0.1
+  if (!(globalThis.crypto && crypto.subtle)) throw new Error("Modal shortens this studio's long address with a hash, which this page can work out only when it is opened from disk or from http://127.0.0.1 (deploy.py console): open it one of those ways");
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(first)));
+  const hex = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+  return first.slice(0, 56) + "-" + hex.slice(0, 6) + domain;
+}
+// The two web functions' addresses, made once per cfg() at its first call.
+async function addresses(c) {
+  if (SERVED || c.web) return;
+  const source = c.ws + (c.env && c.env !== "main" ? "-" + c.env : "") + "--", sfx = c.sfx ? "-" + c.sfx : "";
+  c.web = "https://" + await modalHost(source + c.app + sfx, c.region);
+  c.webNp = "https://" + await modalHost(source + c.app + "-np" + sfx, c.region);
+}
+function base(c, np) {
+  if (SERVED) return location.origin;   // the session cookie is this host's alone
+  return np ? c.webNp : c.web;
+}
+let active = null;   // base URL of the web function the settings name
+
+function say(id, text, kind) { const m = $(id); m.textContent = text; m.className = "msg" + (kind ? " " + kind : ""); }
+
+// /_kg/api/* is answered by whichever web function gets it (never a
+// redirect: a cross-origin redirect would drop the Authorization header).
+// The settings returned say which one is active; later calls go there.
+async function call(c, path, opts) {
+  await addresses(c);
+  const url = (active || base(c, false)) + path;
+  let last;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    let r;
+    try {
+      // Always mode "cors", also when the door serves this page: under the
+      // page's no-referrer policy, a POST in any other mode carries
+      // "Origin: null" in Firefox and Safari, and the door refuses that.
+      // The same-origin referrer policy keeps the Origin in any mode too, as
+      // the door's other pages do; it sends no Referer to another origin.
+      r = await fetch(url, Object.assign({mode: "cors", referrerPolicy: "same-origin",
+        credentials: SERVED ? "same-origin" : "omit", cache: "no-store",
+        headers: Object.assign(SERVED ? {"X-KG-CSRF": CSRF} : {"Authorization": "Bearer " + c.tok},
+                               opts && opts.body ? {"Content-Type": "application/json"} : {})}, opts || {}));
+    } catch (e) {
+      // a cold start can outlast Modal's 150 s request window, and the
+      // redirect Modal then answers cannot be followed across origins
+      last = e;
+      say("m-connect", "Starting the deployment (a cold start)… try " + (attempt + 1), "");
+      await new Promise(res => setTimeout(res, 5000));
+      continue;
+    }
+    const text = await r.text();
+    let body = {};
+    try { body = JSON.parse(text); } catch (_) {}
+    if (!body.code && r.status >= 500 && (/lost track of input/.test(text) || r.status === 503)) {
+      // a container being replaced (preemption, redeploy): the next one answers
+      last = new Error(text.slice(0, 120));
+      say("m-connect", "The deployment is restarting… try " + (attempt + 1), "");
+      await new Promise(res => setTimeout(res, 3000));
+      continue;
+    }
+    // behind the gateway the door's 401 arrives as a 403 marked with its status, so the browser keeps the gateway login
+    if (SERVED && (r.status === 401 || r.headers.get("X-Gw-Backend-Status") === "401")) throw Object.assign(new Error("signed out: reload this page to sign in again"), {status: 401});
+    if (!r.ok) throw Object.assign(new Error(body.error || ("HTTP " + r.status + (r.status === 404 ? ": no deployment at " + url : ""))), {status: r.status});
+    if (body.settings) active = base(c, !!body.settings.nonpreemptible);
+    return body;
+  }
+  throw last || new Error("no answer from " + url);
+}
+
+let shownRev = null, shownSettings = null;      // the settings revision the form shows: a save over a newer one is refused
+function restoreRow(b) {
+  const n = b.packed_files, bytes = b.archive_bytes;
+  if (!Number.isSafeInteger(n) || n < 1 || !Number.isSafeInteger(bytes) || bytes < 1 ||
+      ![b.archive_read_s, b.archive_wait_s, b.archive_verify_s, b.archive_decode_s]
+        .every(s => Number.isFinite(s) && s >= 0)) return null;
+  const size = bytes < 1024 ? bytes + " B" : bytes < 1048576
+    ? (bytes / 1024).toFixed(1) + " KiB" : (bytes / 1048576).toFixed(1) + " MiB";
+  const duration = s => s < 0.01 ? "under 0.01 s" : s.toFixed(2) + " s";
+  return "The archive held " + n.toLocaleString("en-US") + (n === 1 ? " file" : " files") + " in " + size
+    + ". Reading took " + duration(b.archive_read_s) + ". Studio waited " + duration(b.archive_wait_s)
+    + " for the read, then verified the archive in " + duration(b.archive_verify_s)
+    + " and unpacked it in " + duration(b.archive_decode_s) + ".";
+}
+
+// What the start's tutorial offer did (app.py offer_tutorials -> boot.tutorials): an update's
+// installer holds no owner token, so this row is where the owner sees it.
+function tutorialsRow(t) {
+  // one plain line, never a throw: a throw here would leave the whole status panel empty
+  if (!t || typeof t !== "object") return "not reported by this studio (an older one)";
+  const list = x => Array.isArray(x) ? x.join(", ") : String(x);
+  const pairs = o => o && typeof o === "object" ? Object.entries(o) : [];
+  try {
+    if (t.state === "offering") return "being offered (since " + (t.since ?? "?") + " s after the start)";
+    if (t.state === "error") return "could not offer them: " + t.error;
+    if (t.state !== "done") return String(t.state ?? "?");
+    const parts = [];
+    if (t.refused) parts.push("refused: " + t.refused);
+    if (t.installed && t.installed.length) parts.push("installed " + list(t.installed));
+    else if (t.skipped) parts.push(t.skipped);
+    for (const [k] of pairs(t.upgraded)) parts.push("replaced " + k + " with the newer shipped version (your earlier copy is kept; to go back: tutorial_offer {\"restore\": \"" + k + "\"})");
+    for (const [k] of pairs(t.restored_since)) parts.push("then " + k + " was put back to your earlier copy");
+    for (const [k] of pairs(t.not_upgraded)) parts.push("left your " + k + " as it is");
+    for (const [k, why] of pairs(t.upgrade_failed)) parts.push("could not replace " + k + " (" + why + ")");
+    for (const [k, why] of pairs(t.undo_failed)) parts.push("could not undo the failed replace of " + k + " (" + why + ")");
+    if (t.repaired && t.repaired.length) parts.push("restored the recorded captures of " + list(t.repaired));
+    for (const [k, v] of pairs(t.reseeded)) parts.push(v && v.newer ? "seeded " + k + " with its newer " + (v.to || "own") + " recording"
+      : "seeded " + k + " with its " + ((v && v.to) || "own") + " recording (it showed " + ((v && v.from) || "another arch") + "'s)");
+    for (const [k] of pairs(t.not_reseeded)) parts.push("kept your edited " + k + " on its earlier recording");
+    for (const [k, why] of pairs(t.failed)) parts.push("FAILED " + k + " (" + why + ")");
+    for (const [k, why] of pairs(t.repair_failed)) parts.push("could not restore " + k + " (" + why + ")");
+    if (t.repair_skipped) parts.push(t.repair_skipped);
+    return (parts.join("; ") || "none to add") + " (" + (t.s ?? "?") + " s)";
+  } catch (_) {
+    return "unreadable (" + String(t.state) + ")";
+  }
+}
+
+// The save (app.py save_status): saving, behind, stalled, frozen or off; the age of the last good save,
+// what is not saved yet and the running failure counts.
+function saveRow(v) {
+  // one plain line, never a throw (as tutorialsRow)
+  if (!v || typeof v !== "object") return "not reported by this studio (an older one)";
+  try {
+    const age = v.last_good_age_s == null ? "none yet" : Math.round(v.last_good_age_s) + " s ago";
+    const c = v.counts || {}, fails = [];
+    if (c.commit_failures) fails.push(c.commit_failures + " failed commits");
+    if (c.copy_failures) fails.push(c.copy_failures + " failed file copies");
+    if (c.refused_syncs) fails.push(c.refused_syncs + " refused saves");
+    return v.state + "; last good save " + age
+      + (v.unsaved_files ? "; " + v.unsaved_files + " files (" + (v.unsaved_bytes / 1048576).toFixed(1) + " MiB) not saved yet" : "")
+      + (fails.length ? "; since the start: " + fails.join(", ") : "");
+  } catch (_) {
+    return "unreadable";
+  }
+}
+
+// KernelScope's jobs hold the container (app.py hold_status): what Modal was last set
+// to and why, the jobs as last read, and why a hold is kept or given up.
+function holdRow(h) {
+  // one plain line, never a throw (as tutorialsRow)
+  if (!h || typeof h !== "object") return "not reported by this studio (an older one)";
+  try {
+    const j = h.jobs || {}, n = j.in_flight || 0;
+    return (h.held ? "one container held: " + (h.why || "?") : "none")
+      + (n && !h.held ? "; " + n + " CUDA Explorer job" + (n === 1 ? "" : "s") + " running (inside its request's own window)" : "")
+      + (h.note ? " — " + h.note : "");
+  } catch (_) {
+    return "unreadable";
+  }
+}
+
+// How the container before this one ended (app.py note_restart): a start after a
+// container that died without its final save says so, and how old the restored copy was.
+function restartRow(r) {
+  // one plain line, never a throw (as tutorialsRow)
+  if (!r || typeof r !== "object") return "not reported (an older studio, or not the active container)";
+  try {
+    return (r.clean ? "clean" : "NOT clean") + ": " + r.cause
+      + (r.restored_age_s != null ? "; the restored copy was " + Math.round(r.restored_age_s) + " s old" : "");
+  } catch (_) {
+    return "unreadable";
+  }
+}
+
+// The memory request (app.py memory_status): what this container's deploy asked for, and the
+// setting's note when a change waits for the next update.
+function memoryRow(m) {
+  // one plain line, never a throw (as tutorialsRow)
+  if (!m || typeof m !== "object") return "not reported by this studio (an older one)";
+  try {
+    return "request " + (m.request_gib ?? "?") + " GiB (limit " + (m.limit_gib ?? "?") + " GiB)"
+      + (m.note ? " — " + m.note : "");
+  } catch (_) {
+    return "unreadable";
+  }
+}
+
+function show(st, c) {
+  const s = st.settings || {};
+  shownRev = st.settings_rev; shownSettings = s;
+  $("warm").value = s.warm_minutes; $("np").value = String(!!s.nonpreemptible);
+  $("pmode").value = s.persist_mode; $("pcap").value = s.persist_cap_mb;
+  $("kbox").value = s.kbox_router || "scale-to-zero";
+  $("kidle").value = s.kbox_router_idle_min || 1;
+  $("kbox").disabled = !("kbox_router" in s);
+  $("kidle").disabled = !("kbox_router_idle_min" in s);
+  $("memreq").value = s.memory_request_gib ?? "";
+  $("memreq").disabled = !("memory_request_gib" in s);    // an older studio has no such setting
+  const ml = (st.limits || {}).memory_request_gib;
+  if (Array.isArray(ml) && ml.length === 2) { $("memreq").min = ml[0]; $("memreq").max = ml[1]; }
+  const kr = st.kbox_router || null;
+  // a cpu-only studio (app.py CPU_ONLY) has no KernelBox: its router setting and releases go
+  const cpuOnly = st.cpu_only === true;
+  $("cpuonly").hidden = !cpuOnly;
+  $("kboxrow").hidden = cpuOnly;
+  for (const id of ["b-rel-router", "b-rel-gpus", "b-rel-all"]) $(id).hidden = cpuOnly;
+  $("b-rel-studio").hidden = !cpuOnly;
+  $("cpuonly-done").hidden = !cpuOnly;
+  $("gpu-done").hidden = cpuOnly;
+  $("gpu-idle").hidden = cpuOnly;
+  const v = st.volume || {}, ls = v.last_sync || {}, b = (st.container || {}).boot || {};
+  const restore = restoreRow(b);
+  const mb = x => x == null ? "?" : (x / 1048576).toFixed(1) + " MiB";
+  const addr = active || base(c, false);   // a self-hosted door names no settings, so no active function
+  const rows = [
+    ["Address", addr],
+    ["Web function", (st.container || {}).web_function + ((st.container || {}).nonpreemptible ? " (non-preemptible)" : " (preemptible)")
+        + (SERVED && !!s.nonpreemptible !== !!(st.container || {}).nonpreemptible
+           ? " — switching to the " + (s.nonpreemptible ? "non-preemptible" : "preemptible") + " one: reload this page in about 30 s (its address changes; sign in again there)" : "")],
+    ["Up for", Math.round((st.container || {}).up_s || 0) + " s; idle " + Math.round(st.idle_s || 0) + " s"],
+    ["Start-up", b.total_s != null ? b.total_s + " s (restore " + b.restore_s + " s, serves " + b.serves_s + " s)" : "?"],
+    ...(restore ? [["Restore", restore]] : []),
+    ["Tutorials", tutorialsRow(b.tutorials)],
+    ["Saved copy", mb(v.used_bytes) + " of " + mb(v.cap_bytes) + (ls.refused ? " — " + ls.refused : "")],
+    ["KernelBox router", cpuOnly ? "none: this studio is cpu-only, so it has no KernelBox and runs nothing on a GPU" : !kr ? "not applied yet" : kr.managed ? (kr.router === "always-on" ? "always on" : "scales to zero " + (kr.idle_min || "?") + " min after its last call")
+        : kr.managed === null ? "could not apply: " + (kr.why || "?") : "not managed here: " + (kr.why || "?")],
+    ["Memory", memoryRow(st.memory)],
+    ["Guard", !st.guard ? "always scheduled (an older studio)" : (st.guard.scheduled ? "scheduled every 30 min" : "not scheduled") + (st.guard.note ? " — " + st.guard.note : st.guard.scheduled ? "" : " (these settings need none)")],
+    ["Saving", saveRow(v.save)],
+    ["Hold", holdRow(st.hold)],
+    ["Last restart", restartRow(st.restart)],
+    ["Last save", ls.at ? new Date(ls.at * 1000).toLocaleTimeString() + " (" + ls.files + " files" + (ls.evicted ? ", " + ls.evicted + " old history files left out" : "") + ")" : "not yet"],
+  ];
+  // a save behind, stalled or frozen is the one thing the owner must not miss: a banner, not a row
+  const line = v.save && typeof v.save.line === "string" ? v.save.line : "";
+  $("savewarn").textContent = line; $("savewarn").hidden = !line;
+  const dl = $("dl"); dl.textContent = "";
+  for (const [k, val] of rows) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd"); dd.textContent = val; dl.append(dt, dd); }
+  $("mcpcmd").textContent = addr + "/mcp";
+  // the Settings and Status cards are a Modal deployment's, whose status always has settings
+  $("settings").hidden = $("state").hidden = !st.settings;
+  $("mcp").hidden = false;
+  $("done").hidden = !("kbox_router_idle_min" in s);   // an older studio has no release call
+}
+
+async function connect() {
+  let c; try { c = cfg(); } catch (e) { return say("m-connect", e.message, "bad"); }
+  if (!SERVED) save(c, $("remember").checked);   // served: nothing to keep
+  active = null;
+  say("m-connect", "Connecting… (a stopped deployment takes a while to start)", "");
+  try { const st = await call(c, "/_kg/api/status"); show(st, c); say("m-connect", "Connected.", "ok"); }
+  catch (e) { say("m-connect", "Could not connect: " + e.message, "bad"); }
+}
+
+async function openApp(next) {
+  if (SERVED) { window.open(next, "_blank", "noopener"); return; }   // this session already
+  let c; try { c = cfg(); } catch (e) { return say("m-connect", e.message, "bad"); }
+  const w = window.open("about:blank", "_blank");     // now, before the await: no pop-up block
+  try {
+    const r = await call(c, "/_kg/api/login-code", {method: "POST", body: "{}"});
+    // the code rides in the fragment, which never reaches a server or a log
+    w.location = (active || base(c, false)) + "/_kg/login?next=" + encodeURIComponent(next) + "#code=" + encodeURIComponent(r.code);
+  } catch (e) { if (w) w.close(); say("m-connect", "Could not sign in: " + e.message, "bad"); }
+}
+
+async function saveSettings() {
+  let c; try { c = cfg(); } catch (e) { return say("m-save", e.message, "bad"); }
+  const body = {warm_minutes: Number($("warm").value), nonpreemptible: $("np").value === "true",
+                persist_mode: $("pmode").value, persist_cap_mb: Number($("pcap").value)};
+  // an older studio does not know this setting (and refuses unknown ones)
+  const kboxShown = !$("kboxrow").hidden;      // a cpu-only studio has no KernelBox router to set
+  if (kboxShown && shownSettings && "kbox_router" in shownSettings) body.kbox_router = $("kbox").value;
+  if (kboxShown && shownSettings && "kbox_router_idle_min" in shownSettings) body.kbox_router_idle_min = Number($("kidle").value);
+  if (shownSettings && "memory_request_gib" in shownSettings) body.memory_request_gib = Number($("memreq").value);
+  if (Number.isInteger(shownRev)) body.if_rev = shownRev;
+  if (body.nonpreemptible && !confirmNp()) return;
+  say("m-save", "Saving…", "");
+  try { const st = await call(c, "/_kg/api/settings", {method: "POST", body: JSON.stringify(body)});
+        show(st, c);
+        const notes = [st.guard && st.guard.note, st.memory && st.memory.note].filter(Boolean);
+        say("m-save", "Saved." + notes.map(n => " Note: " + n + ".").join(""), "ok"); }
+  catch (e) {
+    if (e.status !== 409) return say("m-save", "Not saved: " + e.message, "bad");
+    // changed elsewhere (another page, a deletion): show the current ones, save nothing
+    try { show(await call(c, "/_kg/api/status"), c); } catch (_) {}
+    // (a retried save whose first try landed also ends here: the form shows it)
+    say("m-save", "Not saved as sent: the settings changed since this page loaded them. The form now shows the current settings; check them, change them again if needed, and save.", "bad");
+  }
+}
+function confirmNp() {
+  const m = $("m-save");
+  if (m.dataset.npAsked === "1") return true;
+  m.dataset.npAsked = "1";
+  say("m-save", "Non-preemptible triples the CPU and memory price and is normally not worth it. Press Save again to confirm.", "bad");
+  return false;
+}
+
+$("b-status").onclick = connect;
+$("b-open").onclick = () => openApp("/lineinfo/");
+$("b-viewer").onclick = () => openApp("/isa/");
+$("b-save").onclick = saveSettings;
+function releaseText(r) {
+  if (!r) return "";
+  const lines = (r.results || []).map(x => x.what + ": " + x.result + (x.secs != null ? " (" + x.secs + " s)" : ""));
+  return (r.done ? "Done. " : "Working… ") + lines.join("; ");
+}
+async function release(what) {
+  let c; try { c = cfg(); } catch (e) { return say("m-release", e.message, "bad"); }
+  say("m-release", "Asking…", "");
+  try {
+    const r = await call(c, "/_kg/api/release", {method: "POST", body: JSON.stringify({what})});
+    if (what === "studio" || what === "all") {
+      // polling would start the studio again: the call's own answer is the last word
+      return say("m-release", what === "all"
+        ? "Stopping: KernelBox's router and GPUs are released first (up to a few minutes), then this studio stops. The next visit starts it again."
+        : "Stopping this studio. The next visit starts it again.", "ok");
+    }
+    for (let i = 0; i < 60; i++) {                  // the release runs in the background
+      await new Promise(res => setTimeout(res, 3000));
+      const st = await call(c, "/_kg/api/status");
+      say("m-release", releaseText(st.release), st.release && st.release.done ? "ok" : "");
+      if (st.release && st.release.done) return;
+    }
+  } catch (e) { say("m-release", "Not done: " + e.message, "bad"); }
+}
+$("b-rel-router").onclick = () => release("router");
+$("b-rel-gpus").onclick = () => release("gpus");
+$("b-rel-all").onclick = () => release("all");
+$("b-rel-studio").onclick = () => release("studio");
+$("b-delete").onclick = async () => {
+  let c; try { c = cfg(); } catch (e) { return say("m-delete", e.message, "bad"); }
+  const confirm = $("delconfirm").value.trim();
+  if (confirm !== "delete the saved copy") return say("m-delete", "Type the phrase exactly to confirm.", "bad");
+  try { const st = await call(c, "/_kg/api/delete-saved", {method: "POST", body: JSON.stringify({confirm})});
+        show(st, c); say("m-delete", "Deleted " + st.deleted_files + " saved files.", "ok"); $("delconfirm").value = ""; }
+  catch (e) { say("m-delete", "Not deleted: " + e.message, "bad"); }
+};
+$("b-forget").onclick = () => { forget(); $("tok").value = ""; say("m-connect", "Forgotten on this device.", "ok"); };
+$("np").onchange = () => { $("m-save").dataset.npAsked = ""; };
+// the active address belongs to the deployment the fields named when it answered: an edit names another
+for (const id of ["ws", "app", "env", "sfx", "region"]) $(id).oninput = () => { active = null; };
+if (SERVED) {
+  for (const el of document.querySelectorAll(".static-only")) el.hidden = true;
+  for (const el of document.querySelectorAll(".served-only")) el.hidden = false;
+  $("b-forget").hidden = true;
+  $("b-status").textContent = "Refresh";
+  connect();
+}
+const saved = SERVED ? {} : store();
+if (saved.ws) { $("ws").value = saved.ws; $("app").value = saved.app || "cudaexplorer"; $("env").value = saved.env || ""; $("sfx").value = saved.sfx || ""; $("region").value = saved.region || ""; $("tok").value = saved.tok || "";
+  try { $("remember").checked = !!localStorage.getItem(KEY); } catch (_) {} }
+</script>
+</body>
+</html>

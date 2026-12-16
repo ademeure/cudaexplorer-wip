@@ -1,0 +1,96 @@
+/* sassstats.css — instructions per pipe (sassstats.js, docs/SASS_COLUMNS.md
+   "Pipe stats"): the function's panel under the column header and a block
+   header's hover card. Swatches and bars always wear the pipe colours
+   (style.css :is(body.pipe-colours .sass-pipeline, .pst-c)) through currentColor, also when the
+   column's names are plain, because here the colour tells the segments apart. Tokens only. */
+
+/* a pipe with no colour of its own is muted, as its column cell is (style.css .sass-pipeline) */
+.pst-c { color: var(--muted); background: currentColor; }
+
+/* the panel: above the listing, centred in the pane (at most 760 px wide, with
+   10 px either side in a narrower pane); not sticky, so a scroll takes it
+   away and leaves the header. It keeps one height while its rows fill in
+   (no answer moves the listing, tests/test_cls_ui.py): sassstats.js
+   fitHeight sets it to a third of the rows' room, at most 262 px, and it
+   scrolls inside when a kernel has more pipes. */
+#sassPane > .pst {
+  margin: 6px auto 2px; width: calc(100% - 20px); padding: 8px 12px 9px; max-width: 760px; box-sizing: border-box;
+  height: 262px; overflow-y: auto; container-type: inline-size;
+  border: 1px solid var(--ch-line, var(--border)); border-radius: 8px;
+  background: color-mix(in srgb, var(--fg) 2.5%, var(--panel));
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  color: var(--fg); font-variant-numeric: tabular-nums;
+}
+#sassPane > .pst[hidden], #sassPane > .sc-head[hidden] + .pst, #sassPane.sass-editing > .pst { display: none; }
+.pst .pst-head { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-bottom: 6px; }
+.pst .pst-head b { color: var(--fg); font-weight: 600; }
+/* the head's right end: the physical switch, then the ✕ that closes the panel (sassstats.js toolsHtml) */
+.pst .pst-phys { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  white-space: nowrap; user-select: none; }
+.pst .pst-phys input { margin: 0; accent-color: var(--accent); }
+.pst .pst-x { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  margin-right: -4px; padding: 0; border-radius: 5px; border: 1px solid transparent; background: none;
+  color: var(--muted); cursor: pointer; }
+.pst .pst-x:hover { color: var(--fg); border-color: var(--ch-line, var(--border));
+  background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.pst .pst-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* one stacked bar: a segment per pipe, the rows not answered hatched at the end */
+.pst-bar { display: flex; height: 9px; border-radius: 4px; overflow: hidden; gap: 1px;
+  background: color-mix(in srgb, var(--muted) 18%, transparent); }
+.pst-bar > i { display: block; min-width: 2px; }
+.pst-bar > .pst-rest { background: repeating-linear-gradient(135deg,
+  color-mix(in srgb, var(--muted) 45%, transparent) 0 2px, transparent 2px 5px); }
+
+/* a row per pipe: swatch, name, count, share, a bar against the biggest, opcodes */
+.pst .pst-grid { display: grid; margin-top: 7px; row-gap: 1px; column-gap: 10px; align-items: center;
+  grid-template-columns: 8px max-content max-content max-content minmax(60px, 140px) minmax(0, 1fr); }
+.pst .pst-row { display: contents; }
+.pst .pst-row > :first-child { width: 8px; height: 8px; border-radius: 2px; }
+.pst .pst-name { font-family: var(--mono); }
+.pst .pst-n { text-align: right; font-weight: 600; }
+.pst .pst-pc { text-align: right; color: var(--muted); }
+.pst .pst-mini { display: flex; height: 5px; border-radius: 3px; overflow: hidden;
+  background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.pst .pst-mini > i { display: block; flex: none; height: 100%; opacity: .8; }
+.pst .pst-name { cursor: default; }
+.pst .pst-name[title] { cursor: help; }
+.pst .pst-ops { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--muted); font-family: var(--mono); font-size: .92em; cursor: help; }
+.pst .pst-ops b { color: color-mix(in srgb, var(--fg) 75%, var(--muted)); font-weight: 500; }
+.pst-foot { margin-top: 5px; color: var(--muted); font-size: .92em; font-style: italic; }
+/* Forced colours paint every fill in the canvas colour, which emptied the bars and swatches: these text-free marks
+   keep their pipe colours, which tell the bar's segments apart and name them. */
+@media (forced-colors: active) { .pst-c { forced-color-adjust: none; } }
+
+/* the block card: under a block header after a slow hover (sassstats.js) */
+.sbpc {
+  position: fixed; z-index: 1900; pointer-events: none; min-width: 180px; max-width: 360px;
+  padding: 6px 10px 7px; border-radius: 6px; box-sizing: border-box;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--border);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--c000000) 45%, transparent);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  font-variant-numeric: tabular-nums; line-height: 1.5;
+}
+/* the tooltips switch off closes an open card too (tooltips.js sets html.tips-off) */
+.sbpc[hidden], .tips-off .sbpc { display: none; }
+.sbpc .sbpc-head { color: var(--muted); margin-bottom: 4px; }
+.sbpc .sbpc-head b { color: var(--fg); font-weight: 600; }
+.sbpc .sbpc-sub { color: var(--muted); margin: -2px 0 4px; }
+.sbpc .sbpc-legend { display: flex; flex-wrap: wrap; gap: 1px 10px; margin-top: 5px; font-family: var(--mono); }
+.sbpc .sbpc-k { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--muted); }
+.sbpc .sbpc-k > i { width: 7px; height: 7px; border-radius: 2px; }
+.sbpc .sbpc-k b { color: var(--fg); font-weight: 600; }
+
+/* Keep the fixed pipes together, with the remaining pipes below a visible divider. */
+.pst .pst-group { grid-column: 1 / -1; color: var(--muted); padding: 3px 0; font-weight: 600; }
+.pst .pst-group:not(:first-child) { border-top: 1px solid var(--border); margin-top: 5px; padding-top: 6px; }
+.pst .pst-sections { min-width: 0; display: grid; gap: 2px; padding: 2px 0; }
+/* a narrow panel (a phone) gives a pipe's opcodes their own line under its bar, where beside it they had room for
+   neither "always this pipe" nor the opcodes; the sixth cell is that list (sassstats.js opsHtml) */
+@container (max-width: 500px) { .pst .pst-row > :nth-child(6) { grid-column: 2 / -1; } }
+/* even then, the opcodes go under their section's name rather than squeezing to nothing */
+.pst .pst-section { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 7px;
+  line-height: 1.3; }
+/* shrinks no narrower than its longest word, so it wraps between words and is never cut */
+.pst .pst-section-name { flex: 0 1 auto; color: var(--muted); font-size: .9em; }

@@ -1,0 +1,20 @@
+# Launch plan for rnn_steps.
+grid = "(B / (16 * G), 1, 1)"   # one CTA per G groups
+block = "(128 * G, 1, 1)"       # four warps a group
+smem = 0                        # hs is static
+timeout = 2.0
+atol = 0.0                      # bit for bit against the twin
+rtol = 0.0
+bench = { benchtime = 0.25 }
+trace = { warp = 0 }
+
+[dims]
+B = 128      # sequences, a multiple of 16 * G
+T = 128      # steps
+G = 1        # groups of 16 sequences per CTA
+
+[args]
+U = { fill = "randn", shape = [64, 64], std = 0.0625, seed = 2 }
+c = { fill = "randn", shape = ["B", 64], seed = 3 }
+h0 = { fill = "randn", shape = ["B", 64], std = 0.5, seed = 4 }
+y = { fill = "zero", shape = ["T", "B", 64] }

@@ -1,0 +1,323 @@
+/* filewatch.css — the file watch (filewatch.js, docs/FILE_WATCH.md §4):
+   ONE compact button in the source header core, a popover that holds
+   everything else, and the dot on a watched tab.
+   The popover is appended to <body> and fixed-positioned (Panes.placePop):
+   the header clips, and a narrow header spills the button into the ⋯
+   drawer. Colors: semantic tokens only (the settings test rejects raw hex).
+   Text sizes ride --chrome-scale; form controls keep --control-font-size
+   from style.css (docs/SETTINGS.md "Controls never shrink"). */
+
+/* ------------------------------------------------------ the state colour */
+.fw-btn[data-state="ok"], .fw-dot[data-state="ok"] { --fw-c: var(--ok); }
+.fw-btn[data-state="warn"], .fw-dot[data-state="warn"] { --fw-c: var(--warn); }
+.fw-btn[data-state="paused"], .fw-dot[data-state="paused"],
+.fw-btn[data-state="idle"], .fw-dot[data-state="idle"] { --fw-c: var(--muted); }
+
+.fw-dot {
+  display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--fw-c, var(--muted));
+}
+/* paused and idle are hollow: the shape says "not following" without colour */
+.fw-dot[data-state="paused"], .fw-dot[data-state="idle"] {
+  background: transparent; box-shadow: inset 0 0 0 1.5px var(--fw-c);
+}
+
+/* ------------------------------------------------- the header control */
+#srcWatch.fw-ctl { display: inline-flex; align-items: center; }
+/* the family look (toolbar.css) with an icon; ids outrank the family rule */
+#srcWatch .fw-btn { gap: 7px; padding: 0 9px 0 8px; }
+#srcWatch .fw-ico {
+  position: relative; flex: none; display: inline-grid; place-items: center;
+  width: 14px; height: 14px; color: var(--muted);
+}
+#srcWatch .fw-ico svg { display: block; width: 14px; height: 14px; }
+/* the state dot sits on the eye's corner, cut out of the button face */
+#srcWatch .fw-ico .fw-dot {
+  position: absolute; right: -3px; bottom: -2px; width: 7px; height: 7px;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+#srcWatch .fw-btn[data-state="idle"] .fw-dot { display: none; }
+#srcWatch .fw-btn[data-state="paused"] .fw-dot {
+  background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--fw-c), 0 0 0 2px var(--panel);
+}
+#srcWatch .fw-btn[data-state="ok"] .fw-ico,
+#srcWatch .fw-btn[data-state="warn"] .fw-ico { color: var(--fg); }
+#srcWatch .fw-btn[data-state="ok"] {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--border));
+  background: color-mix(in srgb, var(--ok) 7%, transparent);
+}
+#srcWatch .fw-btn[data-state="warn"] {
+  color: color-mix(in srgb, var(--warn) 78%, var(--fg));
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--border));
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+}
+#srcWatch .fw-btn[data-state="paused"] { color: var(--muted); border-style: dashed; }
+#srcWatch .fw-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+}
+#srcWatch .fw-btn[aria-expanded="true"] {
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+#srcWatch .fw-lbl { font-variant-numeric: tabular-nums; }
+/* a change landed: one ping from the dot */
+#srcWatch .fw-btn[data-blink="1"] .fw-dot { animation: fw-ping 1.3s ease-out; }
+@keyframes fw-ping {
+  0% { box-shadow: 0 0 0 2px var(--panel), 0 0 0 2px color-mix(in srgb, var(--fw-c) 75%, transparent); }
+  100% { box-shadow: 0 0 0 2px var(--panel), 0 0 0 9px color-mix(in srgb, var(--fw-c) 0%, transparent); }
+}
+
+/* the watched tab: a hollow dot beside the dirty dot */
+.file-tab.ft-watch::before {
+  content: "◎"; color: var(--accent); font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1)));
+  margin-right: 5px; vertical-align: 1px;
+}
+/* no picker and no Cursor on a phone */
+body.ks-mobile #srcWatch, body.ks-mobile .fw-pop { display: none; }
+
+/* ---------------------------------------------------------- the popover */
+.fw-pop {
+  position: fixed; top: 0; left: 0; z-index: 80;
+  width: 560px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto;
+  padding: 12px 14px 10px;
+  color: var(--fg); background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border)); border-radius: 10px;
+  box-shadow: 0 18px 44px color-mix(in srgb, black 42%, transparent),
+              0 2px 8px color-mix(in srgb, black 18%, transparent);
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); line-height: 1.5;
+  text-align: left; text-transform: none; letter-spacing: normal; white-space: normal;
+  animation: fw-pop-in .12s ease-out;
+}
+:root[data-theme="light"] .fw-pop,
+:root[data-theme="paper"] .fw-pop {
+  box-shadow: 0 14px 36px color-mix(in srgb, black 16%, transparent),
+              0 2px 6px color-mix(in srgb, black 8%, transparent);
+}
+.fw-pop[hidden] { display: none; }
+.fw-pop:focus, .fw-pop:focus-visible { outline: none; }
+.fw-pop [hidden] { display: none !important; }
+@keyframes fw-pop-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+.fw-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.fw-title { font-size: max(min(12.5px, var(--chrome-floor, 10px)), calc(12.5px * var(--chrome-scale, 1))); font-weight: 650; color: var(--fg); }
+.fw-sum {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 7px;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fw-intro { margin: 4px 0 0; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+
+.fw-alerts { display: grid; gap: 4px; margin-top: 9px; }
+.fw-alerts:empty { display: none; }
+.fw-alert {
+  display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 9px; border-radius: 7px;
+  color: color-mix(in srgb, var(--warn) 82%, var(--fg));
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.fw-alert > span { flex: 1 1 auto; min-width: 0; }
+/* Save to a folder's question: its answers on a line below it */
+.fw-alert[data-kind="save"] { flex-wrap: wrap; gap: 6px 8px; }
+.fw-alert[data-kind="save"] > span { flex-basis: 100%; }
+
+.fw-sec {
+  margin-top: 10px; padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.fw-lab {
+  margin: 0 0 7px; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); font-weight: 700;
+  letter-spacing: .09em; text-transform: uppercase; color: var(--muted);
+}
+.fw-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-height: 26px; }
+.fw-line + .fw-line { margin-top: 5px; }
+.fw-note, .fw-cap { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.fw-pop code {
+  color: var(--fg); background: color-mix(in srgb, var(--chip) 85%, transparent);
+  padding: 0 4px; border-radius: 4px;
+}
+.fw-roots { margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* buttons: the toolbar family's metrics (24 px, radius 6) */
+.fw-pop .fw-b {
+  height: 24px; padding: 0 10px; margin: 0; flex: none;
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 500;
+  line-height: 1; white-space: nowrap; cursor: pointer;
+  color: var(--fg); background: color-mix(in srgb, var(--chip) 75%, transparent);
+  border: 1px solid var(--border); border-radius: 6px;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+.fw-pop .fw-b:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--chip));
+}
+.fw-pop .fw-b:disabled { opacity: .45; cursor: default; }
+.fw-pop .fw-b.fw-quiet { color: var(--accent); background: transparent; border-color: transparent; padding: 0 6px; }
+.fw-pop .fw-b.fw-quiet:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* the path box and the selects: compact faces; the size stays the token's */
+.fw-pop input[type="text"] {
+  flex: 1 1 200px; min-width: 0; height: 24px; padding: 0 7px; border-radius: 6px;
+  color: var(--fg); background: color-mix(in srgb, var(--bg2) 85%, transparent);
+  border: 1px solid var(--border);
+}
+.fw-pop input[type="text"]:focus { border-color: color-mix(in srgb, var(--accent) 70%, var(--border)); }
+.fw-pop select {
+  height: 24px; padding: 0 22px 0 7px; border-radius: 6px; cursor: pointer;
+  color: var(--fg); background-color: color-mix(in srgb, var(--bg2) 85%, transparent);
+  border: 1px solid var(--border);
+}
+.fw-pop select:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+
+/* a toggle chip, as in the header: the box is a dot that fills when on */
+.fw-tog {
+  height: 24px; padding: 0 10px 0 8px; display: inline-flex; align-items: center; gap: 7px;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  cursor: pointer; user-select: none; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); border-radius: 999px;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+.fw-tog:hover { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.fw-tog:has(> input:checked) {
+  color: var(--fg); border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.fw-tog > input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; margin: 0; flex: none;
+  width: 8px; height: 8px; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid var(--muted); background: transparent;
+}
+.fw-tog > input[type="checkbox"]:checked {
+  border-color: var(--accent); background: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.fw-tog > input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Auto-build is off: the toggle keeps its value but cannot act */
+.fw-tog[data-off="1"], .fw-tog[data-off="1"]:hover {
+  opacity: .5; cursor: default; color: var(--muted);
+  border-color: color-mix(in srgb, var(--border) 80%, transparent); background: transparent;
+}
+.fw-tog[data-off="1"] > input[type="checkbox"] { cursor: default; }
+
+.fw-rule { margin: 0 0 8px; color: var(--fg); }
+
+/* the watched list: one aligned row per file (subgrid columns) */
+.fw-list {
+  display: grid; align-items: center; column-gap: 8px; row-gap: 3px;
+  /* the name takes what it needs (3em at least); the tab select keeps 30% and the rest (which tab a file feeds is the row's fact) */
+  grid-template-columns: minmax(3em, max-content) auto minmax(30%, 1fr) auto auto auto auto;
+}
+.fw-row {
+  grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
+  min-height: 28px; padding: 0 2px 0 6px; border-radius: 6px;
+}
+.fw-row:hover { background: color-mix(in srgb, var(--chip) 55%, transparent); }
+.fw-name { font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-src {
+  font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); line-height: 16px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); padding: 0 5px; border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+}
+.fw-arrow { color: var(--muted); }
+.fw-list select.fw-tab { width: 100%; min-width: 0; }
+.fw-state { font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); white-space: nowrap; }
+.fw-state[data-kind="ok"] { color: var(--ok); }
+.fw-state[data-kind="warn"] { color: var(--warn); }
+.fw-state[data-kind="held"] { color: var(--accent); }
+/* the trigger toggle: a bolt mark, outlined until pressed, then filled in the accent */
+.fw-pop .fw-trig {
+  width: 22px; height: 22px; padding: 0; display: inline-grid; place-items: center; cursor: pointer;
+  color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 5px;
+}
+.fw-pop .fw-trig svg { fill: none; }
+.fw-pop .fw-trig:hover { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.fw-pop .fw-trig[aria-pressed="true"] {
+  color: var(--accent); border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.fw-pop .fw-trig[aria-pressed="true"] svg { fill: currentColor; }
+.fw-pop .fw-trig:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the result file: its name, when it was written, ✕ */
+.fw-res .fw-name { max-width: 60%; }
+.fw-pop .fw-x {
+  width: 22px; height: 22px; padding: 0; display: inline-grid; place-items: center;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1;
+  color: var(--muted); background: transparent; cursor: pointer;
+  border: 1px solid transparent; border-radius: 5px;
+}
+.fw-pop .fw-x:hover {
+  color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+  background: color-mix(in srgb, var(--bad) 8%, transparent);
+}
+
+.fw-foot {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 10px; padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.fw-foot #fwSettings { margin-left: auto; }
+
+/* ------------------------------------------- the agent (pairloop.js, docs/PAIR_LOOP.md "The protocol") */
+/* the kinds the agent may run: compact toggle chips; dimmed (still editable) while requests are off */
+.fw-kinds { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.fw-pop .fw-kind { padding: 0 8px 0 7px; gap: 6px; }
+.fw-kinds[data-off="1"] .fw-kind { opacity: .55; }
+.fw-pop #fwAgentMode:disabled { opacity: .55; cursor: default; }
+/* the folder line holds the mode at its end, so the toggles fit one line */
+.fw-agenthead { flex-wrap: nowrap; }
+.fw-agenthead > #fwAgent { flex: 1 1 auto; min-width: 0; margin: 0; }
+.fw-agenthead > #fwAgentMode { flex: none; margin-left: auto; }
+.fw-human-edits { min-height: 28px; }
+.fw-human-edits button { font-variant-numeric: tabular-nums; }
+/* the Agent heading's link to pair.html: quiet, at the heading's end, in the heading's own size and no capitals */
+#fwLabAgent { display: flex; align-items: baseline; }
+.fw-pop .fw-guide {
+  margin-left: auto; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--accent);
+  text-decoration: none; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+}
+.fw-pop .fw-guide:hover, .fw-pop .fw-guide:focus-visible { text-decoration: underline; }
+/* the busy line marks the agent's own requests: a chip before the words */
+.op-busy-agent {
+  flex: none; margin-right: 6px; padding: 0 6px; border-radius: 999px; line-height: 16px;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-weight: 650;
+  color: var(--purple); border: 1px solid color-mix(in srgb, var(--purple) 55%, transparent);
+  background: color-mix(in srgb, var(--purple) 12%, transparent);
+}
+/* what the agent points at (go's focus): one flash of the source line or the SASS row, then a bar at its left for
+   about six seconds (srcview.js flashLine, pairloop.js flash), so a person who looked away still finds it. The
+   agent's marks (this, the busy chip) are purple, so they never read as the person's own blue cursor or selection. */
+.monaco-editor .mn-flash { animation: ks-pair-flash 2.4s ease-out; }
+#sass .row.pair-flash { animation: ks-pair-flash 2.4s ease-out; }
+/* the SASS lines the person selected for the agent (sasspick.js): a tint and a bar in the accent, over the row's
+   highlight and under its text */
+#sass .row.sass-pick { position: relative; isolation: isolate; }
+#sass .row.sass-pick::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 3px 0 var(--accent); }
+@keyframes ks-pair-flash {
+  0%, 35% { background: color-mix(in srgb, var(--purple) 34%, transparent);
+            box-shadow: inset 4px 0 0 var(--purple); }
+  100% { background: transparent; box-shadow: inset 4px 0 0 transparent; }
+}
+.monaco-editor .mn-agent-at { background: var(--purple); width: 5px !important; margin-left: 2px; border-radius: 3px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--purple) 70%, transparent); }
+#sass .row.pair-at { box-shadow: inset 4px 0 0 var(--purple); }
+/* a control whose setting the agent just changed (go's set) */
+.agent-set { animation: ks-agent-set 2.4s ease-out; }
+@keyframes ks-agent-set {
+  0%, 35% { outline: 2px solid var(--purple); outline-offset: 1px;
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--purple) 30%, transparent); }
+  100% { outline: 2px solid transparent; outline-offset: 1px; box-shadow: 0 0 0 4px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* the light selector beats the light diff rows' rule (theme.css, (1,4,0)), so a flashed diff row shows the still
+     flash in light as it does in dark; it steps aside on a hovered live row, where the hover wash (sassedit.css)
+     wins in both themes */
+  .monaco-editor .mn-flash, #sass .row.pair-flash,
+  :root[data-theme="light"] #sass .row.pair-flash:not(.ll-live:hover),
+  :root[data-theme="paper"] #sass .row.pair-flash:not(.ll-live:hover) { animation: none; background: color-mix(in srgb, var(--purple) 24%, transparent); }
+  .agent-set { animation: none; outline: 2px solid var(--purple); outline-offset: 1px; }
+}
+
+.fw-agent-notice { min-height: 3em; max-width: 320px; color: var(--muted); }

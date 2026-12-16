@@ -1,0 +1,100 @@
+[
+ {
+  "id": "V1",
+  "claim": "hws_ss (bf16 SS .ws) traps CUDA_ERROR_ILLEGAL_INSTRUCTION (715) at every one of the 20 untried N (8,24,40,48,56,88,104,120,136,152,160,168,176,184,200,208,216,232,240,248) at M32, M64 and M128: 60/60 cells",
+  "verdict": "CONFIRMED",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) items 1-59; raw/raw_b0.json (submission 9d53b7ebf32e) item 1; res_p03_ws.json trap_cells",
+  "cell": "hws_ss_M{32,64,128}_N{untried}"
+ },
+ {
+  "id": "V2",
+  "claim": "bf16 SS .ws legal-N set over ALL 32 multiples of 8 (8..256) at M32/64/128 is exactly {64,128,256} (20 N here + 12 N in E0589: 16,32,64,72,80,96,112,128,144,192,224,256)",
+  "verdict": "CONFIRMED",
+  "file": "res_p03_ws.json hws_ss_full_scan; E0589 gen/res_fmt_ws.json, x_misc2/res_item2.json",
+  "cell": "hws_ss all M x N%8==0"
+ },
+ {
+  "id": "V3",
+  "claim": "universal '.ws N only {64,128,256}' for the other .ws forms (hws_ts, qws_ss, qws_ts, iws_ss, iws_ts) at the untried N",
+  "verdict": "NOT-EVALUATED",
+  "file": "res_p03_ws.json remaining_not_evaluated (296 cells)",
+  "cell": "4 of 300 tried; budget spent"
+ },
+ {
+  "id": "V3a",
+  "claim": ".ws traps 715 at hws_ts M64 N8, qws_ss M32 N48, iws_ss M128 N24, qws_ts M64 N8 (4/4). iws_ss M128 N24 is .ws-specific: non-ws i8 runs at N24 (E0589 \u00a73.3)",
+  "verdict": "CONFIRMED",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) items 60-63",
+  "cell": "hws_ts_M64_N8, qws_ss_M32_N48, iws_ss_M128_N24, qws_ts_M64_N8"
+ },
+ {
+  "id": "V4",
+  "claim": "each trap is pinned to the untried row: the in-launch N64 control row of the same kernel/M completed in 148/148 CTAs with gate bad 0 (cy and single_done = E0589 values), the untried row in 0/148 CTAs (salvage on_error after_error read), 64/64 items",
+  "verdict": "CONFIRMED",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) items 1-63, raw/raw_b0.json (submission 9d53b7ebf32e) item 1 (salvage blocks); res_b1.json, res_b0.json",
+  "cell": "every risky item, rows inlaunch_ctl / untried"
+ },
+ {
+  "id": "V5",
+  "claim": "'a dense M=32 B_KEEP N sweep is impossible' (bf16 .ws SS, the only form with a B_KEEP instrument): no N%8==0 other than 64/128/256 is legal at M32, so the M32 B_KEEP data can only be 15/18/32",
+  "verdict": "CONFIRMED",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) items 1-19, raw/raw_b0.json (submission 9d53b7ebf32e) item 1 (step 1 mm2_hws_ss_bkeep never ran: step 0 trapped)",
+  "cell": "hws_ss_M32_N*"
+ },
+ {
+  "id": "V6",
+  "claim": "B_KEEP ladders (mm2_hws_ss_bkeep) at newly legal N at M32/M64",
+  "verdict": "NOT-EVALUATED",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) items 1-39 step 1 (0 CTAs ran)",
+  "cell": "no newly legal N exists for hws_ss"
+ },
+ {
+  "id": "V7",
+  "claim": "max(7+M/4, M*N/256) for .ws B_KEEP, re-scored: in-sample replication 8/9 with the same miss M32 N128 18 vs 16; out of sample impossible (no new legal N)",
+  "verdict": "REFUTED (as stated; replicated miss) / out-of-sample NOT-EVALUATED",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) item 0 step 6",
+  "cell": "ctl_mm2 bkeep M32 N128"
+ },
+ {
+  "id": "V8",
+  "claim": ".ws single-MMA latency laws of E0589 \u00a73.11a (SS h/q/i M32 82/79/85+N/4, M64 90/87/93+N/4, M128 104/101/107+N/2; TS h/q/i M<=64 72/70/77+N/4, M128 70/68/75+N/2) out of sample",
+  "verdict": "NOT-EVALUATED (no legal out-of-sample cell); in-sample replication 54/54 exact",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) item 0 steps 0-5",
+  "cell": "ctl rows"
+ },
+ {
+  "id": "V9",
+  "claim": ".ws rate laws of E0589 \u00a73.2 (SS M32 12+N/4, M64 16+N/4, M128 max(48,10+N/2); TS M<=64 12+N/4, M128 max(42,10+N/2)) out of sample",
+  "verdict": "NOT-EVALUATED (no legal out-of-sample cell); in-sample replication 54/54 exact (both law readings)",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) item 0 steps 0-5",
+  "cell": "ctl rows"
+ },
+ {
+  "id": "V10",
+  "claim": "the hws_ss M128 points that would separate max(48, 10+N/2) from max(32+N/4, 10+N/2) (N8..56: 48 vs 34..46) do not exist: all trap 715",
+  "verdict": "CONFIRMED",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) items 40-44",
+  "cell": "hws_ss_M128_N8/24/40/48/56"
+ },
+ {
+  "id": "V11",
+  "claim": "value gate can fail: hws_ss M64 N128 with expect 15/MMA instead of 16 gives bad 37888 = 148 CTAs x 128 lanes x 2 checked columns; the same cell with the right expect gives bad 0",
+  "verdict": "CONFIRMED",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) item 0 step 0",
+  "cell": "gate_neg vs ctl hws_ss M64 N128"
+ },
+ {
+  "id": "V12",
+  "claim": "controls reproduce E0589 exactly: 54 timing cells (6 .ws forms x M32/64/128 x N64/128/256: cy, single_done, bad 0) and 18 mm2 cells (bkeep 15/18/32, 23/32/64, 39/64/128; plain = gen_mma plain)",
+  "verdict": "CONFIRMED",
+  "file": "raw/raw_b1.json (submission 62e3a012ee90) item 0 steps 0-7; res_p03_ws.json controls",
+  "cell": "controls"
+ },
+ {
+  "id": "V13",
+  "claim": "method: KernelBox staged cubin refs (KernelScope run {dry_run:\"submit\", cubins:\"ref\"}) run the patched cubins (sha256 equal to patches.json) and cut the 64-item payload to 0.11 MB; KernelBox caps: 64 items/batch, 16 buffers/item (\"worker layout has 24 buffers > 16\"); salvage {on_error:true} returns outputs after a 715",
+  "verdict": "CONFIRMED",
+  "file": "refs.json; raw/raw_b0.json (submission 9d53b7ebf32e) item 0 (24-buffer refusal); raw/raw_b1.json (submission 62e3a012ee90)",
+  "cell": "-"
+ }
+]

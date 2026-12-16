@@ -1,0 +1,444 @@
+/* chrome_header.css: the icons, the popover family, the top header and its polish. Lines 1 to 465 of the former chrome.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* chrome.css — the page chrome (docs/CHROME.md): the top header and its
+   popovers, the pane bar, the pane frames, the SASS pane's
+   live-register footer, the source footer's build states, the output pane's
+   tabs and its launch tab.
+
+   One visual language on every surface:
+     heights   24 px controls, 26 px header chips, 32 px bars, 40 px header
+     radii     6 px controls, 7 px chips, 10 px popovers
+     type      chrome text calc(11..12px * --chrome-scale); controls use
+               --control-font-size (docs/SETTINGS.md), never a px size
+     colour    semantic tokens only (theme.css); state = a small dot or a
+               thin rail in the token colour, never a filled slab
+     icons     KIcons (icons.js): 24-unit stroke icons in currentColor
+
+   Loaded after style.css and toolbar.css. Modules that inject their own
+   <style> at run time land later in the cascade, so the rules that restyle
+   them carry an id or an extra class. No hex literals (tests/test_settings_ui.py). */
+
+:root {
+  --ch-hover: color-mix(in srgb, var(--fg) 7%, transparent);
+  --ch-press: color-mix(in srgb, var(--fg) 12%, transparent);
+  --ch-line: color-mix(in srgb, var(--border) 88%, transparent);
+  --ch-soft: color-mix(in srgb, var(--chip) 55%, transparent);
+  --ch-pop-line: color-mix(in srgb, var(--border) 80%, var(--fg) 20%);
+  --ch-shadow: 0 18px 44px -10px color-mix(in srgb, black 70%, transparent),
+               0 3px 10px color-mix(in srgb, black 35%, transparent);
+  --ch-ring: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+             0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+/* every light-tone theme (gen_theme.py LIGHT_TONE: light, paper) */
+:root[data-theme="light"],
+:root[data-theme="paper"] {
+  --ch-hover: color-mix(in srgb, var(--fg) 6%, transparent);
+  --ch-press: color-mix(in srgb, var(--fg) 10%, transparent);
+  --ch-soft: color-mix(in srgb, var(--chip) 70%, transparent);
+  --ch-pop-line: color-mix(in srgb, var(--border) 92%, var(--fg) 8%);
+  --ch-shadow: 0 16px 40px -12px color-mix(in srgb, black 24%, transparent),
+               0 2px 8px color-mix(in srgb, black 10%, transparent);
+}
+
+/* ---------------------------------------------------------------- icons */
+.ki { flex: none; display: inline-block; vertical-align: -.2em; overflow: visible; }
+.ki .kif { fill: currentColor; stroke: none; }
+/* mask icons (KIcons.css var --ki-<name>): for faces a module rewrites
+   with textContent, the icon rides a ::before */
+.ki-mask::before, .lx-bar .lx-verb::before {
+  content: ""; flex: none; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: var(--ki) center / contain no-repeat; mask: var(--ki) center / contain no-repeat;
+}
+
+/* ------------------------------------------------------------ popovers */
+.ks-pop {
+  position: fixed; z-index: 95; top: 0; left: 0;
+  min-width: 232px; max-width: min(440px, calc(100vw - 16px));
+  max-height: calc(100vh - 64px); overflow: auto;
+  padding: 6px; border-radius: 10px;
+  background: var(--panel); color: var(--fg);
+  border: 1px solid var(--ch-pop-line); box-shadow: var(--ch-shadow);
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.45; font-weight: 400;
+  text-transform: none; letter-spacing: normal; white-space: normal; text-align: left;
+  animation: ks-pop-in .12s ease-out;
+}
+.ks-pop[hidden] { display: none !important; }
+@keyframes ks-pop-in { from { opacity: 0; } to { opacity: 1; } }
+.ks-pop :is(button, select, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* a menu: rows of icon + label + note/keycap */
+.ks-menu { min-width: 264px; padding: 5px; }
+.ks-mi {
+  display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box;
+  min-height: 30px; padding: 0 10px; margin: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--fg); text-decoration: none; text-align: left;
+  font-family: var(--mono); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); font-weight: 450;
+  cursor: pointer; white-space: nowrap;
+}
+.ks-mi[hidden] { display: none; }
+.ks-mi > .ki { color: var(--muted); }
+.ks-mi:hover, .ks-mi:focus-visible { background: var(--ch-hover); outline: none; }
+.ks-mi:hover > .ki, .ks-mi:focus-visible > .ki { color: var(--fg); }
+.ks-mi-note { margin-left: auto; padding-left: 14px; color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 400; }
+.ks-mi > .ks-kbd { margin-left: auto; }
+.ks-mi-note + .ks-mi-ext, .ks-mi > .ks-mi-ext { color: var(--muted); margin-left: 2px; }
+.ks-mi-dim { color: var(--muted); }
+.ks-mi-sep { height: 1px; margin: 5px 6px; background: var(--ch-line); }
+
+/* keycaps */
+.ks-kbd {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  font-family: var(--mono); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); font-weight: 500;
+  line-height: 1; color: var(--muted); background: color-mix(in srgb, var(--bg) 55%, transparent);
+  border: 1px solid var(--ch-line); border-bottom-width: 2px; border-radius: 5px;
+}
+
+/* ================================================================ header
+   Left: brand, then the crumb, whose first segment is the kernel search
+   (the magnifier and the project's name), + New, proof badge and status.
+   Right: GPU, reference, then the doors (command palette, help, settings).
+   One nowrap line; its height never changes (tests/test_cls_ui.py). */
+body.lp > header {
+  gap: 4px; padding: 0 8px;
+  /* never under the UI stepper's own fixed height (uisize.css --ksz-hdr-h) */
+  min-height: max(calc(max(26px * var(--chrome-scale), var(--control-font-size) + 12px) + 14px), var(--ksz-hdr-h, 0px));
+  background: var(--panel); border-bottom: 1px solid var(--border);
+}
+body.lp > header > h1 { order: 0; }
+/* #ksNewBtn is order 3, after the crumb in the DOM (catalog.css) */
+body.lp > header > #ksCrumb { order: 3; }
+/* the proof badge ends the work side: the room it keeps for its widest face (#equiv > .eq-room) then runs into the
+   free space before the session side, where it left a hole between the badge and the status icons (empty
+   spaces on the top line look broken); index.html keeps the same order, so Tab walks it left to right, the
+   hang chips after the badge. The build's line rides the badge's tip, since the ⓘ icon that held it is
+   gone */
+body.lp > header > #equiv { order: 7; }
+/* a trace's hang chip (app.js renderDeadlockBadge / renderLivelockBadge) sits beside the
+   proof badge, not before Tips, and takes only the room the others leave (basis 0, grown up
+   to 26ch, never under 8ch), cut with an ellipsis (its title explains it), so the crumb keeps
+   its kernel name (at 1366 px it read "sc… bug… flag… la…" beside "⛔ livelock — spinning at
+   line 57") */
+body.lp > header > :is(#dlbadge, #llbadge) {
+  order: 7; flex: 1 1 0; min-width: 8ch; max-width: 26ch;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+body.lp > header > #bndChipHost { order: 11; margin-left: auto; }
+/* a page with no serve status has no GPU chip (#bndChipHost:empty is display:none): the
+   reference chip then starts the session side */
+body.lp > header:has(> #bndChipHost:empty) > #refHost { margin-left: auto; }
+/* the workspace's data (wsdata.js) sits right of the GPU chip, so a GPU face that changes width moves nothing. Behind
+   the door it folds into the account box (account.js), which says it and opens its breakdown */
+body.lp > header > #wsHost { order: 11; }
+body.lp > header:has(> #ksAcct:not([hidden])) > #wsHost { display: none; }
+body.lp > header > #refHost { order: 12; }
+/* the door's account button (signout.js, account.js) ends the session side, before the doors */
+body.lp > header > #ksAcct { order: 12; }
+body.lp > header > .hdr-sep { order: 13; }
+/* the Tooltips switch: first after the brand, so it is more central and
+   more visible than the right-hand doors. Put it back by giving it
+   order 14 again; the markup then wants it before #ksCmdkBtn. */
+body.lp > header > #ksTipsBtn { order: 1; }
+body.lp > header > #ksCmdkBtn { order: 14; }
+body.lp > header > #ksHelpBtn { order: 15; }
+body.lp > header > #ksSettingsBtn { order: 16; }
+body.lp > header > :is(.ks-pop, #kernelHidden, .ks-kernel-native, .ks-func-native) { order: 30; }
+/* 701-1260 px: one line has no room for every control (the session side ran off the page and the
+   crumb fell to nothing or ran over the proof badge; the rule is that no control is ever hidden). Two
+   rows at a FIXED break, never a content wrap, so the height never flips as chips load: the work
+   (brand .. status) on the first, the session (GPU .. settings) on the second, right-aligned. The
+   break was 1180 px until the compare controls and the UI stepper's corner came: at 1181-1260 a
+   compare beside a long badge ran 23-50 px under + New (chrome.js sizeHeader holds the same number) */
+@media (min-width: 701px) and (max-width: 1260px) {
+  body.lp > header { flex-wrap: wrap; row-gap: 2px; padding-block: 3px; }
+  body.lp > header::after { content: ""; order: 10; flex: 0 0 100%; height: 0; }
+  /* the crumb takes the first row's room (basis 0): a long name ellipsizes, never wraps the row */
+  html body.lp > header > #ksCrumb { flex: 1 1 0; }   /* (html: over the crumb rule below) */
+  /* beside a hang chip the crumb takes the room first, up to its whole names, and the chip (its tip has the whole
+     text) gets what is left, down to its 8ch floor; split evenly, the crumb read "s… › bug… › flag…" at 800 px.
+     Where the second row has room, chrome.js moves the chip there (ks-hang-row2), with a 6ch floor and no 26ch cap:
+     it grows up to its own words (max-content, so it never stretches into a long red bar), and the first row stays
+     as it is without the chip */
+  html body.lp > header:not(.ks-hang-row2):has(> :is(#dlbadge, #llbadge)) > #ksCrumb { flex-grow: 1000; max-width: max-content; }
+  html body.lp > header.ks-hang-row2 > :is(#dlbadge, #llbadge) { order: 11; min-width: 6ch; max-width: max-content; }
+  /* ... and so does the proof badge: a slice's badge carries the function's name, an imported
+     artifact's its DSL, arch and host, uncapped. Those ellipsize in the badge's share of the row
+     (their titles keep the whole); the verdict and any button in it (import's follow) never
+     shrink, and nothing is clipped */
+  html body.lp > header > #equiv { flex: 0 1 auto; min-width: 0; max-width: 24%; }
+  html body.lp > header #equiv > * { flex: none; }
+  /* the Tooltips switch stays first; its words give way as the first row needs (chrome.js fitRow, data-tight) */
+  html body.lp > header #equiv > :is(.badge + .badge, .imp-badge) {
+    display: inline-block; flex: 0 1 auto; min-width: 4ch;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; }
+}
+/* the one-row band up to 1600 px (a 1512 px laptop): the UI stepper's corner (uisize.css) and
+   the compare controls (statepair.js) leave no room for every word, so the lower-priority words yield
+   before a crumb name or B's face is cut: side by side reads A|B (the palette door's icon and the doors'
+   words go too, below); up to 1499 px the ticked compare box keeps only its tick. Titles and labels stay,
+   every control stays, and the brand's name, "Tooltips" and "+ new kernel" give way only by data-tight
+   (chrome.js fitRow; tests/test_tooltips_switch_ui.py, tests/test_header_scale_ui.py) */
+@media (min-width: 1261px) and (max-width: 1600px) {
+  html body.lp > header:not(.ks-header-rows) #ksPairSlot .kp-ml { display: none; }
+  html body.lp > header:not(.ks-header-rows) #ksPairSlot .kp-ms { display: inline; }
+}
+@media (min-width: 1261px) and (max-width: 1499px) {
+  html body.lp > header:not(.ks-header-rows) #ksPairSlot .kp-tog > .kp-tw { display: none; }
+}
+/* Larger text reaches the same width budget earlier. chrome.js scales
+   the breakpoint from preferences, never from arriving chip contents. */
+@media (min-width: 1261px) {
+  body.lp > header.ks-header-rows { flex-wrap: wrap; row-gap: 2px; padding-block: 3px; }
+  body.lp > header.ks-header-rows::after { content: ""; order: 10; flex: 0 0 100%; height: 0; }
+  html body.lp > header.ks-header-rows > #ksCrumb { flex: 1 1 0; }
+  html body.lp > header.ks-header-rows:not(.ks-hang-row2):has(> :is(#dlbadge, #llbadge)) > #ksCrumb { flex-grow: 1000; max-width: max-content; }
+  html body.lp > header.ks-header-rows.ks-hang-row2 > :is(#dlbadge, #llbadge) { order: 11; min-width: 6ch; max-width: max-content; }
+  html body.lp > header.ks-header-rows > #equiv { flex: 0 1 auto; min-width: 0; max-width: 24%; }
+  html body.lp > header.ks-header-rows #equiv > * { flex: none; }
+  html body.lp > header.ks-header-rows #equiv > :is(.badge + .badge, .imp-badge) {
+    display: inline-block; flex: 0 1 auto; min-width: 4ch;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A one-row header must reserve the segment floors and the version's
+     face before shortening auxiliary proof text or a comparison label. */
+  html body.lp > header:not(.ks-header-rows) > #ksCrumb { min-width: calc(100px + 12ch); }
+  html body.lp > header:not(.ks-header-rows) > #equiv { flex: 0 0 auto; min-width: 0; max-width: 18ch; }
+  /* The proof's hidden room (#equiv > .eq-room, below) gives way before a crumb name is cut. It starts from nothing
+     and grows into the row's free room, up to its whole width, so it takes no room the crumb needs, down to the
+     widest verdict, "compile error", and only then does the crumb shrink. (A weighted shrink still left the crumb a
+     share: "scratch" lost 0.03 px and drew "scrat…".) Its width does not depend on the face that shows, so a verdict
+     landing moves nothing. A pending face wider than the room keeps "verifying…" and drops its clock (below). */
+  html body.lp > header:not(.ks-header-rows):has(> #equiv > .eq-room) > #ksCrumb { flex: 0 1 auto; }
+  html body.lp > header:not(.ks-header-rows) > #equiv:has(> .eq-room) { flex: 1 1 0; max-width: min(18ch, max-content);
+    min-width: calc(8 * max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))) + 16px); }
+  html body.lp > header:not(.ks-header-rows) #equiv > * { flex: none; }
+  html body.lp > header:not(.ks-header-rows) #equiv > :is(.badge + .badge, .imp-badge) {
+    display: inline-block; flex: 0 1 auto; min-width: 4ch;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Ellipsis clips both axes. Keep the text's full ascent and descent inside
+     the badge at larger scales, within the row's existing height budget. */
+  html body.lp > header #equiv > :is(.badge + .badge, .imp-badge) {
+    height: max(20px, 1.5em); line-height: max(20px, 1.5em); }
+}
+
+/* Compact captions follow the same preference-based budget as the row break.
+   Every door and the subject/version names keep their own space. */
+@media (min-width: 701px) {
+  html body.lp > header.ks-header-compact .hdr-kbd .ks-cmdk-word,
+  html body.lp > header.ks-header-compact .hdr-lbl { display: none; }
+  html body.lp > header.ks-header-compact #ksPairSlot .kp-tog > .kp-tw,
+  html body.lp > header.ks-header-compact #ksPairSlot .kp-ml { display: none; }
+  html body.lp > header.ks-header-compact #ksPairSlot .kp-ms { display: inline; }
+  body.lp > header > #ksPairSlot { flex: none; }
+  html body.lp > header.ks-header-compact { column-gap: 1px; }
+  html body.lp > header.ks-header-compact #ksStepsNav .sb-btn { padding-inline: 3px; }
+  html body.lp > header.ks-header-compact #bndChipHost .bnd-chip,
+  html body.lp > header.ks-header-compact #refChip,
+  html body.lp > header.ks-header-compact #wsHost .ws-chip { padding-inline: 5px; gap: 3px; }
+  /* the status dot's 3 px halo keeps clear of the border and the name */
+  html body.lp > header.ks-header-compact #bndChipHost .bnd-chip { padding-left: 7px; }
+  html body.lp > header.ks-header-compact #bndChipHost .bnd-chip > .bnd-dot { margin-right: 2px; }
+  html body.lp > header.ks-header-compact > #ksNewBtn { margin-inline: 0; }
+  html body.lp > header.ks-header-compact #ksTipsBtn { gap: 3px; padding-inline: 4px; }
+  html body.lp > header.ks-header-compact #ksStepsNav .sb-btn { padding-inline: 1px; }
+  html body.lp > header.ks-header-compact #ksPairSlot :is(.kp-chip, .kp-btn) { padding-inline: 3px; }
+  html body.lp > header.ks-header-compact #equiv > .ks-slice-badge { min-width: 4ch; }
+  html body.lp > header.ks-header-narrow #ksCmdkBtn > .ks-kbd { display: none; }
+  html body.lp > header.ks-header-narrow #ksCmdkBtn > .ks-cmdk-word { display: inline-flex; margin: 0; }
+  html body.lp > header.ks-header-compact #ksCmdkBtn .ks-kbd { min-width: 14px; padding-inline: 2px; }
+  /* The line's least needed words, given up only while a crumb name would be cut (chrome.js fitRow measures the
+     full look first), one step at a time: 1 the GPU chip's where word (it heads the GPU popover and rides the chip's
+     hover; on a compile-only serve its arch instead, so the chip still names the mode that blocks a run; the one-row
+     header only, since the two-row header has the chip on its second row); 2 the Tooltips pill's state word, which
+     its icon (crossed when off) and outline also show; 3 "new kernel", so the button is its +; 4 the pill's name, so
+     the pill is its icon, as a toolbar's toggle is; 5, last, the brand's name, so the brand is its mark
+     ("Tooltips", "+ new kernel" and "CUDA Explorer" show unless there really is no room, the title last).
+     The palette door keeps its keys: its icon alone was the Mac's ⌘ on every system. */
+  html body.lp > header[data-tight]:not(.ks-header-rows) #bndChipHost .bnd-chip:not(.bnd-co) .bnd-where,
+  html body.lp > header[data-tight]:not(.ks-header-rows) #bndChipHost .bnd-chip.bnd-co .bnd-name,
+  html body.lp > header:is([data-tight="2"], [data-tight="3"], [data-tight="4"], [data-tight="5"]) #ksTipsBtn .kts-state,
+  html body.lp > header:is([data-tight="3"], [data-tight="4"], [data-tight="5"]) #ksNewBtn > span,
+  html body.lp > header:is([data-tight="4"], [data-tight="5"]) #ksTipsBtn .kts-txt { display: none; }
+  html body.lp > header:is([data-tight="3"], [data-tight="4"], [data-tight="5"]) #ksNewBtn { padding: 0 6px; }
+  html body.lp > header[data-tight="5"] > h1 { font-size: 0; gap: 0; padding-right: 8px; }
+  html body.lp > header[data-tight]:not(.ks-header-rows) #bndChipHost .bnd-chip.bnd-co .bnd-where::before { content: none; }
+  /* The GPU chip shortens its names to fit the space left in the session row. */
+  html body.lp > header.ks-header-rows > #bndChipHost { flex: 1 1 0; min-width: 0; justify-content: flex-end; }
+  html body.lp > header.ks-header-rows #bndChip { min-width: 0; max-width: 100%; }
+}
+
+/* brand: the mark and the name, set apart by a hairline */
+body.lp > header > h1 {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  height: 22px; margin: 0 4px 0 0; padding-right: 13px;
+  border-right: 1px solid var(--ch-line);
+  font-size: max(min(13.5px, var(--chrome-floor, 10px)), calc(13.5px * var(--chrome-scale, 1))); font-weight: 700;
+  letter-spacing: -.015em; color: var(--fg); white-space: nowrap;
+}
+header h1 .ks-mark { flex: none; color: var(--accent); }
+
+/* the crumb: muted names, fg values, › between segments. It shrinks but
+   never grows, so the proof badge and the status door stay beside it. */
+body.lp > header #ksCrumb { flex: 0 4 auto; gap: 0; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+/* Short of room (150 % chrome, a long slice badge) the segments' floors no longer fit the
+   crumb: it clips them, so they never paint over + New beside it (SRCSASS-5). Its menu is
+   fixed (breadcrumb.js), so the clip never cuts it; the margin keeps a focus ring whole. */
+body.lp > header #ksCrumb { overflow: clip; overflow-clip-margin: 3px; }
+body.lp > header #ksCrumb .ks-crumb-lbl {
+  display: inline-flex; align-items: center; opacity: 1;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  margin: 0; font-size: 0;
+}
+body.lp > header #ksCrumb .ks-crumb-lbl:first-child { display: none; }
+body.lp > header #ksCrumb .ks-crumb-lbl:not(:first-child)::before {
+  content: "›"; color: color-mix(in srgb, var(--muted) 70%, transparent);
+  font-size: max(min(14px, var(--chrome-floor, 10px)), calc(14px * var(--chrome-scale, 1))); line-height: 1; margin: 0 3px;
+  position: relative; top: -1px;
+}
+body.lp > header #ksCrumb .ks-crumb-seg {
+  color: var(--fg); font-weight: 500; padding: 2px 6px; border-radius: 6px;
+  min-height: 24px; line-height: 20px; max-width: 24ch;
+}
+body.lp > header #ksCrumb .ks-crumb-seg:hover:not([disabled]) { background: var(--ch-hover); }
+/* a new person's very first open: the target menu, the way to the other demos, is red until clicked (app_nav.js
+   targetsHint) */
+body.lp.ks-targets-hint > header #ksCrumb .ks-crumb-seg[data-level="target"] { color: var(--bad); }
+body.lp > header #ksCrumb .ks-crumb-seg[aria-expanded="true"] { background: var(--ch-press); }
+body.lp > header #ksCrumb .ks-crumb-seg[disabled] { opacity: 1; color: var(--fg); }
+body.lp > header #ksCrumb .ks-crumb-seg[data-level="version"] { flex-shrink: 0; }
+body.lp > header #ksCrumb .ks-crumb-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+/* The crumb's first segment is the kernel search (breadcrumb.js, picker.js): the magnifier and the project's name in
+   one box that hugs them. Short of room it gives way first, as the project segment always has (style.css
+   flex-shrink 8): the name ellipsizes and the magnifier stays. With no kernel open it reads "Search". */
+body.lp > header #ksCrumb #ksPickBtn {
+  border: 1px solid var(--ch-line); background: var(--ch-soft);
+  padding: 1px 8px 1px 6px; max-width: calc(24ch + 35px); min-width: calc(1ch + 35px);
+}
+body.lp > header #ksCrumb #ksPickBtn > .ki { display: inline-block; vertical-align: -2px; margin-right: 5px; color: var(--muted); }
+body.lp > header #ksCrumb #ksPickBtn:hover, body.lp > header #ksCrumb #ksPickBtn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--chip));
+}
+body.lp > header.ks-header-compact #ksCrumb #ksPickBtn { padding-inline: 5px 6px; }
+/* the crumb's menu and the kernel search's panel: the popover family */
+#ksCrumbMenu, #ksPickPanel {
+  background: var(--panel) !important; border: 1px solid var(--ch-pop-line) !important;
+  border-radius: 10px !important; box-shadow: var(--ch-shadow) !important; padding: 5px !important;
+  margin-top: 6px;
+}
+#ksCrumbMenu .ks-crumb-row, #ksPickPanel :is(.ks-pick-row, .ks-pick-grow) { border-radius: 6px; padding: 4px 9px; }
+#ksCrumbMenu .ks-crumb-rowwrap:hover, #ksPickPanel :is(.ks-pick-rowwrap, #ksPickRows .ks-pick-group):hover {
+  background: var(--ch-hover); }
+#ksPickPanel #ksPickSearch { border-radius: 7px; padding: 5px 9px; margin-bottom: 5px;
+  background: var(--bg2); border-color: var(--ch-line); }
+/* narrow: the names go, the separators stay */
+/* the Tooltips switch says "Tooltips" on a desktop, where it gives way only as the line needs
+   (data-tight above); a phone's wrapping header has no room for it, so there it says "Tips" */
+@media (max-width: 700px) {
+  body.lp > header #ksTipsBtn .kts-long { display: none; }
+  body.lp > header #ksTipsBtn .kts-short { display: inline; }
+}
+@media (max-width: 1500px) {
+  body.lp > header #ksCrumb .ks-crumb-lbl { display: inline-flex; font-size: 0; margin: 0; }
+  body.lp > header #ksCrumb .ks-crumb-lbl:first-child { display: none; }
+  body.lp > header #ksCrumb .ks-crumb-lbl:not(:first-child)::before { margin: 0 5px; }
+}
+
+/* the proof badge (app.js equivBadgeHtml) and the status door */
+body.lp > header #equiv { display: inline-flex; align-items: center; gap: 4px; }
+body.lp > header #equiv .badge {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+  border-radius: 999px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 600;
+}
+/* the pending badge (proof still running) has the ✓ badge's box, so the verdict landing moves nothing */
+body.lp > header #equiv .badge:is(.ok, .eq-pend) { min-width: 20px; justify-content: center; padding: 0 6px; }
+/* a slice's badge carries the function's name, uncapped: on one header row it would take the
+   crumb's room and push the crumb under + New (SRCSASS-5). It ellipsizes in a share of its
+   own (its title keeps the whole) at every width, as the two-row band's badges do. */
+html body.lp > header > #equiv:has(> .ks-slice-badge) { flex: 0 1 auto; min-width: 0; }
+html body.lp > header #equiv > .ks-slice-badge {
+  display: inline-block; flex: 0 1 auto; min-width: 6ch; max-width: 22ch;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; }
+/* the badge takes the focus for its tip (app_sass.js renderProofTip): its ring sits inside the header's height */
+body.lp > header #equiv > .badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+body.lp > header #equiv > .badge[title] { cursor: help; }
+
+/* header buttons: chips (GPU, reference, workspace data, account) and icon doors */
+#bndChipHost .bnd-chip, #refChip, #wsHost .ws-chip, #ksAcctBtn {
+  display: inline-flex; align-items: center; gap: 7px; height: 26px; box-sizing: border-box;
+  padding: 0 9px; margin: 0; border: 1px solid var(--ch-line); border-radius: 7px;
+  background: var(--ch-soft); color: var(--fg); opacity: 1; cursor: pointer;
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); font-weight: 500;
+  line-height: 1; white-space: nowrap;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+#bndChipHost .bnd-chip:hover, #refChip:hover, #wsChip:hover, #ksAcctBtn:hover,
+#bndChipHost .bnd-chip.ks-open, #refChip.ks-open, #wsChip.ks-open, #ksAcctBtn.ks-open {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--chip));
+}
+/* The brand's name shows on a desktop, and is the last word to yield (data-tight 5 above). A narrow
+   phone keeps the mark alone: "CUDA Explorer" beside a visitor's Preview chip wrapped the header's
+   row at 390 px (test_visitor_preview_ui.py, the phone header's 170 px budget); the tab title keeps the name */
+@media (max-width: 440px) {
+  html body.lp > header > h1 { font-size: 0; gap: 0; }
+}
+
+.hdr-sep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--ch-line); }
+body.lp > header .hdr-icon, body.lp > header .hdr-kbd {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  height: 28px; min-width: 28px; padding: 0 5px; margin: 0; box-sizing: border-box;
+  border: 1px solid transparent; border-radius: 7px; background: none;
+  color: var(--muted); cursor: pointer;
+  transition: background-color .12s, color .12s, border-color .12s;
+}
+body.lp > header .hdr-icon:hover, body.lp > header .hdr-kbd:hover,
+body.lp > header .hdr-icon.ks-open {
+  color: var(--fg); background: var(--ch-hover);
+}
+body.lp > header .hdr-icon.ks-open { background: var(--ch-press); }
+body.lp > header .hdr-kbd { padding: 0 6px; }
+body.lp > header .hdr-kbd[hidden] { display: none; }
+body.lp > header .hdr-kbd .ks-kbd { height: 19px; }
+body.lp > header .hdr-kbd:hover .ks-kbd { color: var(--fg); border-color: var(--border); }
+
+/* ---- header + settings polish (UX audit 2, lane ux-header-settings) ----
+   The Help button is a bold `?` in a ring (the thin circle-help drawing read
+   as a spinner). Icon-only doors carry a word where the header has room:
+   .hdr-lbl is hidden below 1920 px (from 1800 to 1919 it cut the crumb beside a compare)
+   and the title + aria-label stay. */
+body.lp > header .hdr-q {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box;
+  border: 1.5px solid currentColor; border-radius: 50%;
+  font-family: var(--mono); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); font-weight: 800; line-height: 1;
+}
+body.lp > header .hdr-lbl { display: none; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); white-space: nowrap; }
+/* The proof badge (app_load.js equivBadgeHtml) is as wide as its own words, because the ✓ in a fixed 16ch box
+   was much wider than its text. The room for its widest face, "verifying…" and its clock, is kept beside it on its
+   right by a hidden copy of that badge in the same grid cell (app_load.js EQ_ROOM), so a verdict landing moves nothing
+   beside it. Next to a slice's or an import's badge the badges share their room as before. The two-row header may
+   squeeze the room (its #equiv shrinks) before it cuts the crumb's names; a face wider than what is left is cut. */
+body.lp > header #equiv > .eq-proof { display: inline-flex; justify-content: safe center; box-sizing: border-box;
+  overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+body.lp > header #equiv > .eq-proof .ks-elapsed { width: auto; min-width: 0; margin: 0; }
+/* A pending face narrower than "verifying…" and its clock drops the clock whole, rather than cut its words to
+   "verify…": the clock wraps to a second line, which the face's one line clips. */
+body.lp > header #equiv > .eq-proof > .ks-wait { flex-wrap: wrap; justify-content: center; row-gap: 1em;
+  height: 1lh; overflow: clip; overflow-clip-margin: .3em; }
+body.lp > header #equiv > .eq-proof > .ks-wait > .ks-wait-label { flex: none; }
+/* the proof and its room (paintEquiv keeps none beside a slice's or an import's badge): one grid cell */
+body.lp > header #equiv:has(> .eq-room) { display: inline-grid; grid-template-columns: minmax(0, max-content);
+  align-items: center; justify-items: start; }
+body.lp > header #equiv:has(> .eq-room) > .eq-proof { grid-area: 1 / 1; max-width: 100%; }
+/* (html .badge: over the two-row band's rules for a second badge, a slice's, which this copy also follows) */
+html body.lp > header #equiv > .badge.eq-room { height: 0; border-block-width: 0; visibility: hidden; }
+html body.lp > header #equiv > .badge.eq-room::before { content: attr(data-room); white-space: pre; }
+/* the narrow two-row header's first row belongs to the crumb's names, so there the room keeps the old fixed box's
+   budget, 16ch: the whole "verifying… 99.9 s" room cut the version at 701 px and 125 % (tests/test_header_scale_ui.py).
+   The badge has the same cap, so a wider face is cut in the room rather than widen it, and a verdict still moves
+   nothing. A wider two-row header (1100 px) has the whole room */
+body.lp > header.ks-header-narrow #equiv:has(> .eq-room) { overflow: hidden; }
+body.lp > header.ks-header-narrow #equiv:has(> .eq-room) > .eq-proof { max-width: 16ch; }
+@media (min-width: 1920px) {
+  body.lp > header .hdr-lbl { display: inline; }
+}
+

@@ -1,0 +1,485 @@
+[
+ {
+  "claim": "base_offset with NO swizzle (values 1,5,6,7) has no effect on the A read-address map (bf16 K-major M128, LBO128/SBO256): all 2048 element addresses equal the bo=0 model",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "none bo=1/5/6/7 s0",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "base_offset values 5 and 6 under 128B swizzle follow the 'sub' law phase=((addr>>7)-bo)&7 on absolute address bits, anchored (start=640/768/1664/2816) and non-anchored (start 0); rivals bo_ignored/bo_add/start_relative score 0/2048",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "sw128 bo=5/6 start=+0/+640/+768/+1664/+2816",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "64B swizzle: XOR bits[4:6) ^= ((addr>>7) - bo) & 3 on absolute address bits; base_off is used mod 4 (bo=4 == bo=0, bo=5 == bo=1); all bo 0..7 at start 0 and anchored/non-anchored starts 128/256/384/1408 match 2048/2048",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "sw64 bo=0..7 start=0; sw64 bo=* start=+128/+256/+384/+1408",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "32B swizzle: XOR bit4 ^= ((addr>>7) - bo) & 1 on absolute address bits; base_off used mod 2 (bo even == 0, odd == 1); 2048/2048 for bo 0..7 and starts 128/384/1152",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "sw32 bo=0..7 start=0; sw32 bo=* start=+128/+384/+1152",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "64B/32B swizzle phase comes from ABSOLUTE address bits, not start-relative (start=+128/+256/+384 bo=0: start_relative rival 0/2048)",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "sw64 bo=0 start=+128/+256/+384; sw32 bo=0 start=+128/+384",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "K-block advance inside a 64B swizzle atom: start += 32 B (bf16 K=16), base_off 0, hardware XORs afterwards (start=+32,+160,+544 match 2048/2048; 'swizzle atom base then add' rival 1024/2048)",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "sw64 Kblk start=+32/+160/+544",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "No-swizzle K-block advance: with LBO=128 between 16-B K chunks and SBO=1024, K-block j is read at start + 2*LBO*j (start=+256/+512/+768 match 2048/2048; contiguous start+32j rival 0)",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "none Kblk j=1..3 (128,1024)",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "Start address at odd multiples of 16 B (16, 48, 400 no swizzle; 16/48/80 at 128B; 16 at 64B and 32B) is honoured exactly, no trap; swizzle XOR applied to the absolute address",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "none start=+16/+48/+400; sw128 start=+16/+48/+80; sw64 start=+16; sw32 start=+16",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "K-major no-swizzle LBO/SBO are used as given on the MMA path for non-dense values incl. > 2048: (256,512),(2048,128),(4096,256),(512,2832),(16384,256),(32768,1024),(4112,2832),(128,3056), M64 SBO 4096/6144, and degenerate (48,80),(16,32),(0,0)",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "none LBO=* SBO=*; none M64 SBO=4096/6144",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "K-major swizzled SBO != 8*S is honoured as the 8-row-group stride (128B: 2048/1152/1088; 64B: 1024/640/576; 32B: 512/384/320), phase still from absolute address bits",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "sw128 SBO=*; sw64 SBO=*; sw32 SBO=*",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "K-major 128B swizzle ignores LBO when K bytes (32) <= atom row (LBO=4096 gives the LBO=16 map)",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "sw128 LBO=4096 (unused?)",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "B operand follows the same K-major law: base_off (1,3,5,6) at 128B/64B/32B (sub law, mod S/16), K-block start+32, SBO=2*dense, no-swizzle LBO4096/SBO2832, start+16 (N=64 B-tag, 1024/1024 each)",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json",
+  "cell": "B sw* bo=*; B sw* Kblk; B sw* SBO=*; B none *",
+  "t": "15:31:59"
+ },
+ {
+  "claim": "bf16 A MN-major no swizzle: addr = start + (mn*2//16)*SBO + (k//8)*LBO + (k%8)*16 + (mn*2)%16, LBO/SBO honoured at non-dense values (128,2048),(2048,128),(4096,512),(384,3056); swapped-role rival 128/2048, K-major rival 256/2048",
+  "verdict": "CONFIRMED",
+  "file": "exp2_partial_result.json (from raw/exp2_safe_0.json, raw/exp2_risky_0.json); final exp2_result.json",
+  "cell": "A MN bf16 none LBO=* SBO=*",
+  "t": "15:49:25"
+ },
+ {
+  "claim": "bf16 A MN-major 128B/64B/32B swizzle: atom = 8 k-rows x S bytes along MN, LBO = MN-atom stride, SBO = 8-k-row group stride, 16-B XOR from absolute addr bits[7:..); each role tested at non-dense values (128B: (4096,1024),(2048,2048),(1024,4096); 64B: (2048,512),(1024,4096); 32B: (1024,256),(512,4096)); swapped rival <=2048/2048 only when LBO==SBO",
+  "verdict": "CONFIRMED",
+  "file": "exp2_partial_result.json (from raw/exp2_safe_0.json, raw/exp2_risky_0.json); final exp2_result.json",
+  "cell": "A MN bf16 sw128/sw64/sw32 LBO=* SBO=*",
+  "t": "15:49:25"
+ },
+ {
+  "claim": "MN-major K-block advance = start += 2*SBO (16 k-rows) for 128B/64B/32B; base_off 3 at start 384 follows the sub law (mod S/16); MN sub-atom offset start += 32 B honoured with XOR after (atom_then_add rival 640/768/1536 of 2048)",
+  "verdict": "CONFIRMED",
+  "file": "exp2_partial_result.json (from raw/exp2_safe_0.json, raw/exp2_risky_0.json); final exp2_result.json",
+  "cell": "A MN bf16 sw* Kblk / bo=3 start=+384 / start=+32 (MN offset)",
+  "t": "15:49:25"
+ },
+ {
+  "claim": "B operand MN-major bf16 follows the same law, incl. swizzled 128B (2048,1024),(4096,2048), 64B (1024,512), 32B (512,256), no-swizzle (128,256),(2048,128), and base_off 3 at start 8576 (N=128 B-tag, 2048/2048 each)",
+  "verdict": "CONFIRMED",
+  "file": "exp2_partial_result.json (from raw/exp2_safe_0.json, raw/exp2_risky_0.json); final exp2_result.json",
+  "cell": "B MN bf16 sw*",
+  "t": "15:49:25"
+ },
+ {
+  "claim": "tf32 K-major A/B uses the same byte law as bf16 (none 128/256; 128B/64B/32B swizzle; base_off 5 at 128B start 640; B 64B bo=1): 1024/1024 (A), 512/512 (B)",
+  "verdict": "CONFIRMED",
+  "file": "exp2_partial_result.json (from raw/exp2_safe_0.json, raw/exp2_risky_0.json); final exp2_result.json",
+  "cell": "A K tf32 sw*; B K tf32 sw64 bo=1",
+  "t": "15:49:25"
+ },
+ {
+  "claim": "tf32 MN-major with swizzle mode 0 (none), 2 (128B), 4 (64B) or 6 (32B), on A or on B, does NOT trap but writes D = 0 in every cell (128 lanes x 32 cols all 0x00000000)",
+  "verdict": "CONFIRMED",
+  "file": "exp2_partial_result.json (from raw/exp2_safe_0.json, raw/exp2_risky_0.json); final exp2_result.json",
+  "cell": "A MN tf32 sw0/sw128/sw64/sw32; B MN tf32 sw128",
+  "t": "15:49:25"
+ },
+ {
+  "claim": "Swizzle mode 1 (128B, 32B atom) with K-major A and LBO=16 (tf32 (16,1024) start 0; bf16 (16,1024) lbo_mode=1) traps CUDA_ERROR_MISALIGNED_ADDRESS (716); the cause is LBO=16 not being 32-B aligned (exp7: K-major mode 1 runs with LBO 0/32/64/96/128/256/1024)",
+  "verdict": "CONFIRMED",
+  "file": "exp2_partial_result.json (from raw/exp2_safe_0.json, raw/exp2_risky_0.json); final exp2_result.json",
+  "cell": "M1 A K tf32 (16,1024); M1 A K bf16 (16,1024) lbo_mode=1",
+  "t": "15:49:25"
+ },
+ {
+  "claim": "Swizzle mode 1 with MN-major bf16 (2048,1024) or MN-major e4m3 (4096,1024) runs without trap but writes D = 0 everywhere",
+  "verdict": "CONFIRMED",
+  "file": "exp2_partial_result.json (from raw/exp2_safe_0.json, raw/exp2_risky_0.json); final exp2_result.json; raw/exp2_8.json -> exp2_8_result.json",
+  "cell": "M1 A MN bf16 (2048,1024); e4 A MN M1 (4096,1024)",
+  "t": "15:49:25"
+ },
+ {
+  "claim": "8-bit MN-major (u8 via kind::i8 and e4m3 via kind::f8f6f4, A and B) follows the generic MN-major law with element size 1 (core 8 k-rows x 16 B = 16 elements along MN): none (128,512),(1024,128); 128B (4096,1024); 64B (2048,512); 32B (1024,256); B MN 128B N=256 two MN atoms (LBO 4096) and none N=64; K-major controls none/128B: 4096/4096 (A), 8192/8192 and 2048/2048 (B), two-digit address tags",
+  "verdict": "CONFIRMED",
+  "file": "raw/exp2_8.json -> exp2_8_result.json",
+  "cell": "u8/e4 A MN *, u8/e4 B MN *",
+  "t": "15:49:25"
+ },
+ {
+  "claim": "Sub-byte (e2m1, e3m2, e2m3) MN-major A under kind::f8f6f4 uses the chunk16 container along MN: 16 MN-consecutive elements bit-packed LSB-first in the first 16*w/8 bytes of each 16-B chunk; core = 8 k-rows x 16 B; no swizzle LBO = 8-k-row group stride, SBO = 16-element MN group stride ((128,512) and (1024,128)); random data 4096/4096 vs byte-container 325-514 and packed32 741-774",
+  "verdict": "CONFIRMED",
+  "file": "exp2_G_result.json (raw/exp2_G.json, exp2_G.pkl, an_g.py)",
+  "cell": "e2m1/e3m2/e2m3 A MN sw0 (128,512)/(1024,128)",
+  "t": "15:57:54"
+ },
+ {
+  "claim": "e2m1 MN-major with 128B swizzle: atom = 8 k-rows x 128 B (8 chunk16 granules = 128 MN elements), LBO = MN atom stride, SBO = k-group stride, 16-B XOR (4096/4096; byte 514, packed32 766)",
+  "verdict": "CONFIRMED",
+  "file": "exp2_G_result.json (raw/exp2_G.json, exp2_G.pkl, an_g.py)",
+  "cell": "e2m1 A MN sw128 (4096,1024)",
+  "t": "15:57:54"
+ },
+ {
+  "claim": "Sub-byte K-major control: chunk16 container reproduced for e2m1/e3m2/e2m3 (4096/4096; K_packed 2078-2211, K_byte 325-514)",
+  "verdict": "CONFIRMED",
+  "file": "exp2_G_result.json (raw/exp2_G.json, exp2_G.pkl, an_g.py)",
+  "cell": "e2m1/e3m2/e2m3 A K sw0 (128,256)",
+  "t": "15:57:54"
+ },
+ {
+  "claim": "SS M=64 D row map (bf16, address-tagged A): row m -> TMEM lane 32*(m//16) + m%16, all 64 rows found, lanes with lane%32>=16 keep the sentinel; full map, not only row 0",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "SS M64 N32 rowmap",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "SS M=128 D row map: row m -> lane m for all 128 rows",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "SS M128 N32 rowmap",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "D TMEM address lane offsets 1..15 trap CUDA_ERROR_MISALIGNED_ADDRESS (716) at M=64 and at M=128 (30 single-cell items)",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "SS M64 d_lane+1..15; SS M128 d_lane+1..15",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "At M=128 a D lane offset of +16 or +48 traps 716 (lane field must be a multiple of 32)",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "SS M128 d_lane+16; SS M128 d_lane+48",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "At M=64 the D lane offset bit 4 (+16) moves every row to lane 32*(m//16)+16+m%16; +48 behaves exactly as +16 (bit 5 ignored)",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "SS M64 d_lane+16; SS M64 d_lane+48",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "D lane offsets +64, +96, +128, +256, +32768 (address bits 22, 21+22, 23, 24, 31) are ignored at M=64 and M=128: row map identical to offset 0",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "SS M64/M128 d_lane+64/96/128/256/32768",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "D column offset +1 (odd column) traps 716 at M=128 and at M=64 (with lane+16)",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "SS M128 d_col+1 (odd col); SS M64 d_lane+16 col+1",
+  "t": "16:01:00"
+ },
+ {
+  "claim": ".ws D with lane offset +16 traps 716 at M=32/64/128 (N=64); +32 and +64 are ignored (ws layout lane m + M*(n div C), col n mod C holds on every word, exactly M*N words written)",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "WS M32/M64/M128 N64 d_lane+0/16/32/64",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "TS-A operand TMEM address: lane offset +1 or +16 traps 716 at M=64 and M=128; +32 and +64 are ignored (A read from the D lane, col a + k//2, even k in the low half); odd A column (+1) traps 716",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "TS M64/M128 a_lane+0/1/16/32/64; TS M64/M128 a_col+1",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "TS M=64 with A lane offset +16 together with D lane offset +16 runs: D rows land in lanes 32*(m//16)+16+m%16 and each D lane reads A from the same lane; TS M=128 with both +16 traps 716",
+  "verdict": "CONFIRMED",
+  "file": "exp3_result2.json (an_exp3.py over exp3_res.pkl; raw/exp3_0.json, raw/exp3_1.json)",
+  "cell": "TS M64 a_lane+16 d_lane+16; TS M128 a_lane+16 d_lane+16",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "TS-A tf32: A[m,k] at TMEM lane = D lane of row m, column a + k (one tf32 per 32-bit column), M=128 and M=64",
+  "verdict": "CONFIRMED",
+  "file": "exp5_result.json (raw/exp5_0.json, exp5_res.pkl)",
+  "cell": "TS tf32 M128; TS tf32 M64",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "TS-A 8-bit (e4m3 kind::f8f6f4, u8 kind::i8, mxf8 block-scaled): A[m,k] at D lane, column a + k//4, byte k%4 (little-endian), M=128 and M=64 (two-digit address tags, 4096/4096 and 2048/2048)",
+  "verdict": "CONFIRMED",
+  "file": "exp5_result.json (raw/exp5_0.json, exp5_res.pkl)",
+  "cell": "TS e4m3 (q_ts) M128/M64; TS u8 (i_ts) M128/M64; TS mxf8 (qs_ts) M128",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "TS-A fp6 (e3m2, e2m3) under kind::f8f6f4: one element per byte (byte k = column a + k//4, byte k%4), value from the low 6 bits, bits 6-7 ignored (4096/4096; packed 197, chunk16 324)",
+  "verdict": "CONFIRMED",
+  "file": "exp5_result.json (raw/exp5_0.json, exp5_res.pkl)",
+  "cell": "TS e3m2 (q_ts) M128; TS e2m3 (q_ts) M128",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "TS-A fp4 e2m1 under kind::f8f6f4 (q_ts) and mxf8f6f4 (qs_ts): one element per byte, and the byte is decoded as E2M3 from its low 6 bits (so the e2m1 code belongs in bits [2:6) and bits [0:2) are NOT ignored): 4096/4096 (M128) and 2048/2048 (M64); 'e2m1 in bits[2:6), low bits ignored' 993/4096, low-nibble 136/4096",
+  "verdict": "CONFIRMED",
+  "file": "exp5_fp4ts_result.json (an_fp4ts.py)",
+  "cell": "TS e2m1 (q_ts) M128/M64; TS mxf8-e2m1 (qs_ts) M128",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "TS-A fp4 under mxf4 (UTCOMMA 2X, o2_ts) and nvf4 (UTCOMMA.4X, o4_ts): packed 8 nibbles per 32-bit column, LSB first, element k at column a + k//8, nibble k%8, K=64 in 8 columns (8192/8192; chunk32B 4368, chunk16 2501, nibble-swapped 538)",
+  "verdict": "CONFIRMED",
+  "file": "exp5_result.json (raw/exp5_0.json, exp5_res.pkl)",
+  "cell": "TS mxf4 (o2_ts) M128 N64; TS nvf4 (o4_ts) M128 N64",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "Swizzle mode 1 (128B, 32B atom) with tf32 MN-major: atom = 4 k-rows x 128 B (32 tf32 along MN); LBO = MN-atom stride, SBO = 4-k-row group stride; 32-B granule XOR phys = a ^ ((((a>>7)-bo)&3)<<5) on absolute address bits. Holds a priori for (1024,1024),(2048,512),(512,2048),(4096,1024),(1024,4096),(4096,640),(2304,512), M=64, Kblk start+2048, starts +256/+384, bo 1/2/3 at start 0 and anchored bo 1/2; rivals: roles swapped 256/1024, 8-k-row group 512/1024 where distinguishable, 16-B-granule 128B law <=128/1024",
+  "verdict": "CONFIRMED",
+  "file": "exp6_result.json (raw/exp6_safe_*.json, raw/exp6_risky_0.json)",
+  "cell": "M1 A MN tf32 *",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "lbo_mode (bit 52) = 1 has no effect on the mode-1 tf32 MN-major map at (2048,512) and (512,2048)",
+  "verdict": "CONFIRMED",
+  "file": "exp6_result.json (raw/exp6_safe_*.json, raw/exp6_risky_0.json)",
+  "cell": "M1 A MN tf32 (2048,512)/(512,2048) lbo_mode=1",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "B operand tf32 MN-major with mode 1 follows the same law (N=128, (2048,512) and (512,2048))",
+  "verdict": "CONFIRMED",
+  "file": "exp6_result.json (raw/exp6_safe_*.json, raw/exp6_risky_0.json)",
+  "cell": "M1 B MN tf32 (2048,512)/(512,2048) N128",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "Mode 1 with K-major tf32 and LBO=16 traps 716 regardless of lbo_mode, SBO (512/1024), start (0/512) or operand (A or B); with LBO=128 it runs (see exp7 for the K-major mode-1 map)",
+  "verdict": "CONFIRMED",
+  "file": "exp6_result.json (raw/exp6_safe_*.json, raw/exp6_risky_0.json)",
+  "cell": "M1 A K tf32 (16,1024) lbo_mode=1; (16,512); (16,1024) start=+512; M1 B K tf32 (16,1024); M1 A K tf32 (128,1024)",
+  "t": "16:01:00"
+ },
+ {
+  "claim": "Swizzle mode 1 traps CUDA_ERROR_MISALIGNED_ADDRESS (716) in every tested cell where start, LBO or SBO is an odd multiple of 16 B, and in no tested cell where all three are 32-B aligned: start +16, LBO 16/48, SBO 16 trap (MN-major and K-major); start +32/+64/+96/+128/+160/+192/+640/+1280, LBO 0/32/64/96/128/256/640/1024, SBO 32/64/128/256/512/640 all run",
+  "verdict": "CONFIRMED",
+  "file": "exp7_result.json (raw/exp7_0.json, raw/exp7_1.json)",
+  "cell": "M1 A MN tf32 start=+16..+1280, (2048,16..256), (16..640,512); M1 A K tf32 (0..1024,1024), (128,16..2048)",
+  "t": "16:05:38"
+ },
+ {
+  "claim": "Mode 1 with K-major (tf32 and bf16) is legal once LBO is 32-B aligned: rows form 4-row atoms of 128-B rows (row r%4 at +128*(r%4)), 4-row groups at SBO, K bytes contiguous within a 32-B granule, phys = a ^ ((((a>>7)-bo)&3)<<5) on absolute bits; LBO unused for 32 B of K. tf32 (32..1024 / 0,1024), (128,512/640/128), starts +32..+512 (K-advance = start += 32), bo=1, bf16 (128,1024) 2048/2048, B operand 512/512; 16-B-granule 128B rival <=16/1024",
+  "verdict": "CONFIRMED",
+  "file": "exp7_result.json (raw/exp7_0.json, raw/exp7_1.json); exp7_k2048_imgcheck.json",
+  "cell": "M1 A K tf32 *; M1 A K bf16 (128,1024); M1 B K tf32 (128,1024)",
+  "t": "16:05:38"
+ },
+ {
+  "claim": "Mode-1 base_offset is used mod 4 (bo=5 == bo=1; anchored bo=3 at start 384 and bo=5 at 640 follow the sub law on bits [7:9))",
+  "verdict": "CONFIRMED",
+  "file": "exp7_result.json (raw/exp7_0.json, raw/exp7_1.json)",
+  "cell": "M1 A MN tf32 (2048,512) bo=3 start=+384; bo=5 start=+0/+640",
+  "t": "16:05:38"
+ },
+ {
+  "claim": "MMA D TMEM column must be even: +3 traps 716 (as +1 in exp3); +2, +4, +6, +8, +16, +34 at M=128, +2 at M=64 and +2 for .ws M=32 run with the row map / ws law intact, D at cols d..d+N-1",
+  "verdict": "CONFIRMED",
+  "file": "exp8_result.json (raw/exp8_0.json, exp8_res.pkl, an_exp3.py)",
+  "cell": "SS M128 d_col+2/3/4/6/8/16/34; SS M64 d_col+2; WS M32 N64 d_col+2",
+  "t": "16:07:17"
+ },
+ {
+  "claim": "TS-A (bf16 kind::f16, 8 A columns) TMEM column must be a multiple of 4: +2, +3, +6 trap 716, +4 runs with the lane-local col a+k//2 law",
+  "verdict": "CONFIRMED",
+  "file": "exp8_result.json (raw/exp8_0.json, exp8_res.pkl, an_exp3.py)",
+  "cell": "TS M128 a_col+2/3/4/6",
+  "t": "16:07:17"
+ },
+ {
+  "claim": "TS at M=64: the A operand lane bit 4 must equal the D lane bit 4 (a+0/d+16 and a+32/d+16 trap 716; a+48/d+16 and a+16/d+48 run) and each D lane reads A from its own lane; lane bit 5 is ignored",
+  "verdict": "CONFIRMED",
+  "file": "exp8_result.json (raw/exp8_0.json, exp8_res.pkl, an_exp3.py); exp3_result2.json",
+  "cell": "TS M64 a_lane+{0,32,48}/d_lane+16; TS M64 a_lane+16 d_lane+48; exp3 TS M64 a_lane+16 (d 0) trap",
+  "t": "16:07:17"
+ },
+ {
+  "claim": "Smem-descriptor bits 14, 15, 30, 31, 48, 52 (lbo_mode), 53, 54, 55, 56, 57, 58, 59, 60 set one at a time, and version field [46:48) = 0, 2, 3, have NO effect on the read-address map and do not trap, each applied to ONE operand only (A-tag with A's descriptor modified, B-tag with B's descriptor modified), under K-major 128B and MN-major 128B (2048/2048 or 1024/1024 address-exact in all 68 single-cell items)",
+  "verdict": "CONFIRMED",
+  "file": "exp4_result.json (raw/exp4_0.json, raw/exp4_1.json, exp4_res.pkl)",
+  "cell": "A K sw128 *, A MN sw128 *, B K sw128 *, B MN sw128 * (bit14..bit60, version=0/2/3)",
+  "t": "16:09:39"
+ },
+ {
+  "claim": "Prior 'bits [46:49) must be 0b001 / [53:61) must be 0xB0' requirement (digest R1) on B200",
+  "verdict": "REFUTED",
+  "file": "exp4_result.json (raw/exp4_0.json, raw/exp4_1.json, exp4_res.pkl)",
+  "cell": "A/B K/MN sw128 version=0, bit48, bit53..60",
+  "t": "16:09:39"
+ },
+ {
+  "claim": "Start field bit 12 (start = +65536, +73776) is honoured (model 2048/2048, start-mod-64K rival 0); start = +57344/+57360 also exact",
+  "verdict": "CONFIRMED",
+  "file": "exp9_result.json, exp9_8_result.json, exp9_f16_check.json (raw/exp9_*.json)",
+  "cell": "A K none start=+57344/+57360/+65536/+73776",
+  "t": "16:09:39"
+ },
+ {
+  "claim": "Start field bit 13 (A at arena + 131072, beyond the 96 KiB allocation) gives CUDA_ERROR_ILLEGAL_ADDRESS (700), i.e. the bit is used, not masked",
+  "verdict": "CONFIRMED",
+  "file": "exp9_result.json, exp9_8_result.json, exp9_f16_check.json (raw/exp9_*.json)",
+  "cell": "A K none start=+131072 (field bit 13)",
+  "t": "16:09:39"
+ },
+ {
+  "claim": "MN-major start at an odd multiple of 16 B (+16) is honoured for none/128B/64B/32B with the absolute-address XOR",
+  "verdict": "CONFIRMED",
+  "file": "exp9_result.json, exp9_8_result.json, exp9_f16_check.json (raw/exp9_*.json)",
+  "cell": "A MN bf16 sw0/sw128/sw64/sw32 start=+16",
+  "t": "16:09:39"
+ },
+ {
+  "claim": "Mode 1 K-major works for every tested element type: f16 (2048/2048 via f16 decode of the image, 128B 16-B rival 16/2048), u8 (kind::i8) and e4m3 (two-digit tags 4096/4096) with the 4-row/32-B-granule law",
+  "verdict": "CONFIRMED",
+  "file": "exp9_result.json, exp9_8_result.json, exp9_f16_check.json (raw/exp9_*.json)",
+  "cell": "M1 A K f16 (128,1024); u8/e4 A K M1 (128,1024)",
+  "t": "16:09:39"
+ },
+ {
+  "claim": "Mode 1 MN-major for every non-tf32 type tested (bf16, f16, u8, e4m3) runs without trap but writes D = 0 in every cell",
+  "verdict": "CONFIRMED",
+  "file": "exp9_result.json, exp9_8_result.json, exp9_f16_check.json (raw/exp9_*.json); exp2_result.json; exp2_8_result.json",
+  "cell": "M1 A MN f16 (2048,1024); u8/e4 A MN M1 (1024,512); exp2 M1 A MN bf16, e4 A MN M1",
+  "t": "16:09:39"
+ },
+ {
+  "claim": "Block-scaled fp4 kinds mxf4 (UTCOMMA 2X) and nvf4 (UTCOMMA.4X) with A MN-major (idesc bit 15) trap CUDA_ERROR_ILLEGAL_INSTRUCTION (715) for no swizzle (128,1024), (2048,128) and 128B (4096,1024)",
+  "verdict": "CONFIRMED",
+  "file": "exp10_result.json (raw/exp10_0.json, exp10_res.pkl)",
+  "cell": "mxf4 o2_ss / nvf4 o4_ss A MN none/sw128",
+  "t": "16:16:13"
+ },
+ {
+  "claim": "mxf4 / nvf4 SS K-major A: fp4 packed 2 per byte, element k at byte k//2 nibble k%2 (LSB first), 64 elements = 32 B per row, no-swizzle core-matrix law (random data 8192/8192; chunk16 rival 2466)",
+  "verdict": "CONFIRMED",
+  "file": "exp10_result.json (raw/exp10_0.json, exp10_res.pkl)",
+  "cell": "mxf4 o2_ss / nvf4 o4_ss A K none (128,256)",
+  "t": "16:16:13"
+ },
+ {
+  "claim": "mxf8 (UTCQMMA+SF) MN-major e4m3 A (none (128,512), 128B (4096,1024)) and B (64B (2048,512)) follow the 8-bit MN-major law; with random bytes an e4m3 NaN code (0x7f/0xff) anywhere in an A row (B row) makes the whole D row (column) NaN (4096/4096, 4096/4096, 2048/2048 with NaN propagation; swapped rival 547/4096)",
+  "verdict": "CONFIRMED",
+  "file": "exp10_mxf8_nan.json (an_exp10b.py over exp10_res.pkl)",
+  "cell": "mxf8 qs_ss A MN none/sw128; mxf8 qs_ss B MN sw64",
+  "t": "16:16:13"
+ },
+ {
+  "claim": "Sub-byte MN-major chunk16 law extends to 64B and 32B swizzle (e2m1), 128B for fp6 (e3m2), the B operand (e2m1, N=64), and mxf8f6f4 block-scaled with e2m1 data (4096/4096, 2048/2048; packed32 rivals 618-762)",
+  "verdict": "CONFIRMED",
+  "file": "exp10_result.json (raw/exp10_0.json, exp10_res.pkl)",
+  "cell": "e2m1 q_ss A MN sw64/sw32; e3m2 q_ss A MN sw128; e2m1 q_ss B MN none; mxf8-e2m1 qs_ss A MN none",
+  "t": "16:16:13"
+ },
+ {
+  "claim": "The D=0 of unsupported MN-major combinations (tf32 MN-major with 128B or no swizzle; bf16 MN-major with mode 1) is 'A*B contributes exactly 0', not 'D overwritten': with !UPT D = 0 in 4096/4096 cells, with UPT on a D-init image of 1.5 D stays 1.5 in 4096/4096 cells (the K-major controls give nonzero tag values under !UPT)",
+  "verdict": "CONFIRMED",
+  "file": "exp11_result.json (raw/exp11_0.json; D-init instrument tc5x_scaled_1 sem2_h_ss)",
+  "cell": "tf32 MN sw128/none, bf16 MN mode1: mode 1 vs mode 3; controls tf32/bf16 K none",
+  "t": "16:16:13"
+ },
+ {
+  "claim": "TS-A column must be a multiple of 4 for tf32, e4m3 (kind::f8f6f4) and nvf4 too: +2 traps 716; +4 and +8 run with the lane-local layout shifted by the offset (tf32 1024/1024, e4m3 4096/4096, nvf4 8192/8192; also u8 and mxf8 at +4)",
+  "verdict": "CONFIRMED",
+  "file": "exp12_result.json (raw/exp12_0.json, exp12_res.pkl)",
+  "cell": "TS tf32/e4m3/nvf4 a_col+2/+4/+8; TS u8 a_col+4; TS mxf8 a_col+4",
+  "t": "16:27:39"
+ },
+ {
+  "claim": "TS-A fp6 (e3m2) under block-scaled mxf8f6f4 (qs_ts) uses the same byte container (low 6 bits) as kind::f8f6f4 (4096/4096)",
+  "verdict": "CONFIRMED",
+  "file": "exp12_result.json (raw/exp12_0.json, exp12_res.pkl)",
+  "cell": "TS mxf8-e3m2 (qs_ts)",
+  "t": "16:27:39"
+ },
+ {
+  "claim": "D columns may cross TMEM column 256 (cols 240..271 run) and may end at 511 (cols 448..511 run), but a D footprint crossing column 512 gives CUDA_ERROR_ILLEGAL_ADDRESS (700) (cols 480..543, 496..527)",
+  "verdict": "CONFIRMED",
+  "file": "exp12_result.json (raw/exp12_0.json, exp12_res.pkl)",
+  "cell": "SS D col 224/240/448/480/496",
+  "t": "16:27:39"
+ },
+ {
+  "claim": "The B-operand descriptor law (K-major 128B with base_off 3, 64B K-block start+32, MN-major 64B (1024,512), MN-major none (128,256)) is identical under the TS form (A identity in TMEM) at M=128 and M=64, the .ws form at M=128, and SS at M=64 (1024/1024 each; bo_ignored / no-swizzle rivals 0-128 where they differ)",
+  "verdict": "CONFIRMED",
+  "file": "exp13_result.json (raw/exp13_0.json, exp13_res.pkl)",
+  "cell": "h_ts M128/M64 B *, hws_ss M128 B *, h_ss M64 B *",
+  "t": "16:27:39"
+ },
+ {
+  "claim": "Under swizzle mode 1 (tf32 MN-major (2048,512)) version 0/3, bit 48, bit 52, the [53:61)=0xB0 pattern and bits 14/15/30/31 together leave the mode-1 address map unchanged (1024/1024 each, no trap)",
+  "verdict": "CONFIRMED",
+  "file": "exp14_result.json, exp14_ws_result.json (raw/exp14_0.json, exp14_res.pkl)",
+  "cell": "M1 A MN tf32 (2048,512) version=0/3, bit48, bit52, bits53-60=0xB0, bits14,15,30,31",
+  "t": "16:28:57"
+ },
+ {
+  "claim": "The prior combined descriptor pattern (version=1 + [53:61)=0xB0) gives the same map as plain version=1 under 128B K-major and MN-major (2048/2048)",
+  "verdict": "CONFIRMED",
+  "file": "exp14_result.json, exp14_ws_result.json (raw/exp14_0.json, exp14_res.pkl)",
+  "cell": "A K sw128 version=1 + bits53-60=0xB0; A MN sw128 version=1 + bits53-60=0xB0",
+  "t": "16:28:57"
+ },
+ {
+  "claim": ".ws TS (hws_ts, M=128 N=64): D or A lane offset +16 traps 716; +32 is ignored (128 lanes written, each D lane reads A from its own lane, col k//2 / half k%2 law holds)",
+  "verdict": "CONFIRMED",
+  "file": "exp14_result.json, exp14_ws_result.json (raw/exp14_0.json, exp14_res.pkl)",
+  "cell": "hws_ts M128 N64 d_lane+16/+32, a_lane+16/+32",
+  "t": "16:28:57"
+ },
+ {
+  "claim": "32B swizzle with start +32, +64 (next atom rows) and +4096 follows the absolute-address model (2048/2048; start-relative rival 1536 and 1024 of 2048 for +32/+64); inside a 32-B atom row there is no K-block advance since one bf16 K-block (32 B) fills the row",
+  "verdict": "CONFIRMED",
+  "file": "exp1_result.json (raw/exp1_safe_0.json)",
+  "cell": "sw32 Kblk start=+32/+64/+4096",
+  "t": "16:29:16"
+ }
+]

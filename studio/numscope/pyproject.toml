@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "numscope"
+version = "0.1.0"
+description = "A numerical microscope: multi-axis accuracy analysis & visualization for floating-point kernels vs references."
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+# Core depends only on numpy. torch / mpmath are pulled in by extras and are
+# imported lazily, so the engine runs with numpy alone.
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+torch = ["torch>=2.0"]
+golden = ["mpmath>=1.2"]
+h5 = ["h5py>=3.0"]
+all = ["torch>=2.0", "mpmath>=1.2", "h5py>=3.0"]
+
+[project.scripts]
+numscope = "numscope.cli:main"
+
+[tool.setuptools]
+packages = ["numscope"]
+# pyproject lives inside the package dir (modules are its siblings), so map the
+# 'numscope' package to this directory rather than a 'numscope/numscope' subdir.
+package-dir = { "numscope" = "." }
+
+[tool.setuptools.package-data]
+numscope = ["*.html", "*.css"]
+

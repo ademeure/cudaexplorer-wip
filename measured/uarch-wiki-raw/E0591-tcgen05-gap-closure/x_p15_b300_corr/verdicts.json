@@ -1,0 +1,1179 @@
+{
+ "package": "p15_b300_corr",
+ "gpu": "B300",
+ "gpu_spent_s": 67.3267,
+ "budget_s": 70,
+ "batches": [
+  "raw/p15_all_0.json (34 items, 58.8 s)",
+  "raw/p15_k64ref_0.json (1 item, 8.5 s)"
+ ],
+ "verdicts": [
+  {
+   "claim": "cta_group::2 M=128 (K=64, nvf4/mxf4, SS/TS, N 64/256): D = N/2 columns x 128 lanes on EACH rank; columns [N/2,256) keep the sentinel (two-rank 128x256 gate, 74 clusters)",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_cg2.json",
+   "cell": "cg2b_{o4,o2}_{ss,ts} K64 M128 N64,N256 (8 cells)",
+   "detail": {
+    "bad_val": [
+     [
+      "cg2b_o4_ss",
+      64,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "cg2b_o4_ss",
+      256,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "cg2b_o4_ts",
+      64,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "cg2b_o4_ts",
+      256,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "cg2b_o2_ss",
+      64,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "cg2b_o2_ss",
+      256,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "cg2b_o2_ts",
+      64,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      "cg2b_o2_ts",
+      256,
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    "words_per_rank": 2424832
+   }
+  },
+  {
+   "claim": "device-side negative control: the same M=128 N=64 cells gated with W=N fail by exactly 128*32*74 = 303104 words per rank (sentinel kept)",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_cg2.json",
+   "cell": "cg2b_{o4,o2}_ss K64 M128 N64 tag negctl_W=N",
+   "detail": [
+    [
+     "cg2b_o4_ss",
+     303104,
+     303104
+    ],
+    [
+     "cg2b_o2_ss",
+     303104,
+     303104
+    ]
+   ]
+  },
+  {
+   "claim": "E0589 \u00a76.5 'K=64 M=128 cells read 0 at column N-1 on both ranks' is explained: column N-1 lies outside D (D ends at column N/2-1; the old kernel zeroed D, this one shows the untouched sentinel 0xdeadbeef there)",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_cg2.json",
+   "cell": "same 8 + 2 cells",
+   "detail": "v_cl0[1] (lane 127, column W-1=63) of the W=N control = 0xdeadbeef on both ranks"
+  },
+  {
+   "claim": "K=96 cta_group::2 M=256 (nvf4/mxf4, SS N 64/128/256, TS N 16/32/48/64/128/256): D = 96/MMA exact on both ranks over the full 128x256 footprint",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_cg2.json",
+   "cell": "18 cells k96 M256",
+   "detail": [
+    [
+     "cg2b_o4_ss",
+     64,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o4_ss",
+     128,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o4_ss",
+     256,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o4_ts",
+     64,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o4_ts",
+     128,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o4_ts",
+     256,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o2_ss",
+     64,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o2_ss",
+     128,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o2_ss",
+     256,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o2_ts",
+     64,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o2_ts",
+     128,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o2_ts",
+     256,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o4_ts",
+     16,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o4_ts",
+     32,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o4_ts",
+     48,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o2_ts",
+     16,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o2_ts",
+     32,
+     0,
+     0,
+     96.0
+    ],
+    [
+     "cg2b_o2_ts",
+     48,
+     0,
+     0,
+     96.0
+    ]
+   ]
+  },
+  {
+   "claim": "K=96 cta_group::2 TS at M=128 traps (as SS does in E0589 \u00a76.5): cta_group::2 K=96 needs M=256 in both SS and TS",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_cg2.json",
+   "cell": "cg2b_{o4,o2}_ts K96 M128 N64,N256 (one per item, raw items 4,5,9,10)",
+   "detail": [
+    [
+     "cg2b_o4_ts",
+     64,
+     "1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+    ],
+    [
+     "cg2b_o4_ts",
+     256,
+     "1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+    ],
+    [
+     "cg2b_o2_ts",
+     64,
+     "1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+    ],
+    [
+     "cg2b_o2_ts",
+     256,
+     "1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+    ]
+   ]
+  },
+  {
+   "claim": "K=96 cta_group::2 TS M=256 at N<64 (16/32/48) is legal and exact",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_cg2.json",
+   "cell": "cg2b_{o4,o2}_ts K96 M256 N16/32/48",
+   "detail": [
+    [
+     "cg2b_o4_ts",
+     16,
+     18.0
+    ],
+    [
+     "cg2b_o4_ts",
+     32,
+     18.0
+    ],
+    [
+     "cg2b_o4_ts",
+     48,
+     24.0
+    ],
+    [
+     "cg2b_o2_ts",
+     16,
+     14.0
+    ],
+    [
+     "cg2b_o2_ts",
+     32,
+     16.0
+    ],
+    [
+     "cg2b_o2_ts",
+     48,
+     24.0
+    ]
+   ]
+  },
+  {
+   "claim": "K=96 cta_group::2 TS M=256 cost = max(F, N/2) with the 1-CTA K=96 TS floors F = 18 (nvf4) / 14 (mxf4) of E0589 \u00a76.3 (comparison made after the run; not pre-registered)",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_summary.json",
+   "cell": "k96_vs_k64 TS rows N16..256",
+   "detail": [
+    [
+     "mxf4",
+     16,
+     14.0,
+     14
+    ],
+    [
+     "mxf4",
+     32,
+     16.0,
+     16.0
+    ],
+    [
+     "mxf4",
+     48,
+     24.0,
+     24.0
+    ],
+    [
+     "mxf4",
+     64,
+     32.0,
+     32.0
+    ],
+    [
+     "mxf4",
+     128,
+     64.0,
+     64.0
+    ],
+    [
+     "mxf4",
+     256,
+     128.0,
+     128.0
+    ],
+    [
+     "nvf4",
+     16,
+     18.0,
+     18
+    ],
+    [
+     "nvf4",
+     32,
+     18.0,
+     18
+    ],
+    [
+     "nvf4",
+     48,
+     24.0,
+     24.0
+    ],
+    [
+     "nvf4",
+     64,
+     32.0,
+     32.0
+    ],
+    [
+     "nvf4",
+     128,
+     64.0,
+     64.0
+    ],
+    [
+     "nvf4",
+     256,
+     128.0,
+     128.0
+    ]
+   ]
+  },
+  {
+   "claim": "same-day K=64 cta_group::2 TS M=256 floor 12 (law max(12, N/2), E0589 \u00a73.9) on B300",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_k64ref.json",
+   "cell": "cg2b_{o4,o2}_ts K64 M256 N16..256",
+   "detail": [
+    [
+     "mxf4",
+     16,
+     12.0
+    ],
+    [
+     "mxf4",
+     32,
+     16.0
+    ],
+    [
+     "mxf4",
+     48,
+     24.0
+    ],
+    [
+     "mxf4",
+     64,
+     32.0
+    ],
+    [
+     "mxf4",
+     128,
+     64.0
+    ],
+    [
+     "mxf4",
+     256,
+     128.0
+    ],
+    [
+     "nvf4",
+     16,
+     12.0
+    ],
+    [
+     "nvf4",
+     32,
+     16.0
+    ],
+    [
+     "nvf4",
+     48,
+     24.0
+    ],
+    [
+     "nvf4",
+     64,
+     32.0
+    ],
+    [
+     "nvf4",
+     128,
+     64.0
+    ],
+    [
+     "nvf4",
+     256,
+     128.0
+    ]
+   ]
+  },
+  {
+   "claim": "K=96 cta_group::2 SS M=256 single-MMA latency = K=64 + 20 cy at N 64/128/256, both kinds (1-CTA penalty is +18, E0589 \u00a76.6)",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_summary.json",
+   "cell": "k96_vs_k64 SS rows",
+   "detail": [
+    [
+     "mxf4",
+     64,
+     191.0,
+     171.0
+    ],
+    [
+     "mxf4",
+     128,
+     223.0,
+     203.0
+    ],
+    [
+     "mxf4",
+     256,
+     287.0,
+     267.0
+    ],
+    [
+     "nvf4",
+     64,
+     191.0,
+     171.0
+    ],
+    [
+     "nvf4",
+     128,
+     223.0,
+     203.0
+    ],
+    [
+     "nvf4",
+     256,
+     287.0,
+     267.0
+    ]
+   ]
+  },
+  {
+   "claim": "K=96 cta_group::2 TS M=256 single-MMA latency deltas vs K=64 (data, no law): nvf4 +2/+6/+6/+6/+6/+8, mxf4 +2/+4/+4/+4/+4/+2 at N 16/32/48/64/128/256",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_summary.json",
+   "cell": "k96_vs_k64 TS rows",
+   "detail": [
+    [
+     "mxf4",
+     16,
+     121.0,
+     119.0,
+     2.0
+    ],
+    [
+     "mxf4",
+     32,
+     127.0,
+     123.0,
+     4.0
+    ],
+    [
+     "mxf4",
+     48,
+     135.0,
+     131.0,
+     4.0
+    ],
+    [
+     "mxf4",
+     64,
+     143.0,
+     139.0,
+     4.0
+    ],
+    [
+     "mxf4",
+     128,
+     175.0,
+     171.0,
+     4.0
+    ],
+    [
+     "mxf4",
+     256,
+     239.0,
+     237.0,
+     2.0
+    ],
+    [
+     "nvf4",
+     16,
+     121.0,
+     119.0,
+     2.0
+    ],
+    [
+     "nvf4",
+     32,
+     129.0,
+     123.0,
+     6.0
+    ],
+    [
+     "nvf4",
+     48,
+     137.0,
+     131.0,
+     6.0
+    ],
+    [
+     "nvf4",
+     64,
+     145.0,
+     139.0,
+     6.0
+    ],
+    [
+     "nvf4",
+     128,
+     177.0,
+     171.0,
+     6.0
+    ],
+    [
+     "nvf4",
+     256,
+     245.0,
+     237.0,
+     8.0
+    ]
+   ]
+  },
+  {
+   "claim": "cta_group::2 SS K=96 M=256 cy reproduces E0589 \u00a76.5 (nvf4 65/78/128, mxf4 63/76/128 at N 64/128/256; TS 32/64/128)",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_summary.json",
+   "cell": "k96_vs_k64 SS rows",
+   "detail": [
+    [
+     "mxf4",
+     64,
+     63.0
+    ],
+    [
+     "mxf4",
+     128,
+     76.0
+    ],
+    [
+     "mxf4",
+     256,
+     128.0
+    ],
+    [
+     "nvf4",
+     64,
+     65.0
+    ],
+    [
+     "nvf4",
+     128,
+     78.0
+    ],
+    [
+     "nvf4",
+     256,
+     128.0
+    ]
+   ]
+  },
+  {
+   "claim": "B300 K=64 cta_group::2 cells equal the B200 x_cg2b instrument (earlier run, not same-day) in cy, single-MMA latency and all 4 rung_done medians",
+   "verdict": "CONFIRMED",
+   "file": "res_c1_summary.json",
+   "cell": "b300_vs_b200_k64 (25 cells)",
+   "detail": 25
+  },
+  {
+   "claim": "K=96 full footprint (M=128, nvf4+mxf4, SS+TS, N 8/32/128/256, random e2m1 A/B, scales 1.0): D[m][n] = sum_{k<96} a(m,k) b(n,k) exactly on all 128 lanes x N columns; columns [N,256) keep the sentinel",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "FF * K=96 (16 cells)",
+   "detail": {
+    "words": 217088,
+    "mismatches": 0,
+    "sentinel": 307200,
+    "rival_K64_matches": [
+     5,
+     7,
+     34,
+     76,
+     2,
+     14,
+     33,
+     67,
+     4,
+     7,
+     30,
+     60,
+     2,
+     5,
+     45,
+     72
+    ],
+    "max_abs_err": 0.0
+   }
+  },
+  {
+   "claim": "K=64 controls on the same images: D = sum over the first 64 k exactly (and the K=96 model fails them): the test discriminates K",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "FF * K=64 (16 cells)",
+   "detail": {
+    "rival_K96_matches": [
+     5,
+     7,
+     34,
+     76,
+     2,
+     14,
+     33,
+     67,
+     4,
+     7,
+     30,
+     60,
+     2,
+     5,
+     45,
+     72
+    ]
+   }
+  },
+  {
+   "claim": "TS block-scaled A at K=96 is read from TMEM (12 columns), not smem: a different random A placed in smem (decoy) matches at most a handful of words",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "FF * TS (16 cells)",
+   "detail": [
+    1,
+    0,
+    2,
+    3,
+    15,
+    18,
+    17,
+    28,
+    0,
+    1,
+    3,
+    2,
+    15,
+    16,
+    41,
+    35
+   ]
+  },
+  {
+   "claim": "a-priori test of the nvf4 K=96 SFB scale-tile offset O = 4*ceil(G/4): N=32 O=4, N=96 O=4, N=160 O=8, N=224 O=8 (blocks 4/5 at column sfb + O + n//32, bytes 0/1; blocks 0-3 at sfb + n//32 byte s)",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "OR nvf4 K96 N=32/96/160/224 s=0,3,4,5",
+   "detail": [
+    [
+     32,
+     0,
+     null
+    ],
+    [
+     32,
+     3,
+     null
+    ],
+    [
+     32,
+     4,
+     [
+      4
+     ]
+    ],
+    [
+     32,
+     5,
+     [
+      4
+     ]
+    ],
+    [
+     96,
+     0,
+     null
+    ],
+    [
+     96,
+     3,
+     null
+    ],
+    [
+     96,
+     4,
+     [
+      4
+     ]
+    ],
+    [
+     96,
+     5,
+     [
+      4
+     ]
+    ],
+    [
+     160,
+     0,
+     null
+    ],
+    [
+     160,
+     3,
+     null
+    ],
+    [
+     160,
+     4,
+     [
+      8
+     ]
+    ],
+    [
+     160,
+     5,
+     [
+      8
+     ]
+    ],
+    [
+     224,
+     0,
+     null
+    ],
+    [
+     224,
+     3,
+     null
+    ],
+    [
+     224,
+     4,
+     [
+      8
+     ]
+    ],
+    [
+     224,
+     5,
+     [
+      8
+     ]
+    ]
+   ]
+  },
+  {
+   "claim": "nvf4 K=96 N=192: O = 8 exactly (bounded decode: 16-column SFB code window with zeros outside, so 24 would read zero) -- E0589 had it only mod 16",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "OR nvf4 K96 N=192 s=0,3,4,5",
+   "detail": [
+    [
+     0,
+     null
+    ],
+    [
+     3,
+     null
+    ],
+    [
+     4,
+     [
+      8
+     ]
+    ],
+    [
+     5,
+     [
+      8
+     ]
+    ]
+   ]
+  },
+  {
+   "claim": "in-sample N=64/128/256 re-measured with bounded decode: O = 4/4/8 (previously mod-16 decodes at 64/128)",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "OR nvf4 K96 N=64/128/256",
+   "detail": [
+    [
+     64,
+     0,
+     null
+    ],
+    [
+     64,
+     3,
+     null
+    ],
+    [
+     64,
+     4,
+     [
+      4
+     ]
+    ],
+    [
+     64,
+     5,
+     [
+      4
+     ]
+    ],
+    [
+     128,
+     0,
+     null
+    ],
+    [
+     128,
+     3,
+     null
+    ],
+    [
+     128,
+     4,
+     [
+      4
+     ]
+    ],
+    [
+     128,
+     5,
+     [
+      4
+     ]
+    ],
+    [
+     256,
+     0,
+     null
+    ],
+    [
+     256,
+     3,
+     null
+    ],
+    [
+     256,
+     4,
+     [
+      8
+     ]
+    ],
+    [
+     256,
+     5,
+     [
+      8
+     ]
+    ]
+   ]
+  },
+  {
+   "claim": "rival O = G (unpadded second tile) is REFUTED wherever it differs: N=32 (1 vs 4), 64 (2 vs 4), 96 (3 vs 4), 160 (5 vs 8), 192 (6 vs 8), 224 (7 vs 8)",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "OR s=4,5 cells",
+   "detail": [
+    [
+     32,
+     4,
+     [
+      4
+     ]
+    ],
+    [
+     32,
+     5,
+     [
+      4
+     ]
+    ],
+    [
+     96,
+     4,
+     [
+      4
+     ]
+    ],
+    [
+     96,
+     5,
+     [
+      4
+     ]
+    ],
+    [
+     64,
+     4,
+     [
+      4
+     ]
+    ],
+    [
+     64,
+     5,
+     [
+      4
+     ]
+    ],
+    [
+     192,
+     4,
+     [
+      8
+     ]
+    ],
+    [
+     192,
+     5,
+     [
+      8
+     ]
+    ],
+    [
+     128,
+     4,
+     [
+      4
+     ]
+    ],
+    [
+     128,
+     5,
+     [
+      4
+     ]
+    ],
+    [
+     256,
+     4,
+     [
+      8
+     ]
+    ],
+    [
+     256,
+     5,
+     [
+      8
+     ]
+    ],
+    [
+     160,
+     4,
+     [
+      8
+     ]
+    ],
+    [
+     160,
+     5,
+     [
+      8
+     ]
+    ],
+    [
+     224,
+     4,
+     [
+      8
+     ]
+    ],
+    [
+     224,
+     5,
+     [
+      8
+     ]
+    ]
+   ]
+  },
+  {
+   "claim": "SF TMEM address alignment granularity = 2 columns: odd SFB columns 381 and 385 trap with CUDA_ERROR_MISALIGNED_ADDRESS (716)",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "AL sfb=381, sfb=385 (one per item)",
+   "detail": [
+    [
+     381,
+     "=1): CUDA_ERROR_MISALIGNED_ADDRESS (716)"
+    ],
+    [
+     385,
+     "=1): CUDA_ERROR_MISALIGNED_ADDRESS (716)"
+    ]
+   ]
+  },
+  {
+   "claim": "every even SF column tried is honoured exactly (no rounding): SFB 382 (=2 mod 4, 14 mod 16), 386, 388, 392, 400 read column sfb + n//32; SFA 386 reads sfa + m//32; aligned controls 384 exact",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "AL sfb=382/386/388/392/400, sfa=386; ALctl sfb=384, sfa=384",
+   "detail": [
+    [
+     "AL nvf4 K96 N=64 s=0 sfb=382",
+     {
+      "0": 382,
+      "1": 383
+     }
+    ],
+    [
+     "AL nvf4 K96 N=64 s=0 sfb=386",
+     {
+      "0": 386,
+      "1": 387
+     }
+    ],
+    [
+     "AL nvf4 K96 N=64 s=0 sfb=388",
+     {
+      "0": 388,
+      "1": 389
+     }
+    ],
+    [
+     "AL nvf4 K96 N=64 s=0 sfb=392",
+     {
+      "0": 392,
+      "1": 393
+     }
+    ],
+    [
+     "AL nvf4 K96 N=64 s=0 sfb=400",
+     {
+      "0": 400,
+      "1": 401
+     }
+    ],
+    [
+     "AL nvf4 K96 N=64 s=0 sfa=386",
+     {
+      "0": 386,
+      "1": 387,
+      "2": 388,
+      "3": 389
+     }
+    ],
+    [
+     "ALctl nvf4 K96 N=64 s=0 sfb=384",
+     {
+      "0": 384,
+      "1": 385
+     }
+    ],
+    [
+     "ALctl nvf4 K96 N=64 s=0 sfa=384",
+     {
+      "0": 384,
+      "1": 385,
+      "2": 386,
+      "3": 387
+     }
+    ]
+   ]
+  },
+  {
+   "claim": "'SF address must be >=4-column (or 16/32-column) aligned' is REFUTED by SFB 382 and SFA 386",
+   "verdict": "CONFIRMED",
+   "file": "res_c3_sem.json",
+   "cell": "AL sfb=382, sfa=386",
+   "detail": null
+  },
+  {
+   "claim": "same-batch control: unedited tc5x_b300_2 mma_h_ss bf16 M128 N64 runs (48 cy, single 136, bad 0, D = 16/MMA)",
+   "verdict": "CONFIRMED",
+   "file": "res_c5.json",
+   "cell": "E0",
+   "detail": 48.0
+  },
+  {
+   "claim": "UTCIMMA (kind [72:74) = 01, bit 72 set on all 18 UTCHMMA words of mma_h_ss, nothing else changed) is illegal on B300 silicon: CUDA_ERROR_ILLEGAL_INSTRUCTION (715); the sm_103a nvdisasm also rejects the word",
+   "verdict": "CONFIRMED",
+   "file": "res_c5.json",
+   "cell": "E1 (core5_edits.json imma, edit_imma_disasm_error.json)",
+   "detail": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+  },
+  {
+   "claim": "UTCIMMA value cells (s8 -64/MMA, u8 8128/MMA) and the wrong-expectation negative control",
+   "verdict": "NOT-EVALUATED",
+   "file": "res_c5.json",
+   "cell": "E1 cfgs 0-2",
+   "detail": "lost to the 715 trap on the first cfg (moot: the instruction does not execute)"
+  },
+  {
+   "claim": "bit-11 word 'UTCQMMA ..., tmem[URZ]' (UTCHMMA with form 2->6) traps on silicon (715)",
+   "verdict": "CONFIRMED",
+   "file": "res_c5.json",
+   "cell": "E2 (core5_edits.json h_b11)",
+   "detail": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+  },
+  {
+   "claim": "bit-11 word 'UTCQMMA ..., tmem[UR26]' with b63=1 (UTCOMMA.BLOCK16 with form 2->6) traps on silicon (715)",
+   "verdict": "CONFIRMED",
+   "file": "res_c5.json",
+   "cell": "E3 (core5_edits.json o4_b11)",
+   "detail": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+  }
+ ]
+}

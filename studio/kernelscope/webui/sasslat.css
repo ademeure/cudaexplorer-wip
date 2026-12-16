@@ -1,0 +1,17 @@
+/* sasslat.css — the SASS pane's `lat` column (sasslat.js, docs/SASS_COLUMNS.md "The lat column"): the cycles
+   from a row's issue to the next one's in the SM Latency Model's one-warp walk. Muted where the next row only waited
+   out this row's stall, amber where it waited for something, bold for a wait of a tenth or more of the walk. Tokens
+   only, no colour literals (tests/test_settings_ui.py). */
+
+#sass .sc-lat {
+  /* as wide as the answer's widest cell, mark included (sasslat.js fit); 4 until the answer lands */
+  flex: none; width: calc(var(--sc-lat-ch, 4) * 1ch); margin-right: var(--sc-gap); box-sizing: border-box;
+  overflow: hidden; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums;
+  color: var(--fg); user-select: none; cursor: help;
+}
+#sass .sc-lat:not([title]) { cursor: default; }
+#sass .sc-lat.lt-unk { color: var(--muted); }
+:is(#sass .sc-lat, .sc-key) .lt-m { color: var(--muted); }
+:is(#sass .sc-lat, .sc-key .sc-ksample).lt-q { color: var(--muted); }
+:is(#sass .sc-lat, .sc-key .sc-ksample).lt-w { color: var(--warn); }
+:is(#sass .sc-lat, .sc-key .sc-ksample).lt-hot { font-weight: 700; background: color-mix(in srgb, var(--warn) 16%, transparent); }

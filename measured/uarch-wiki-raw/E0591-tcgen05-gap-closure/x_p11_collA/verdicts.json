@@ -1,0 +1,2478 @@
+[
+ {
+  "id": "C3.1-skip",
+  "claim": "Inside the reuse window, .A_REUSE(.A_KEEP) does not read shared memory: after the fill (A slot 1, v=1) the fill rows are rewritten in-window to v=2 (4x STS.U16 + FENCE.VIEW.ASYNC.S); A_REUSE whose own descriptor points at the rewritten rows returns v=1, while a plain MMA issued at the same point returns v=2 (rewrite visible to the async proxy) and MMA1 itself read v=1.",
+  "verdict": "CONFIRMED",
+  "ncells": 67,
+  "evidence": [
+   {
+    "role": "test: A_REUSE same desc -> v1",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W1_N256_d0_rw_ark_same_r0",
+     "W1_N256_d0_rw_ark_same_r1",
+     "W2b_N256_q1_d0_rw_ark_same_r0",
+     "W2b_N256_q1_d0_rw_ark_same_r1",
+     "W2b_N256_q1_d0_rw_ark_same_r2",
+     "W2b_N256_q2_d0_rw_ark_same_r0",
+     "W2b_N256_q2_d0_rw_ark_same_r1",
+     "W2b_N256_q2_d0_rw_ark_same_r2",
+     "W2b_N256_q2_d64_rw_ark_same_r0",
+     "W2b_N256_q2_d64_rw_ark_same_r1",
+     "W2b_N256_q2_d64_rw_ark_same_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     176,
+     238,
+     306
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "test: A_REUSE other desc (slot 3) -> filled A",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W1_N256_d0_rw_ark_other_r0",
+     "W1_N256_d0_rw_ark_other_r1",
+     "W2b_N256_q1_d0_rw_ark_other_r0",
+     "W2b_N256_q1_d0_rw_ark_other_r1",
+     "W2b_N256_q1_d0_rw_ark_other_r2",
+     "W2b_N256_q2_d0_rw_ark_other_r0",
+     "W2b_N256_q2_d0_rw_ark_other_r1",
+     "W2b_N256_q2_d0_rw_ark_other_r2",
+     "W2b_N256_q2_d64_rw_ark_other_r0",
+     "W2b_N256_q2_d64_rw_ark_other_r1",
+     "W2b_N256_q2_d64_rw_ark_other_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     176,
+     238,
+     306
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "positive control: plain MMA sees rewrite",
+    "region": "D2",
+    "expected": [
+     [
+      2,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W1_N256_d0_rw_plain_same_r0",
+     "W1_N256_d0_rw_plain_same_r1",
+     "W2b_N256_q1_d0_rw_plain_same_r0",
+     "W2b_N256_q1_d0_rw_plain_same_r1",
+     "W2b_N256_q1_d0_rw_plain_same_r2",
+     "W2b_N256_q2_d0_rw_plain_same_r0",
+     "W2b_N256_q2_d0_rw_plain_same_r1",
+     "W2b_N256_q2_d0_rw_plain_same_r2",
+     "W2b_N256_q2_d64_rw_plain_same_r0",
+     "W2b_N256_q2_d64_rw_plain_same_r1",
+     "W2b_N256_q2_d64_rw_plain_same_r2"
+    ],
+    "got": [
+     "[[2, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     167,
+     229,
+     297
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "MMA1 read before rewrite",
+    "region": "D1",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W1_N256_d0_rw_ark_same_r0",
+     "W1_N256_d0_rw_ark_same_r1",
+     "W2b_N256_q1_d0_rw_ark_same_r0",
+     "W2b_N256_q1_d0_rw_ark_same_r1",
+     "W2b_N256_q1_d0_rw_ark_same_r2",
+     "W2b_N256_q2_d0_rw_ark_same_r0",
+     "W2b_N256_q2_d0_rw_ark_same_r1",
+     "W2b_N256_q2_d0_rw_ark_same_r2",
+     "W2b_N256_q2_d64_rw_ark_same_r0",
+     "W2b_N256_q2_d64_rw_ark_same_r1",
+     "W2b_N256_q2_d64_rw_ark_same_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     176,
+     238,
+     306
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "timing control: same path, scratch target, in window",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W1_N256_d0_dummyrw_ark_other_r0",
+     "W1_N256_d0_dummyrw_ark_other_r1",
+     "W2b_N256_q1_d0_dummyrw_ark_other_r0",
+     "W2b_N256_q1_d0_dummyrw_ark_other_r1",
+     "W2b_N256_q1_d0_dummyrw_ark_other_r2",
+     "W2b_N256_q2_d0_dummyrw_ark_other_r0",
+     "W2b_N256_q2_d0_dummyrw_ark_other_r1",
+     "W2b_N256_q2_d0_dummyrw_ark_other_r2",
+     "W2b_N256_q2_d64_dummyrw_ark_other_r0",
+     "W2b_N256_q2_d64_dummyrw_ark_other_r1",
+     "W2b_N256_q2_d64_dummyrw_ark_other_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     176,
+     238,
+     306
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "minimal-path block (artifact _2, gap 157): A_REUSE same/other desc -> v1 slot 1",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "WM_N256_m_rw_other_r0",
+     "WM_N256_m_rw_other_r1",
+     "WM_N256_m_rw_other_r2",
+     "WM_N256_m_rw_same_r0",
+     "WM_N256_m_rw_same_r1",
+     "WM_N256_m_rw_same_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     157
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "minimal-path positive control: plain sees v2",
+    "region": "D2",
+    "expected": [
+     [
+      2,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "WM_N256_mp_rw_same_r0",
+     "WM_N256_mp_rw_same_r1",
+     "WM_N256_mp_rw_same_r2"
+    ],
+    "got": [
+     "[[2, 1]]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     157
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "minimal-path timing control kept",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "WM_N256_m_dummy_other_r0",
+     "WM_N256_m_dummy_other_r1",
+     "WM_N256_m_dummy_other_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     157
+    ],
+    "reuse_issue": null
+   }
+  ],
+  "note": "N256 at q=0 (gap 176), q=1 (238), q=2 (306); N64 never had an in-window rewrite cell (window shorter than the rewrite path; W1_N64_*, W2b_N64_q4_*, WM_N64_* dummy controls dropped), so N64/N128 are NOT-EVALUATED.",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "C1-A-guardfalse-with-A-flags",
+  "claim": "A guard-false MMA drops the A collector even when it carries .A_REUSE.A_KEEP or .A_KEEP and is issued back-to-back (fill -> guarded MMA -> reuse, gap 4 cy): reuse reads its own descriptor (slot 3); back-to-back control without the guarded MMA keeps (gap 3); guard-true .A_REUSE.A_KEEP uses the collector (D3 = slot 1) and keeps it; guard-true .A_KEEP refills from slot 4.",
+  "verdict": "CONFIRMED",
+  "ncells": 63,
+  "evidence": [
+   {
+    "role": "guard-false .A_REUSE.A_KEEP",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "WG_N128_gark_g0_r0",
+     "WG_N128_gark_g0_r1",
+     "WG_N128_gark_g0_r2",
+     "WG_N256_gark_g0_r0",
+     "WG_N256_gark_g0_r1",
+     "WG_N256_gark_g0_r2",
+     "WG_N64_gark_g0_r0",
+     "WG_N64_gark_g0_r1",
+     "WG_N64_gark_g0_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     4
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "guard-false .A_KEEP",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "WG_N128_gak_g0_r0",
+     "WG_N128_gak_g0_r1",
+     "WG_N128_gak_g0_r2",
+     "WG_N256_gak_g0_r0",
+     "WG_N256_gak_g0_r1",
+     "WG_N256_gak_g0_r2",
+     "WG_N64_gak_g0_r0",
+     "WG_N64_gak_g0_r1",
+     "WG_N64_gak_g0_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     4
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "control: back-to-back fill/reuse keeps",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "WM_N128_mn_other_r0",
+     "WM_N128_mn_other_r1",
+     "WM_N128_mn_other_r2",
+     "WM_N256_mn_other_r0",
+     "WM_N256_mn_other_r1",
+     "WM_N256_mn_other_r2",
+     "WM_N64_mn_other_r0",
+     "WM_N64_mn_other_r1",
+     "WM_N64_mn_other_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     3
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "guard-true reuse keeps",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "WG_N128_gark_g1_r0",
+     "WG_N128_gark_g1_r1",
+     "WG_N128_gark_g1_r2",
+     "WG_N256_gark_g1_r0",
+     "WG_N256_gark_g1_r1",
+     "WG_N256_gark_g1_r2",
+     "WG_N64_gark_g1_r0",
+     "WG_N64_gark_g1_r1",
+     "WG_N64_gark_g1_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     4
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "guard-true reuse used the collector",
+    "region": "D3",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "WG_N128_gark_g1_r0",
+     "WG_N128_gark_g1_r1",
+     "WG_N128_gark_g1_r2",
+     "WG_N64_gark_g1_r0",
+     "WG_N64_gark_g1_r1",
+     "WG_N64_gark_g1_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     4
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "guard-true A_KEEP refills",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      4
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "WG_N128_gak_g1_r0",
+     "WG_N128_gak_g1_r1",
+     "WG_N128_gak_g1_r2",
+     "WG_N256_gak_g1_r0",
+     "WG_N256_gak_g1_r1",
+     "WG_N256_gak_g1_r2",
+     "WG_N64_gak_g1_r0",
+     "WG_N64_gak_g1_r1",
+     "WG_N64_gak_g1_r2"
+    ],
+    "got": [
+     "[[1, 4]]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     4
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "guard-false wrote nothing",
+    "region": "D3",
+    "expected": [],
+    "ok": true,
+    "cells": [
+     "WG_N128_gak_g0_r0",
+     "WG_N128_gak_g0_r1",
+     "WG_N128_gak_g0_r2",
+     "WG_N128_gark_g0_r0",
+     "WG_N128_gark_g0_r1",
+     "WG_N128_gark_g0_r2",
+     "WG_N64_gak_g0_r0",
+     "WG_N64_gak_g0_r1",
+     "WG_N64_gak_g0_r2",
+     "WG_N64_gark_g0_r0",
+     "WG_N64_gark_g0_r1",
+     "WG_N64_gark_g0_r2"
+    ],
+    "got": [
+     "[]"
+    ],
+    "file": [
+     "res3.json"
+    ],
+    "gaps": [
+     4
+    ],
+    "reuse_issue": null
+   }
+  ],
+  "note": "timing excluded: the guarded MMA sits between two back-to-back MMAs (gap 4 vs 3 cy)",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "C3.1-drop-reads-rewritten",
+  "claim": "Outside the window (timing control dropped), A_REUSE with its descriptor at the rewritten fill rows returns v=2 (reads smem at issue time): the value test can fail.",
+  "verdict": "CONFIRMED",
+  "ncells": 30,
+  "evidence": [
+   {
+    "role": "negative: dropped -> v2",
+    "region": "D2",
+    "expected": [
+     [
+      2,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W1_N256_d32_rw_ark_same_r0",
+     "W1_N256_d32_rw_ark_same_r1",
+     "W1_N256_d64_rw_ark_same_r0",
+     "W1_N256_d64_rw_ark_same_r1",
+     "W1_N256_d96_rw_ark_same_r0",
+     "W1_N256_d96_rw_ark_same_r1",
+     "W1_N64_d0_rw_ark_same_r0",
+     "W1_N64_d0_rw_ark_same_r1",
+     "W1_N64_d16_rw_ark_same_r0",
+     "W1_N64_d16_rw_ark_same_r1",
+     "W1_N64_d32_rw_ark_same_r0",
+     "W1_N64_d32_rw_ark_same_r1",
+     "W2b_N64_q4_d0_rw_ark_same_r0",
+     "W2b_N64_q4_d0_rw_ark_same_r1",
+     "W2b_N64_q4_d0_rw_ark_same_r2"
+    ],
+    "got": [
+     "[[2, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     176,
+     202,
+     208,
+     240,
+     272
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "timing control dropped",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W1_N256_d32_dummyrw_ark_other_r0",
+     "W1_N256_d32_dummyrw_ark_other_r1",
+     "W1_N256_d64_dummyrw_ark_other_r0",
+     "W1_N256_d64_dummyrw_ark_other_r1",
+     "W1_N256_d96_dummyrw_ark_other_r0",
+     "W1_N256_d96_dummyrw_ark_other_r1",
+     "W1_N64_d0_dummyrw_ark_other_r0",
+     "W1_N64_d0_dummyrw_ark_other_r1",
+     "W1_N64_d16_dummyrw_ark_other_r0",
+     "W1_N64_d16_dummyrw_ark_other_r1",
+     "W1_N64_d32_dummyrw_ark_other_r0",
+     "W1_N64_d32_dummyrw_ark_other_r1",
+     "W2b_N64_q4_d0_dummyrw_ark_other_r0",
+     "W2b_N64_q4_d0_dummyrw_ark_other_r1",
+     "W2b_N64_q4_d0_dummyrw_ark_other_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     176,
+     202,
+     208,
+     240,
+     272
+    ],
+    "reuse_issue": null
+   }
+  ],
+  "note": "",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "C1-A-guardfalse-evicts",
+  "claim": "A guard-false (@!UP, UP0 runtime false) plain UTCHMMA or UTCHMMA.WS issued between an .A_KEEP fill and .A_REUSE.A_KEEP drops the A collector: the reuse reads its own descriptor (slot 3), at gaps inside the window where the no-mid control keeps; the guard-false MMA writes nothing (D3 sentinel / D1 unchanged).",
+  "verdict": "CONFIRMED",
+  "ncells": 104,
+  "evidence": [
+   {
+    "role": "test: guard-false mid",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W2_N256_gf_plain_g0_other_r0",
+     "W2_N256_gf_plain_g0_other_r1",
+     "W2_N256_gf_ws_g0_other_r0",
+     "W2_N256_gf_ws_g0_other_r1",
+     "W2b_N256_q1_d0_gf_plain_g0_other_r0",
+     "W2b_N256_q1_d0_gf_plain_g0_other_r1",
+     "W2b_N256_q1_d0_gf_plain_g0_other_r2",
+     "W2b_N256_q1_d0_gf_ws_g0_other_r0",
+     "W2b_N256_q1_d0_gf_ws_g0_other_r1",
+     "W2b_N256_q1_d0_gf_ws_g0_other_r2",
+     "W2b_N256_q2_d0_gf_plain_g0_other_r0",
+     "W2b_N256_q2_d0_gf_plain_g0_other_r1",
+     "W2b_N256_q2_d0_gf_plain_g0_other_r2",
+     "W2b_N256_q2_d0_gf_ws_g0_other_r0",
+     "W2b_N256_q2_d0_gf_ws_g0_other_r1",
+     "W2b_N256_q2_d0_gf_ws_g0_other_r2",
+     "W2b_N256_q2_d64_gf_plain_g0_other_r0",
+     "W2b_N256_q2_d64_gf_plain_g0_other_r1",
+     "W2b_N256_q2_d64_gf_plain_g0_other_r2",
+     "W2b_N256_q2_d64_gf_ws_g0_other_r0",
+     "W2b_N256_q2_d64_gf_ws_g0_other_r1",
+     "W2b_N256_q2_d64_gf_ws_g0_other_r2",
+     "W2b_N64_q4_d0_gf_plain_g0_other_r0",
+     "W2b_N64_q4_d0_gf_plain_g0_other_r1",
+     "W2b_N64_q4_d0_gf_plain_g0_other_r2",
+     "W2b_N64_q4_d0_gf_ws_g0_other_r0",
+     "W2b_N64_q4_d0_gf_ws_g0_other_r1",
+     "W2b_N64_q4_d0_gf_ws_g0_other_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     142,
+     206
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "guard-false wrote nothing (D3=D1 at N256)",
+    "region": "D1",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W2_N256_gf_plain_g0_other_r0",
+     "W2_N256_gf_plain_g0_other_r1",
+     "W2_N256_gf_ws_g0_other_r0",
+     "W2_N256_gf_ws_g0_other_r1",
+     "W2b_N256_q1_d0_gf_plain_g0_other_r0",
+     "W2b_N256_q1_d0_gf_plain_g0_other_r1",
+     "W2b_N256_q1_d0_gf_plain_g0_other_r2",
+     "W2b_N256_q1_d0_gf_ws_g0_other_r0",
+     "W2b_N256_q1_d0_gf_ws_g0_other_r1",
+     "W2b_N256_q1_d0_gf_ws_g0_other_r2",
+     "W2b_N256_q2_d0_gf_plain_g0_other_r0",
+     "W2b_N256_q2_d0_gf_plain_g0_other_r1",
+     "W2b_N256_q2_d0_gf_plain_g0_other_r2",
+     "W2b_N256_q2_d0_gf_ws_g0_other_r0",
+     "W2b_N256_q2_d0_gf_ws_g0_other_r1",
+     "W2b_N256_q2_d0_gf_ws_g0_other_r2",
+     "W2b_N256_q2_d64_gf_plain_g0_other_r0",
+     "W2b_N256_q2_d64_gf_plain_g0_other_r1",
+     "W2b_N256_q2_d64_gf_plain_g0_other_r2",
+     "W2b_N256_q2_d64_gf_ws_g0_other_r0",
+     "W2b_N256_q2_d64_gf_ws_g0_other_r1",
+     "W2b_N256_q2_d64_gf_ws_g0_other_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     142,
+     206
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "control: no mid MMA, gap 145/209 kept",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W1_N256_d0_norw_ark_other_r0",
+     "W1_N256_d0_norw_ark_other_r1",
+     "W2b_N256_q1_d0_norw_ark_other_r0",
+     "W2b_N256_q1_d0_norw_ark_other_r1",
+     "W2b_N256_q1_d0_norw_ark_other_r2",
+     "W2b_N256_q2_d0_norw_ark_other_r0",
+     "W2b_N256_q2_d0_norw_ark_other_r1",
+     "W2b_N256_q2_d0_norw_ark_other_r2",
+     "W2b_N256_q2_d64_norw_ark_other_r0",
+     "W2b_N256_q2_d64_norw_ark_other_r1",
+     "W2b_N256_q2_d64_norw_ark_other_r2",
+     "W2b_N64_q4_d0_norw_ark_other_r0",
+     "W2b_N64_q4_d0_norw_ark_other_r1",
+     "W2b_N64_q4_d0_norw_ark_other_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     145,
+     209
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "matched-timing test (gap 239/307) with guard-false",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W2b_N256_q1_d0_gf_plain_g0_dummyrw_other_r0",
+     "W2b_N256_q1_d0_gf_plain_g0_dummyrw_other_r1",
+     "W2b_N256_q1_d0_gf_plain_g0_dummyrw_other_r2",
+     "W2b_N256_q2_d0_gf_plain_g0_dummyrw_other_r0",
+     "W2b_N256_q2_d0_gf_plain_g0_dummyrw_other_r1",
+     "W2b_N256_q2_d0_gf_plain_g0_dummyrw_other_r2",
+     "W2b_N256_q2_d64_gf_plain_g0_dummyrw_other_r0",
+     "W2b_N256_q2_d64_gf_plain_g0_dummyrw_other_r1",
+     "W2b_N256_q2_d64_gf_plain_g0_dummyrw_other_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": [
+     239,
+     307
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "matched-timing control (gap 238/306) without guard-false",
+    "region": "D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W2b_N256_q1_d0_dummyrw_ark_other_r0",
+     "W2b_N256_q1_d0_dummyrw_ark_other_r1",
+     "W2b_N256_q1_d0_dummyrw_ark_other_r2",
+     "W2b_N256_q2_d0_dummyrw_ark_other_r0",
+     "W2b_N256_q2_d0_dummyrw_ark_other_r1",
+     "W2b_N256_q2_d0_dummyrw_ark_other_r2",
+     "W2b_N256_q2_d64_dummyrw_ark_other_r0",
+     "W2b_N256_q2_d64_dummyrw_ark_other_r1",
+     "W2b_N256_q2_d64_dummyrw_ark_other_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": [
+     238,
+     306
+    ],
+    "reuse_issue": null
+   },
+   {
+    "role": "positive control: guard-true mid executed",
+    "region": "D1",
+    "expected": [
+     [
+      1,
+      4
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W2_N256_gf_plain_g1_other_r0",
+     "W2_N256_gf_plain_g1_other_r1",
+     "W2_N256_gf_ws_g1_other_r0",
+     "W2_N256_gf_ws_g1_other_r1",
+     "W2b_N256_q1_d0_gf_plain_g1_other_r0",
+     "W2b_N256_q1_d0_gf_plain_g1_other_r1",
+     "W2b_N256_q1_d0_gf_plain_g1_other_r2",
+     "W2b_N256_q1_d0_gf_ws_g1_other_r0",
+     "W2b_N256_q1_d0_gf_ws_g1_other_r1",
+     "W2b_N256_q1_d0_gf_ws_g1_other_r2",
+     "W2b_N256_q2_d0_gf_plain_g1_other_r0",
+     "W2b_N256_q2_d0_gf_plain_g1_other_r1",
+     "W2b_N256_q2_d0_gf_plain_g1_other_r2",
+     "W2b_N256_q2_d0_gf_ws_g1_other_r0",
+     "W2b_N256_q2_d0_gf_ws_g1_other_r1",
+     "W2b_N256_q2_d0_gf_ws_g1_other_r2",
+     "W2b_N256_q2_d64_gf_plain_g1_other_r0",
+     "W2b_N256_q2_d64_gf_plain_g1_other_r1",
+     "W2b_N256_q2_d64_gf_plain_g1_other_r2",
+     "W2b_N256_q2_d64_gf_ws_g1_other_r0",
+     "W2b_N256_q2_d64_gf_ws_g1_other_r1",
+     "W2b_N256_q2_d64_gf_ws_g1_other_r2"
+    ],
+    "got": [
+     "[[1, 4]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     142,
+     206
+    ],
+    "reuse_issue": null
+   }
+  ],
+  "note": "",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "C1-A-spec",
+  "claim": "Package wording: A_KEEP fill v1, @!UP plain MMA, smem rewrite to v2 (fence), A_REUSE (same descriptor) -> D shows v2 (collector dropped).",
+  "verdict": "CONFIRMED",
+  "ncells": 16,
+  "evidence": [
+   {
+    "role": "test",
+    "region": "D2",
+    "expected": [
+     [
+      2,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "W2_N256_gf_plain_g0_rw_same_r0",
+     "W2_N256_gf_plain_g0_rw_same_r1",
+     "W2_N256_gf_ws_g0_rw_same_r0",
+     "W2_N256_gf_ws_g0_rw_same_r1",
+     "W2b_N256_q1_d0_gf_plain_g0_rw_same_r0",
+     "W2b_N256_q1_d0_gf_plain_g0_rw_same_r1",
+     "W2b_N256_q1_d0_gf_plain_g0_rw_same_r2",
+     "W2b_N256_q2_d0_gf_plain_g0_rw_same_r0",
+     "W2b_N256_q2_d0_gf_plain_g0_rw_same_r1",
+     "W2b_N256_q2_d0_gf_plain_g0_rw_same_r2",
+     "W2b_N256_q2_d64_gf_plain_g0_rw_same_r0",
+     "W2b_N256_q2_d64_gf_plain_g0_rw_same_r1",
+     "W2b_N256_q2_d64_gf_plain_g0_rw_same_r2",
+     "W2b_N64_q4_d0_gf_plain_g0_rw_same_r0",
+     "W2b_N64_q4_d0_gf_plain_g0_rw_same_r1",
+     "W2b_N64_q4_d0_gf_plain_g0_rw_same_r2"
+    ],
+    "got": [
+     "[[2, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": [
+     173,
+     203,
+     239,
+     307
+    ],
+    "reuse_issue": null
+   }
+  ],
+  "note": "N64 q4 cells are out of window by timing (dummy control dropped); the N256 cells carry the claim.",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "C1-B-guardfalse-invalidates",
+  "claim": "A guard-false MMA between a .ws B_KEEP fill (BUFFERb, b=0,1) and the B_REUSE invalidates buffer b, whichever buffer it names (same buffer, the other buffer, or a non-.ws MMA): the reuse reads its own descriptor (w3), not the fill (w1) nor the rewritten fill rows (w2). Controls: no mid MMA keeps; an ACTIVE .ws discard of the other buffer spares b.",
+  "verdict": "CONFIRMED",
+  "ncells": 40,
+  "evidence": [
+   {
+    "role": "test: guard-false mid",
+    "region": "reuse",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B1_b0_midnonws_g0_r0",
+     "B1_b0_midnonws_g0_r1",
+     "B1_b0_midother_g0_r0",
+     "B1_b0_midother_g0_r1",
+     "B1_b0_midsame_g0_r0",
+     "B1_b0_midsame_g0_r1",
+     "B1_b1_midnonws_g0_r0",
+     "B1_b1_midnonws_g0_r1",
+     "B1_b1_midother_g0_r0",
+     "B1_b1_midother_g0_r1",
+     "B1_b1_midsame_g0_r0",
+     "B1_b1_midsame_g0_r1"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "guard-false wrote nothing",
+    "region": "mid",
+    "expected": [],
+    "ok": true,
+    "cells": [
+     "B1_b0_midnonws_g0_r0",
+     "B1_b0_midnonws_g0_r1",
+     "B1_b0_midother_g0_r0",
+     "B1_b0_midother_g0_r1",
+     "B1_b0_midsame_g0_r0",
+     "B1_b0_midsame_g0_r1",
+     "B1_b1_midnonws_g0_r0",
+     "B1_b1_midnonws_g0_r1",
+     "B1_b1_midother_g0_r0",
+     "B1_b1_midother_g0_r1",
+     "B1_b1_midsame_g0_r0",
+     "B1_b1_midsame_g0_r1"
+    ],
+    "got": [
+     "[]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "control: kept across steps",
+    "region": "reuse",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B1_b0_nomid_r0",
+     "B1_b0_nomid_r1",
+     "B1_b1_nomid_r0",
+     "B1_b1_nomid_r1"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "control: active other-buffer discard spares",
+    "region": "reuse",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B1_b0_midother_g1_r0",
+     "B1_b0_midother_g1_r1",
+     "B1_b1_midother_g1_r0",
+     "B1_b1_midother_g1_r1"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "positive control: active same-buffer / non-ws MMA invalidates",
+    "region": "reuse",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B1_b0_midnonws_g1_r0",
+     "B1_b0_midnonws_g1_r1",
+     "B1_b0_midsame_g1_r0",
+     "B1_b0_midsame_g1_r1",
+     "B1_b1_midnonws_g1_r0",
+     "B1_b1_midnonws_g1_r1",
+     "B1_b1_midsame_g1_r0",
+     "B1_b1_midsame_g1_r1"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   }
+  ],
+  "note": "",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "B-discard-rules-ext",
+  "claim": "Extends E0589 4.9 invalidation table: an active .ws discard on BUFFER1 invalidates BUFFER1; an active .ws discard on BUFFER1 spares BUFFER0 (d0 spares b1 was known).",
+  "verdict": "CONFIRMED",
+  "ncells": 6,
+  "evidence": [
+   {
+    "role": "d1 invalidates b1",
+    "region": "reuse",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B1_b1_midsame_g1_r0",
+     "B1_b1_midsame_g1_r1"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "d1 spares b0",
+    "region": "reuse",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B1_b0_midother_g1_r0",
+     "B1_b0_midother_g1_r1"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "d0 spares b1",
+    "region": "reuse",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B1_b1_midother_g1_r0",
+     "B1_b1_midother_g1_r1"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   }
+  ],
+  "note": "",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "C2.1-crosswarp-plain-evicts",
+  "claim": "A plain UTCHMMA from another warp (warp 1), ordered between warp 0's .A_KEEP fill and its .A_REUSE.A_KEEP by an smem-flag handshake inside one __sass__ region, evicts the A collector: warp 0 reads its own descriptor (slot 3). Matched control (handshake, warp 1 idle) keeps at the same reuse-issue time; warp 1's MMA executed after warp 0's fill and fillers (it is the last writer of D1 at N256).",
+  "verdict": "CONFIRMED",
+  "ncells": 50,
+  "evidence": [
+   {
+    "role": "test",
+    "region": "w0_D2",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "P_N256_nk2_hs_w1plain_r0",
+     "P_N256_nk2_hs_w1plain_r1",
+     "Pb_N128_nk8_hs_w1plain_r0",
+     "Pb_N128_nk8_hs_w1plain_r1",
+     "Pb_N256_nk2_hs_w1plain_r0",
+     "Pb_N256_nk2_hs_w1plain_r1",
+     "Pb_N256_nk2_hs_w1plain_r2",
+     "Pb_N256_nk3_hs_w1plain_r0",
+     "Pb_N256_nk3_hs_w1plain_r1",
+     "Pb_N256_nk3_hs_w1plain_r2",
+     "Pb_N256_nk4_hs_w1plain_r0",
+     "Pb_N256_nk4_hs_w1plain_r1",
+     "Pb_N256_nk4_hs_w1plain_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": [
+     278,
+     324,
+     406,
+     440,
+     502
+    ]
+   },
+   {
+    "role": "control: idle handshake keeps",
+    "region": "w0_D2",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "P_N256_nk2_hs_idle_r0",
+     "P_N256_nk2_hs_idle_r1",
+     "Pb_N128_nk8_hs_idle_r0",
+     "Pb_N128_nk8_hs_idle_r1",
+     "Pb_N256_nk2_hs_idle_r0",
+     "Pb_N256_nk2_hs_idle_r1",
+     "Pb_N256_nk2_hs_idle_r2",
+     "Pb_N256_nk3_hs_idle_r0",
+     "Pb_N256_nk3_hs_idle_r1",
+     "Pb_N256_nk3_hs_idle_r2",
+     "Pb_N256_nk4_hs_idle_r0",
+     "Pb_N256_nk4_hs_idle_r1",
+     "Pb_N256_nk4_hs_idle_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": [
+     324,
+     370,
+     372,
+     406,
+     566
+    ]
+   },
+   {
+    "role": "positive control: own plain MMA drops",
+    "region": "w0_D2",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "P_N256_nk2_hs_selfplain_r0",
+     "P_N256_nk2_hs_selfplain_r1",
+     "Pb_N128_nk8_hs_selfplain_r0",
+     "Pb_N128_nk8_hs_selfplain_r1",
+     "Pb_N256_nk2_hs_selfplain_r0",
+     "Pb_N256_nk2_hs_selfplain_r1",
+     "Pb_N256_nk2_hs_selfplain_r2",
+     "Pb_N256_nk3_hs_selfplain_r0",
+     "Pb_N256_nk3_hs_selfplain_r1",
+     "Pb_N256_nk3_hs_selfplain_r2",
+     "Pb_N256_nk4_hs_selfplain_r0",
+     "Pb_N256_nk4_hs_selfplain_r1",
+     "Pb_N256_nk4_hs_selfplain_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": [
+     325,
+     406,
+     407,
+     440,
+     441,
+     567
+    ]
+   },
+   {
+    "role": "order: warp 1 MMA executed last on D1",
+    "region": "w0_D1",
+    "expected": [
+     [
+      1,
+      2
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "P_N256_nk2_hs_w1plain_r0",
+     "P_N256_nk2_hs_w1plain_r1",
+     "Pb_N256_nk2_hs_w1plain_r0",
+     "Pb_N256_nk2_hs_w1plain_r1",
+     "Pb_N256_nk2_hs_w1plain_r2",
+     "Pb_N256_nk3_hs_w1plain_r0",
+     "Pb_N256_nk3_hs_w1plain_r1",
+     "Pb_N256_nk3_hs_w1plain_r2",
+     "Pb_N256_nk4_hs_w1plain_r0",
+     "Pb_N256_nk4_hs_w1plain_r1",
+     "Pb_N256_nk4_hs_w1plain_r2"
+    ],
+    "got": [
+     "[[1, 2]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": [
+     278,
+     324,
+     406,
+     440
+    ]
+   }
+  ],
+  "note": "Timing match: Pb_N256_nk3/nk4 idle and w1plain both issue the reuse at 406 cy (3/3 reps each); P_N256_nk2_hs_w1plain_r1 drops at 324 where P_N256_nk2_hs_idle_r0 keeps at 324. N64 and nk0 handshake cells are uninformative (idle control already dropped).",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "C3.2-ownership",
+  "claim": "One SM-wide A collector owned by the filling warp: when warp 1 does its own .A_KEEP between warp 0's fill and reuse, warp 0's .A_REUSE.A_KEEP returns its own descriptor (slot 3), neither its fill (slot 1: per-warp collectors REFUTED) nor warp 1's A (slot 2: untagged shared collector REFUTED); warp 1's own back-to-back reuse returns warp 1's A (slot 2).",
+  "verdict": "CONFIRMED",
+  "ncells": 25,
+  "evidence": [
+   {
+    "role": "warp 0 reuse -> own desc",
+    "region": "w0_D2",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "P_N256_nk2_hs_w1keep_r0",
+     "P_N256_nk2_hs_w1keep_r1",
+     "Pb_N128_nk8_hs_w1keep_r0",
+     "Pb_N128_nk8_hs_w1keep_r1",
+     "Pb_N128_nk8_hs_w1keep_reuse_r0",
+     "Pb_N128_nk8_hs_w1keep_reuse_r1",
+     "Pb_N256_nk2_hs_w1keep_r0",
+     "Pb_N256_nk2_hs_w1keep_r1",
+     "Pb_N256_nk2_hs_w1keep_r2",
+     "Pb_N256_nk3_hs_w1keep_r0",
+     "Pb_N256_nk3_hs_w1keep_r1",
+     "Pb_N256_nk3_hs_w1keep_r2",
+     "Pb_N256_nk4_hs_w1keep_r0",
+     "Pb_N256_nk4_hs_w1keep_r1",
+     "Pb_N256_nk4_hs_w1keep_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": [
+     406,
+     440,
+     502
+    ]
+   },
+   {
+    "role": "warp 1 own reuse -> its fill",
+    "region": "w1_D2",
+    "expected": [
+     [
+      1,
+      2
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "P_N64_nk0_hs_w1keep_reuse_r0",
+     "P_N64_nk0_hs_w1keep_reuse_r1",
+     "P_N64_nk4_hs_w1keep_reuse_r0",
+     "P_N64_nk4_hs_w1keep_reuse_r1",
+     "P_N64_nk8_hs_w1keep_reuse_r0",
+     "P_N64_nk8_hs_w1keep_reuse_r1",
+     "Pb_N128_nk4_hs_w1keep_reuse_r0",
+     "Pb_N128_nk4_hs_w1keep_reuse_r1",
+     "Pb_N128_nk8_hs_w1keep_reuse_r0",
+     "Pb_N128_nk8_hs_w1keep_reuse_r1"
+    ],
+    "got": [
+     "[[1, 2]]"
+    ],
+    "file": [
+     "res1.json",
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   }
+  ],
+  "note": "Untagged-shared refutation assumes warp 1's collector is still live at warp 0's reuse (pipe busy with warp 0 fillers + warp 1 MMA; pipe-drain model of C3.3). Per-warp refutation rests on C2.1 (foreign plain evicts at matched timing).",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "C3.3-window-vs-queue",
+  "claim": "The A reuse window (gap from before MMA1 to after MMA2 issue; M128 SS bf16, A_REUSE desc -> slot 3) extends with plain MMAs queued ahead of the fill. N256 last keep / first drop: q0 177/209, q1 273/305, q2 369/401, q4 593/625; N64 q4 177/209 (q0-q2 dropped at the 145-cy minimum). Extension per queued N256 MMA = 96..112 cy (q4 bracket), equal to the remaining queued pipe work at MMA1 issue (q*128 - queue issue time 18/46/102 cy): predicted dT 110/210/410 vs measured (64,128]/(160,224]/(384,448] -> consistent with the pipe-drain cause.",
+  "verdict": "CONFIRMED",
+  "ncells": 468,
+  "evidence": [
+   {
+    "file": "result_p11_collA.json",
+    "key": "W3_window_thresholds",
+    "thresholds": {
+     "N64_q0": {
+      "last_keep_gap": null,
+      "first_drop_gap": 145,
+      "monotone": null,
+      "n": 50,
+      "n_keep": 0,
+      "n_drop": 50,
+      "n_other": 0,
+      "distinct_gaps": [
+       145,
+       177,
+       209,
+       241,
+       273,
+       305,
+       337,
+       369,
+       401,
+       433,
+       465,
+       497,
+       529,
+       561
+      ],
+      "qissue": [
+       25
+      ],
+      "n_D1_not_11": 0
+     },
+     "N64_q1": {
+      "last_keep_gap": null,
+      "first_drop_gap": 145,
+      "monotone": null,
+      "n": 50,
+      "n_keep": 0,
+      "n_drop": 50,
+      "n_other": 0,
+      "distinct_gaps": [
+       145,
+       177,
+       209,
+       241,
+       273,
+       305,
+       337,
+       369,
+       401,
+       433,
+       465,
+       497,
+       529,
+       561
+      ],
+      "qissue": [
+       43
+      ],
+      "n_D1_not_11": 0
+     },
+     "N64_q2": {
+      "last_keep_gap": null,
+      "first_drop_gap": 145,
+      "monotone": null,
+      "n": 50,
+      "n_keep": 0,
+      "n_drop": 50,
+      "n_other": 0,
+      "distinct_gaps": [
+       145,
+       177,
+       209,
+       241,
+       273,
+       305,
+       337,
+       369,
+       401,
+       433,
+       465,
+       497,
+       529,
+       561
+      ],
+      "qissue": [
+       71
+      ],
+      "n_D1_not_11": 0
+     },
+     "N64_q4": {
+      "last_keep_gap": 177,
+      "first_drop_gap": 209,
+      "monotone": true,
+      "n": 50,
+      "n_keep": 5,
+      "n_drop": 45,
+      "n_other": 0,
+      "distinct_gaps": [
+       145,
+       177,
+       209,
+       241,
+       273,
+       305,
+       337,
+       369,
+       401,
+       433,
+       465,
+       497,
+       529,
+       561
+      ],
+      "qissue": [
+       127
+      ],
+      "n_D1_not_11": 0
+     },
+     "N256_q0": {
+      "last_keep_gap": 177,
+      "first_drop_gap": 209,
+      "monotone": true,
+      "n": 67,
+      "n_keep": 3,
+      "n_drop": 64,
+      "n_other": 0,
+      "distinct_gaps": [
+       145,
+       177,
+       209,
+       241,
+       273,
+       305,
+       337,
+       369,
+       401,
+       433,
+       465,
+       497,
+       529,
+       561,
+       593,
+       625,
+       657,
+       689,
+       721,
+       753,
+       785,
+       817,
+       849,
+       881,
+       913,
+       945
+      ],
+      "qissue": [
+       25
+      ],
+      "n_D1_not_11": 0
+     },
+     "N256_q1": {
+      "last_keep_gap": 273,
+      "first_drop_gap": 305,
+      "monotone": true,
+      "n": 67,
+      "n_keep": 11,
+      "n_drop": 56,
+      "n_other": 0,
+      "distinct_gaps": [
+       145,
+       177,
+       209,
+       241,
+       273,
+       305,
+       337,
+       369,
+       401,
+       433,
+       465,
+       497,
+       529,
+       561,
+       593,
+       625,
+       657,
+       689,
+       721,
+       753,
+       785,
+       817,
+       849,
+       881,
+       913,
+       945
+      ],
+      "qissue": [
+       43
+      ],
+      "n_D1_not_11": 0
+     },
+     "N256_q2": {
+      "last_keep_gap": 369,
+      "first_drop_gap": 401,
+      "monotone": true,
+      "n": 67,
+      "n_keep": 19,
+      "n_drop": 48,
+      "n_other": 0,
+      "distinct_gaps": [
+       145,
+       177,
+       209,
+       241,
+       273,
+       305,
+       337,
+       369,
+       401,
+       433,
+       465,
+       497,
+       529,
+       561,
+       593,
+       625,
+       657,
+       689,
+       721,
+       753,
+       785,
+       817,
+       849,
+       881,
+       913,
+       945
+      ],
+      "qissue": [
+       71
+      ],
+      "n_D1_not_11": 0
+     },
+     "N256_q4": {
+      "last_keep_gap": 593,
+      "first_drop_gap": 625,
+      "monotone": true,
+      "n": 67,
+      "n_keep": 38,
+      "n_drop": 29,
+      "n_other": 0,
+      "distinct_gaps": [
+       145,
+       177,
+       209,
+       241,
+       273,
+       305,
+       337,
+       369,
+       401,
+       433,
+       465,
+       497,
+       529,
+       561,
+       593,
+       625,
+       657,
+       689,
+       721,
+       753,
+       785,
+       817,
+       849,
+       881,
+       913,
+       945
+      ],
+      "qissue": [
+       127
+      ],
+      "n_D1_not_11": 0
+     }
+    }
+   }
+  ],
+  "note": "Granularity is still 32 cy: the spin-delay loop iterates in 32 cy, so every measured gap is 145+32k (finer-than-32 goal NOT met).",
+  "files": [
+   "result_p11_collA.json",
+   "res1.json",
+   "raw/batch1.json"
+  ]
+ },
+ {
+  "id": "C3.3-finer-than-32",
+  "claim": "Reuse-window drop threshold at < 32-cy granularity (block WF, counted loop + NOP pads; gaps 126..~400 in 1-3 cy steps): M128 N256 q0 last keep 184 / first drop 186 cy (inside batch-1 bracket 177/209); N256 q1 last keep 269 / first drop 288 (with batch 1: (273, 288]); N64 q0: no keep at any gap >= 126 (E0589 bracket (64, 96] not re-measured).",
+  "verdict": "CONFIRMED",
+  "ncells": 270,
+  "evidence": [
+   {
+    "file": "result_p11_collA.json",
+    "key": "WF_fine_thresholds",
+    "thresholds": {
+     "N256_q0": {
+      "last_keep_gap": 184,
+      "first_drop_gap": 186,
+      "monotone": true,
+      "n": 90,
+      "n_keep": 24,
+      "n_drop": 66,
+      "n_other": 0,
+      "qissue": [
+       27,
+       30
+      ]
+     },
+     "N64_q0": {
+      "last_keep_gap": null,
+      "first_drop_gap": 126,
+      "monotone": null,
+      "n": 90,
+      "n_keep": 0,
+      "n_drop": 90,
+      "n_other": 0,
+      "qissue": [
+       27
+      ]
+     },
+     "N256_q1": {
+      "last_keep_gap": 269,
+      "first_drop_gap": 288,
+      "monotone": true,
+      "n": 90,
+      "n_keep": 54,
+      "n_drop": 36,
+      "n_other": 0,
+      "qissue": [
+       45
+      ]
+     }
+    }
+   }
+  ],
+  "note": "the window is sharp: 0 non-monotone cells; threshold differs from the W block (same shape) only through the measured gap definition (before MMA1 -> after MMA2 issue)",
+  "files": [
+   "result_p11_collA.json",
+   "res3.json",
+   "raw/batch3.json"
+  ]
+ },
+ {
+  "id": "C2.2-concurrent-buffers",
+  "claim": "Concurrent .ws issuers each on its own BUFFER0-3 (or all on BUFFER0) do NOT keep their buffers: after concurrent B_KEEP fills (tags 1..4) and an smem rewrite of the fill rows, each warp's concurrent B_REUSE returns its own descriptor (9..12). Single-warp control on each of BUFFER0..3 keeps.",
+  "verdict": "CONFIRMED",
+  "ncells": 26,
+  "evidence": [
+   {
+    "role": "w0",
+    "region": "reuse_w0",
+    "expected": [
+     [
+      1,
+      9
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B2_conc4_own_r0",
+     "B2_conc4_own_r1"
+    ],
+    "got": [
+     "[[1, 9]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "w1",
+    "region": "reuse_w1",
+    "expected": [
+     [
+      1,
+      10
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B2_conc4_own_r0",
+     "B2_conc4_own_r1"
+    ],
+    "got": [
+     "[[1, 10]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "w2",
+    "region": "reuse_w2",
+    "expected": [
+     [
+      1,
+      11
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B2_conc4_own_r0",
+     "B2_conc4_own_r1"
+    ],
+    "got": [
+     "[[1, 11]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "w3",
+    "region": "reuse_w3",
+    "expected": [
+     [
+      1,
+      12
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B2_conc4_own_r0",
+     "B2_conc4_own_r1"
+    ],
+    "got": [
+     "[[1, 12]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "all BUFFER0: w0",
+    "region": "reuse_w0",
+    "expected": [
+     [
+      1,
+      9
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B2_conc4_buf0_r0",
+     "B2_conc4_buf0_r1"
+    ],
+    "got": [
+     "[[1, 9]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "all BUFFER0: w3",
+    "region": "reuse_w3",
+    "expected": [
+     [
+      1,
+      12
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B2_conc4_buf0_r0",
+     "B2_conc4_buf0_r1"
+    ],
+    "got": [
+     "[[1, 12]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "2 warps: w0",
+    "region": "c256",
+    "expected": [
+     [
+      1,
+      9
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "Bb_d_conc2_own_r0",
+     "Bb_d_conc2_own_r1",
+     "Bb_d_conc2_own_r2"
+    ],
+    "got": [
+     "[[1, 9]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "2 warps: w1",
+    "region": "c320",
+    "expected": [
+     [
+      1,
+      10
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "Bb_d_conc2_own_r0",
+     "Bb_d_conc2_own_r1",
+     "Bb_d_conc2_own_r2"
+    ],
+    "got": [
+     "[[1, 10]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "control: single warp keeps BUFFER0..3",
+    "region": "reuse_w0",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B2_solo_buf0_r0",
+     "B2_solo_buf0_r1",
+     "B2_solo_buf1_r0",
+     "B2_solo_buf1_r1",
+     "B2_solo_buf2_r0",
+     "B2_solo_buf2_r1",
+     "B2_solo_buf3_r0",
+     "B2_solo_buf3_r1"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   }
+  ],
+  "note": "Claim = \"each keeps its own buffer\" is REFUTED; the stated loss is CONFIRMED.",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "B-foreign-mma-invalidates",
+  "claim": "Any MMA from another warp invalidates a warp's .ws B buffers (foreign B_KEEP fill on another buffer, foreign B_REUSE miss on another buffer, foreign fill on the same buffer); the warp's own fill or own miss-reuse on another buffer spares them; a buffer filled by another warp is never consumed (reuse reads its own descriptor).",
+  "verdict": "CONFIRMED",
+  "ncells": 29,
+  "evidence": [
+   {
+    "role": "foreign fill BUFFER2",
+    "region": "c256",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "Bb_a_w1fill_other_r0",
+     "Bb_a_w1fill_other_r1",
+     "Bb_a_w1fill_other_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "control: own fill BUFFER1",
+    "region": "c256",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "Bb_a_ctl_selffill_other_r0",
+     "Bb_a_ctl_selffill_other_r1",
+     "Bb_a_ctl_selffill_other_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "foreign miss-reuse BUFFER2",
+    "region": "c256",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "Bb_b_w1reuse_other_r0",
+     "Bb_b_w1reuse_other_r1",
+     "Bb_b_w1reuse_other_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "control: own reuse BUFFER1",
+    "region": "c256",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "Bb_b_ctl_selfreuse_other_r0",
+     "Bb_b_ctl_selfreuse_other_r1",
+     "Bb_b_ctl_selfreuse_other_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "foreign fill same BUFFER0 (not w6, not own refill w5)",
+    "region": "c256",
+    "expected": [
+     [
+      1,
+      3
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "Bb_c_w1fill_same_r0",
+     "Bb_c_w1fill_same_r1",
+     "Bb_c_w1fill_same_r2"
+    ],
+    "got": [
+     "[[1, 3]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "warp 0 filled last, reuses alone: kept",
+    "region": "c256",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "Bb_e_conc2_then_w0_buf0_r0",
+     "Bb_e_conc2_then_w0_buf0_r1",
+     "Bb_e_conc2_then_w0_buf0_r2"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "warp 0 reads another warp's buffer -> own desc (2 warps)",
+    "region": "c256",
+    "expected": [
+     [
+      1,
+      9
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "Bb_f_conc2_then_w0_buf1_r0",
+     "Bb_f_conc2_then_w0_buf1_r1",
+     "Bb_f_conc2_then_w0_buf1_r2"
+    ],
+    "got": [
+     "[[1, 9]]"
+    ],
+    "file": [
+     "res2.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "warp 0 reads another warp's buffer -> own desc (4 warps)",
+    "region": "reuse_w0",
+    "expected": [
+     [
+      1,
+      9
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B2_conc4_then_w0_buf1_r0",
+     "B2_conc4_then_w0_buf1_r1",
+     "B2_conc4_then_w0_buf2_r0",
+     "B2_conc4_then_w0_buf2_r1",
+     "B2_conc4_then_w0_buf3_r0",
+     "B2_conc4_then_w0_buf3_r1"
+    ],
+    "got": [
+     "[[1, 9]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   },
+   {
+    "role": "warp 0 own BUFFER0 after 4-warp fills, reuses alone",
+    "region": "reuse_w0",
+    "expected": [
+     [
+      1,
+      1
+     ]
+    ],
+    "ok": true,
+    "cells": [
+     "B2_conc4_then_w0_buf0_r0",
+     "B2_conc4_then_w0_buf0_r1"
+    ],
+    "got": [
+     "[[1, 1]]"
+    ],
+    "file": [
+     "res1.json"
+    ],
+    "gaps": null,
+    "reuse_issue": null
+   }
+  ],
+  "note": "Tension: B2_conc4_then_w0_buf0_r0/r1 kept although warp 3's fill after-issue stamp is 9 cy later than warp 0's (78 vs 69); pipe order within ~10 cy of concurrent issue is not resolved by these stamps.",
+  "files": [
+   "res1.json",
+   "res2.json",
+   "raw/batch1.json",
+   "raw/batch2.json"
+  ]
+ },
+ {
+  "id": "C3.2-per-warp-collectors",
+  "claim": "Each warp has its own A collector (a foreign MMA leaves it intact)",
+  "verdict": "REFUTED",
+  "evidence": [
+   {
+    "file": "res2.json",
+    "cells": [
+     "Pb_N256_nk3_hs_w1plain_r0",
+     "Pb_N256_nk3_hs_w1plain_r1",
+     "Pb_N256_nk3_hs_w1plain_r2",
+     "Pb_N256_nk4_hs_w1plain_r0",
+     "Pb_N256_nk4_hs_w1plain_r1",
+     "Pb_N256_nk4_hs_w1plain_r2"
+    ],
+    "note": "dropped at reuse-issue 406 cy"
+   },
+   {
+    "file": "res2.json",
+    "cells": [
+     "Pb_N256_nk3_hs_idle_r0",
+     "Pb_N256_nk3_hs_idle_r1",
+     "Pb_N256_nk3_hs_idle_r2",
+     "Pb_N256_nk4_hs_idle_r0",
+     "Pb_N256_nk4_hs_idle_r1",
+     "Pb_N256_nk4_hs_idle_r2"
+    ],
+    "note": "kept at reuse-issue 406 cy"
+   }
+  ],
+  "ncells": 12,
+  "files": [
+   "res2.json"
+  ]
+ },
+ {
+  "id": "C3.2-untagged-shared",
+  "claim": "A REUSE consumes whatever A the single collector holds, regardless of which warp filled it",
+  "verdict": "REFUTED",
+  "evidence": [
+   {
+    "file": "res2.json",
+    "cells": [
+     "Pb_N128_nk8_hs_w1keep_r0",
+     "Pb_N128_nk8_hs_w1keep_r1",
+     "Pb_N128_nk8_hs_w1keep_reuse_r0",
+     "Pb_N128_nk8_hs_w1keep_reuse_r1",
+     "Pb_N256_nk3_hs_w1keep_r0",
+     "Pb_N256_nk3_hs_w1keep_r1",
+     "Pb_N256_nk3_hs_w1keep_r2",
+     "Pb_N256_nk4_hs_w1keep_r0",
+     "Pb_N256_nk4_hs_w1keep_r1",
+     "Pb_N256_nk4_hs_w1keep_r2"
+    ],
+    "note": "warp 0 gets slot 3 (own desc), never slot 2"
+   },
+   {
+    "file": "res1.json",
+    "cells": [
+     "B2_conc4_then_w0_buf1_r0",
+     "B2_conc4_then_w0_buf1_r1",
+     "B2_conc4_then_w0_buf2_r0",
+     "B2_conc4_then_w0_buf2_r1",
+     "B2_conc4_then_w0_buf3_r0",
+     "B2_conc4_then_w0_buf3_r1"
+    ],
+    "note": "B side: warp 0 never reads warp k BUFFERk"
+   }
+  ],
+  "note": "assumes warp 1 collector live at warp 0 reuse (pipe-drain model, C3.3)",
+  "ncells": 16,
+  "files": [
+   "res1.json",
+   "res2.json"
+  ]
+ },
+ {
+  "id": "side-fence-cost",
+  "claim": "In-region rewrite path (4x STS.U16 + FENCE.VIEW.ASYNC.S) lengthens the fill->reuse gap by +31 (N256 q0), +93 (q1), +161 (q2), +57 (N64 q4) cy over the no-rewrite path; the scratch-target (no data change) path costs the same, so the cost is the STS/fence path, growing with queued MMAs (inference: FENCE.VIEW.ASYNC.S waits for queued tensor smem reads).",
+  "verdict": "CONFIRMED",
+  "evidence": [
+   {
+    "file": "res1.json,res2.json",
+    "gaps": {
+     "N256_q0": {
+      "rw_gap": [
+       176
+      ],
+      "norw_gap": [
+       145
+      ],
+      "dummy_gap": [
+       176
+      ]
+     },
+     "N256_q1": {
+      "rw_gap": [
+       238
+      ],
+      "norw_gap": [
+       145
+      ],
+      "dummy_gap": [
+       238
+      ]
+     },
+     "N256_q2": {
+      "rw_gap": [
+       306
+      ],
+      "norw_gap": [
+       145
+      ],
+      "dummy_gap": [
+       306
+      ]
+     },
+     "N64_q4": {
+      "rw_gap": [
+       202
+      ],
+      "norw_gap": [
+       145
+      ],
+      "dummy_gap": [
+       202
+      ]
+     },
+     "N64_q0": {
+      "rw_gap": [
+       176
+      ],
+      "norw_gap": [
+       145
+      ],
+      "dummy_gap": [
+       176
+      ]
+     }
+    }
+   }
+  ],
+  "note": "cost CONFIRMED as measured; the cause is an inference (NOT-EVALUATED)",
+  "ncells": 0,
+  "files": [
+   "res1.json,res2.json"
+  ]
+ },
+ {
+  "id": "side-ptx-fence",
+  "claim": "ptxas lowers fence.proxy.async.shared::cta to FENCE.VIEW.ASYNC.S (E0589 1.12 open item)",
+  "verdict": "CONFIRMED",
+  "evidence": [
+   {
+    "file": "dis_tc5x_p11_collA_1.json",
+    "rows": [
+     153,
+     564
+    ],
+    "note": "rows follow tcgen05.wait::st (FENCE.VIEW.ASYNC.T, row 151) and the rewrite STS (row 559) in source order; row 57 after the mbarrier init is either fence.mbarrier_init or the flag-init fence (not separated)"
+   }
+  ],
+  "ncells": 0,
+  "files": [
+   "dis_tc5x_p11_collA_1.json"
+  ]
+ },
+ {
+  "id": "guardfalse-with-A-flags-keeps",
+  "claim": "A guard-false MMA that itself carries .A_REUSE.A_KEEP keeps the collector",
+  "verdict": "REFUTED",
+  "evidence": [
+   {
+    "file": "res3.json",
+    "cells": [
+     "WG_N128_gark_g0_r0",
+     "WG_N128_gark_g0_r1",
+     "WG_N128_gark_g0_r2",
+     "WG_N256_gark_g0_r0",
+     "WG_N256_gark_g0_r1",
+     "WG_N256_gark_g0_r2",
+     "WG_N64_gark_g0_r0",
+     "WG_N64_gark_g0_r1",
+     "WG_N64_gark_g0_r2"
+    ],
+    "note": "D2 = slot 3 (own desc) in 9/9; see C1-A-guardfalse-with-A-flags"
+   }
+  ],
+  "ncells": 9,
+  "files": [
+   "res3.json"
+  ]
+ },
+ {
+  "id": "open-N64-skip",
+  "claim": "A_REUSE skips the smem read at N64 / N128",
+  "verdict": "NOT-EVALUATED",
+  "evidence": [],
+  "note": "the rewrite path never fits the window: gaps 176/202 (artifact _1) and 109 (N64) / 125 (N128) on the minimal path (artifact _2); dummy controls dropped (W1_N64_*, W2b_N64_q4_*, WM_N64_*, WM_N128_*)",
+  "ncells": 0,
+  "files": []
+ },
+ {
+  "id": "open-pipe-order",
+  "claim": "Which of two MMAs issued within ~10 cy from different SMSPs reaches the pipe first",
+  "verdict": "NOT-EVALUATED",
+  "evidence": [],
+  "note": "B2_conc4_then_w0_buf0 kept with warp 3 stamp 9 cy after warp 0; Bb_a (39 cy later) invalidates",
+  "ncells": 0,
+  "files": []
+ }
+]

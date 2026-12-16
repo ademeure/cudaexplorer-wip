@@ -1,0 +1,135 @@
+{
+ "found": {
+  "10": {
+   "fence_row": 624,
+   "ldtm_row": 625,
+   "fence": "FENCE.VIEW.ASYNC.T",
+   "ldtm": "LDTM R2, tmem[UR0]",
+   "fence_ctl": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 2,
+    "rbar": 7,
+    "wait": 0
+   },
+   "ldtm_ctl": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 3,
+    "rbar": 7,
+    "wait": 36
+   },
+   "between": [
+    "CS2R.32 R6, SR_CLOCKLO",
+    "STTM tmem[UR0], R2",
+    "FENCE.VIEW.ASYNC.T",
+    "LDTM R2, tmem[UR0]",
+    "IADD3 R4, PT, PT, R2, RZ, RZ",
+    "CS2R.32 R7, SR_CLOCKLO"
+   ]
+  },
+  "11": {
+   "fence_row": 640,
+   "ldtm_row": 641,
+   "fence": "FENCE.VIEW.ASYNC.T",
+   "ldtm": "LDTM R2, tmem[UR0]",
+   "fence_ctl": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 3,
+    "rbar": 7,
+    "wait": 0
+   },
+   "ldtm_ctl": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 2,
+    "rbar": 7,
+    "wait": 12
+   },
+   "between": [
+    "CS2R.32 R6, SR_CLOCKLO",
+    "STTM tmem[UR0], R2",
+    "FENCE.VIEW.ASYNC.T",
+    "LDTM R2, tmem[UR0]",
+    "IADD3 R4, PT, PT, R2, RZ, RZ",
+    "CS2R.32 R7, SR_CLOCKLO"
+   ]
+  },
+  "1024": {
+   "fence_row": 654,
+   "ldtm_row": 655,
+   "fence": "FENCE.VIEW.ASYNC.T",
+   "ldtm": "LDTM R2, tmem[UR0]",
+   "fence_ctl": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 3,
+    "rbar": 7,
+    "wait": 0
+   },
+   "ldtm_ctl": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 2,
+    "rbar": 7,
+    "wait": 12
+   },
+   "between": [
+    "CS2R.32 R6, SR_CLOCKLO",
+    "STTM tmem[UR0], R2",
+    "FENCE.VIEW.ASYNC.T",
+    "LDTM R2, tmem[UR0]",
+    "IADD3 R4, PT, PT, R2, RZ, RZ",
+    "CS2R.32 R7, SR_CLOCKLO"
+   ]
+  }
+ },
+ "edits": [
+  {
+   "leafid": 10,
+   "mode": "u2_clear_fence_bit",
+   "row": 625,
+   "before": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 3,
+    "rbar": 7,
+    "wait": 36
+   },
+   "after": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 3,
+    "rbar": 7,
+    "wait": 32
+   },
+   "control_text_after": "{S2 W3 R- B5}",
+   "control_text_before": "{S2 W3 R- B2,5}",
+   "disasm_after": "LDTM R2, tmem[UR0]"
+  },
+  {
+   "leafid": 11,
+   "mode": "u3_clear_all_waits",
+   "row": 641,
+   "before": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 2,
+    "rbar": 7,
+    "wait": 12
+   },
+   "after": {
+    "stall": 2,
+    "yld": 1,
+    "wbar": 2,
+    "rbar": 7,
+    "wait": 0
+   },
+   "control_text_after": "{S2 W2 R- B-}",
+   "control_text_before": "{S2 W2 R- B2,3}",
+   "disasm_after": "LDTM R2, tmem[UR0]"
+  }
+ ],
+ "base_sha": "748610d2be05ad58f6b055e27f8d8b51b97d67e26d17564ea411b7c808275c12"
+}

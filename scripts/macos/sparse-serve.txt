@@ -1,0 +1,9 @@
+# git sparse-checkout patterns (non-cone) for a machine that only SERVES
+# KernelScope and the ISA viewer: no tests or measurement tools, but every
+# file the serves read at run time.
+#   git sparse-checkout set --no-cone --stdin < scripts/macos/sparse-serve.txt
+/*
+!/measured/
+/measured/data/isa/
+!/studio/*/tests/
+/studio/kernelscope/tests/kernels/

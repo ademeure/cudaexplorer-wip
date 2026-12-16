@@ -1,0 +1,12 @@
+# One thread per element of c.
+grid = [16, 1, 1]
+block = [256, 1, 1]
+smem = 0
+trace = { warp = 0 }
+
+[args]
+n = 4096
+a = { fill = "randn", n = 4096, seed = 2 }
+b = { fill = "randn", n = 4096, seed = 3 }
+d = { fill = "randn", n = 4096, seed = 4, mean = 2.0, std = 0.25 }   # kept away from zero: c divides by d
+c = { fill = "zero", n = 4096 }

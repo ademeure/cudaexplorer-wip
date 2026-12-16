@@ -1,0 +1,22 @@
+# Copyright (c) 2026 Aroun Demeure
+# Timing law native resolver and operand role classifier.
+[workspace]
+
+[package]
+name = "timing"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Native resolver, operand role classifier, and contract evaluator for sass-isa/timing."
+
+[lib]
+name = "timing"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

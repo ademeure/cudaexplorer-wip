@@ -1,0 +1,384 @@
+/* compiler.css — the output pane's compiler tab: the Compiler settings card
+   (compilepane.js) and the CompileIQ card (compileiq.js).
+   Semantic tokens only (theme.css): tests/test_settings_ui.py reads this file
+   and refuses a raw color. The control language is toolbar.css's: 24-26 px
+   controls, a 6 px radius, toggle chips whose box is a dot that fills. */
+
+/* ------------------------------------------------------------ the tab body */
+.cp-body {
+  container-type: inline-size;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 8px 12px 12px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.cp-subject { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.cp-cards {
+  display: grid; gap: 12px; align-items: start;
+  grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.2fr);
+}
+@container (max-width: 900px) {
+  .cp-cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --------------------------------------------------------------- a card */
+/* A card's parts flow in rows, so a card wastes little vertical space: each part takes a line of its
+   own, except the head and its actions, which share the first, and the short parts named below. */
+.cp-card {
+  container-type: inline-size;
+  min-width: 0; display: flex; flex-flow: row wrap; align-items: center; gap: 8px 14px;
+  padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 72%, var(--bg));
+}
+.cp-card > * { flex: 1 1 100%; min-width: 0; }
+.cp-card > :is(.cp-head, .cp-actions, .ciq-actions, .ciq-where, .ciq-subject) { flex: 0 1 auto; }
+/* the compiler choice and the code generation switches share a line */
+#cpCard > .cp-sec:is(:has(#lxCompiler), :has(#lxFastMath)) { flex: 0 1 auto; }
+.cp-body.cp-none #cpCard { opacity: .55; }
+.cp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 22px; }
+/* the page header's one-line rule (style.css body.lp header) reaches these headers too; with it a long refusal
+   squeezed the title onto two lines beside it */
+.cp-body .cp-head { flex-wrap: wrap; }
+/* The page header's band (style.css header) reaches these heads too. A head shares its line with the actions, so the
+   band would end mid-line, and it is undone here. */
+.cp-card > .cp-head { padding: 0; border: 0; background: none; min-height: 22px; }
+.cp-head h3 {
+  margin: 0; font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1))); font-weight: 650;
+  letter-spacing: .01em; color: var(--fg);
+}
+/* a refusal is read in full: it wraps under the title instead of being cut */
+.cp-status {
+  margin-left: auto; color: var(--muted); min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* the field a refusal came from (compilepane.js markField) */
+/* #cpCard: it must outrank the control family's own border below */
+#cpCard input[aria-invalid="true"] { border-color: var(--bad); }
+/* a section is a row: its caption before its control, a note or a second line under them at the full width */
+.cp-sec { display: flex; flex-flow: row wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.cp-sec > :is(.cp-note, .cp-hint, .cp-cmd) { flex: 1 1 100%; }
+/* a text box asks for room for its whole example (the Defines one, 21 characters), so a switch beside it, Dim
+   inactive #if, takes the next line rather than the box's room */
+.cp-sec > .cp-mono { flex: 1 1 calc(22ch + 16px); width: auto; min-width: 0; }
+/* a hint is its label's hover (index.html cp-tip); the element stays for aria-describedby and a refusal's anchor */
+.cp-sec > .cp-tip { display: none; }
+/* "Code generation" and "Resolved": the switches and the nvcc line say what they are */
+#cpCard .cp-sec > div.cp-cap { display: none; }
+#lxResolvedSec > .cp-cmd { flex: 1 1 12em; }
+.cp-config { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+/* an import's card: its build note alone, since nothing here compiles it */
+#cpCard.cp-import .cp-sec:not(#lxResolvedSec), #cpCard.cp-import .cp-config { display: none; }
+@container (max-width: 470px) {
+  .cp-config { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+}
+.cp-config .cp-hint:empty { display: none; }
+.cp-config .ed-auto { align-self: start; }
+.cp-config .cp-cmd:has(.cp-samedefs) { display: none; }
+/* the compile-time analysis, under its button (app.js ctAdvHost) */
+#cpCard #ctAdvOut { padding: 0; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+#cpCard #ctAdvOut .ctadv-x { margin-left: auto; }
+#cpCard #ctAdvOut .ctadv-phases { border-collapse: collapse; }
+#cpCard #ctAdvOut .ctadv-phases td { padding: 1px 10px 1px 0; }
+#ctAdvOut .ctadv-stage { white-space: nowrap; }
+/* nvcc's advisor report reads in the card's text and wraps at its width; the fold grows and the pane scrolls it, so it
+   is no box that scrolls both ways inside the scrolling pane */
+#ctAdvOut .ctadv-advice { font: inherit; margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cp-cap {
+  font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); font-weight: 700;
+  letter-spacing: .09em; text-transform: uppercase; color: var(--muted);
+}
+.cp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.cp-hint { color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); line-height: 1.45; }
+.cp-note {
+  color: var(--warn); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); line-height: 1.45;
+  padding: 4px 8px; border-radius: 6px; overflow-wrap: anywhere;   /* a long quoted token wraps inside the box */
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+}
+.cp-card [hidden] { display: none !important; }
+/* "Every kernel's builds" (compilepane.js everyBuildCard): the Settings dialog's own rows (settings.css .kss-row) */
+.cp-every-rows { min-width: 0; }
+.cp-every-rows > .kss-row:first-child { border-top-color: transparent; }
+
+/* ------------------------------------------------------ controls (family) */
+.cp-field { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); white-space: nowrap; }
+/* a label that names a control sits at the body size, the chosen 2 px
+   step under the control's face (execpane.css "LABELS THAT NAME A CONTROL") */
+.cp-card .cp-field { font-size: var(--ui-font-size); }
+.cp-card :is(input[type="number"], input[type="text"], input:not([type]), select) {
+  height: max(26px, calc(1.2em + 8px)); box-sizing: border-box; padding: 0 7px;
+  font-size: var(--control-font-size); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 6px;
+  background: color-mix(in srgb, var(--bg2) 80%, transparent);
+}
+.cp-card select { padding-right: 22px; cursor: pointer; }
+/* a select hugs its longest choice instead of stretching across the card */
+.cp-sec > select { max-width: 100%; }
+.cp-card input[type="number"] { width: 8ch; }
+.cp-card :is(input, select):hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.cp-card :is(input, select, button, summary):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 75%, transparent); outline-offset: 1px;
+}
+/* A Tab onto a control below a short docked pane scrolls it just to the pane's edge, which cut its ring off there
+   (Copy, Search & bandwidth at 1440x900); the scroll keeps the ring's room. */
+.cp-card :is(input, select, button, summary) { scroll-margin-block: 6px; }
+.cp-card :is(input, select):disabled { opacity: .5; cursor: default; }
+.cp-card .cp-mono {
+  width: 100%; font-family: var(--mono);
+  font-size: calc(var(--control-font-size) * 0.98);
+}
+.cp-card :is(button, .ed-btn) {
+  height: 24px; margin: 0; padding: 0 10px;
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  font-weight: 500; line-height: 1; white-space: nowrap;
+  color: var(--fg); background: color-mix(in srgb, var(--chip) 70%, transparent);
+  border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+.cp-card :is(button, .ed-btn):hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--chip));
+}
+.cp-card :is(button, .ed-btn):disabled { opacity: .45; cursor: default; }
+/* A busy button that keeps the focus looks off by its colours, not opacity, which would fade its focus ring too. */
+.cp-card :is(button, .ed-btn)[aria-disabled="true"] {
+  color: var(--muted); border-color: color-mix(in srgb, var(--border) 45%, transparent); background: transparent; cursor: default;
+}
+.cp-card .cp-primary {
+  color: color-mix(in srgb, var(--ok) 85%, var(--fg)); font-weight: 650; padding: 0 12px;
+  border-color: color-mix(in srgb, var(--ok) 55%, transparent);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+.cp-card .cp-primary:hover:not(:disabled) { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 20%, transparent); }
+
+/* a label that wraps a checkbox is a toggle chip (toolbar.css's family) */
+.cp-card label:is(.cp-chip, .ed-auto):has(> input[type="checkbox"]) {
+  height: 26px; padding: 0 11px 0 9px; margin: 0;
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); color: var(--muted);
+  white-space: nowrap; cursor: pointer; user-select: none;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 999px; background: transparent;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+.cp-card label:is(.cp-chip, .ed-auto):has(> input[type="checkbox"]):hover {
+  color: var(--fg); border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.cp-card label:is(.cp-chip, .ed-auto):has(> input[type="checkbox"]:checked) {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.cp-card label:is(.cp-chip, .ed-auto) > input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; margin: 0; flex: none;
+  width: 8px; height: 8px; border-radius: 50%;
+  border: 1.5px solid var(--muted); background: transparent; cursor: pointer;
+}
+.cp-card label:is(.cp-chip, .ed-auto) > input[type="checkbox"]:checked {
+  border-color: var(--accent); background: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.cp-card label:has(> input[type="checkbox"]:disabled) { opacity: .55; cursor: default; }
+/* forced colours paint every fill in the canvas colour: an on dot keeps a system-coloured fill, with no opt-out of
+   the repaint, so the focus ring stays corrected (toolbar.css) */
+@media (forced-colors: active) {
+  .cp-card label:is(.cp-chip, .ed-auto) > input[type="checkbox"]:checked {
+    border-color: Highlight; background: Highlight; box-shadow: none;
+  }
+}
+.cp-chip code { font-family: var(--mono); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); color: var(--muted); }
+.cp-chip:has(> input:checked) code { color: color-mix(in srgb, var(--accent) 70%, var(--fg)); }
+
+/* ------------------------------------------------ the resolved flags line */
+.cp-cmd {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding: 5px 5px 5px 10px; border-radius: 7px;
+  border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 75%, var(--bg2));
+}
+.cp-cmd code {
+  flex: 1 1 auto; min-width: 0; font-family: var(--mono);
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); color: var(--fg);
+  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5;
+}
+/* the program the flags belong to; decoration, so Copy and a selection
+   carry the flags alone */
+.cp-cmd code:not(.cp-muted)::before { content: "nvcc "; color: var(--muted); }
+.cp-cmd code.cp-muted { color: var(--muted); font-style: italic; }
+/* one argument per atom: the line breaks between flags, and inside one only
+   when it alone is wider than the line */
+.cp-cmd .cp-tok { display: inline-block; max-width: 100%; }
+/* Copy says "copied" or "failed" for a moment (KChrome.copyText): two empty rows hold the longer words' width, so
+   the button never moves under the pointer. Their text is decoration, so it adds no words to the button's name. */
+.cp-card .cp-cmd button { flex: none; display: inline-grid; gap: 0; align-content: center; justify-items: center; }
+.cp-cmd button::before, .cp-cmd button::after { height: 0; overflow: hidden; visibility: hidden; }
+.cp-cmd button::before { content: "copied" / ""; }
+.cp-cmd button::after { content: "failed" / ""; }
+
+/* the card's actions, on its head's line (every section's action is first) */
+.cp-actions { gap: 8px 10px; }
+
+/* ========================================================== the CompileIQ card */
+.ciq { gap: 11px; }
+.ciq-by {
+  font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1))); font-weight: 700; letter-spacing: .1em;
+  color: var(--muted); padding: 2px 6px; border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+}
+/* the availability pill: a dot and a few words, colored by state */
+.ciq-state {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; padding: 0 9px; border-radius: 999px; white-space: nowrap;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); color: var(--muted);
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  max-width: 60%; overflow: hidden; text-overflow: ellipsis;
+}
+.ciq-state::before {
+  content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted);
+}
+.ciq-state[data-state="checking"]::before { animation: ciq-pulse 1.1s ease-in-out infinite; }
+/* while the servers are asked the wait's own spinner turns, so the dot steps aside: one busy mark per chip */
+.ciq-state:has(> .ks-wait)::before { display: none; }
+.ciq-state[data-state="ready"] { color: var(--fg); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.ciq-state[data-state="ready"]::before { background: var(--ok); }
+.ciq-state[data-state="running"] { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.ciq-state[data-state="running"]::before { background: var(--accent); animation: ciq-pulse 1.1s ease-in-out infinite; }
+.ciq-state[data-state="none"]::before { background: color-mix(in srgb, var(--muted) 60%, transparent); }
+.ciq-state[data-state="error"] { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.ciq-state[data-state="error"]::before { background: var(--bad); }
+@keyframes ciq-pulse { 50% { opacity: .35; } }
+
+.ciq-where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ciq-where select { min-width: 190px; max-width: 100%; }
+.ciq-note { color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); line-height: 1.45; min-width: 0; }
+.ciq-callout {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 8px 10px; border-radius: 7px; line-height: 1.5;
+  border: 1px solid color-mix(in srgb, var(--info) 35%, transparent);
+  background: color-mix(in srgb, var(--info) 7%, transparent);
+  color: var(--fg); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.ciq-callout p { margin: 0; }
+.ciq-callout code, .ciq-note code, .ciq-status code {
+  font-family: var(--mono); font-size: .95em;
+  padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--chip) 80%, transparent);
+}
+.ciq-subject { color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.ciq-subject b { color: var(--fg); font-weight: 600; }
+
+/* the campaign's fields and the Search & bandwidth fold share a line; opened, the fold takes its own */
+.ciq-setup { display: flex; flex-flow: row wrap; align-items: center; gap: 8px 16px; }
+.ciq-setup > .ciq-more[open] { flex-basis: 100%; }
+/* The Search & bandwidth fold still opens with no server ready, so it stays whole, focus ring included; what it holds
+   fades with the rest of the setup. */
+.ciq-setup.ciq-off > :not(.ciq-more), .ciq-setup.ciq-off > .ciq-more > :not(summary) { opacity: .5; }
+/* the fields wrap whole: grid columns that shrank below their words ran each field into the next and the last past the
+   card's edge (1280 px, or Large text at 1440) */
+.ciq-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.ciq-controls input[type="number"] { width: 7.5ch; }
+/* an optional number shows "optional" until one is typed: as wide as what it shows, never narrower than the others */
+.ciq-controls input[type="number"][placeholder] { field-sizing: content; width: auto; min-width: 7.5ch; }
+.ciq-more > summary {
+  cursor: pointer; color: var(--muted); width: max-content; list-style: none;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); padding: 2px 0;
+}
+.ciq-more > summary::-webkit-details-marker { display: none; }
+.ciq-more > summary::before { content: "▸ "; }
+.ciq-more[open] > summary::before { content: "▾ "; }
+.ciq-more > summary:hover { color: var(--fg); }
+.ciq-more .ciq-controls { margin: 8px 0 6px; }
+.ciq-more .ciq-wide { flex: 1 1 100%; }
+.ciq-more .ciq-wide input { flex: 1 1 auto; min-width: 0; }
+.ciq-more .ciq-wide { display: flex; }
+.ciq-more .cp-hint { max-width: 720px; }
+
+.ciq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ciq-actions select { margin-left: auto; max-width: 280px; }
+.ciq-status { line-height: 1.5; overflow-wrap: anywhere; min-height: 1.5em; }
+/* an empty status takes no line, but stays in the accessibility tree so its next message is announced */
+.ciq-status:empty { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+.ciq-status.ciq-bad { color: var(--bad); }
+.ciq-status.ciq-good { color: var(--ok); }
+#ciqErrorText {
+  margin: 4px 0 0; max-height: 200px; overflow: auto; white-space: pre-wrap;
+  overflow-wrap: anywhere; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); color: var(--bad);
+}
+
+/* ------------------------------------------------------------- a campaign */
+.ciq-run { display: flex; flex-direction: column; gap: 10px; }
+.ciq-bar { position: relative; height: 5px; border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, var(--border) 70%, transparent); }
+.ciq-bar > i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit;
+  background: var(--accent); transition: width .3s ease-out; }
+.ciq-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ciq-tile {
+  display: flex; flex-direction: column; gap: 5px; min-width: 0;
+  padding: 8px 10px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+.ciq-tile span { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ciq-tile strong { font-size: max(min(19px, var(--chrome-floor, 10px)), calc(19px * var(--chrome-scale, 1))); font-weight: 560; font-variant-numeric: tabular-nums; color: var(--fg); }
+.ciq-tile small { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); font-weight: 400; }
+.ciq-tile.ciq-win strong { color: var(--ok); }
+.ciq-tile.ciq-loss strong { color: var(--warn); }
+.ciq-ci { grid-column: 1 / -1; margin: 0; color: var(--muted); line-height: 1.5; }
+.ciq-ci b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.ciq-chart { display: block; width: 100%; height: 120px; }
+.ciq-chart .ciq-axis { stroke: color-mix(in srgb, var(--border) 90%, transparent); stroke-width: 1; }
+.ciq-chart .ciq-one { stroke: var(--muted); stroke-dasharray: 4 4; opacity: .7; }
+.ciq-chart .ciq-best { fill: none; stroke: var(--ok); stroke-width: 1.5; opacity: .9; }
+.ciq-chart circle { fill: var(--accent); }
+.ciq-chart circle.ciq-up { fill: var(--ok); }
+.ciq-chart circle.ciq-down { fill: color-mix(in srgb, var(--muted) 80%, transparent); }
+.ciq-chart .ciq-rej { stroke: var(--bad); stroke-width: 1.4; opacity: .75; }
+.ciq-chart text { fill: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-family: var(--mono); }
+
+.ciq-winner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 9px 10px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
+  background: color-mix(in srgb, var(--ok) 7%, transparent);
+}
+.ciq-winner > span { color: var(--fg); margin-right: auto; line-height: 1.4; }
+
+.ciq-history > summary { cursor: pointer; color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); padding: 2px 0; }
+.ciq-table-wrap { max-height: 320px; overflow: auto; margin-top: 6px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); border-radius: 7px; }
+.ciq-table { width: 100%; border-collapse: collapse; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); text-align: left; }
+.ciq-table th, .ciq-table td { padding: 5px 8px; vertical-align: top; font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.ciq-table th { position: sticky; top: 0; z-index: 1; color: var(--muted); font-weight: 600;
+  background: var(--panel); }
+.ciq-table td.ciq-ok { color: var(--ok); }
+.ciq-table td.ciq-no { color: var(--muted); }
+.ciq-table details > summary { cursor: pointer; color: var(--muted); }
+.ciq-table pre { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 520px;
+  max-height: 180px; overflow: auto; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+
+/* the CompileIQ entry point outside the tab: the launch tab's chip carries a
+   dot the card's state colors (the source drawer's Compiler… button did too,
+   until it moved into Settings on 2026-12-08) */
+.ciq-dot::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  margin-right: 5px; vertical-align: middle; background: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+:root[data-ciq="ready"] .ciq-dot::before { background: var(--ok); }
+:root[data-ciq="running"] .ciq-dot::before { background: var(--accent); }
+:root[data-ciq="none"] .ciq-dot::before { background: color-mix(in srgb, var(--muted) 45%, transparent); }
+/* forced colours drew the dot in the canvas colour, so it vanished and left a gap: it keeps system colours there,
+   GrayText while no server answers too (the none rule above outranks the plain one). The browser keeps a system
+   colour an author gives, so the dot needs no opt-out of the repaint. */
+@media (forced-colors: active) {
+  .cp-card :is(button, .ed-btn)[aria-disabled="true"] { color: GrayText; border-color: GrayText; opacity: 1; }
+  .ciq-dot::before, :root[data-ciq="none"] .ciq-dot::before { background: GrayText; }
+  :root[data-ciq="ready"] .ciq-dot::before { background: CanvasText; }
+  :root[data-ciq="running"] .ciq-dot::before { background: Highlight; }
+}
+
+@container (max-width: 560px) {
+  .ciq-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ciq-actions select { margin-left: 0; max-width: 100%; }
+  .ciq-state { max-width: 100%; }
+}

@@ -1,0 +1,165 @@
+{
+ "key": "p07_mnmajor_tsa",
+ "result": {
+  "topic": "p07_mnmajor_tsa (E0590): MN-major cells re-tested with a sentinel D and a nonzero C; TS reading A from TMEM shown by value for every TS kind (B200)",
+  "findings_md": "## p07_mnmajor_tsa: results (B200, cta_group::1, M=128, N=64, one MMA)\n\n**GPU spent: 33.24 Modal GPU-s of the 50-s budget** (`kbrun.gpu_spent()`; ledger `x_p07_mnmajor_tsa/gpu_ledger.jsonl`, batch `be3b88b748e4`: 16 items, 196 cfgs).\n- An earlier submit (`7058a3d62335`, 20 items) was polled for about 34 min. KernelBox then answered \"Unknown or inaccessible submission_id\".\n- I killed that poller and resubmitted the plan as b2. Nothing was logged for b1 (`raw/b1_LOST.json`).\n- Wall clock: 23:19 to 00:06.\n\n### Method\nEverything is cfg-only on existing artifacts, with no new build.\n- **Dense kinds** (bf16, f16, tf32, e4m3, u8, s8) used `tc5x_num2_1` (`sem2_*`):\n  - mode 3 = one `!UPT` MMA on a sentinel D (0x7fc0dead);\n  - mode 1 = one `UPT` MMA on a random nonzero C image (dimg).\n- **Block-scaled kinds** (mxf8, mxf4, nvf4) used a binary-edited `tc5_sem`:\n  - the k0 (nmma=1) MMA of `sem_qs_ss`, `sem_o2_ss` and `sem_o4_ss` is set to UPT, so the C arm is one UPT MMA with uniform C = 1000.0;\n  - the sentinel arm is nmma=2 (`!UPT` then `UPT`), which expects 2\u00b7A\u00b7B;\n  - edited sha f70bee8c\u2026, edit log in `plan.json`;\n  - the edit is validated by the K-major controls, which give C+A\u00b7B rather than the edit-wrong rival.\n- **TS forms**: `sem2_{h,q,i}_ts`, `tc5_sem` `sem_qs_ts`/`sem_o4_ts`, and `tc5x_blockscale_1` `sem_o2_ts`.\n- **One image per kind.** Twelve 8-KiB smem regions, each holding its own random logical matrix:\n  - A and B K-major;\n  - A and B MN-major in none, 128B, 64B, 32B and mode 1 (128B with 32-B atom).\n- **Values** are small dyadic numbers, so C+A\u00b7B is exact in f32/s32.\n- **K-major positive control** runs on the same image, in both arms.\n- **Rivals scored per cell (out of 8192):**\n  - \"contributes 0\" (D=0 or D=C) and \"sentinel kept\";\n  - the K-major reading of the MN bytes, swapped LBO/SBO, nibble swap (4-bit);\n  - for TS, the smem-A reference.\n- All rivals were checked on CPU before the submit (\u2265 4000/8192 differences). The one exception is tf32 swapped LBO/SBO: K=8 has a single k-group, so that rival is identical to the law.\n\n### CORE 1: MN-major (`x_p07_mnmajor_tsa/result.json`; cell names \"<kind> SS A:<..> B:<..> arm=sent|C\")\n- **K-major controls pass for all 9 kinds:** 8192/8192 in both arms (`<kind> SS A:K B:K arm=*`).\n- **tf32 MN-major in none, 128B, 64B and 32B (A and B, 8 cells \u00d7 2 arms): A\u00b7B contributes exactly 0.**\n  - `!UPT` writes 0 over the sentinel: D = 0x0 in 8192/8192 (e.g. `tf32 SS A:MN/none B:K arm=sent`).\n  - `UPT` returns C bit-exact (`... arm=C`). Law matches are only 76\u2013110/8192, all coincidences.\n  - On the same image, tf32 MN-major mode 1 (A and B) gives the law, 8192/8192, in both arms.\n  - Practical consequence: a tf32 user who picks MN-major without mode 1 silently gets C (accumulate) or zeros (`!UPT`).\n- **Non-tf32 MN-major mode 1 contributes exactly 0 for bf16, f16, e4m3, u8, s8 and mxf8, on A and on B.**\n  - The sentinel arm reads 0x0 in 8192/8192. For mxf8 that arm is nmma=2.\n  - The C arm returns C. Law matches are 0\u201365/8192.\n  - Cells: `<kind> SS A:MN/mode1 B:K` and `<kind> SS A:K B:MN/mode1`.\n- **f16 MN-major in none, 128B, 64B and 32B (A and B) reads the MN-major address law by value:** 8192/8192 in both arms. f16 now behaves exactly like bf16.\n- **bf16, e4m3, u8 and s8 MN-major in none, 128B, 64B and 32B (A and B) give the law:** 8192/8192 in both arms. For s8 the swizzled layouts are new.\n- **mxf8 MN-major (A and B) in none, 128B, 64B and 32B gives the law:** 8192/8192 in both arms. 32B was NOT-EVALUATED before; mode 1 contributes 0.\n- **mxf4 and nvf4 B MN-major trap.** Each item ran 10 cfgs: none, sw128, sw64, sw32 and mode 1 \u00d7 2 arms, with none first.\n  - Both items failed with CUDA_ERROR_ILLEGAL_INSTRUCTION (715): items S5 and S8, cells `mxf4|nvf4 SS A:K B:MN/* arm=*`, `raw/b2.json` results[11] and [12].\n  - The claim \"the item runs without trap\" is REFUTED.\n  - Which layout cfg trapped is NOT-EVALUATED, because the cells were not isolated.\n- **Rival separation.** Across the 136 law cells the best rival reaches only 111/8192. Across the 40 contributes-0 cells the law reaches only 110/8192.\n\n### CORE 2: TS reads A from TMEM (`result.json`, cells `<kind> TS A:K B:K arm=*`)\nCONFIRMED for all 9 TS kinds: bf16, f16 (f16 A and f16 B), tf32, e4m3, u8, s8, mxf8, mxf4 and nvf4.\n- D equals the TMEM-A reference in 8192/8192, in both arms.\n  - Dense: sentinel `!UPT` and C `UPT`.\n  - Block-scaled: nmma 1 and nmma 2 (D = 2\u00b7A\u00b7B).\n- The smem at the A offset held a different random matrix (A_K). The smem-A reference matched only 9\u201368/8192.\n- The same image run SS (K-major control) reproduces that smem-A reference 8192/8192 on silicon, so the poison was live.\n- This closes \"TS-A for s8 and f16-format A NOT-EVALUATED\" (\u00a72.7) and the num2 open item (\u00a74.10).\n\n### Verdicts\nAll claims, with file and cells, are in `verdicts.json` (written by `verdicts.py`).\n\n### Not done (remaining)\n- **Per-layout attribution of the mxf4/nvf4 B MN-major 715.** The next step is one cfg per item (B none, then 128B). The estimate is about 19 GPU-s for a single 1-item batch, which would overrun the 50-s budget; 16.8 s remain.\n- **Mechanism of \"contributes 0\"** (operand read as zero, or the product dropped) is NOT-EVALUATED. For the tf32 MN-major cells the swapped-LBO/SBO rival cannot be told from the law; those cells contribute 0, so it does not matter.\n- **Scope.** Only M=128, N=64, one MMA, uniform scales of 1.0. Not tested here:\n  - sparse, .ws, cta_group::2, M=64;\n  - TS together with an MN-major B.\n- **Wall-clock note.** The b1 submission was lost on the KernelBox side after a long placement wait. No GPU time was logged for it, and whether it was billed is unknown.",
+  "files": [
+   "<scratch>/tc5/x_p07_mnmajor_tsa/p7lib.py",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/plan.py",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/run.py",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/analyze.py",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/verdicts.py",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/fetch_cubins.py",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/plan.json",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/plan.pkl",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/raw/b2.json",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/raw/b1_LOST.json",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/b2_hw.pkl.z",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/b2_run.log",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/result.json",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/summary.json",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/verdicts.json",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/gpu_ledger.jsonl",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/cub/tc5_sem.cubin",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/cub/tc5x_blockscale_1.cubin",
+   "<scratch>/tc5/x_p07_mnmajor_tsa/cub/tc5x_num2_1.cubin"
+  ],
+  "open": [
+   "mxf4/nvf4 B MN-major: which layout traps 715 is not attributed; next step is one cfg per item (B none, then 128B), about 19 GPU-s per 1-item batch, which would overrun the budget (16.8 s left)",
+   "Mechanism of 'contributes exactly 0' (tf32 MN-major none/128B/64B/32B; non-tf32 mode-1 MN-major): operand read as zero vs product dropped is NOT-EVALUATED; observable: !UPT writes 0, UPT returns C",
+   "Scope limits: only M=128, N=64, one MMA, cta_group::1, uniform scale factors of 1.0; sparse, .ws, cg2, M=64 and TS combined with an MN-major B not tested",
+   "b1 submission 7058a3d62335 was lost by KernelBox after about 34 min; no GPU logged; whether it was billed is unknown"
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "GPU spent 33.24 Modal GPU-s of the 50-s budget (kbrun.gpu_spent(); ledger batch be3b88b748e4: 16 items, 196 cfgs)",
+    "status": "CONFIRMED",
+    "note": "gpu_ledger.jsonl and mcp/gpu_ledger_all.jsonl each have one line: sid be3b88b748e4, 16 items, gpu_s 33.24. The ncfg values in plan.json sum to 196. The figure is the kbrun.billed_s estimate (placed_to_finished_s 18.244 plus the 15-s boot allowance), not a Modal invoice. 50 \u2212 33.24 = 16.76."
+   },
+   {
+    "claim": "Earlier submit 7058a3d62335 (20 items) was polled about 34 min, then KernelBox answered 'Unknown or inaccessible submission_id'; nothing was logged for b1",
+    "status": "NOT-CHECKABLE",
+    "note": "Neither ledger has a b1 entry, which supports 'nothing logged'. The only evidence for the poll duration and the server reply is the agent's own note (raw/b1_LOST.json). A poll-argument file, mcp/tmp/tmpdflhftwn.json (00:01), shows that sid was polled with until=end. Whether b1 was billed cannot be checked."
+   },
+   {
+    "claim": "Wall clock 23:19 to 00:06",
+    "status": "NOT-CHECKABLE",
+    "note": "Package file mtimes run from 23:21 to 00:05, which is consistent. No log records the start time."
+   },
+   {
+    "claim": "Everything is cfg-only on existing artifacts; dense = tc5x_num2_1 mode 3 (one !UPT MMA on sentinel 0x7fc0dead) and mode 1 (one UPT MMA on a random C image, dimg)",
+    "status": "CONFIRMED",
+    "note": "The cubin sha256 KernelBox reports for each item equals the patches.json sha (f0537434 num2, 9cd7cc73 sem, 8700cf80 blockscale_1). The gen_num2.py source has mode 1 = MOD(UPT) and mode 3 = MOD(!UPT), with D <- dimg when cfg[14] == 0xffffffff. The cfg rows actually sent (sha-verified against the returned input sha256) carry mode 3 with 0x7fc0dead and mode 1 with 0xffffffff. The C images are random: integers \u221260..60 for floats, \u22121000..1000 for ints."
+   },
+   {
+    "claim": "Block-scaled: binary-edited tc5_sem (k0 of sem_qs_ss/o2_ss/o4_ss -> UPT, sha f70bee8c...); C arm = one UPT MMA on uniform C = 1000.0; sentinel arm nmma=2 expects 2AB; the edit is validated by the K-major controls (C+AB, not the edit-wrong rival)",
+    "status": "CONFIRMED",
+    "note": "The edit log is in plan.json (instruction 458 in each kernel; the pair 479/480 is untouched). In all 3 kinds the K-major C arm gives 1000+AB at 8192/8192 and the edit-wrong rival scores 0. Timing T[1] is about 136 cy for nmma=1 and 184\u2013188 for nmma=2, consistent with 1 vs 2 MMAs. Flaw: the sentinel-arm edit_wrong_rival is mis-specified. It is CU+2AB, but the D-init in that arm is the NaN sentinel, so an edit-wrong run would give NaN. This is harmless because the law matched."
+   },
+   {
+    "claim": "Twelve 8-KiB regions with independent random matrices (A/B K-major; MN-major none/128B/64B/32B/mode1); values are small dyadics, so C+A\u00b7B is exact",
+    "status": "CONFIRMED",
+    "note": "In every one of the 176 run cells, my own gather from the sha-verified sent smem image reproduces the agent's logical matrices. Caveat: 62.5% of every 96-KiB image is unwritten and zero (see method flaws)."
+   },
+   {
+    "claim": "All rivals were checked on CPU before submit (>=4000/8192 differences) except tf32 swapped LBO/SBO, identical to the law because K=8 has a single k-group",
+    "status": "CONFIRMED",
+    "note": "plan.json disc: the only entries below 4000 are the 16 tf32 MN none/sw cells, swapped_lbo_sbo = 0. More precisely, the rival is identical because geom() gives tf32 LBO == SBO (128/128, 1024/1024, 512/512, 256/256). K//8 = 1 caused that equality, and the k-group term is never exercised."
+   },
+   {
+    "claim": "K-major controls pass for all 9 kinds, 8192/8192 in both arms",
+    "status": "CONFIRMED",
+    "note": "I re-derived all 18 cells from raw/b2.json outputs, using my own decoders and address code."
+   },
+   {
+    "claim": "tf32 MN-major none/128B/64B/32B (A and B): !UPT gives D=0x0 in 8192/8192 over the sentinel; UPT returns C bit-exact; law matches 76\u2013110/8192",
+    "status": "CONFIRMED",
+    "note": "All 16 cells: sent arm has 8192 zeros (0x0), C arm has 8192 equal to the dimg C. Law hits are 76\u2013110, exactly the elements where A\u00b7B = 0. This is an observation for one LBO/SBO geometry per layout (LBO = SBO), with only one operand MN-major at a time. 'Reads an all-zero part of smem' is not excluded by design (method flaws)."
+   },
+   {
+    "claim": "tf32 MN-major mode 1 (A and B) gives the law, 8192/8192, both arms",
+    "status": "CONFIRMED",
+    "note": "4 cells at 8192; LBO 2048 and SBO 512 are both exercised."
+   },
+   {
+    "claim": "Practical consequence: a tf32 user who picks MN-major without mode 1 silently gets C (accumulate) or zeros (!UPT)",
+    "status": "UNSUPPORTED",
+    "note": "This extrapolates beyond the tested cells. Only one descriptor geometry per layout was run (with LBO == SBO), at M=128, N=64, K=8, as a single MMA with one operand MN-major. The tested cells show exactly this behaviour, but other user geometries, both-operand MN-major, other shapes and multi-k-step loops are untested."
+   },
+   {
+    "claim": "Non-tf32 MN-major mode 1 contributes exactly 0 for bf16, f16, e4m3, u8, s8 and mxf8 on A and B (sentinel arm 0x0 8192/8192, mxf8 via nmma=2; C arm returns C; law 0\u201365/8192)",
+    "status": "CONFIRMED",
+    "note": "All 24 cells. Law hits are 0 (u8) to 65 (f16). For u8 a law value of 0 is impossible (values 1..15), so the zeros cannot be collisions. The mxf8 C arm returns uniform 1000.0, not a random C. The mechanism, and the zero-background alternative, are not separated."
+   },
+   {
+    "claim": "f16 MN-major none/128B/64B/32B (A and B) reads the MN-major address law by value, 8192/8192 both arms; f16 now behaves exactly like bf16",
+    "status": "CONFIRMED",
+    "note": "All 16 law cells are at 8192, and mode 1 gives 0 as for bf16. 'Exactly like bf16' holds only on the tested cells. In B sw128 (64 B along MN = one atom) the LBO term is not exercised."
+   },
+   {
+    "claim": "bf16, e4m3, u8 and s8 MN-major none/128B/64B/32B (A and B) give the law 8192/8192 both arms; for s8 the swizzled layouts are new",
+    "status": "CONFIRMED",
+    "note": "All 64 cells are at 8192. README \u00a72.1 had s8 only from the x_num2 no-swizzle check, so the swizzled s8 layouts are new. Caveat: the MN-atom LBO stride is never exercised for 8-bit A sw128, 8-bit B sw128 and sw64, or bf16 B sw128 (a single atom along MN), so those cells do not test the LBO term."
+   },
+   {
+    "claim": "mxf8 MN-major (A and B) none/128B/64B/32B gives the law 8192/8192 both arms; 32B was NOT-EVALUATED before; mode 1 contributes 0",
+    "status": "CONFIRMED",
+    "note": "16 law cells at 8192, and the 4 mode-1 cells give 0 or C. The README table had 32B and mode 1 as NOT-EVALUATED for mxf8. The same 8-bit LBO caveat applies."
+   },
+   {
+    "claim": "mxf4 and nvf4 B MN-major: both items (10 cfgs each, none first) failed with 715 (items S5/S8, results[11]/[12]); 'runs without trap' REFUTED; which layout trapped is NOT-EVALUATED",
+    "status": "CONFIRMED",
+    "note": "raw/b2.json results[11] and [12] show ok=False, CUDA_ERROR_ILLEGAL_INSTRUCTION (715), outputs []. The S3/S4 K-major controls passed on the same edited cubin, function and image, so a B-MN cfg row is the cause. Two wording problems: the items contained 10 cfgs, and how many ran is unknown; and the heading 'B MN-major trap' cannot be read as 'every layout traps'. No salvage was requested, so even the trapping row is unknown."
+   },
+   {
+    "claim": "Rival separation: across the 136 law cells the best rival reaches only 111/8192; across the 40 contributes-0 cells the law reaches only 110/8192",
+    "status": "CONFIRMED",
+    "note": "136 + 40 + 20 ERR = 196. My independent recomputation gives a K-major-read rival max of 92 and a swapped-rival max of 111 (tf32 A mode1 sent). The law maximum in the zero cells is 110 (tf32 MN/none)."
+   },
+   {
+    "claim": "CORE 2: TS reads A from TMEM for all 9 kinds (bf16, f16, tf32, e4m3, u8, s8, mxf8, mxf4, nvf4); D = TMEM-A reference 8192/8192 both arms; smem-A reference only 9\u201368/8192",
+    "status": "CONFIRMED",
+    "note": "18 cells re-derived from the sha-verified TMEM image, with my own TS-A unpacking. TMEM A differs from smem A_K in 908\u20137373 elements. The smem-A rival scores 9 (u8) to 68 (tf32)."
+   },
+   {
+    "claim": "The same image run SS (K-major control) reproduces that smem-A reference 8192/8192 on silicon, so the poison was live",
+    "status": "CONFIRMED",
+    "note": "Literally true for all 12 dense TS arms and for the block-scaled nmma=2 TS arm (2\u00b7A_K\u00b7B_K = SS sentinel-arm law). For the block-scaled nmma=1 TS arm (reference A_K\u00b7B_K), no SS run produced it literally: the SS arms gave 2AB and 1000+AB. It is implied exactly by 1000+AB. The conclusion (the poison was present) stands."
+   },
+   {
+    "claim": "This closes 'TS-A for s8 and f16-format A NOT-EVALUATED' (\u00a72.7) and the num2 open item (\u00a74.10)",
+    "status": "CONFIRMED",
+    "note": "Within scope: M=128, N=64, A at TMEM col 256 / lane base 0, K-major smem B, cta_group::1."
+   },
+   {
+    "claim": "Per-layout attribution of the mxf4/nvf4 715 needs about 19 GPU-s for a 1-item batch, which overruns the budget (16.8 s left)",
+    "status": "CONFIRMED",
+    "note": "kbrun.estimate_cost = 15 + 1.2 + 3 (risky) = 19.2 > 16.76. However, attribution would have been free in b2 with salvage {on_error: true} (documented in HARNESS) and a K-major control row first."
+   },
+   {
+    "claim": "Mechanism of 'contributes 0' (operand read as zero vs product dropped) is NOT-EVALUATED; tf32 swapped rival cannot be told from the law but does not matter",
+    "status": "CONFIRMED",
+    "note": "Correctly left open. A third alternative is also not excluded: the read lands in the unwritten zero tail of a region."
+   },
+   {
+    "claim": "Scope: only M=128, N=64, one MMA, uniform scales 1.0; sparse, .ws, cta_group::2, M=64 and TS with MN-major B not tested",
+    "status": "CONFIRMED",
+    "note": "True but incomplete. Also untested: A and B both MN-major in one MMA; more than one LBO/SBO geometry per layout; nonzero base_offset; LBO in the single-atom cells listed above."
+   }
+  ],
+  "method_flaws": [
+   "No salvage was requested for the risky S5/S8 items, and they had no known-legal control row first. HARNESS documents `salvage {on_error: true}` (outputs before a 715 survive) for exactly this case. The kernel writes out[] per cfg, so the trapping row could have been pinned in the same batch at no extra GPU cost. Instead it is left open, at an estimated 19 GPU-s. Ordering 'none' first gives no information without salvage.",
+   "The unwritten smem is left zero: 62.5% of every 96-KiB image, the upper 4\u20136 KiB of each 8-KiB region. So 'A\u00b7B contributes exactly 0' cannot be told apart from 'the hardware read an all-zero part of smem'. In a CPU sweep of 360 alternative address laws per cell (major, layout, LBO/SBO permutations, offsets), every all-zero read needed a \u22652-KiB offset into a region's unwritten tail, and none of the offset-0 laws read all zeros. So the alternative is implausible but not excluded by design. A nonzero background poison would have removed it at no cost.",
+   "LBO is never exercised in several 'law' cells, because there is a single atom along MN. This affects 8-bit kinds (e4m3, u8, s8, mxf8) A sw128 and B sw128/sw64, and bf16/f16 B sw128. For tf32 none/sw (K=8, one k-group) the k-group stride is never exercised. Those cells cannot separate the stated LBO role from 'LBO ignored'. The swapped-LBO/SBO rival still differs only because SBO is used along K.",
+   "There is one descriptor geometry per layout, and only one operand is MN-major at a time; A and B are never both MN-major. For tf32, the geometry has LBO == SBO. General statements (the tf32 'practical consequence', 'f16 behaves exactly like bf16') go beyond these cells.",
+   "The block-scaled C arm uses a uniform C (1000.0) rather than a random image, unlike the dense C arm. That is fine for 'C vs C+AB', but it is weaker than the dense design.",
+   "edit_wrong_rival is mis-specified for the block-scaled sentinel arm. It is CU+2AB, but the D-init there is the NaN sentinel, so the real edit-wrong outcome is NaN. It scores 0 by construction. The edit is validated only by the C arm (1000+AB vs AB), which is a valid discriminator.",
+   "'SS control reproduces the smem-A reference 8192/8192' is literal for only 15 of the 18 TS arms. The block-scaled nmma=1 TS reference (A_K\u00b7B_K) has no literal SS counterpart.",
+   "The 33.24 GPU-s figure is the kbrun billed_s estimate (run 18.244 s plus a 15-s boot allowance), not a Modal bill. Any cost of the lost b1 submission is outside the ledger.",
+   "The explanation for the tf32 swapped-rival identity is imprecise. The identity comes from geom() producing LBO == SBO for tf32, not from K=8 by itself."
+  ],
+  "corrected_md": "## p07_mnmajor_tsa: results (B200, cta_group::1, M=128, N=64, one MMA)\n\n**GPU spent: 33.24 GPU-s (ledger estimate) of the 50-s budget.**\n- Source: `kbrun.gpu_spent()`, ledger `x_p07_mnmajor_tsa/gpu_ledger.jsonl`, batch `be3b88b748e4`: 16 items, 196 cfgs.\n- The figure is kbrun's billed estimate: 18.24 s placed-to-finished plus a 15-s boot allowance. It is not a Modal invoice.\n- An earlier submit (`7058a3d62335`, 20 items) was lost on the KernelBox side (\"Unknown or inaccessible submission_id\" after a long poll; agent note `raw/b1_LOST.json`).\n  - No ledger entry exists for it, so any GPU cost it had is outside the 33.24 s.\n  - The plan was regrouped and resubmitted as b2.\n\n### Method\nEverything is cfg-only on existing artifacts. The cubin shas KernelBox reports equal the patches.json shas.\n\n**Dense kinds** (bf16, f16, tf32, e4m3, u8, s8) use `tc5x_num2_1` (`sem2_*`):\n- mode 3 = one `!UPT` MMA on a sentinel D (0x7fc0dead);\n- mode 1 = one `UPT` MMA on a random C image (dimg).\n\n**Block-scaled kinds** (mxf8, mxf4, nvf4) use a binary-edited `tc5_sem` (sha f70bee8c\u2026; edit log in `plan.json`):\n- The lone single-MMA of `sem_qs_ss`, `sem_o2_ss` and `sem_o4_ss` is set to UPT. The C arm is therefore one UPT MMA on a uniform C = 1000.0.\n- The sentinel arm is nmma=2 (`!UPT` then `UPT`) and expects 2\u00b7A\u00b7B.\n- The K-major C arm gives 1000+A\u00b7B rather than A\u00b7B, which validates the edit. Timing agrees: about 136 cy for nmma=1 vs 184\u2013188 cy for nmma=2.\n- The sentinel-arm \"edit-wrong\" rival was mis-specified: it should be NaN, not 1000+2AB. This is moot because the law matched.\n\n**TS forms:** `sem2_{h,q,i}_ts`, `tc5_sem` `sem_qs_ts`/`sem_o4_ts`, and `tc5x_blockscale_1` `sem_o2_ts`.\n\n**Images:** one per kind, made of twelve 8-KiB regions, each with its own random logical matrix:\n- A and B K-major;\n- A and B MN-major in none, 128B, 64B, 32B and mode 1.\n- Values are small dyadics, so C+A\u00b7B is exact.\n- Only 37.5% of each image is written. The rest is zero; see the caveat below.\n\n**K-major positive controls** run on the same image in both arms.\n\n**Rivals scored per cell (out of 8192):** contributes-0, sentinel kept, K-major read of the MN bytes, swapped LBO/SBO, nibble swap (4-bit), and smem-A for TS.\n- All rivals differ from the law in \u22654000/8192 elements, with one exception: tf32 swapped LBO/SBO for none/128B/64B/32B. There, `geom()` gives LBO == SBO, because K=8 is a single k-group.\n\n### CORE 1: MN-major (`result.json`; cells \"<kind> SS A:<..> B:<..> arm=sent|C\")\nEvery result below holds for one LBO/SBO geometry per layout and with only one operand MN-major.\n\n**K-major controls pass for all 9 kinds:** 8192/8192 in both arms.\n\n**tf32 MN-major none, 128B, 64B and 32B (A and B; 8 layouts \u00d7 2 arms): A\u00b7B contributes exactly 0.**\n- `!UPT` writes 0x0 over the sentinel in 8192/8192.\n- `UPT` returns C bit-exact.\n- Law matches are 76\u2013110/8192, exactly where A\u00b7B = 0.\n- tf32 MN-major mode 1 (A and B) gives the law, 8192/8192, in both arms.\n- With these descriptors, a tf32 MN-major operand outside mode 1 silently yields C (accumulate) or zeros (`!UPT`). Other geometries and shapes are untested.\n\n**Non-tf32 MN-major mode 1 contributes exactly 0** for bf16, f16, e4m3, u8, s8 and mxf8, on A and on B.\n- The sentinel arm reads 0x0 in 8192/8192; for mxf8 that arm is nmma=2.\n- The C arm returns C; for mxf8 that C is the uniform 1000.0.\n- Law matches are 0\u201365/8192.\n\n**The MN-major address law holds, 8192/8192 in both arms, for:**\n- f16 none, 128B, 64B and 32B (A and B). f16 matches bf16 on every tested cell.\n- bf16, e4m3, u8 and s8 none, 128B, 64B and 32B (A and B). The swizzled s8 layouts are new.\n- mxf8 none, 128B, 64B and 32B (A and B). 32B was NOT-EVALUATED before.\n\n**Caveat on LBO:** the MN-atom stride (LBO) is not exercised in these cells, because MN holds a single atom:\n- 8-bit A sw128;\n- 8-bit B sw128 and sw64;\n- bf16/f16 B sw128.\n\nThey confirm SBO and the swizzle, but not the LBO role.\n\n**mxf4 and nvf4 B MN-major: item-level 715.**\n- Items S5 and S8 (`raw/b2.json` results[11] and [12]) each contained 10 cfgs: none, sw128, sw64, sw32 and mode 1 \u00d7 2 arms, with none first. Both failed with CUDA_ERROR_ILLEGAL_INSTRUCTION (715) and returned no outputs (no salvage).\n- The K-major controls S3/S4 passed on the same cubin, function and image, so some B-MN cfg row traps.\n- Which row, and whether every layout traps, is NOT-EVALUATED.\n\n**Rival separation:** across the 136 law cells the best rival reaches 111/8192 (swapped LBO/SBO, tf32 A mode1). Across the 40 contributes-0 cells the law reaches at most 110/8192.\n\n**Caveat on \"contributes 0\":** the image leaves the upper part of every region zero. A read landing there would also produce 0. In a CPU sweep of alternative address laws, an all-zero read needed a \u22652-KiB offset into a region's unwritten tail, so this is unlikely. A nonzero background fill would exclude it.\n\n### CORE 2: TS reads A from TMEM (`result.json`, cells `<kind> TS A:K B:K arm=*`)\nCONFIRMED for all 9 TS kinds: bf16, f16 (f16 A and B), tf32, e4m3, u8, s8, mxf8, mxf4 and nvf4.\n- D equals the TMEM-A reference in 8192/8192, in both arms.\n  - Dense: sentinel `!UPT` and C `UPT`.\n  - Block-scaled: nmma 1 and nmma 2 (D = 2\u00b7A\u00b7B).\n- The smem at the A offset held a different random matrix (A_K; it differs from TMEM A in 908\u20137373 elements). The smem-A reference matched only 9\u201368/8192.\n- On silicon, the same image run SS reproduces the smem-A reference 8192/8192 for:\n  - all dense arms;\n  - the block-scaled nmma=2 arm.\n- The block-scaled nmma=1 reference (A_K\u00b7B_K) follows exactly from the SS C arm (1000 + A_K\u00b7B_K). So the poison was present.\n- This closes \"TS-A for s8 and f16-format A NOT-EVALUATED\" (\u00a72.7) and the num2 open item (\u00a74.10), within M=128, N=64, A at TMEM column 256.\n\n### Verdicts\n`verdicts.json` (written by `verdicts.py`).\n\n### Not done (remaining)\n- **Per-layout attribution of the mxf4/nvf4 B MN-major 715.** The next step is one cfg per item, or `salvage {on_error: true}` with a K-major control row first; the latter would have cost nothing extra in b2. The estimate is 19.2 GPU-s for a 1-item risky batch, more than the 16.76 s left.\n- **Mechanism of \"contributes 0\"** is NOT-EVALUATED: operand read as zero, product dropped, or a read of zero-filled smem.\n- **Scope.** Only M=128, N=64, one MMA, cta_group::1, uniform scales of 1.0, one LBO/SBO geometry per layout, base_offset 0. Not tested:\n  - A and B both MN-major;\n  - LBO in single-atom cells;\n  - sparse, .ws, cta_group::2, M=64;\n  - TS together with an MN-major B.\n- **b1 (`7058a3d62335`):** lost by KernelBox. Not in the ledger; whether it was billed is unknown."
+ }
+}

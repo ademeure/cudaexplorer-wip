@@ -1,0 +1,293 @@
+"""The registers the instrumentation owns.
+
+Vector registers are fresh, above the kernel's own ceiling, so they are free at every row. A cubin
+declaring ``N`` may use ``R0..R(max(16, N) - 3)`` (docs/KTIME_PLAN.md D7, measured on B200), so the new
+declaration is the highest fresh register + 3, and above 255 refuses. Uniform registers have no fresh tier:
+the copy uses ones the function never names, below UR80 (which faults at decode, E0103).
+Only the setup may borrow uniform registers dead on entry. In a function that
+makes a system call every kit register must survive the call, so URs come from UR36..UR63 only. The dead
+profile takes no fresh register: each record's scratch is dead at its row (sites.py), so only its uniform
+registers come from here.
+"""
+from __future__ import annotations
+
+from typing import Callable, Dict, List, Optional, Sequence, Set
+
+from rsi_core.arches import ur_max_index
+
+from ..inline_sass import regflow_edge as _rfe
+from ..ktime import liveness as liveness_mod
+from ..ktime import regcount as regcount_mod
+from ..ktime import regplan as _regplan
+from ..ktime.model import UR_SILICON_MAX
+from .model import (LANES, PROFILE_DEAD, PROFILE_USTGR, PROFILE_VECTOR, QUAD_META_PROFILES, Kit,
+                    SasstraceError)
+from .slots import NDEBUG_FIX, SYSCALL_KEPT_R_FROM, SYSCALL_KEPT_UR, named_units
+
+__all__ = ["choose_kit", "ur_ceiling", "warp_limits", "block_room_words", "residency_words", "regcount_fix"]
+
+
+def ur_ceiling(arch: str) -> int:
+    """The highest UR index the kit may take on ``arch``."""
+    return min(ur_max_index(arch), UR_SILICON_MAX)
+
+
+def hidden_desc_units(texts: Sequence[str], ics: Optional[Sequence[int]],
+                      arch: str) -> Set[int]:
+    """UR indices sm_80/sm_89 global memory ops read as a descriptor they do not print (decoded from the
+    instruction words); empty on other arches."""
+    prog = _rfe.stall_mods()["program"]
+    hidden = getattr(prog, "is_hidden_desc_arch", None)
+    if hidden is not None and not hidden(arch):
+        return set()
+    if hidden is None or ics is None or len(ics) != len(texts):
+        raise SasstraceError(
+            "sasstrace_arch",
+            f"on {arch} global memory ops read a UR descriptor their text "
+            f"does not print; the kit needs the instruction words to keep "
+            f"clear of it" + ("" if hidden else " (the regflow loaded "
+                             "predates program.hidden_desc_urs: update sass-isa)"))
+    out: Set[int] = set()
+    for t, ic in zip(texts, ics):
+        body = t.split(None, 1)[1] if t.strip().startswith("@") else t
+        root = body.split(None, 1)[0] if body.strip() else ""
+        enc = (int(ic) & ((1 << 64) - 1), int(ic) >> 64)
+        out.update(prog.hidden_desc_urs(arch, root, enc))
+    return out
+
+
+def take_aligned(free: List[int], width: int, align: int) -> int:
+    """The lowest ``align``-aligned run of ``width`` free indices, removed from ``free``."""
+    s = set(free)
+    for base in sorted(free):
+        if base % align:
+            continue
+        if all(base + k in s for k in range(width)):
+            for k in range(width):
+                free.remove(base + k)
+            return base
+    raise SasstraceError(
+        "sasstrace_ur_budget",
+        f"no {width}-wide, {align}-aligned run of never-named uniform "
+        f"registers is left ({len(free)} candidates: {sorted(free)[:12]}...)")
+
+
+def take_one(free: List[int]) -> int:
+    if not free:
+        raise SasstraceError("sasstrace_ur_budget", "no never-named uniform register is left")
+    v = min(free)
+    free.remove(v)
+    return v
+
+
+def choose_kit(texts: Sequence[str], *, arch: str, regcount: int,
+               profile: str, classify: Callable,
+               ctrl: Optional[Sequence[Sequence[int]]] = None,
+               syscalls: bool = False,
+               ics: Optional[Sequence[int]] = None,
+               entry_live: Optional[Sequence[str]] = None) -> Kit:
+    """The kit for ``profile``. ``ctrl`` picks the ustgr read barrier: one no user row sets, so the store's
+    late UR reads never delay a user wait, else 5 (shared with the kernel: correct, slower). The dead kit
+    has vector's 7 uniform registers and no R, so its declaration is the kernel's own.
+    Supply ``entry_live`` only for a trace whose copy can release the two setup temporaries.
+    None requires a wholly fresh kit. An empty sequence proves no register live on entry."""
+    if profile not in (PROFILE_VECTOR, PROFILE_USTGR, PROFILE_DEAD):
+        raise ValueError(f"unknown profile {profile!r}")
+    if not isinstance(regcount, int) or regcount < 3:
+        raise SasstraceError(
+            "sasstrace_regcount",
+            f"the function's declared register count is {regcount!r}; the "
+            "kit needs the cubin's EIATTR_REGCOUNT to place fresh registers")
+    named = named_units(texts, classify)
+    hidden = _regplan.hidden_desc_arch(arch)
+    top = max(regcount - 3, max(named["R"], default=-1))
+    free_from = top + 1
+    if profile == PROFILE_VECTOR:
+        # a 4-aligned quad, an even pair and a single; the last two fill any gap below the quad
+        quad = -(-free_from // 4) * 4
+        gap = list(range(free_from, quad))
+        pair = next((g for g in gap if g % 2 == 0 and g + 1 in gap), None)
+        if pair is None:
+            pair = quad + 4
+            singles = [g for g in gap] or [quad + 6]
+        else:
+            singles = [g for g in gap if g not in (pair, pair + 1)] or [quad + 4]
+        r_lane = singles[0]
+        r_quad: Optional[int] = quad
+        r_addr: Optional[int] = pair
+        r_tmp: Optional[int] = None
+        highest = max(quad + 3, pair + 1, r_lane)
+    elif profile == PROFILE_DEAD:
+        r_lane = r_tmp = r_quad = r_addr = None
+        highest = None
+    else:
+        # ustgr: laneid * 4, a value scratch and an even pair for this lane's value address
+        pair = -(-free_from // 2) * 2
+        gap = list(range(free_from, pair))              # 0 or 1 register
+        singles = gap + [pair + 2, pair + 3]
+        r_lane, r_tmp = singles[0], singles[1]
+        r_quad = None
+        r_addr = pair
+        highest = max(pair + 1, r_lane, r_tmp)
+    declared = regcount if highest is None else highest + 3
+    if declared > regcount_mod.REG_MAX:
+        raise SasstraceError(
+            "sasstrace_regcount",
+            f"the kernel declares {regcount} registers (ceiling R{top}); the {profile} profile "
+            f"needs {len(_fresh(r_lane, r_tmp, r_quad, r_addr))} fresh registers up to R{highest}, "
+            f"a declaration of {declared} > {regcount_mod.REG_MAX}. Fix: {regcount_fix(profile)}",
+            detail={"profile": profile, "base": regcount, "declared": declared})
+    fresh = _fresh(r_lane, r_tmp, r_quad, r_addr)
+    if syscalls and fresh and min(fresh) < SYSCALL_KEPT_R_FROM:
+        # unreachable while every LEPC R20 names R20:R21, so the kit starts above it; kept as the check
+        raise SasstraceError(
+            "sasstrace_call",
+            f"the kit's fresh registers start at R{min(fresh)}, below "
+            f"R{SYSCALL_KEPT_R_FROM}: a system call may overwrite them")
+    ceiling = ur_ceiling(arch)
+    # Keep even the setup clear of implicit descriptors, including unprinted sm_8x reads.
+    reserved = set(liveness_mod.UR_DESCRIPTOR_PAIR) | hidden_desc_units(texts, ics, arch)
+    lo, hi = SYSCALL_KEPT_UR if syscalls else (0, ceiling)
+    band_ur = range(lo, min(hi, ceiling) + 1)
+    free = [i for i in band_ur if i not in reserved and i not in named["UR"]]
+    n_free = len(free)
+    prologue_only = ()
+    try:
+        ur_meta = take_aligned(free, 4, 4) if profile in QUAD_META_PROFILES else None
+        ur_addr = take_aligned(free, 2, 2)
+        if ur_meta is None:
+            ur_meta = take_aligned(free, 2, 2)
+        if entry_live is not None and len(free) < (5 if hidden else 3):
+            # The address, mask, count, base and any descriptor live across user rows.
+            # N dies in the prologue. With T borrowed too, the counter reuses the address.
+            ur_desc = take_aligned(free, 2, 2) if hidden else None
+            ur_base_lo = take_one(free)
+            need = 2 - len(free)
+            live = set(entry_live)
+            prologue_only = tuple(i for i in band_ur if i in named["UR"] and i not in reserved
+                                  and f"UR{i}" not in live)[:need]
+            if len(prologue_only) < need:
+                raise SasstraceError("sasstrace_ur_budget",
+                                     f"setup needs {need} more URs dead on entry and found {len(prologue_only)}")
+            ur_t, ur_n = (*free, *prologue_only)
+        else:
+            ur_t = take_one(free)
+            ur_base_lo = take_one(free)
+            ur_n = take_one(free)
+            ur_desc = take_aligned(free, 2, 2) if hidden else None
+    except SasstraceError as e:
+        band = (f" in UR{lo}..UR{min(hi, ceiling)}, the ones a system call "
+                f"keeps (the function calls vprintf or __assertfail)"
+                if syscalls else "")
+        raise SasstraceError(
+            "sasstrace_ur_budget",
+            f"the function names {len(named['UR'])} uniform registers (ceiling UR{ceiling}, the descriptor "
+            f"pair UR4:UR5 excluded) and leaves {n_free} never named{band}; the {profile} profile needs "
+            f"{_ur_need(profile, hidden)}: {e}. Fix: a kernel that names fewer uniform registers"
+            + (f", or a build without the call ({NDEBUG_FIX})" if syscalls else ""),
+            detail={"named_ur": sorted(named["UR"]), "free": n_free}) from e
+    sb_u = 5
+    if ctrl:
+        sets = {int(c[2]) for c in ctrl if 0 <= int(c[2]) < 6} | \
+               {int(c[3]) for c in ctrl if 0 <= int(c[3]) < 6}
+        for cand in range(5, -1, -1):
+            if cand not in sets:
+                sb_u = cand
+                break
+    return Kit(profile=profile, r_lane=r_lane, r_tmp=r_tmp, r_quad=r_quad,
+               r_addr=r_addr, ur_addr=ur_addr, ur_meta=ur_meta, ur_t=ur_t,
+               ur_base_lo=ur_base_lo, ur_n=ur_n, sb=0, sb_u=sb_u,
+               declared_regcount=declared, base_regcount=regcount,
+               ur_desc=ur_desc, prologue_only=prologue_only)
+
+
+def _ur_need(profile: str, hidden: bool) -> str:
+    """The uniform registers a kit of ``profile`` takes, in words (the descriptor pair on sm_80/sm_89 too)."""
+    if profile in QUAD_META_PROFILES:
+        return ("11 (two even pairs, a 4-aligned quad, three singles)" if hidden
+                else "9 (an even pair, a 4-aligned quad, three singles)")
+    return ("9 (three even pairs, three singles)" if hidden
+            else "7 (two even pairs, three singles)")
+
+
+def _fresh(r_lane: int, r_tmp: Optional[int], r_quad: Optional[int],
+           r_addr: Optional[int] = None) -> List[int]:
+    out = ([] if r_lane is None else [r_lane]) + ([r_tmp] if r_tmp is not None else [])
+    if r_quad is not None:
+        out += [r_quad + k for k in range(4)]
+    if r_addr is not None:
+        out += [r_addr, r_addr + 1]
+    return sorted(out)
+
+
+def warp_limits(base: int, declared: int, arch: str) -> Dict[str, int]:
+    """Register-limited resident warps per SM before and after the growth (blocks and shared memory may
+    bind first)."""
+    return {"before": regcount_mod.register_warp_limit(base, arch),
+            "after": regcount_mod.register_warp_limit(declared, arch)}
+
+
+def regcount_fix(profile: str) -> str:
+    """The way out of a kit whose registers do not fit, for ``profile``."""
+    if profile == PROFILE_VECTOR:
+        return ("profile 'ustgr' where the ISA has USTGR (4 fresh registers "
+                "instead of 7, slower stores), profile 'dead' on sm_100a, sm_103a or sm_120a (no fresh "
+                "register, but a row short of dead registers is not traced), or a kernel with "
+                "fewer live registers")
+    if profile == PROFILE_USTGR:
+        return ("profile 'dead' on sm_100a, sm_103a or sm_120a (no fresh register, but a row short of "
+                "dead registers is not traced), or a kernel with fewer live registers")
+    return "a kernel with fewer live registers"
+
+
+def _threads(block) -> int:
+    b = (list(block) + [1, 1, 1])[:3]
+    return int(b[0]) * int(b[1]) * int(b[2])
+
+
+def block_room_words(base: int, declared: int, block, arch: str) -> Optional[str]:
+    """Why no block of this shape fits an SM at ``declared`` when one fits at ``base``, else None: a
+    certain CUDA_ERROR_OUT_OF_RESOURCES, cooperative or not."""
+    threads = _threads(block)
+    wpb = -(-threads // LANES)
+    lim = warp_limits(base, declared, arch)
+    if not wpb or lim["after"] // wpb or not lim["before"] // wpb:
+        return None
+    return (f"a {threads}-thread block needs {wpb} warps on one SM, and at "
+            f"{declared} registers an SM holds {lim['after']} warps by registers (the "
+            f"kernel as compiled, at {base}: {lim['before']}), so no block fits an SM")
+
+
+def residency_words(kit, launch: dict, arch: str, num_sms: Optional[int] = None, *,
+                    certain: bool = False) -> Optional[str]:
+    """Why a cooperative launch may not have every block resident at the kit's register count, else None.
+    ``certain`` answers only when the launch must fail (720); without it, explaining a 720 the GPU returned,
+    the lost residency is the answer. Registers alone decide: every other limit only lowers residency
+    (dsv4_fast_fusedplan_topk_csa_t1, 148 x 512 threads at 128 registers, lost its one block per SM)."""
+    if not launch.get("cooperative"):
+        return None
+    g = (list(launch.get("grid", [1, 1, 1])) + [1, 1, 1])[:3]
+    threads = _threads(launch.get("block", [1, 1, 1]))
+    wpb = -(-threads // LANES)
+    base, declared = int(kit.base_regcount), int(kit.declared_regcount)
+    lim = warp_limits(base, declared, arch)
+    before, after = lim["before"] // wpb, lim["after"] // wpb
+    if after >= before:
+        return None
+    blocks = g[0] * g[1] * g[2]
+    if num_sms is not None and after and blocks <= after * num_sms:
+        return None
+    if certain and after and num_sms is None:
+        return None
+    s = (f"a cooperative launch needs all {blocks} block(s) resident at once, and the "
+         f"instrumented kernel declares {declared} registers against the original's "
+         f"{base}: a {threads}-thread block then fits "
+         + (f"{after} per SM" if after else "no SM at all")
+         + f" by registers, where the original fits {before}")
+    if num_sms is not None and after:
+        s += (f", so {num_sms} SMs hold {after * num_sms} of the {blocks}. Fix: trace a "
+              f"launch of at most {after * num_sms} blocks, if the kernel tolerates a smaller grid")
+    elif not after:
+        s += (". A block this size cannot be traced: the trace's fresh registers sit "
+              "above the kernel's own, and an SM has no room for them at this block size")
+    return s

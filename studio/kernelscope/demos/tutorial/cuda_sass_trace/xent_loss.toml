@@ -1,0 +1,18 @@
+# The grid and buffers follow [dims].
+grid = "(ceil_div(R, 8), 1, 1)"
+block = [256, 1, 1]
+smem = 0
+atol = 1e-4                      # Compare vs ref passes within atol + rtol * |loss|
+rtol = 1e-5
+trace = { warp = 0 }
+readback = { loss = "R" }
+
+[dims]
+R = 256
+V = 8192
+
+[args]
+# Chapter 7 changes std.
+logits = { fill = "randn", shape = ["R", "V"], seed = 7, std = 30.0 }
+labels = { fill = "randint", n = "R", lo = 0, hi = "V - 1", seed = 8 }
+loss = { fill = "zero", n = "R" }

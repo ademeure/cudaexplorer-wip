@@ -1,0 +1,1966 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>__TITLE__</title>
+<style>/*__SHARED_CSS__*/</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="header"></div>
+
+  <div class="card">
+    <h2>Accuracy across the input range</h2>
+    <div class="controls" id="seriesToggles"></div>
+    <div class="controls">
+      <label class="opt">x&nbsp;axis:&nbsp;<select id="xSel"></select></label>
+      <label class="opt">x&nbsp;scale:&nbsp;<select id="xScaleSel"><option value="cliplog">clipped&nbsp;log</option><option value="compact">compact&nbsp;log</option><option value="log">full&nbsp;log</option><option value="linear">linear</option></select></label>
+      <label class="opt"><input type="checkbox" id="optAbsX" /> abs&nbsp;x</label>
+      <label class="opt">x&nbsp;min:&nbsp;<input id="mainXMin" type="number" step="any" style="width:5.5em" /></label>
+      <label class="opt">x&nbsp;max:&nbsp;<input id="mainXMax" type="number" step="any" style="width:5.5em" /></label>
+      <label class="opt">|x|&nbsp;min:&nbsp;<input id="mainXAbsMin" type="number" min="0" step="any" style="width:5.5em" /></label>
+      <label class="opt">|x|&nbsp;max:&nbsp;<input id="mainXAbsMax" type="number" min="0" step="any" style="width:5.5em" /></label>
+      <label class="opt">y&nbsp;metric:&nbsp;<select id="metricSel"></select></label>
+      <label class="opt">vs&nbsp;ref:&nbsp;<select id="refSel"></select></label>
+      <label class="opt" id="viewModeWrap" style="display:none">view:&nbsp;<select id="viewModeSel"></select></label>
+      <label class="opt" id="logWrap"><input type="checkbox" id="optLog" checked /> log&nbsp;y</label>
+      <label class="opt"><input type="checkbox" id="optPoints" checked /> points</label>
+      <label class="opt"><input type="checkbox" id="optLines" checked /> lines</label>
+      <label class="opt"><input type="checkbox" id="optSpecial" checked /> special&nbsp;markers</label>
+      <label class="opt"><input type="checkbox" id="optRandomOnly" /> random&nbsp;samples&nbsp;only</label>
+      <label class="opt" id="seedFilterWrap" style="display:none">subset:&nbsp;<select id="seedFilter"></select></label>
+      <label class="opt" id="caseFilterWrap" style="display:none">case:&nbsp;<select id="caseFilter"></select></label>
+      <label class="opt"><input type="checkbox" id="optBand" checked /> p5–p95 band</label>
+      <button class="opt" id="zoomReset" style="cursor:pointer;background:#fff">reset&nbsp;zoom</button>
+      <span class="sub" style="margin-left:auto">drag plot to zoom x · double-click to reset</span>
+    </div>
+    <div class="controls" id="catFilter"><span class="sub">show categories:</span></div>
+    <svg id="mainPlot" viewBox="0 0 1000 430" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="note" id="plotNote"></div>
+    <div class="focusgrid" id="focusSummary" style="display:none"></div>
+    <h2 style="margin-top:18px">Special inputs — over/underflow & NaN outcomes</h2>
+    <div class="band" id="specialBand"></div>
+  </div>
+
+  <div class="card" id="map2dCard" style="display:none">
+    <h2>2D error map <span class="sub">— bin every compared element by any two axes; color = aggregated error, special cells in their category color</span></h2>
+    <div class="controls">
+      <label class="opt">x:&nbsp;<select id="mapX"></select></label>
+      <label class="opt">x&nbsp;scale:&nbsp;<select id="mapXScale"><option value="cliplog">clipped&nbsp;log</option><option value="compact">compact&nbsp;log</option><option value="log">full&nbsp;log</option><option value="linear">linear</option></select></label>
+      <label class="opt"><input type="checkbox" id="mapAbsX" /> abs&nbsp;x</label>
+      <label class="opt">x&nbsp;min:&nbsp;<input id="mapXMin" type="number" step="any" style="width:5.5em" /></label>
+      <label class="opt">x&nbsp;max:&nbsp;<input id="mapXMax" type="number" step="any" style="width:5.5em" /></label>
+      <label class="opt">|x|&nbsp;min:&nbsp;<input id="mapXAbsMin" type="number" min="0" step="any" style="width:5.5em" /></label>
+      <label class="opt">|x|&nbsp;max:&nbsp;<input id="mapXAbsMax" type="number" min="0" step="any" style="width:5.5em" /></label>
+      <label class="opt">y:&nbsp;<select id="mapY"></select></label>
+      <label class="opt">y&nbsp;scale:&nbsp;<select id="mapYScale"><option value="cliplog">clipped&nbsp;log</option><option value="compact">compact&nbsp;log</option><option value="log">full&nbsp;log</option><option value="linear">linear</option></select></label>
+      <label class="opt"><input type="checkbox" id="mapAbsY" /> abs&nbsp;y</label>
+      <label class="opt">y&nbsp;min:&nbsp;<input id="mapYMin" type="number" step="any" style="width:5.5em" /></label>
+      <label class="opt">y&nbsp;max:&nbsp;<input id="mapYMax" type="number" step="any" style="width:5.5em" /></label>
+      <label class="opt">|y|&nbsp;min:&nbsp;<input id="mapYAbsMin" type="number" min="0" step="any" style="width:5.5em" /></label>
+      <label class="opt">|y|&nbsp;max:&nbsp;<input id="mapYAbsMax" type="number" min="0" step="any" style="width:5.5em" /></label>
+      <label class="opt">metric:&nbsp;<select id="mapMetric"></select></label>
+      <label class="opt">vs&nbsp;ref:&nbsp;<select id="mapRef"></select></label>
+      <label class="opt">cell:&nbsp;<select id="mapAgg"></select></label>
+      <label class="opt">res:&nbsp;<select id="mapRes"></select></label>
+      <label class="opt" id="mapSeriesWrap">series:&nbsp;<select id="mapSeries"></select></label>
+      <label class="opt" id="mapSeedWrap" style="display:none">subset:&nbsp;<select id="mapSeedFilter"></select></label>
+      <label class="opt" id="mapCaseWrap" style="display:none">case:&nbsp;<select id="mapCase"></select></label>
+      <label class="opt"><input type="checkbox" id="mapPath" checked /> show&nbsp;special&nbsp;cells</label>
+      <label class="opt"><input type="checkbox" id="mapSpecialRails" checked /> nonfinite&nbsp;rails</label>
+      <label class="opt"><input type="checkbox" id="mapHideSingles" /> hide&nbsp;single-sample&nbsp;cells</label>
+      <button class="opt" id="mapFullscreen" style="cursor:pointer;background:#fff" type="button">fullscreen</button>
+    </div>
+    <canvas id="map2d" style="max-width:100%"></canvas>
+    <div class="legend" id="map2dLegend"></div>
+    <div class="note" id="map2dNote"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Error category spectrum</h2>
+      <div id="spectrum"></div>
+      <div class="legend" id="catLegend"></div>
+    </div>
+    <div class="card">
+      <h2>ULP error distribution <span class="sub" id="histSeriesName"></span></h2>
+      <svg id="hist" viewBox="0 0 480 260" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="note">Bars: count per log-spaced ULP bin (candidate). Line: ECDF — fraction of finite outputs within N ULP.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Worst offenders
+      <select id="worstSel"></select>
+      <span class="sub" id="worstSub">— worst elements to investigate first</span>
+    </h2>
+    <div class="table-scroll"><table id="worstTable"></table></div>
+    <h2 style="margin-top:18px">Worst relative error <span class="sub">— sorted by relative error after filtering to elements above p50 ULP</span></h2>
+    <div class="table-scroll"><table id="worstRelTable"></table></div>
+  </div>
+  <div class="card" id="nonfiniteBreakdownCard" style="display:none">
+    <h2>Seed / case breakdown <span class="sub">— special values, nonfinite matches, and catastrophic mismatches by seed and case</span></h2>
+    <div id="nonfiniteBreakdown"></div>
+  </div>
+  <div class="sub" style="text-align:center;margin-top:14px">generated by <b>numscope</b> · a numerical microscope for kernel accuracy</div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script id="numscopeData" type="application/json">"__NUMSCOPE_DATA__"</script>
+<script>
+const DATA = JSON.parse(document.getElementById('numscopeData').textContent);
+const PLOT = DATA.plot, REP = DATA.report, LEG = DATA.legend;
+const PATHO = new Set(LEG.pathologies);
+const SVGNS = "http://www.w3.org/2000/svg";
+const FOCUS_DELTA = "focus_delta_ulp";
+const FOCUS_DELTA_RTOL = "focus_delta_rtol";
+const FOCUS_DELTA_ABS = "focus_delta_abs";
+// x-axis is switchable: float axes use a per-axis float ladder (tick labels via
+// their floor); linear axes (output position dims) are integer indices.
+// labelForAxis / invForAxis handle both, so the 1D plot and the 2D error map
+// share one labelling convention for any axis. The main plot defaults to the
+// actual input-value axis when one exists; position axes are better as 2D-map
+// defaults for cumsum/gather/scatter-style ops, not as the first 1D view.
+function defaultMainXAxis(){
+  const axes=PLOT.x_axes||[];
+  const exact=n=>axes.find(a=>a.name===n);
+  const named=exact('x')||exact('input value');
+  if(named)return named.name;
+  const realInput=axes.find(a=>/^in: /.test(a.name) && !a.role);
+  if(realInput)return realInput.name;
+  const output=exact('output value');
+  if(output)return output.name;
+  return axes.length?axes[0].name:'x';
+}
+let curXAxis = defaultMainXAxis();
+function axisMeta(name){return (PLOT.x_axes||[]).find(a=>a.name===name) || {name:name,kind:'float',floor:-1074};}
+function axisShortName(name){
+  let s=String(name||'');
+  if(s.startsWith('abs: '))s=s.slice(5);
+  if(s.startsWith('in: '))s=s.slice(4);
+  return s.replace(/:out\d+$/,'');
+}
+function axisDisplayName(name){
+  const a=axisMeta(name), s=axisShortName(name);
+  if(a.display_name)return a.display_name;
+  if(name==='pos')return 'global_pos (aggregate)';
+  if(a.role==='position')return 'local_pos (within case)';
+  if(a.role==='operation_position'){
+    if(s==='cumulative_axis_pos')return 'cumulative axis pos (within case)';
+    if(s==='non_cumulative_axis_pos')return 'non-cumulative axis pos (within case)';
+    return 'op axis pos (within case)';
+  }
+  if(a.role==='tensor_position')return 'output dim '+s.replace(/^out_dim/,'')+' pos (within case)';
+  if(a.role==='metadata')return s+' (case metadata)';
+  return s;
+}
+function axisDescription(name){
+  const a=axisMeta(name);
+  if(a.description)return a.description;
+  if(name==='pos')return 'Global index after concatenating every selected case; useful for debugging report layout, not a per-shape coordinate.';
+  if(a.role==='position')return 'Position inside each individual output/case before reports concatenate cases. This is a row-major flat index, not a tensor dimension coordinate.';
+  if(a.role==='operation_position'){
+    const s=axisShortName(name);
+    if(s==='non_cumulative_axis_pos')return 'Logical coordinate along the non-cumulative tensor dimension inside each individual case.';
+    return 'Logical coordinate along the operation-selected tensor dimension inside each individual case; for cumsum/cumprod this is the cumulative axis coordinate.';
+  }
+  if(a.role==='tensor_position')return 'Logical output tensor coordinate inside each individual case. Unlike local_pos, this follows one tensor dimension after row-major flattening.';
+  if(a.role==='metadata')return 'Synthetic case metadata from report generation, not a tensor axis.';
+  if(String(name).startsWith('in: '))return 'Input value aligned element-for-element with this output.';
+  return 'Output/reference coordinate used for plotting.';
+}
+function axisIsMetadata(name){return axisMeta(name).role==='metadata';}
+function axisIsGlobalPos(name){return name==='pos';}
+function absAxisName(name){return name && name.startsWith('abs: ') ? name : `abs: ${name}`;}
+function sourceAxisName(name){return name && name.startsWith('abs: ') ? name.slice(5) : name;}
+function hasAxis(name){return (PLOT.x_axes||[]).some(a=>a.name===name);}
+function defaultAxisScale(name){return axisMeta(name).kind==='linear' ? 'linear' : 'cliplog';}
+function curFloor(){const a=axisMeta(curXAxis); return (a.floor!=null)?a.floor:-1074;}
+function floorForAxisScale(name,scale){
+  const a=axisMeta(name);
+  if(scale==='cliplog')return (a.clipped_floor!=null)?a.clipped_floor:((a.compact_floor!=null)?a.compact_floor:((a.floor!=null)?a.floor:-1074));
+  if(scale==='compact')return (a.compact_floor!=null)?a.compact_floor:((a.floor!=null)?a.floor:-1074);
+  return (a.floor!=null)?a.floor:-1074;
+}
+function labelForAxis(name,c){const a=axisMeta(name);
+  if(a.kind==='linear') return String(Math.round(c));
+  if(Math.abs(c)<0.5) return '0';
+  const sign=c<0?'-':'', l10=((Math.abs(c)-1)+(a.floor!=null?a.floor:-1074))*Math.log10(2);
+  return l10<-330 ? sign+'tiny' : sign+'1e'+Math.round(l10);}
+function invForAxis(name,c,floorOverride){const a=axisMeta(name);
+  if(a.kind==='linear') return Math.round(c);
+  if(Math.abs(c)<0.5) return 0;
+  const floor=(floorOverride!=null)?floorOverride:((a.floor!=null)?a.floor:-1074);
+  const s=c<0?-1:1, l2=(Math.abs(c)-1)+floor; return s*Math.pow(2,Math.min(l2,1023));}
+function coordForAxisValue(name,v,floorOverride,clampTiny=false){const a=axisMeta(name);
+  if(a.kind==='linear') return v;
+  if(v===0) return 0;
+  const floor=(floorOverride!=null)?floorOverride:((a.floor!=null?a.floor:-1074));
+  const mag=Math.log2(Math.abs(v))-floor+1;
+  return (v<0?-1:1)*(clampTiny?Math.max(1,mag):mag);}
+function signedLog1pCoord(v){
+  if(v===0)return 0;
+  return (v<0?-1:1)*Math.log10(1+Math.abs(v));
+}
+function invSignedLog1pCoord(c){
+  if(c===0)return 0;
+  return (c<0?-1:1)*(Math.pow(10,Math.abs(c))-1);
+}
+function coordRawValue(name,c){
+  const a=axisMeta(name);
+  return a.kind==='linear' ? c : invForAxis(name,c);
+}
+function transformAxisCoord(name,c,scale){
+  if(c==null || !Number.isFinite(c))return null;
+  const a=axisMeta(name);
+  if(scale==='linear')return coordRawValue(name,c);
+  if(a.kind==='linear')return signedLog1pCoord(c);
+  if(scale==='compact'||scale==='cliplog')return coordForAxisValue(name,coordRawValue(name,c),floorForAxisScale(name,scale),true);
+  return c;
+}
+function labelForAxisScale(name,c,scale){
+  const a=axisMeta(name);
+  if(scale==='linear'){
+    return a.kind==='linear' ? String(Math.round(c)) : fmtNum(c);
+  }
+  if(a.kind==='linear')return fmtNum(invSignedLog1pCoord(c));
+  if(scale==='compact'||scale==='cliplog')return '≈ '+fmtNum(invForAxis(name, c, floorForAxisScale(name,scale)));
+  return labelForAxis(name,c);
+}
+function coordForAxisValueScale(name,v,scale){
+  const a=axisMeta(name);
+  if(scale==='linear')return v;
+  if(a.kind==='linear')return signedLog1pCoord(v);
+  if(scale==='compact'||scale==='cliplog')return coordForAxisValue(name,v,floorForAxisScale(name,scale),true);
+  return coordForAxisValue(name,v);
+}
+
+const CAT_COLOR = LEG.colors || {};   // single source of truth: numscope.metrics.CATEGORY_COLORS
+const SPECIAL_CATS = new Set((LEG.categories||[]).filter(k=>k!=='finite'));
+function isSpecialCategory(cat){return SPECIAL_CATS.has(cat);}
+function categorySeverity(cat){
+  if(cat==='nan_match'||cat==='inf_match')return 'matched special';
+  if(PATHO.has(cat))return 'candidate disagrees';
+  return 'special finite';
+}
+function coordNumber(v){return (typeof v==='number' && Number.isFinite(v)) ? v : null;}
+function boundNumber(id){
+  const e=document.getElementById(id);
+  if(!e || e.value==='')return null;
+  const v=Number(e.value);
+  return Number.isFinite(v) ? v : null;
+}
+function axisRange(ids){
+  return {
+    min: boundNumber(ids.min),
+    max: boundNumber(ids.max),
+    absMin: boundNumber(ids.absMin),
+    absMax: boundNumber(ids.absMax),
+  };
+}
+function axisRangeActive(r){
+  return r.min!=null || r.max!=null || r.absMin!=null || r.absMax!=null;
+}
+function axisStoredRaw(name, stored){
+  const c=coordNumber(stored);
+  if(c==null)return null;
+  const raw=coordRawValue(name,c);
+  return Number.isFinite(raw) ? raw : null;
+}
+function axisRangeAllows(name, stored, r){
+  if(!axisRangeActive(r))return true;
+  const raw=axisStoredRaw(name, stored);
+  if(raw==null)return false;
+  const mag=Math.abs(raw);
+  if(r.min!=null && raw<r.min)return false;
+  if(r.max!=null && raw>r.max)return false;
+  if(r.absMin!=null && mag<r.absMin)return false;
+  if(r.absMax!=null && mag>r.absMax)return false;
+  return true;
+}
+function shapeText(shape){return Array.isArray(shape)?'['+shape.map(x=>fmtCount(x)).join(', ')+']':'—';}
+function caseRowById(value){
+  const id=Math.round(Number(value));
+  return ((REP.meta||{}).cases||[]).find(r=>r && Math.round(Number(r.case_id))===id) || null;
+}
+function caseOptionText(value, detailed=false){
+  if(String(value)==='all')return 'all';
+  const row=caseRowById(value);
+  if(!row || !detailed)return String(value);
+  const bits=[`case ${value}`];
+  if(row.shape)bits.push(`shape ${shapeText(row.shape)}`);
+  if(row.seed!=null)bits.push(`seed ${row.seed}`);
+  if(row.variant)bits.push(`variant ${row.variant}`);
+  if(row.special_profile && row.special_profile!=='base')bits.push(`profile ${row.special_profile}`);
+  return bits.join(' · ');
+}
+function wireCaseSelect(sel, onChange){
+  function setDetailed(detailed){
+    [...sel.options].forEach(o=>{o.textContent=caseOptionText(o.value,detailed);});
+  }
+  sel.addEventListener('focus',()=>setDetailed(true));
+  sel.addEventListener('mousedown',()=>setDetailed(true));
+  sel.addEventListener('blur',()=>setDetailed(false));
+  sel.addEventListener('change',e=>{
+    onChange(e);
+    setTimeout(()=>setDetailed(false),0);
+  });
+}
+function randomOnlyEnabled(){const e=document.getElementById('optRandomOnly');return !!(e&&e.checked);}
+let curSeedFilter='nonzero';
+let curCaseFilter='all';
+function seedAxisNameFor(sp){
+  return Object.keys((sp||{}).xc||{}).find(name=>axisShortName(name)==='seed')||null;
+}
+function caseAxisNameFor(sp){
+  return Object.keys((sp||{}).xc||{}).find(name=>axisShortName(name)==='case_id')||null;
+}
+function profileAxisNameFor(sp){
+  return Object.keys((sp||{}).xc||{}).find(name=>axisShortName(name)==='special_profile_id')||null;
+}
+function sampleSeed(sp,i){
+  const name=seedAxisNameFor(sp);
+  if(!name)return null;
+  const v=((sp||{}).xc||{})[name]?.[i];
+  return v==null ? null : Math.round(v);
+}
+function sampleProfile(sp,i){
+  const name=profileAxisNameFor(sp);
+  if(!name)return null;
+  const v=((sp||{}).xc||{})[name]?.[i];
+  return v==null ? null : Math.round(v);
+}
+function sampleCase(sp,i){
+  const name=caseAxisNameFor(sp);
+  if(!name)return null;
+  const v=((sp||{}).xc||{})[name]?.[i];
+  return v==null ? null : Math.round(v);
+}
+function seedAllowed(sp,i){
+  if(curSeedFilter==='all')return true;
+  const seed=sampleSeed(sp,i);
+  if(seed==null)return true;
+  if(curSeedFilter==='nonzero')return seed!==0;
+  if(curSeedFilter.startsWith('seed_profile:')){
+    const parts=curSeedFilter.split(':');
+    const profile=sampleProfile(sp,i);
+    return seed===Number(parts[1]) && profile===Number(parts[2]);
+  }
+  if(curSeedFilter.startsWith('seed:'))return seed===Number(curSeedFilter.slice(5));
+  return true;
+}
+function seedFilterActive(sp){
+  const target=sp||PLOT.series[REP.primary]||{};
+  return curSeedFilter!=='all' && !!seedAxisNameFor(target);
+}
+function caseAllowed(sp,i){
+  if(curCaseFilter==='all')return true;
+  const caseId=sampleCase(sp,i);
+  if(caseId==null)return true;
+  return caseId===Number(curCaseFilter);
+}
+function caseFilterActive(){return curCaseFilter!=='all';}
+function sampleOrigin(sp,i){return (((sp||{}).points||{}).sample_origin||[])[i]||'unknown';}
+function sampleAllowed(sp,i){return seedAllowed(sp,i) && (!randomOnlyEnabled() || sampleOrigin(sp,i)==='random');}
+function plotSampleAllowed(sp,i){return sampleAllowed(sp,i) && caseAllowed(sp,i);}
+function profileLabel(value){
+  const rows=((REP.meta||{}).cases||[]);
+  const row=rows.find(r=>r && Math.round(Number(r.special_profile_id))===Number(value));
+  return row && row.special_profile!=null ? String(row.special_profile) : String(value);
+}
+function seedFilterLabel(value){
+  if(value==='all')return 'all';
+  if(value==='nonzero')return 'all non-special';
+  if(String(value).startsWith('seed_profile:')){
+    const parts=String(value).split(':');
+    return `${parts[1]} ${profileLabel(parts[2])}`;
+  }
+  if(String(value)==='seed:0')return '0 all specials';
+  if(String(value).startsWith('seed:'))return String(value).slice(5);
+  return String(value);
+}
+function seedFilterItems(sp){
+  const seedAxis=seedAxisNameFor(sp);
+  if(!seedAxis)return [];
+  const seeds=(sp.xc[seedAxis]||[]).filter(v=>v!=null).map(v=>Math.round(v));
+  const seedValues=Array.from(new Set(seeds)).sort((a,b)=>a-b);
+  if(!seedValues.length)return [];
+  const profileAxis=profileAxisNameFor(sp);
+  const profileValuesBySeed=new Map();
+  if(profileAxis){
+    const profiles=sp.xc[profileAxis]||[];
+    seeds.forEach((seed,idx)=>{
+      const p=profiles[idx];
+      if(p==null)return;
+      if(!profileValuesBySeed.has(seed))profileValuesBySeed.set(seed,new Set());
+      profileValuesBySeed.get(seed).add(Math.round(p));
+    });
+  }
+  const items=[['all','all']];
+  if(seedValues.some(v=>v!==0))items.push(['nonzero','all non-special']);
+  if(seedValues.includes(0)){
+    items.push(['seed:0','0 all specials']);
+    const pvals=Array.from(profileValuesBySeed.get(0)||[]).sort((a,b)=>a-b);
+    pvals.forEach(p=>items.push([`seed_profile:0:${p}`,`0 ${profileLabel(p)}`]));
+  }
+  seedValues.filter(v=>v!==0).forEach(v=>items.push([`seed:${v}`,String(v)]));
+  return items;
+}
+function normalizeSeedFilter(sp){
+  const items=seedFilterItems(sp).map(x=>x[0]);
+  if(!items.length){curSeedFilter='all';return;}
+  if(!items.includes(curSeedFilter)){
+    curSeedFilter=items.includes('nonzero')?'nonzero':'all';
+  }
+}
+function syncFilterSelects(){
+  for(const id of ['seedFilter','mapSeedFilter']){
+    const e=document.getElementById(id);
+    if(e)e.value=curSeedFilter;
+  }
+}
+function redrawFilteredViews(){drawMain();if(window._numscopeMapRedraw)window._numscopeMapRedraw();}
+function setSeedFilter(value){curSeedFilter=value;syncFilterSelects();redrawFilteredViews();}
+function pointMetadata(sp,i){
+  const p=(sp||{}).points||{}, meta={}, idx=p.index?p.index[i]:i;
+  for(const name in (sp.xc||{})){
+    const a=axisMeta(name);
+    if((a.role==='metadata'||a.role==='position'||a.role==='operation_position'||a.role==='tensor_position') && (sp.xc[name]||[])[i]!=null){
+      const short=name.replace(/^in: /,'').split(':')[0];
+      meta[short]=Math.round((sp.xc[name]||[])[i]);
+    }
+  }
+  if(meta.local_pos==null && idx!=null)meta.global_index=idx;
+  return meta;
+}
+function metadataLine(sp,i){
+  const meta=pointMetadata(sp,i), parts=[];
+  ['case_id','seed','shape_id','special_profile_id','local_pos','cumulative_axis_pos','non_cumulative_axis_pos','op_axis_pos','out_dim0','out_dim1','out_dim2','out_dim3','global_index'].forEach(k=>{if(meta[k]!=null)parts.push(`${k} ${meta[k]}`);});
+  return parts.length ? parts.join(' · ') : '';
+}
+function bf16Mismatch(br,i){
+  const v=(br.bf16_rne_mismatch||[])[i];
+  return v==null ? null : v > 0.5;
+}
+	function seriesColor(label, i){
+	  if(label==='candidate') return '#c92a2a';
+	  if(PLOT.focus && label===(PLOT.focus.baseline_series||'')) return '#6741d9';
+	  if(label.indexOf('excess')===0) return '#e8590c';
+	  const pal=['#1971c2','#7048e8','#0ca678','#5c5f66','#9c36b5','#1098ad'];
+	  return pal[i % pal.length];
+	}
+	function pointColor(label, i){
+	  if(label==='candidate') return '#1c7ed6';
+	  if(PLOT.focus && label===(PLOT.focus.baseline_series||'')) return '#f08c00';
+	  if(label.indexOf('excess')===0) return '#7048e8';
+	  const pal=['#0b7285','#2b8a3e','#a61e4d','#5f3dc4','#1864ab','#087f5b'];
+	  return pal[i % pal.length];
+	}
+function accuracyPointColor(label, seriesIdx, br, pointIdx, value){
+  if(curMetric==='bits'){
+    const miss=bf16Mismatch(br,pointIdx);
+    if(miss!=null)return miss ? '#ff1744' : '#14532d';
+  }
+  return isFocusDelta()?focusDeltaColor(value):pointColor(label,seriesIdx);
+}
+function bf16Text(br,i){
+  const miss=bf16Mismatch(br,i);
+  return miss==null ? 'BF16 RNE: —' : `BF16 RNE: ${miss?'mismatch':'match'}`;
+}
+
+// ---- helpers ----
+function el(tag, attrs){const e=document.createElementNS(SVGNS,tag);
+  for(const k in (attrs||{})) e.setAttribute(k, attrs[k]); return e;}
+let curXScale = defaultAxisScale(curXAxis);
+function coordToLabel(c){return labelForAxisScale(curXAxis,c,curXScale);}
+function fmtNum(v){
+  if(v===null||v===undefined) return '—';
+  if(typeof v==='string') return v;
+  if(Number.isNaN(v)) return 'NaN';
+  if(v===Infinity) return 'inf';
+  if(v===-Infinity) return '-inf';
+  if(v===0) return '0';
+  const a=Math.abs(v);
+  if(a>=1e4||a<1e-3) return v.toExponential(2);
+  return (Math.round(v*1000)/1000).toString();
+}
+function fmtOut(v){
+  if(v===null||v===undefined) return '—';
+  if(typeof v==='string') return v;
+  if(Number.isNaN(v)) return 'NaN';
+  if(v===Infinity) return 'inf';
+  if(v===-Infinity) return '-inf';
+  if(v===0) return '0.0000000';
+  const a=Math.abs(v);
+  if(a>=1e4||a<1e-3) return v.toExponential(6);
+  return v.toFixed(7);
+}
+function fmtCount(v){
+  if(v===null||v===undefined) return '—';
+  const n=Number(v);
+  if(!Number.isFinite(n))return fmtNum(v);
+  if(Math.abs(n)<1e12 && Number.isInteger(n))return n.toLocaleString('en-US');
+  return n.toExponential(3);
+}
+function pct(x){return (x*100).toFixed(x<0.01?3:2)+'%';}
+function coordRangeLabel(axis, lo, hi, cc){
+  return coordRangeLabelScale(axis, lo, hi, cc, defaultAxisScale(axis));
+}
+function coordRangeLabelScale(axis, lo, hi, cc, scale){
+  const a=axisMeta(axis);
+  if(scale==='linear'){
+    if(a.kind==='linear'){
+      const l=Math.round(lo), h=Math.round(hi);
+      return l===h ? String(l) : `${l}–${h}`;
+    }
+    return `${fmtNum(lo)}–${fmtNum(hi)}`;
+  }
+  if(a.kind==='linear'){
+    const l=invSignedLog1pCoord(lo), h=invSignedLog1pCoord(hi);
+    return `${fmtNum(l)}–${fmtNum(h)}`;
+  }
+  return '≈ '+fmtNum(invForAxis(axis, cc));
+}
+function coordPointLabel(axis, c){
+  return coordPointLabelScale(axis, c, defaultAxisScale(axis));
+}
+function coordPointLabelScale(axis, c, scale){
+  const a=axisMeta(axis);
+  if(scale==='linear')return a.kind==='linear' ? String(Math.round(c)) : fmtNum(c);
+  if(a.kind==='linear')return fmtNum(invSignedLog1pCoord(c));
+  return '≈ '+fmtNum(invForAxis(axis, c));
+}
+function pointHex(p, prefix, i){
+  const hex=p[prefix+'_hex'];
+  if(hex&&hex[i]!=null)return hex[i];
+  const bits=p[prefix+'_bits'];
+  if(bits&&bits[i]!=null)return '0x'+Number(bits[i]).toString(16).padStart(p.hex_width||8,'0');
+  return '';
+}
+function refTruthValue(br,p,i){
+  const ref=(br||{}).truth;
+  return ref&&ref[i]!=null ? ref[i] : (p.truth?p.truth[i]:null);
+}
+function refTruthHex(br,p,i){
+  return pointHex(br||{},'truth',i) || pointHex(p||{},'truth',i);
+}
+function focusPointHex(prefix,i){
+  const fs=focusSample();
+  const hex=fs[prefix+'_hex'];
+  if(hex&&hex[i]!=null)return hex[i];
+  const bits=fs[prefix+'_bits'], width=fs[prefix+'_hex_width']||8;
+  if(bits&&bits[i]!=null)return '0x'+Number(bits[i]).toString(16).padStart(width,'0');
+  return '';
+}
+function focusThreeWayLine(i){
+  if(!(PLOT.focus && curViewMode==='cuda_fp64'))return '';
+  const fs=focusSample(), f=PLOT.focus, ref=f.reference||'FP64 reference', base=f.baseline_series||'FP32 ATen';
+  if(!(fs.candidate_ulp||[]).length)return '';
+  return `<br><b>3-way vs ${esc(ref)}</b><br>`+
+    `CUDA out=${fmtOut((fs.candidate||[])[i])} <code>${esc(focusPointHex('candidate',i))}</code> · ULP ${fmtNum((fs.candidate_ulp||[])[i])} · rtol ${fmtNum((fs.candidate_rtol||[])[i])} · abs ${fmtNum((fs.candidate_abs||[])[i])}<br>`+
+    `${esc(base)} out=${fmtOut((fs.baseline||[])[i])} <code>${esc(focusPointHex('baseline',i))}</code> · ULP ${fmtNum((fs.baseline_ulp||[])[i])} · rtol ${fmtNum((fs.baseline_rtol||[])[i])} · abs ${fmtNum((fs.baseline_abs||[])[i])}<br>`+
+    `ref out=${fmtOut((fs.reference||[])[i])} <code>${esc(focusPointHex('reference',i))}</code><br>`+
+    `CUDA - ${esc(base)}: ΔULP ${fmtNum((fs.delta_ulp||[])[i])} · Δrtol ${fmtNum((fs.delta_rtol||[])[i])} · Δabs ${fmtNum((fs.delta_abs||[])[i])} (${focusDeltaSign((fs.delta_ulp||[])[i]||0)})`;
+}
+
+// ---- header ----
+(function header(){
+  const h=document.getElementById('header');
+  const v=REP.verdict;
+  const cand=(REP.series&&REP.series[REP.primary])||{};
+  // The mark comes from counts, never the verdict's wording: no mark when nothing was compared.
+  const mark=(REP.defects||0)>0?'⚠ ':(cand.finite_pairs===0&&!(cand.pathologies>0))?'':'✓ ';
+  const ulp=(cand.ulp||{}), bits=(cand.bits_correct||{}), within=(cand.within_ulp||{}), bf16=(cand.bf16_rne||{});
+  h.innerHTML = `<h1>${esc(REP.op)} <span class="sub">· candidate dtype <b>${esc(REP.candidate_dtype)}</b></span></h1>
+    <div class="sub">truth: ${esc(REP.truth)} &nbsp;·&nbsp; sample: ${esc(REP.sample.kind||'?')} (n=${REP.sample.n||'?'})</div>
+    <div class="verdict">${mark}${esc(v)}</div>
+    <div class="sub" style="font-family:var(--mono);margin-top:6px">
+      ordinary finite=${cand.finite_compared??'—'} · finite pairs=${cand.finite_pairs??cand.finite_compared??'—'} · within1=${within['1']!=null?pct(within['1']):'—'}
+      · p99 ULP=${fmtNum(ulp.p99)} · p1/p50/p99 correct mantissa bits=${fmtNum(bits.p1)}/${fmtNum(bits.p50)}/${fmtNum(bits.p99)}
+      · BF16 RNE match=${bf16.match_frac!=null?pct(bf16.match_frac):'—'}
+    </div>`;
+})();
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function escAttr(s){return esc(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+// ---- series toggles ----
+const seriesLabels = Object.keys(PLOT.series);
+const CATNAMES = LEG.categories;
+const visible = Object.create(null);
+let curViewMode='manual';
+seriesLabels.forEach((lab,i)=>{
+  // Default on: the actual candidate only. Excess-error and dtype-floor curves
+  // stay available in the legend but do not crowd the initial read.
+  visible[lab] = lab === REP.primary;
+});
+(function toggles(){
+  const box=document.getElementById('seriesToggles');
+  seriesLabels.forEach((lab,i)=>{
+    const c=seriesColor(lab,i);
+    const t=document.createElement('label'); t.className='toggle';
+    t.innerHTML=`<input type="checkbox" ${visible[lab]?'checked':''}/>
+      <span class="swatch" style="background:${c}"></span>${esc(lab)}`;
+    const inp=t.querySelector('input'); inp.dataset.label=lab;
+    inp.addEventListener('change',e=>{visible[lab]=e.target.checked; curViewMode='manual'; syncModeSelect(); drawMain();});
+    box.appendChild(t);
+  });
+})();
+function syncSeriesToggles(){
+  document.querySelectorAll('#seriesToggles input').forEach(inp=>{
+    inp.checked=!!visible[inp.dataset.label];
+  });
+}
+
+// ---- plot state: y-metric / reference / log / category filter / zoom ----
+let curMetric='ulp', curRef=PLOT.references[0], xDomain=null;
+const catShown=new Set(CATNAMES);
+const _view={cmin:0,cmax:1,m:{l:60,t:14},iw:924,ih:370};
+function isFocusDelta(){return curMetric===FOCUS_DELTA || curMetric===FOCUS_DELTA_RTOL || curMetric===FOCUS_DELTA_ABS;}
+function focusMetricInfoForKey(key){
+  if(key===FOCUS_DELTA_RTOL) return {
+    key:FOCUS_DELTA_RTOL,label:'signed Δ rtol (CUDA - FP32 ATen)',unit:'rtol',
+    delta:'delta_rtol',candidate:'candidate_rtol',baseline:'baseline_rtol',
+    binned:'binned_rtol',summary:'rtol',floor:null
+  };
+  if(key===FOCUS_DELTA_ABS) return {
+    key:FOCUS_DELTA_ABS,label:'signed Δ abs error (CUDA - FP32 ATen)',unit:'abs',
+    delta:'delta_abs',candidate:'candidate_abs',baseline:'baseline_abs',
+    binned:'binned_abs',summary:'abs',floor:null
+  };
+  return {
+    key:FOCUS_DELTA,label:'signed Δ ULP (CUDA - FP32 ATen)',unit:'ULP',
+    delta:'delta_ulp',candidate:'candidate_ulp',baseline:'baseline_ulp',
+    binned:'binned',summary:'ulp',floor:1
+  };
+}
+function focusMetricInfo(){return focusMetricInfoForKey(curMetric);}
+function metricMeta(){return isFocusDelta()
+  ? {key:curMetric,label:focusMetricInfo().label,scale:'symlog',higher_better:false}
+  : (PLOT.metrics.find(m=>m.key===curMetric)||PLOT.metrics[0]);}
+function syncLogVis(){document.getElementById('logWrap').style.display=(metricMeta().scale==='log')?'inline-flex':'none';}
+function syncModeSelect(){
+  const vm=document.getElementById('viewModeSel');
+  if(vm && [...vm.options].some(o=>o.value===curViewMode))vm.value=curViewMode;
+}
+function syncMainAbsX(){
+  const cb=document.getElementById('optAbsX');
+  if(!cb)return;
+  const src=sourceAxisName(curXAxis), abs=absAxisName(src);
+  cb.checked=curXAxis.startsWith('abs: ');
+  cb.disabled=!hasAxis(abs);
+  cb.title=cb.disabled
+    ? 'No absolute-value axis is available for the selected x axis.'
+    : `Toggle ${axisDisplayName(src)} vs ${axisDisplayName(abs)}`;
+}
+function applyViewMode(mode, redraw=true){
+  if(!PLOT.focus && mode!=='manual')return;
+  curViewMode=mode;
+  const focus=PLOT.focus||{}, baseline=focus.baseline_series;
+  for(const lab of seriesLabels)visible[lab]=false;
+  if(mode==='cuda_fp32'){
+    curRef=PLOT.truth;
+    curMetric='ulp';
+    visible[REP.primary]=true;
+  }else if(mode==='cuda_fp64'){
+    curRef=focus.reference||curRef;
+    curMetric='ulp';
+    visible[REP.primary]=true;
+    if(baseline)visible[baseline]=true;
+  }else if(mode==='fp32_fp64'){
+    curRef=focus.reference||curRef;
+    curMetric='ulp';
+    visible[REP.primary]=true;
+    if(baseline)visible[baseline]=true;
+    document.getElementById('optPoints').checked=true;
+  }else if(mode==='worse_focus' || mode==='worse_focus_rtol' || mode==='worse_focus_abs'){
+    curRef=focus.reference||curRef;
+    curMetric=mode==='worse_focus_rtol' ? FOCUS_DELTA_RTOL : (mode==='worse_focus_abs' ? FOCUS_DELTA_ABS : FOCUS_DELTA);
+    visible[REP.primary]=true;
+    document.getElementById('optPoints').checked=true;
+    document.getElementById('metricSel').value=curMetric;
+    syncLogVis();
+  }else{
+    visible[REP.primary]=true;
+  }
+  if(mode!=='manual')document.getElementById('metricSel').value=curMetric;
+  syncLogVis();
+  document.getElementById('refSel').value=curRef;
+  syncSeriesToggles();
+  syncModeSelect();
+  buildCatFilter();
+  if(redraw)drawMain();
+}
+(function selectors(){
+  const ms=document.getElementById('metricSel');
+  PLOT.metrics.forEach(mt=>{const o=document.createElement('option');o.value=mt.key;o.textContent=mt.label;ms.appendChild(o);});
+  if(PLOT.focus){
+    const o=document.createElement('option');o.value=FOCUS_DELTA;o.textContent='signed Δ ULP (CUDA - FP32 ATen)';ms.appendChild(o);
+    const r=document.createElement('option');r.value=FOCUS_DELTA_RTOL;r.textContent='signed Δ rtol (CUDA - FP32 ATen)';ms.appendChild(r);
+    const a=document.createElement('option');a.value=FOCUS_DELTA_ABS;a.textContent='signed Δ abs error (CUDA - FP32 ATen)';ms.appendChild(a);
+  }
+  ms.value=curMetric; ms.addEventListener('change',e=>{
+    curMetric=e.target.value;
+    if(curMetric===FOCUS_DELTA)curViewMode='worse_focus';
+    else if(curMetric===FOCUS_DELTA_RTOL)curViewMode='worse_focus_rtol';
+    else if(curMetric===FOCUS_DELTA_ABS)curViewMode='worse_focus_abs';
+    else curViewMode='manual';
+    syncModeSelect(); syncLogVis(); drawMain();
+  });
+  const rs=document.getElementById('refSel');
+  PLOT.references.forEach(rk=>{const o=document.createElement('option');o.value=rk;o.textContent=rk;rs.appendChild(o);});
+  rs.value=curRef; rs.addEventListener('change',e=>{curRef=e.target.value; curViewMode='manual'; syncModeSelect(); buildCatFilter(); drawMain();});
+  const xs=document.getElementById('xSel');
+  (PLOT.x_axes||[{name:'x'}]).forEach(a=>{const o=document.createElement('option');o.value=a.name;o.textContent=axisDisplayName(a.name);o.title=axisDescription(a.name);xs.appendChild(o);});
+  xs.value=curXAxis; xs.addEventListener('change',e=>{
+    curXAxis=e.target.value;
+    curXScale=defaultAxisScale(curXAxis);
+    document.getElementById('xScaleSel').value=curXScale;
+    xDomain=null;
+    syncMainAbsX();
+    drawMain();
+  });
+  const xScale=document.getElementById('xScaleSel');
+  xScale.value=curXScale;
+  xScale.addEventListener('change',e=>{curXScale=e.target.value;xDomain=null;drawMain();});
+  syncMainAbsX();
+  document.getElementById('optAbsX').addEventListener('change',e=>{
+    const src=sourceAxisName(curXAxis), target=e.target.checked ? absAxisName(src) : src;
+    if(hasAxis(target)){
+      curXAxis=target;
+      xs.value=curXAxis;
+      xScale.value=curXScale;
+    }
+    xDomain=null;
+    syncMainAbsX();
+    drawMain();
+  });
+  ['mainXMin','mainXMax','mainXAbsMin','mainXAbsMax'].forEach(id=>{
+    const e=document.getElementById(id);
+    if(e)e.addEventListener('input',()=>{xDomain=null;drawMain();});
+  });
+  document.getElementById('optLog').addEventListener('change',drawMain);
+  document.getElementById('optPoints').addEventListener('change',drawMain);
+  document.getElementById('optLines').addEventListener('change',drawMain);
+  document.getElementById('optSpecial').addEventListener('change',drawMain);
+  document.getElementById('optRandomOnly').addEventListener('change',()=>{drawMain(); if(window._numscopeMapRedraw)window._numscopeMapRedraw();});
+  const seedSel=document.getElementById('seedFilter'), seedWrap=document.getElementById('seedFilterWrap');
+  const primarySeries=PLOT.series[REP.primary]||{};
+  normalizeSeedFilter(primarySeries);
+  const seedItems=seedFilterItems(primarySeries);
+  if(seedItems.length){
+    seedWrap.style.display='inline-flex';
+    seedItems.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;seedSel.appendChild(o);});
+    seedSel.value=curSeedFilter;
+    seedSel.addEventListener('change',e=>setSeedFilter(e.target.value));
+  }
+  const caseSel=document.getElementById('caseFilter'), caseWrap=document.getElementById('caseFilterWrap');
+  const caseAxis=caseAxisNameFor(primarySeries);
+  const caseValues=caseAxis ? Array.from(new Set((primarySeries.xc[caseAxis]||[]).filter(v=>v!=null).map(v=>Math.round(v)))).sort((a,b)=>a-b) : [];
+  if(caseValues.length){
+    caseWrap.style.display='inline-flex';
+    const caseItems=[['all','all'],...caseValues.map(v=>[String(v),caseOptionText(v,false)])];
+    caseItems.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;caseSel.appendChild(o);});
+    caseSel.value=curCaseFilter;
+    wireCaseSelect(caseSel,e=>{curCaseFilter=e.target.value;drawMain();});
+  }
+  document.getElementById('optBand').addEventListener('change',drawMain);
+  document.getElementById('zoomReset').addEventListener('click',()=>{
+    xDomain=null;
+    ['mainXMin','mainXMax','mainXAbsMin','mainXAbsMax'].forEach(id=>{
+      const e=document.getElementById(id); if(e)e.value='';
+    });
+    drawMain();
+  });
+  const vm=document.getElementById('viewModeSel');
+  if(PLOT.focus&&vm){
+    document.getElementById('viewModeWrap').style.display='inline-flex';
+    [
+      ['cuda_fp32','CUDA vs FP32 aten'],
+      ['cuda_fp64','CUDA vs FP64 aten (RN-FP32)'],
+      ['fp32_fp64','FP32 aten vs FP64 aten (RN-FP32)'],
+      ['worse_focus','CUDA better/worse vs FP32 (ULP)'],
+      ['worse_focus_rtol','CUDA better/worse vs FP32 (rtol)'],
+      ['worse_focus_abs','CUDA better/worse vs FP32 (abs)'],
+      ['manual','manual']
+    ].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;vm.appendChild(o);});
+    vm.addEventListener('change',e=>applyViewMode(e.target.value));
+    applyViewMode('cuda_fp32', false);
+  }
+  syncLogVis();
+})();
+function presentCats(){const s=new Set();
+  for(const lab of seriesLabels){const br=PLOT.series[lab].byref[curRef]; if(br&&br.categories)Object.keys(br.categories).forEach(k=>s.add(k));}
+  return CATNAMES.filter(k=>s.has(k));}
+function buildCatFilter(){
+  const box=document.getElementById('catFilter'); box.innerHTML='<span class="sub">show categories:</span>';
+  const cats=presentCats(); cats.forEach(k=>{ if(![...catShown].some(x=>cats.includes(x))) catShown.add(k); });
+  cats.forEach(k=>{const c=CAT_COLOR[k]||'#868e96'; const b=document.createElement('span'); b.className='toggle'; b.style.cursor='pointer';
+    function paint(){b.style.opacity=catShown.has(k)?1:0.32;}
+    b.innerHTML=`<span class="swatch" style="background:${c}"></span>${esc(k)}${PATHO.has(k)?' ⚠':''}`; paint();
+    b.addEventListener('click',()=>{catShown.has(k)?catShown.delete(k):catShown.add(k); paint(); drawMain();}); box.appendChild(b);});
+  const mk=(t,fn)=>{const x=document.createElement('button');x.className='opt';x.style.cssText='cursor:pointer;background:#fff';x.textContent=t;
+    x.addEventListener('click',()=>{fn();buildCatFilter();drawMain();});return x;};
+  box.appendChild(mk('all',()=>cats.forEach(k=>catShown.add(k))));
+  box.appendChild(mk('only special',()=>{catShown.clear();cats.forEach(k=>{if(isSpecialCategory(k))catShown.add(k);});}));
+  box.appendChild(mk('only ⚠ pathologies',()=>{catShown.clear();cats.forEach(k=>{if(PATHO.has(k))catShown.add(k);});}));
+}
+buildCatFilter();
+
+// ---- main plot ----
+const tip=document.getElementById('tip');
+function showTip(html,x,y){tip.innerHTML=html;tip.style.left=(x+12)+'px';tip.style.top=(y+12)+'px';tip.style.opacity=1;}
+function hideTip(){tip.style.opacity=0;}
+function jsPct(sorted,q){if(!sorted.length)return NaN;const i=(sorted.length-1)*q/100,lo=Math.floor(i),hi=Math.ceil(i);
+  return lo===hi?sorted[lo]:sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo);}
+function polyline(pts,col,w,op,dash){const p=el('polyline',{points:pts.map(p=>p[0]+','+p[1]).join(' '),
+  fill:'none',stroke:col,'stroke-width':w,'stroke-opacity':op||1,'stroke-linejoin':'round'});
+  if(dash)p.setAttribute('stroke-dasharray',dash); return p;}
+function txt(x,y,s,cls,anchor,transform){const t=el('text',{x:x,y:y,class:cls||'tick'});
+  if(anchor)t.setAttribute('text-anchor',anchor); if(transform)t.setAttribute('transform',transform);
+  t.textContent=s; return t;}
+function fmtTick(v){const a=Math.abs(v); if(a===0)return '0'; if(a>=1e4||a<1e-2)return v.toExponential(0);
+  return (Math.round(v*100)/100).toString();}
+function invCoord(c){return invForAxis(curXAxis,c);}
+function focusSample(){return ((PLOT.focus||{}).sample)||{};}
+function focusDeltaBins(axis){
+  const info=focusMetricInfo();
+  return (((PLOT.focus||{})[info.binned]||{})[axis]||[]);
+}
+function focusSampleArray(name){return focusSample()[name]||[];}
+function focusMetricValue(field,i){return focusSampleArray(field)[i];}
+function focusDeltaSign(v){return v<0?'better':(v>0?'worse':'same');}
+function focusDeltaColor(v){return v<0?'#2f9e44':(v>0?'#c92a2a':'#5f6b7a');}
+function signedLog(v,floor){if(v===0)return 0; return (v<0?-1:1)*Math.log10(1+Math.abs(v)/floor);}
+function signedLogFloor(series, fallback){
+  if(fallback!=null)return fallback;
+  let mn=Infinity;
+  function see(v){if(v!=null&&isFinite(v)&&v!==0){const a=Math.abs(v); if(a<mn)mn=a;}}
+  for(const s of series){
+    for(const v of s.val||[])see(v);
+	    for(const b of s.bins||[])for(const k of ['p05','p10','p50','p75','p90','p95','p99','worst','min','max'])see(b[k]);
+  }
+  return isFinite(mn) ? Math.max(mn, 1e-12) : 1e-12;
+}
+	function signedLogTicks(rawMax,floor){
+	  const ticks=[0];
+	  if(!(rawMax>0))return ticks;
+	  const maxPow=Math.min(12,Math.max(0,Math.ceil(Math.log10(rawMax/floor))));
+	  for(let p=0;p<=maxPow;p++){
+	    const v=floor*Math.pow(10,p);
+	    if(v<=rawMax*1.001){ticks.push(-v,v);}
+  }
+  ticks.sort((a,b)=>a-b);
+  return ticks;
+}
+function refClass(rv){return rv===0?'refline0':'refline';}
+function refHaloClass(rv){return rv===0?'refhalo0':'refhalo';}
+function addGuideLine(svg,x1,y1,x2,y2,rv){
+  svg.appendChild(el('line',{x1:x1,y1:y1,x2:x2,y2:y2,class:refHaloClass(rv)}));
+  svg.appendChild(el('line',{x1:x1,y1:y1,x2:x2,y2:y2,class:refClass(rv)}));
+}
+function addGuideLabel(svg,x,y,s,rv,anchor){
+  svg.appendChild(txt(x,y,s,rv===0?'reflabel reflabel0':'reflabel',anchor));
+}
+
+function drawMain(){
+  const svg=document.getElementById('mainPlot'); svg.innerHTML='';
+  const W=1000,H=430,m={l:60,r:16,t:14,b:46}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const mMeta=metricMeta(); const useLog=mMeta.scale==='log' && document.getElementById('optLog').checked;
+  const showPts=document.getElementById('optPoints').checked,
+        showLines=document.getElementById('optLines').checked,
+        showBand=showLines && document.getElementById('optBand').checked,
+        showSpecial=showLines && document.getElementById('optSpecial').checked;
+  const higher=mMeta.higher_better;
+  const mainRange=axisRange({
+    min:'mainXMin', max:'mainXMax',
+    absMin:'mainXAbsMin', absMax:'mainXAbsMax',
+  });
+  const mainAxisTransformActive=()=>{
+    const a=axisMeta(curXAxis);
+    return a.kind==='linear' ? curXScale!=='linear' : curXScale!=='log';
+  };
+  const transformedFullBin=b=>{
+    if(!mainAxisTransformActive())return b;
+    const row={...b};
+    for(const key of ['cc','lo','hi','xmin','xmax']){
+      if(row[key]!=null)row[key]=transformAxisCoord(curXAxis,row[key],curXScale);
+    }
+    return row;
+  };
+
+  // gather visible series' arrays for the current reference + metric
+  const series=[]; let cmin=Infinity,cmax=-Infinity;
+  seriesLabels.forEach((lab,idx)=>{ if(!visible[lab])return; const sp=PLOT.series[lab]; const br=sp.byref[curRef]; if(!br)return;
+    if(isFocusDelta() && lab!==REP.primary)return;
+    const coord0=sp.xc[curXAxis] || sp.xc[Object.keys(sp.xc)[0]] || [];
+    const coord=coord0.map(c=>transformAxisCoord(curXAxis,c,curXScale));
+    const val=isFocusDelta() ? focusSampleArray(focusMetricInfo().delta) : (br[curMetric]||[]);
+    const bins=isFocusDelta()
+      ? focusDeltaBins(curXAxis)
+      : ((((sp.binned||{})[curRef]||{})[curMetric]||{})[curXAxis]||[]);
+    series.push({lab,idx,sp,coord,coord0,val,cat:br.cat,p_bits:sp.p_bits,bins});
+    for(let j=0;j<coord.length;j++){
+      if(!axisRangeAllows(curXAxis, coord0[j], mainRange))continue;
+      const c=coordNumber(coord[j]); if(c==null)continue;
+      if(c<cmin)cmin=c; if(c>cmax)cmax=c;
+    } });
+  {
+    for(const s of series)for(const raw of s.bins||[]){
+      const b=transformedFullBin(raw);
+      if(!Number.isFinite(b.cc) || !axisRangeAllows(curXAxis, raw.cc, mainRange))continue;
+      if(b.cc<cmin)cmin=b.cc; if(b.cc>cmax)cmax=b.cc;
+    }
+  }
+  if(!series.length){svg.appendChild(txt(W/2,H/2,'no series selected','tick','middle'));return;}
+  if(!Number.isFinite(cmin)||!Number.isFinite(cmax)){cmin=0;cmax=1;}
+  if(xDomain){cmin=xDomain[0];cmax=xDomain[1];} if(!(cmax>cmin))cmax=cmin+1;
+  const inX=c=>Number.isFinite(c)&&c>=cmin&&c<=cmax;
+  const shown=(s,i)=>{
+    const c=coordNumber(s.coord[i]);
+    const cat=CATNAMES[s.cat[i]];
+    if(cat!=='finite' || !plotSampleAllowed(s.sp,i) || s.val[i]==null || !catShown.has(cat) || !inX(c) || !axisRangeAllows(curXAxis, s.coord0[i], mainRange))return false;
+    return true;
+  };
+  const sampleLineBinsCache=new Map();
+  function sampledLineBins(s){
+    if(sampleLineBinsCache.has(s.lab))return sampleLineBinsCache.get(s.lab);
+    const rows=[], buckets=[], nBins=Math.max(8, Math.min(72, (s.bins||[]).length||72));
+    for(let i=0;i<nBins;i++)buckets.push({xs:[],vs:[]});
+    const bidx=c=>Math.max(0,Math.min(nBins-1,Math.floor((c-cmin)/(cmax-cmin)*nBins)));
+    for(let i=0;i<s.coord.length;i++){
+      const c=coordNumber(s.coord[i]), v=s.val[i], cat=CATNAMES[s.cat[i]];
+      if(cat!=='finite'||!plotSampleAllowed(s.sp,i)||c==null||v==null||!isFinite(v)||!catShown.has(cat)||!inX(c)||!axisRangeAllows(curXAxis, s.coord0[i], mainRange))continue;
+      const b=buckets[bidx(c)]; b.xs.push(c); b.vs.push(v);
+    }
+    for(let b=0;b<nBins;b++){
+      const bucket=buckets[b]; if(!bucket.vs.length)continue;
+      const sorted=bucket.vs.slice().sort((a,b)=>a-b), xs=bucket.xs,
+            q=p=>jsPct(sorted,p), lo=cmin+(cmax-cmin)*b/nBins, hi=cmin+(cmax-cmin)*(b+1)/nBins;
+      let xmin=Infinity,xmax=-Infinity;
+      for(const x of xs){if(x<xmin)xmin=x;if(x>xmax)xmax=x;}
+      rows.push({
+        cc:(lo+hi)/2, lo, hi,
+        xmin, xmax,
+        p05:q(5), p10:q(10), p50:q(50), p75:q(75), p90:q(90), p95:q(95), p99:q(99),
+        min:sorted[0], max:sorted[sorted.length-1],
+        worst:higher?sorted[0]:sorted[sorted.length-1],
+        n:sorted.length, sampled:true
+      });
+    }
+    sampleLineBinsCache.set(s.lab, rows);
+    return rows;
+  }
+  function activeLineBins(s){
+    if(randomOnlyEnabled()||seedFilterActive(s.sp)||caseFilterActive())return sampledLineBins(s);
+    const full=(s.bins||[])
+      .filter(o=>axisRangeAllows(curXAxis,o.cc,mainRange))
+      .map(transformedFullBin)
+      .filter(o=>inX(o.cc));
+    return full.length ? full : sampledLineBins(s);
+  }
+
+  // y-domain + scale
+  let ymin=Infinity,ymax=-Infinity,anyVal=false;
+  for(const s of series)for(let i=0;i<s.coord.length;i++){ if(!shown(s,i))continue; const v=s.val[i]; anyVal=true;
+    if(v<ymin)ymin=v; if(v>ymax)ymax=v; }
+  if(showLines)for(const s of series)for(const b of activeLineBins(s)){
+	    for(const key of ['p05','p10','p50','p75','p90','p95','p99','worst','min','max']){ const v=b[key]; if(v==null)continue;
+      anyVal=true; if(v<ymin)ymin=v; if(v>ymax)ymax=v; } }
+  if(!anyVal){ymin=0;ymax=1;}
+  let yPx, yticks=[], ylabel=mMeta.label, yVisibleMin=ymin, yVisibleMax=ymax;
+  if(mMeta.scale==='linear' && higher){ const pb=Math.max(...series.map(s=>s.p_bits)); ymin=0;ymax=pb;
+    yVisibleMin=ymin; yVisibleMax=ymax;
+    yPx=v=>m.t+ih-(v-ymin)/(ymax-ymin||1)*ih; for(let t=0;t<=pb;t+=Math.max(1,Math.round(pb/6)))yticks.push(t);
+    ylabel='correct mantissa bits (higher = better)';
+  } else if(mMeta.scale==='symlog'){ const info=focusMetricInfo(), floor=signedLogFloor(series, info.floor);
+    let rawMax=Math.max(floor,Math.abs(ymin||0),Math.abs(ymax||0));
+    const M=Math.max(1e-9,signedLog(rawMax,floor));
+    ymin=-rawMax;ymax=rawMax;
+    yPx=v=>m.t+ih-(signedLog(v,floor)+M)/(2*M)*ih;
+    yticks=signedLogTicks(rawMax,floor);
+    ylabel=mMeta.label+' (signed log)';
+    yVisibleMin=ymin; yVisibleMax=ymax;
+  } else if(mMeta.scale==='symlinear'){ let M=Math.max(1e-12,Math.abs(ymin||0),Math.abs(ymax||0));
+    ymin=-M;ymax=M; yPx=v=>m.t+ih-(v-ymin)/(ymax-ymin)*ih; yticks=[-M,-M/2,0,M/2,M]; ylabel=mMeta.label;
+    yVisibleMin=ymin; yVisibleMax=ymax;
+  } else if(useLog){ if(!anyVal){ymin=0.1;ymax=1;} ymin=Math.max(ymin>0?ymin:ymax/1e6, ymax/1e8)||1e-9; if(ymax<=ymin)ymax=ymin*10;
+    const lyf=Math.log10(ymin),lyt=Math.log10(ymax*1.3);
+    yPx=v=>{const lv=Math.log10(Math.min(Math.max(v,ymin),ymax*1.3));return m.t+ih-(lv-lyf)/(lyt-lyf)*ih;};
+    for(let e=Math.floor(lyf);e<=Math.ceil(lyt);e++)yticks.push(Math.pow(10,e)); yticks=yticks.filter(v=>v>=ymin&&v<=ymax*1.3);
+    yVisibleMin=ymin; yVisibleMax=ymax*1.3;
+  } else { if(!anyVal){ymax=1;} ymin=0; if(ymax<=0)ymax=1; yPx=v=>m.t+ih-Math.min(v,ymax)/ymax*ih; for(let t=0;t<=5;t++)yticks.push(ymax*t/5);
+    yVisibleMin=ymin; yVisibleMax=ymax; }
+  const xPx=c=>m.l+(c-cmin)/(cmax-cmin)*iw;
+  _view.cmin=cmin;_view.cmax=cmax;_view.m=m;_view.iw=iw;_view.ih=ih;
+
+  // grid + axes
+  for(const v of yticks){const y=yPx(v); svg.appendChild(el('line',{x1:m.l,y1:y,x2:W-m.r,y2:y,class:'grid'}));
+    svg.appendChild(txt(m.l-7,y+3,fmtTick(v),'tick','end'));}
+  svg.appendChild(txt(15,m.t+ih/2,ylabel,'axislabel','middle','rotate(-90 15 '+(m.t+ih/2)+')'));
+  const NT=9; for(let i=0;i<=NT;i++){const c=cmin+(cmax-cmin)*i/NT,x=xPx(c);
+    svg.appendChild(el('line',{x1:x,y1:m.t,x2:x,y2:m.t+ih,class:'gridv'}));
+    svg.appendChild(txt(x,H-m.b+16,coordToLabel(c),'tick','middle'));}
+  svg.appendChild(el('line',{x1:m.l,y1:m.t+ih,x2:W-m.r,y2:m.t+ih,class:'axis'}));
+  svg.appendChild(el('line',{x1:m.l,y1:m.t,x2:m.l,y2:m.t+ih,class:'axis'}));
+
+	  // per series: binned p5/p50/p95 + worst, optional points, special-category rails
+	  series.forEach(s=>{ const col=seriesColor(s.lab,s.idx); const cs=[],vs=[],specials=[];
+    for(let i=0;i<s.coord.length;i++){ const c=coordNumber(s.coord[i]); if(!plotSampleAllowed(s.sp,i)||!inX(c))continue; const cat=CATNAMES[s.cat[i]]; if(!catShown.has(cat))continue;
+      if(s.val[i]!=null){cs.push(c);vs.push(s.val[i]);} if(isSpecialCategory(cat))specials.push([c,cat,i]); }
+    if(showPts){const g=el('g',{}); for(let i=0;i<s.coord.length;i++){
+      if(!shown(s,i))continue;
+	      const p=(s.sp.points||{}), br=(s.sp.byref||{})[curRef]||{}, cat=CATNAMES[s.cat[i]],
+	        bf16Miss=curMetric==='bits'?bf16Mismatch(br,i):null,
+	        fill=accuracyPointColor(s.lab,s.idx,br,i,s.val[i]),
+	        circle=el('circle',{
+	          cx:xPx(s.coord[i]),cy:yPx(s.val[i]),
+          r:bf16Miss===true?2.9:1.75,
+	          fill:fill,
+	          'fill-opacity':bf16Miss===true?1.0:(curMetric==='bits'?0.58:(isFocusDelta()?0.30:0.20)),
+	          stroke:bf16Miss===true?'#7f0000':'#fff',
+          'stroke-width':bf16Miss===true?0.9:0.25,
+	          'stroke-opacity':bf16Miss===true?1.0:0.35
+	        });
+	      const info=focusMetricInfo(), dv=focusMetricValue(info.delta,i);
+	      const deltaLine=isFocusDelta()
+	        ? `delta ${info.unit}=${fmtNum(dv)} (${focusDeltaSign(dv||0)}) · CUDA ${info.unit} ${fmtNum(focusMetricValue(info.candidate,i))} · FP32 ATen ${info.unit} ${fmtNum(focusMetricValue(info.baseline,i))}<br>`
+	        : '';
+	      circle.addEventListener('mousemove',ev=>showTip(
+	        `<b>${esc(s.lab)}</b> sampled point · ${esc(cat)} · ${esc(sampleOrigin(s.sp,i))}<br>`+
+        `${esc(metadataLine(s.sp,i))}<br>`+
+        `flat index ${p.index?p.index[i]:i} · pos [${(p.pos&&p.pos[i]?p.pos[i]:[i]).join(',')}]<br>`+
+        `expected out=${fmtOut(refTruthValue(br,p,i))} <code>${esc(refTruthHex(br,p,i))}</code><br>`+
+        `actual out=${fmtOut(p.candidate?p.candidate[i]:null)} <code>${esc(pointHex(p,'candidate',i))}</code><br>`+
+        deltaLine+
+        `error: ULP ${fmtNum((br.ulp||[])[i])} · abs ${fmtNum((br.abs||[])[i])} · rel ${fmtNum((br.rel||[])[i])} · correct mantissa bits ${fmtNum((br.bits||[])[i])} · ${bf16Text(br,i)}`+
+        focusThreeWayLine(i),
+        ev.clientX,ev.clientY));
+      circle.addEventListener('mouseleave',hideTip); g.appendChild(circle);
+    } svg.appendChild(g);}
+    const line=showLines ? activeLineBins(s) : [];
+    if(line.length){
+	      if(showBand&&line.length){const pts=line.map(o=>xPx(o.cc)+','+yPx(o.p95??o.p90)).concat(line.slice().reverse().map(o=>xPx(o.cc)+','+yPx(o.p05??o.p10)));
+	        svg.appendChild(el('polygon',{points:pts.join(' '),fill:col,'fill-opacity':0.10,stroke:'none'}));}
+      if(line.length){
+        if(isFocusDelta()&&line.some(o=>o.min!=null&&o.max!=null)){
+          svg.appendChild(polyline(line.filter(o=>o.max!=null).map(o=>[xPx(o.cc),yPx(o.max)]),'#c92a2a',1,0.34,'2 3'));
+          svg.appendChild(polyline(line.filter(o=>o.min!=null).map(o=>[xPx(o.cc),yPx(o.min)]),'#2f9e44',1,0.34,'2 3'));
+        }else{
+          svg.appendChild(polyline(line.map(o=>[xPx(o.cc),yPx(o.worst)]),col,1,0.32,'2 3'));
+        }
+        svg.appendChild(polyline(line.map(o=>[xPx(o.cc),yPx(o.p50)]),col,2,0.95));
+        line.forEach(o=>{const h=el('circle',{cx:xPx(o.cc),cy:yPx(o.p50),r:6,fill:'transparent'});
+          h.addEventListener('mousemove',ev=>showTip(
+            `<b>${esc(s.lab)}</b> · vs ${esc(curRef)}<br>`+
+	            `${esc(axisDisplayName(curXAxis))} = ${coordRangeLabelScale(curXAxis, o.xmin??o.lo, o.xmax??o.hi, o.cc, curXScale)}<br>`+
+	            `${esc(mMeta.label)}: p50 ${fmtNum(o.p50)} · p5 ${fmtNum(o.p05??o.p10)} · p95 ${fmtNum(o.p95??o.p90)}<br>`+
+	            (o.p75!=null||o.p99!=null?`p75 ${fmtNum(o.p75)} · p99 ${fmtNum(o.p99)}<br>`:'')+
+	            (isFocusDelta()?`range: min ${fmtNum(o.min)} · max ${fmtNum(o.max)}<br>`:'')+
+	            `${o.n} ${o.sampled?'random sampled':'full'} elements in bin`,ev.clientX,ev.clientY));
+          h.addEventListener('mouseleave',hideTip); svg.appendChild(h);}); } }
+    if(showSpecial){
+      specials.forEach(([c,cat,i])=>{
+        const top=PATHO.has(cat), y=top?m.t+8:m.t+ih-8, p=(s.sp.points||{}), br=(s.sp.byref||{})[curRef]||{},
+              x=xPx(c), fill=CAT_COLOR[cat]||'#868e96',
+              mark=el(top?'polygon':'rect', top
+                ? {points:`${x},${y-5} ${x-4},${y+3} ${x+4},${y+3}`,fill:fill,'fill-opacity':0.78,stroke:'#fff','stroke-width':0.45}
+                : {x:x-3,y:y-3,width:6,height:6,fill:fill,'fill-opacity':0.62,stroke:'#fff','stroke-width':0.45,transform:`rotate(45 ${x} ${y})`});
+        mark.addEventListener('mousemove',ev=>showTip(
+	          `<b>${esc(categorySeverity(cat))}</b> · ${esc(cat)}<br>`+
+	          `<b>${esc(s.lab)}</b> vs ${esc(curRef)} · ${esc(sampleOrigin(s.sp,i))} sample · ${esc(axisDisplayName(curXAxis))} ${coordPointLabelScale(curXAxis,c,curXScale)}<br>`+
+          `${esc(metadataLine(s.sp,i))}<br>`+
+          `flat index ${p.index?p.index[i]:i} · pos [${(p.pos&&p.pos[i]?p.pos[i]:[i]).join(',')}]<br>`+
+          `expected out=${fmtOut(refTruthValue(br,p,i))} <code>${esc(refTruthHex(br,p,i))}</code><br>`+
+          `actual out=${fmtOut(p.candidate?p.candidate[i]:null)} <code>${esc(pointHex(p,'candidate',i))}</code><br>`+
+          `error: ULP ${fmtNum((br.ulp||[])[i])} · abs ${fmtNum((br.abs||[])[i])} · rel ${fmtNum((br.rel||[])[i])} · correct mantissa bits ${fmtNum((br.bits||[])[i])} · ${bf16Text(br,i)}`+
+          focusThreeWayLine(i),
+          ev.clientX,ev.clientY));
+        mark.addEventListener('mouseleave',hideTip);
+        svg.appendChild(mark);
+      });
+    }
+  });
+  for(const rv of [-1,0,1]){
+    const c=coordForAxisValueScale(curXAxis,rv,curXScale);
+    if(Number.isFinite(c)&&c>=cmin&&c<=cmax){
+      const x=xPx(c);
+      addGuideLine(svg,x,m.t,x,m.t+ih,rv);
+      addGuideLabel(svg,Math.min(x+6,W-m.r-36),m.t+15,'x='+rv,rv,'start');
+    }
+  }
+  renderPlotNote();
+}
+
+let _zoom=null;
+function _svgX(ev){const svg=document.getElementById('mainPlot');const r=svg.getBoundingClientRect();return (ev.clientX-r.left)/r.width*1000;}
+(function installZoom(){const svg=document.getElementById('mainPlot'); svg.style.cursor='crosshair';
+  svg.addEventListener('mousedown',ev=>{_zoom={x0:_svgX(ev)};});
+  svg.addEventListener('mousemove',ev=>{ if(!_zoom)return; const x=_svgX(ev); let r=document.getElementById('_zr');
+    if(!r){r=el('rect',{id:'_zr',fill:'#1c7ed6','fill-opacity':0.12,stroke:'#1c7ed6','stroke-width':0.6}); svg.appendChild(r);}
+    const a=Math.min(_zoom.x0,x),b=Math.max(_zoom.x0,x); r.setAttribute('x',a);r.setAttribute('y',_view.m.t);r.setAttribute('width',Math.max(b-a,0));r.setAttribute('height',_view.ih);});
+  window.addEventListener('mouseup',ev=>{ if(!_zoom)return; const x=_svgX(ev),a=Math.min(_zoom.x0,x),b=Math.max(_zoom.x0,x); _zoom=null;
+    if(b-a>6){const f=px=>_view.cmin+(px-_view.m.l)/_view.iw*(_view.cmax-_view.cmin); xDomain=[f(a),f(b)]; drawMain();}
+    else{const r=document.getElementById('_zr'); if(r)r.remove();}});
+  svg.addEventListener('dblclick',()=>{xDomain=null;drawMain();});
+})();
+
+// ---- special inputs band ----
+(function band(){
+  const box=document.getElementById('specialBand');
+  const sp=PLOT.special_inputs||{};
+  const keys=Object.keys(sp);
+  if(!keys.length){box.innerHTML='<span class="sub">no special inputs (±inf / NaN / 0) in this sample.</span>';return;}
+  keys.sort((a,b)=>sp[b]-sp[a]);
+  for(const k of keys){const c=CAT_COLOR[k]||'#868e96';
+    const d=document.createElement('span'); d.className='chip'; d.style.background=c;
+    d.innerHTML=`${esc(k)} <small>×${sp[k]}</small>`;
+    d.title=LEG.descriptions[k]||''; box.appendChild(d);}
+})();
+
+// ---- seed/case special-value breakdown ----
+(function nonfiniteBreakdown(){
+  const card=document.getElementById('nonfiniteBreakdownCard'), host=document.getElementById('nonfiniteBreakdown');
+  const ps=(PLOT.series||{})[REP.primary]||{}, br=ps.metadata_breakdown||{};
+  const special=ps.special_examples||ps.nonfinite_examples||{};
+  const seedRows=(br.seed||[]), caseRows=(br.case_id||[]), profileRows=(br.special_profile_id||[]);
+  const caseMetaRows=((REP.meta||{}).cases||[]);
+  if(!seedRows.length&&!caseRows.length&&!profileRows.length&&!caseMetaRows.length&&!Object.keys(special).length){return;}
+  const SPECIAL_ORDER=(LEG.categories||[]).filter(k=>k!=='finite');
+  const copyPayloads=[];
+  function copyText(text){
+    if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);
+    const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    try{document.execCommand('copy');}finally{ta.remove();}
+    return Promise.resolve();
+  }
+  function caseHref(path){
+    if(!path)return '';
+    const href=String(path).trim().replace(/^reports\//,'');
+    try{
+      if(!['file:','http:','https:'].includes(new URL(href,document.baseURI).protocol))return '';
+    }catch(_error){return '';}
+    return href;
+  }
+  function shapeText(shape){return Array.isArray(shape)?'['+shape.map(x=>fmtCount(x)).join(', ')+']':'—';}
+  function outputsText(row){
+    const nums=row.output_numels||{}, shapes=row.output_shapes||{};
+    const names=Object.keys(nums);
+    if(!names.length)return '—';
+    return names.map(name=>{
+      const shp=Array.isArray(shapes[name])?' '+shapeText(shapes[name]):'';
+      return `${esc(name)}${shp}: ${fmtCount(nums[name])}`;
+    }).join('<br>');
+  }
+  function statusText(row){
+    const ok=row.passed;
+    const msg=row.verify_message;
+    if(ok===true)return msg?`pass<br><span class="sub">${esc(msg)}</span>`:'pass';
+    if(ok===false)return msg?`FAIL<br><span class="sub">${esc(msg)}</span>`:'FAIL';
+    return '—';
+  }
+  function cats(row){
+    const c=row.categories||{};
+    return Object.keys(c).filter(k=>c[k]).sort((a,b)=>c[b]-c[a]).slice(0,4)
+      .map(k=>`${k}×${c[k]}`).join(' · ');
+  }
+  function metaBits(e){
+    const m=e.metadata||{}, parts=[];
+    if(m.case_id!=null)parts.push(`case ${m.case_id}`);
+    if(m.seed!=null)parts.push(`seed ${m.seed}`);
+    if(m.special_profile_id!=null)parts.push(`profile ${m.special_profile_id}`);
+    if(m.local_pos!=null)parts.push(`local ${m.local_pos}`);
+    if(m.shape_id!=null)parts.push(`shape ${m.shape_id}`);
+    return parts.join(' · ');
+  }
+  function inputBits(e){
+    const inputs=e.input_axes||{}, parts=[];
+    for(const [raw,value] of Object.entries(inputs)){
+      if(!raw.startsWith('in: '))continue;
+      let name=raw.slice(4), split=name.lastIndexOf(':'), tail=split>=0?name.slice(split+1):'';
+      if(/^out\d+$/.test(tail)||tail===((REP.meta||{}).output_name||REP.op))name=name.slice(0,split);
+      parts.push(`${name}=${fmtOut(value)}`);
+    }
+    return parts.join(' · ');
+  }
+  function copyButton(payload){
+    const id=copyPayloads.push(payload)-1;
+    return `<button class="copybtn" data-nfcopy="${id}" type="button">copy</button>`;
+  }
+  function nfExample(e){
+    const loc=metaBits(e), inputs=inputBits(e), pos=e.pos||[e.index];
+    return `<div style="margin:4px 0">`+
+      `<span class="sub">${esc(loc||('flat '+e.index))} · pos [${pos.join(',')}]${inputs?' · inputs: '+esc(inputs):''}</span><br>`+
+      `expected out=${fmtOut(e.truth)} <code>${esc(e.truth_hex||'')}</code><br>`+
+      `actual out=${fmtOut(e.candidate)} <code>${esc(e.candidate_hex||'')}</code><br>`+
+      `<span class="sub">ULP ${fmtNum(e.ulp)} · abs ${fmtNum(e.abs)} · rel ${fmtNum(e.rel)} · correct mantissa bits ${fmtNum(e.bits)}</span> `+
+      copyButton(e)+
+      `</div>`;
+  }
+  function specialTable(payload){
+    const rows=SPECIAL_ORDER.filter(k=>payload[k]);
+    if(!rows.length)return '';
+    let html='<h3 class="sub" style="margin:10px 0 6px">Special / pathology locator</h3>';
+    html += '<div style="overflow:auto"><table><tr><th>category</th><th>meaning</th><th>count</th><th>status</th><th>representative exact records</th></tr>';
+    for(const k of rows){
+      const row=payload[k]||{}, c=CAT_COLOR[k]||'#868e96', status=row.severity?String(row.severity).replace(/_/g,' '):categorySeverity(k);
+      const examples=(row.examples||[]).map(nfExample).join('');
+      html += `<tr><td class="cat"><span class="dotcat" style="background:${c}"></span>${esc(k)}</td>`+
+        `<td class="cat">${esc(LEG.descriptions[k]||'')}</td><td>${fmtNum(row.count)}</td>`+
+        `<td>${esc(status)}</td><td class="cat">${examples||'—'}</td></tr>`;
+    }
+    return html+'</table></div>';
+  }
+  function ex(row){
+    const e=row.example||{};
+    if(!e.category)return '—';
+    const loc=e.local_pos!=null?` local ${e.local_pos}`:` index ${e.index}`;
+    return `${esc(e.category)}${loc}<br><span class="sub">out ${fmtOut(e.candidate)} <code>${esc(e.candidate_hex||'')}</code> vs ${fmtOut(e.truth)} <code>${esc(e.truth_hex||'')}</code>; ULP ${fmtNum(e.ulp)}</span>`;
+  }
+  function table(title, rows, limit){
+    if(!rows.length)return '';
+    const shown=rows.slice(0,limit);
+    let html=`<h3 class="sub" style="margin:10px 0 6px">${esc(title)}${rows.length>limit?` · showing ${limit}/${rows.length}`:''}</h3>`;
+    html += '<div style="overflow:auto"><table><tr><th>case</th><th>value</th><th>ordinary n</th><th>exact</th><th>p99 ULP</th><th>max ULP</th><th>NaN ok</th><th>inf ok</th><th>nonfinite bad</th><th>special</th><th>⚠</th><th>top categories</th><th>example</th></tr>';
+    for(const r of shown){
+      const href=caseHref(r.case_report_html);
+      const caseCell=href?`<a href="${escAttr(href)}">${esc(r.case||('case '+r.value))}</a>`:esc(r.case||'');
+      html += `<tr><td class="cat">${caseCell||'—'}</td><td>${fmtNum(r.value)}${r.seed!=null?`<br><span class="sub">seed ${fmtNum(r.seed)}</span>`:''}</td>`+
+        `<td>${fmtCount(r.finite_compared)}<br><span class="sub">total ${fmtCount(r.n)}</span></td><td>${maybePct(r.exact_frac)}</td><td>${fmtNum(r.p99_ulp)}</td><td>${fmtNum(r.max_ulp)}</td>`+
+        `<td>${fmtCount(r.nan_match)}</td><td>${fmtCount(r.inf_match)}</td><td>${fmtCount(r.nonfinite_bad)}</td><td>${fmtCount(r.special)}</td><td>${fmtCount(r.pathologies)}</td>`+
+        `<td class="cat">${esc(cats(r))}</td><td class="cat">${ex(r)}</td></tr>`;
+    }
+    return html+'</table></div>';
+  }
+  function caseCatalog(rows){
+    if(!rows.length)return '';
+    const sorted=rows.slice().sort((a,b)=>(Number(a.case_id??0)-Number(b.case_id??0)));
+    const totalRuns=sorted.reduce((a,r)=>a+Number(r.run_count||1),0);
+    const totalElements=sorted.reduce((a,r)=>a+Number(r.total_output_elements||0),0);
+    const samp=ps.sampling||{};
+    const tableScope=ps.metadata_breakdown_sampled
+      ? 'Seed/case breakdown tables below use the sampled point payload; the catalog row counts here are exact.'
+      : 'Seed/case breakdown tables below use every compared element.';
+    let html='<h3 class="sub" style="margin:10px 0 6px">Case catalog</h3>';
+    html+=`<div class="note"><b>Case semantics:</b> each case is one GPU execution of this aten op for one shape, seed, semantic variant, and special-value profile. `+
+      `A case contributes every compared output element from that execution; it is not one scalar sample. This report has ${fmtCount(sorted.length)} cases, `+
+      `${fmtCount(totalRuns)} GPU runs, and ${fmtCount(totalElements)} compared output elements across all outputs. `+
+      `The interactive dots are a browser-sized subset of the concatenated output elements (${fmtCount(samp.scatter_n)}/${fmtCount(samp.full_n)} shown). ${tableScope}</div>`;
+    html+='<div style="overflow:auto"><table><tr><th>case</th><th>shape</th><th>seed</th><th>variant</th><th>profile</th><th>GPU runs</th><th>compared outputs</th><th>estimated elements</th><th>status</th></tr>';
+    for(const r of sorted){
+      const href=caseHref(r.case_report_html);
+      const id=r.case_id??sorted.indexOf(r);
+      const label=r.case||`case ${id}`;
+      const caseCell=href?`<a href="${escAttr(href)}">case ${fmtCount(id)}</a><br><span class="sub">${esc(label)}</span>`:`case ${fmtCount(id)}<br><span class="sub">${esc(label)}</span>`;
+      html+=`<tr><td class="cat">${caseCell}</td><td>${shapeText(r.shape)}<br><span class="sub">shape_id ${fmtCount(r.shape_id)}</span></td>`+
+        `<td>${fmtCount(r.seed)}</td><td>${esc(r.variant??'—')}</td><td>${esc(r.special_profile??'base')}<br><span class="sub">profile_id ${fmtCount(r.special_profile_id)}</span></td>`+
+        `<td>${fmtCount(r.run_count??1)}</td><td class="cat">${outputsText(r)}<br><span class="sub">total ${fmtCount(r.total_output_elements)}</span></td>`+
+        `<td>${fmtCount(r.estimated_elements)}</td><td>${statusText(r)}</td></tr>`;
+    }
+    return html+'</table></div>';
+  }
+  const seedFirst=seedRows.slice().sort((a,b)=>(a.value===0?-1:b.value===0?1:a.value-b.value));
+  const profileFirst=profileRows.slice().sort((a,b)=>a.value-b.value);
+  const caseByValue=caseRows.slice().sort((a,b)=>a.value-b.value);
+  const badFirst=caseRows.slice().sort((a,b)=>
+    (b.nonfinite_bad-a.nonfinite_bad)||(b.pathologies-a.pathologies)||(b.max_ulp||0)-(a.max_ulp||0));
+  host.innerHTML =
+    caseCatalog(caseMetaRows)+
+    specialTable(special)+
+    table('By seed (seed 0 is the registry special NaN/inf/zero case)', seedFirst, 24)+
+    table('By special profile (seed 0 profile variants)', profileFirst, 16)+
+    table('All cases by case_id', caseByValue, 128)+
+    table('Worst cases by nonfinite/pathology count', badFirst, 48);
+  host.querySelectorAll('button[data-nfcopy]').forEach(btn=>{
+    btn.addEventListener('click',ev=>{
+      ev.stopPropagation();
+      const row=Number(btn.getAttribute('data-nfcopy'));
+      copyText(JSON.stringify(copyPayloads[row],null,2)).then(()=>{const old=btn.textContent;btn.textContent='copied';setTimeout(()=>{btn.textContent=old||'copy';},900);});
+    });
+  });
+  card.style.display='block';
+})();
+
+// ---- category spectrum ----
+(function spectrum(){
+  const host=document.getElementById('spectrum');
+  const order=LEG.categories;
+  function bar(label){
+    const sd=REP.series[label]; if(!sd) return '';
+    const cats=sd.categories, n=sd.n;
+    let segs='', x=0;
+    for(const k of order){ if(!cats[k]) continue;
+      const w=cats[k].frac*100, c=CAT_COLOR[k]||'#868e96';
+      segs+=`<div title="${k}: ${cats[k].count} (${pct(cats[k].frac)}) — ${esc(LEG.descriptions[k]||'')}"
+        style="width:${w}%;background:${c}"></div>`; x+=w;}
+    return `<div style="margin:4px 0 12px">
+      <div class="sub" style="font-family:var(--mono);margin-bottom:4px">${esc(label)} <span style="color:#868e96">· n=${n}</span></div>
+      <div style="display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid var(--line)">${segs}</div></div>`;
+  }
+  host.innerHTML = bar(REP.primary) + (REP.series['excess (vs round-to-nearest)']?bar('excess (vs round-to-nearest)'):'');
+  // legend
+  const lg=document.getElementById('catLegend');
+  const present=new Set();
+  for(const lab of [REP.primary,'excess (vs round-to-nearest)']){const sd=REP.series[lab]; if(sd) Object.keys(sd.categories).forEach(k=>present.add(k));}
+  order.filter(k=>present.has(k)).forEach(k=>{const it=document.createElement('span');it.className='it';
+    it.innerHTML=`<span class="dotcat" style="background:${CAT_COLOR[k]||'#868e96'}"></span>${esc(k)}${PATHO.has(k)?' ⚠':''}`;
+    it.title=LEG.descriptions[k]||''; lg.appendChild(it);});
+})();
+
+// ---- histogram + ECDF (candidate) ----
+(function hist(){
+  document.getElementById('histSeriesName').textContent='· '+REP.primary;
+  const svg=document.getElementById('hist'); const W=480,H=260,m={l:42,r:38,t:12,b:34};
+  const iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const sd=REP.series[REP.primary]||{}, ps=(PLOT.series||{})[REP.primary]||{}, h=ps.histogram||sd.histogram||{edges:[],counts:[],exact:0}, within=sd.within_ulp||{};
+  const edges=h.edges||[], counts=h.counts||[], exact=h.exact||0;
+  const total=sd.finite_compared||1;
+  const maxc=Math.max(exact, ...(counts.length?counts:[1]));
+  // exact bucket + log bins
+  const nbar=counts.length+1;
+  const bw=iw/nbar;
+  function barRect(i,val,col,label){const x=m.l+i*bw, bh=val/maxc*ih, y=m.t+ih-bh;
+    const r=el('rect',{x:x+1,y:y,width:Math.max(bw-2,1),height:bh,fill:col,rx:1});
+    r.addEventListener('mousemove',ev=>showTip(label+'<br>'+val+' values',ev.clientX,ev.clientY));
+    r.addEventListener('mouseleave',hideTip); svg.appendChild(r);}
+  barRect(0,exact,'#37b24d','exact (0 ULP)');
+  for(let i=0;i<counts.length;i++){
+    const lo=edges[i].toPrecision(2), hi=edges[i+1].toPrecision(2);
+    barRect(i+1,counts[i],'#1971c2',`(${lo}, ${hi}] ULP`);}
+  svg.appendChild(el('line',{x1:m.l,y1:m.t+ih,x2:W-m.r,y2:m.t+ih,class:'axis'}));
+  svg.appendChild(txt(m.l,H-8,'exact','tick','start'));
+  svg.appendChild(txt(W-m.r,H-8,'larger ULP →','tick','end'));
+  svg.appendChild(txt(12,m.t+ih/2,'count','axislabel','middle','rotate(-90 12 '+(m.t+ih/2)+')'));
+  // ECDF on right axis using within_ulp thresholds
+  const ks=Object.keys(within).map(Number).filter(v=>v>0).sort((a,b)=>a-b);
+  if(ks.length){const xmap=i=>m.l+(i+0.5)/nbar*iw;
+    // place ECDF points spread across width
+    const pts=ks.map((k,i)=>[m.l+ (i/(ks.length-1||1))*iw, m.t+ih-within[k]*ih]);
+    svg.appendChild(polyline(pts,'#e8590c',2,0.9));
+    ks.forEach((k,i)=>{const p=pts[i];const cc=el('circle',{cx:p[0],cy:p[1],r:3,fill:'#e8590c'});
+      cc.addEventListener('mousemove',ev=>showTip(`within ${k} ULP: ${pct(within[k])}`,ev.clientX,ev.clientY));
+      cc.addEventListener('mouseleave',hideTip);svg.appendChild(cc);});
+    [0,0.5,1].forEach(f=>{const y=m.t+ih-f*ih;
+      svg.appendChild(txt(W-m.r+6,y+3,(f*100)+'%','tick','start'));});
+    svg.appendChild(txt(W-12,m.t+ih/2,'ECDF','axislabel','middle','rotate(90 '+(W-12)+' '+(m.t+ih/2)+')'));
+  }
+})();
+
+// ---- worst offenders ----
+(function worst(){
+  const sel=document.getElementById('worstSel');
+  seriesLabels.forEach(l=>{const o=document.createElement('option');o.value=l;o.textContent=l;sel.appendChild(o);});
+  const META_AXES=new Set([
+    'case_id','shape_id','seed','local_pos',
+    'cumulative_axis_pos','non_cumulative_axis_pos','op_axis_pos',
+    'out_dim0','out_dim1','out_dim2','out_dim3'
+  ]);
+  function splitInputs(w){
+    const meta=Object.create(null), actual=Object.create(null);
+    for(const [name,val] of Object.entries(w.inputs||{})){
+      const m=/^([^:]+):(.+)$/.exec(name), short=m?m[1]:name;
+      if(META_AXES.has(short)) meta[short]=Number.isFinite(Number(val))?Math.round(Number(val)):val;
+      else actual[name]=val;
+    }
+    return {meta,actual};
+  }
+  function compactMap(obj){return Object.entries(obj).map(([k,v])=>`${k}=${fmtNum(v)}`).join('  ');}
+  function loc(w){
+    const parts=splitInputs(w), meta=parts.meta, actual=parts.actual;
+    const bits=[];
+    if(meta.case_id!=null)bits.push(`case ${meta.case_id}`);
+    if(meta.seed!=null)bits.push(`seed ${meta.seed}`);
+    if(meta.local_pos!=null)bits.push(`local ${meta.local_pos}`);
+    if(meta.cumulative_axis_pos!=null)bits.push(`cum ${meta.cumulative_axis_pos}`);
+    if(meta.op_axis_pos!=null)bits.push(`op-axis ${meta.op_axis_pos}`);
+    if(meta.out_dim0!=null||meta.out_dim1!=null){
+      const coords=['out_dim0','out_dim1','out_dim2','out_dim3'].filter(k=>meta[k]!=null).map(k=>meta[k]);
+      bits.push(`out [${coords.join(',')}]`);
+    }
+    if(bits.length)return bits.join(' · ');
+    if(Object.keys(actual).length) return compactMap(actual);
+    if('input' in w) return fmtNum(w.input);
+    return '['+(w.pos||[w.index]).join(',')+']';
+  }
+  function detailPayload(w,label,kind){
+    const parts=splitInputs(w), payload={
+      list:kind,
+      series:label,
+      flat_index:w.index,
+      pos:w.pos||[w.index],
+      category:w.category,
+      actual_output:w.candidate,
+      expected_output:w.truth,
+      actual_hex:w.candidate_hex||null,
+      expected_hex:w.truth_hex||null,
+      error:{ulp:w.ulp,absolute:w.abs,relative:w.rel,bits_correct:w.bits}
+    };
+    if(Object.keys(parts.meta).length)payload.case_metadata=parts.meta;
+    if(Object.keys(parts.actual).length)payload.inputs=parts.actual;
+    if('input' in w)payload.input=w.input;
+    return payload;
+  }
+  function detailHtml(w,label,kind){
+    const p=detailPayload(w,label,kind), meta=p.case_metadata||{}, inputs=p.inputs||{};
+    const metaLine=Object.keys(meta).length?`<br>case metadata: ${esc(compactMap(meta))}`:'';
+    const inputLine=Object.keys(inputs).length?`<br>inputs: ${esc(compactMap(inputs))}`:'';
+    return `<b>${esc(kind)}</b> · ${esc(label)}<br>`+
+      `flat index ${p.flat_index} · pos [${(p.pos||[]).join(',')}]${metaLine}${inputLine}<br>`+
+      `expected out=${fmtOut(p.expected_output)} <code>${esc(p.expected_hex||'')}</code><br>`+
+      `actual out=${fmtOut(p.actual_output)} <code>${esc(p.actual_hex||'')}</code><br>`+
+      `error: ULP ${fmtNum(p.error.ulp)} · abs ${fmtNum(p.error.absolute)} · rel ${fmtNum(p.error.relative)} · correct mantissa bits ${fmtNum(p.error.bits_correct)}<br>`+
+      `category: ${esc(p.category)}`;
+  }
+  function copyText(text){
+    if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);
+    const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    try{document.execCommand('copy');}finally{ta.remove();}
+    return Promise.resolve();
+  }
+  const col = 'location';
+  function renderTable(tableId, rows, label, kind){
+    const t=document.getElementById(tableId);
+    let html=`<tr><th>${col}</th><th>actual out</th><th>expected out</th><th>actual hex</th><th>expected hex</th><th>ULP</th><th>abs</th><th>rel</th><th>mantissa bits</th><th class="cat">category</th><th>details</th></tr>`;
+    for(let row=0; row<rows.length; row++){const w=rows[row], c=CAT_COLOR[w.category]||'#868e96';
+      html+=`<tr class="inspectable" data-row="${row}"><td>${esc(loc(w))}</td><td>${fmtOut(w.candidate)}</td><td>${fmtOut(w.truth)}</td>
+        <td><code>${esc(w.candidate_hex||'')}</code></td><td><code>${esc(w.truth_hex||'')}</code></td>
+        <td>${fmtNum(w.ulp)}</td><td>${fmtNum(w.abs)}</td><td>${fmtNum(w.rel)}</td><td>${fmtNum(w.bits)}</td>
+        <td class="cat"><span class="dotcat" style="background:${c}"></span>${esc(w.category)}</td>
+        <td><button class="copybtn" data-row="${row}" type="button">copy</button></td></tr>`;}
+    t.innerHTML=html;
+    t.querySelectorAll('tr.inspectable').forEach(tr=>{
+      const row=Number(tr.getAttribute('data-row')), w=rows[row];
+      tr.addEventListener('mousemove',ev=>showTip(detailHtml(w,label,kind),ev.clientX,ev.clientY));
+      tr.addEventListener('mouseleave',hideTip);
+    });
+    t.querySelectorAll('button.copybtn').forEach(btn=>{
+      btn.addEventListener('click',ev=>{
+        ev.stopPropagation();
+        const row=Number(btn.getAttribute('data-row')), payload=detailPayload(rows[row],label,kind);
+        copyText(JSON.stringify(payload,null,2)).then(()=>{const old=btn.textContent;btn.textContent='copied';setTimeout(()=>{btn.textContent=old||'copy';},900);});
+      });
+    });
+  }
+  function render(label){
+    const sd=REP.series[label]; const rows=sd.worst||[];
+    renderTable('worstTable', rows, label, 'worst ULP offenders');
+    const rr=sd.worst_rel_gt_p50_ulp||[];
+    renderTable('worstRelTable', rr, label, 'worst relative error after p50-ULP filter');
+  }
+  sel.value=REP.primary; render(REP.primary);
+  sel.addEventListener('change',e=>render(e.target.value));
+})();
+
+// x-axis is selectable (input value(s) / output value); for multi-input ops with
+// no 1:1 input, only the output-value axis is available — numscope sees outputs.
+function statTriplet(label,p50,p99,maxv,within){
+  const w=within==null?'':` · within1 ${pct(within)}`;
+  return `${label}: p50 ${fmtNum(p50)} · p99 ${fmtNum(p99)} · max ${fmtNum(maxv)}${w}`;
+}
+function maybePct(x){return x==null?'—':pct(x);}
+function categoryLine(summary, limit=3){
+  const cats=(summary||{}).categories||{};
+  const rows=Object.keys(cats).sort((a,b)=>(cats[b].count||0)-(cats[a].count||0)).slice(0,limit)
+    .map(k=>`${k} ${maybePct(cats[k].frac)}`);
+  return rows.length?rows.join(' · '):'no category counts';
+}
+	function card(title, value, detail, cls){
+	  return `<div class="focuscard"><b>${title}</b><span class="focusstat ${cls||''}">${value}</span><br>${detail}</div>`;
+	}
+		function focusSummarySpec(kind){
+		  if(kind===true)kind='rtol';
+		  if(kind==='rtol') return {
+		    unit:'rtol', prefix:'rtol_', delta:'delta_rtol',
+		    candidate:'candidate_rtol', baseline:'baseline_rtol',
+		    finite:'rtol_finite_compared'
+		  };
+		  if(kind==='abs') return {
+		    unit:'abs', prefix:'abs_', delta:'delta_abs',
+		    candidate:'candidate_abs', baseline:'baseline_abs',
+		    finite:'abs_finite_compared'
+		  };
+		  return {
+		    unit:'ULP', prefix:'', delta:'delta_ulp',
+		    candidate:'candidate_ulp', baseline:'baseline_ulp',
+		    finite:'finite_compared'
+		  };
+		}
+	function focusSummaryGet(s,spec,name){return s[spec.prefix+name];}
+	function focusDeltaSpread(s,spec){
+	  const d=spec.delta;
+	  return (s[d+'_p05']!=null||s[d+'_p95']!=null)
+	    ? `p05/p50/p95 ${fmtNum(s[d+'_p05'])} / ${fmtNum(s[d+'_p50'])} / ${fmtNum(s[d+'_p95'])}`
+	    : `p50/p99 ${fmtNum(s[d+'_p50'])} / ${fmtNum(s[d+'_p99'])}`;
+	}
+	function renderFocusSummary(){
+	  const box=document.getElementById('focusSummary');
+	  const focus=PLOT.focus;
+	  if(!box || !focus){if(box)box.style.display='none';return;}
+	  const s=focus.summary||{}, baseline=esc(focus.baseline_series||'FP32 ATen'), ref=esc(focus.reference||'FP64 reference');
+  const bsum=((PLOT.series||{})[focus.baseline_series]||{}).summary||{}, bulp=bsum.ulp||{}, bbits=bsum.bits_correct||{}, bwin=bsum.within_ulp||{};
+  const cExact=s.candidate_exact_frac, bExact=s.baseline_exact_frac??bwin['0'];
+  const bWithin=s.baseline_within1??bwin['1'];
+  const bP50=s.baseline_ulp_p50??bulp.p50, bP99=s.baseline_ulp_p99??bulp.p99, bMax=s.baseline_ulp_max??(bulp.max??bulp.p100);
+  const bBits01=s.baseline_bits_p01??bbits.p1, bBits50=s.baseline_bits_p50??bbits.p50, bBits99=s.baseline_bits_p99??bbits.p99;
+	  let html='';
+		  if(curViewMode==='worse_focus'||curViewMode==='worse_focus_rtol'||curViewMode==='worse_focus_abs'){
+		    const spec=focusSummarySpec(curViewMode==='worse_focus_rtol'?'rtol':(curViewMode==='worse_focus_abs'?'abs':'ulp')), d=spec.delta;
+	    html += card('CUDA better than FP32', maybePct(focusSummaryGet(s,spec,'better_frac')), `${focusSummaryGet(s,spec,'better')??'—'} elements · negative signed Δ ${spec.unit}`, 'good');
+	    html += card('CUDA same as FP32', maybePct(focusSummaryGet(s,spec,'same_frac')), `${focusSummaryGet(s,spec,'same')??'—'} elements · signed Δ ${spec.unit} = 0`, 'neutral');
+	    html += card('CUDA worse than FP32', maybePct(focusSummaryGet(s,spec,'worse_frac')), `${focusSummaryGet(s,spec,'worse')??'—'} elements · positive signed Δ ${spec.unit}`, 'bad');
+	    html += card(`signed Δ ${spec.unit} spread`, `${fmtNum(s[d+'_min'])} … ${fmtNum(s[d+'_max'])}`,
+	      focusDeltaSpread(s,spec), '');
+	  }else if(curViewMode==='fp32_fp64'){
+	    html += card(`${baseline} exactness`, maybePct(bExact),
+	      `0 ULP vs ${ref} · within1 ${maybePct(bWithin)} · finite ${s.finite_compared??'—'}`, 'neutral');
+    html += card(`${baseline} ULP spread`, `${fmtNum(bP50)} / ${fmtNum(bP99)} / ${fmtNum(bMax)}`,
+      `p50 / p99 / max on the FP32 grid · ${categoryLine(bsum,2)}`, '');
+    html += card(`${baseline} mantissa bits`, `${fmtNum(bBits01)} / ${fmtNum(bBits50)} / ${fmtNum(bBits99)}`,
+      `p01 / p50 / p99 correct mantissa bits · pathologies ${bsum.pathologies??0}`, '');
+    html += card('CUDA overlay on same ref', `${fmtNum(s.candidate_ulp_p50)} / ${fmtNum(s.candidate_ulp_p99)} / ${fmtNum(s.candidate_ulp_max)}`,
+      `candidate p50 / p99 / max · exact ${maybePct(cExact)} · within1 ${maybePct(s.candidate_within1)}`, '');
+	    html += card('CUDA vs FP32 split', `${maybePct(s.better_frac)} better · ${maybePct(s.worse_frac)} worse`,
+	      `same ${maybePct(s.same_frac)} · signed Δ min/max ${fmtNum(s.delta_ulp_min)} / ${fmtNum(s.delta_ulp_max)}`, '');
+	    if(s.rtol_finite_compared!=null) html += card('rtol split', `${maybePct(s.rtol_better_frac)} better · ${maybePct(s.rtol_worse_frac)} worse`,
+	      `same ${maybePct(s.rtol_same_frac)} · signed Δ min/max ${fmtNum(s.delta_rtol_min)} / ${fmtNum(s.delta_rtol_max)}`, '');
+	    if(s.abs_finite_compared!=null) html += card('abs split', `${maybePct(s.abs_better_frac)} better · ${maybePct(s.abs_worse_frac)} worse`,
+	      `same ${maybePct(s.abs_same_frac)} · signed Δ min/max ${fmtNum(s.delta_abs_min)} / ${fmtNum(s.delta_abs_max)}`, '');
+	  }else if(curViewMode==='cuda_fp64'){
+	    html += card('CUDA exact', maybePct(cExact),
+	      `0 ULP vs ${ref} · within1 ${maybePct(s.candidate_within1)}`, 'neutral');
+    html += card('CUDA ULP', `${fmtNum(s.candidate_ulp_p50)} / ${fmtNum(s.candidate_ulp_p99)} / ${fmtNum(s.candidate_ulp_max)}`,
+      'p50 / p99 / max on the FP32 grid', '');
+    html += card(`${baseline} baseline`, `${fmtNum(bP50)} / ${fmtNum(bP99)} / ${fmtNum(bMax)}`,
+      `FP32 ATen p50 / p99 / max vs ${ref}`, '');
+	    html += card('CUDA vs baseline split', `${maybePct(s.better_frac)} better · ${maybePct(s.worse_frac)} worse`,
+	      `same ${maybePct(s.same_frac)} · signed Δ min/max ${fmtNum(s.delta_ulp_min)} / ${fmtNum(s.delta_ulp_max)}`, '');
+		    if(s.rtol_finite_compared!=null) html += card('rtol split', `${maybePct(s.rtol_better_frac)} better · ${maybePct(s.rtol_worse_frac)} worse`,
+		      `same ${maybePct(s.rtol_same_frac)} · signed Δ min/max ${fmtNum(s.delta_rtol_min)} / ${fmtNum(s.delta_rtol_max)}`, '');
+		    if(s.abs_finite_compared!=null) html += card('abs split', `${maybePct(s.abs_better_frac)} better · ${maybePct(s.abs_worse_frac)} worse`,
+		      `same ${maybePct(s.abs_same_frac)} · signed Δ min/max ${fmtNum(s.delta_abs_min)} / ${fmtNum(s.delta_abs_max)}`, '');
+	  }else{
+	    html += card('FP64 focus split', `${maybePct(s.better_frac)} better · ${maybePct(s.worse_frac)} worse`,
+	      `same ${maybePct(s.same_frac)} · reference ${ref}`, '');
+  }
+  box.innerHTML=html;
+  box.style.display=html?'grid':'none';
+}
+function renderPlotNote(){
+  const axes = (PLOT.x_axes||[]).map(a=>a.name);
+  const multiAxis = axes.length > 1;
+  const samp = ((PLOT.series||{})[REP.primary]||{}).sampling || {};
+  const focus = PLOT.focus;
+  const xdesc = multiAxis
+    ? `pick the <b>x axis</b> above (${axes.map(a=>'<code>'+esc(axisDisplayName(a))+'</code>').join(' / ')}) to graph error vs an input or the output value`
+    : (REP.x_is_input!==false ? "x-axis = input value"
+       : "x-axis = <b>output value</b> (this op's per-element inputs aren't available — numscope sees outputs only)");
+  let viewNote = '';
+	  if(focus&&(curViewMode==='worse_focus'||curViewMode==='worse_focus_rtol'||curViewMode==='worse_focus_abs')){
+	    const s=focus.summary||{},
+	          spec=focusSummarySpec(curViewMode==='worse_focus_rtol'?'rtol':(curViewMode==='worse_focus_abs'?'abs':'ulp')),
+	          d=spec.delta, hasBins=!!(focusDeltaBins(curXAxis)||[]).length;
+	    viewNote = `<br><b>Signed focus:</b> y = CUDA ${spec.unit} vs <b>${esc(focus.reference)}</b> minus `+
+	      `${esc(focus.baseline_series||'FP32 ATen')} ${spec.unit} vs the same reference. Negative values mean CUDA is closer to the rounded-FP64 reference; positive values mean it is worse. `+
+	      `Full-data split: worse ${pct(focusSummaryGet(s,spec,'worse_frac')||0)}, same ${pct(focusSummaryGet(s,spec,'same_frac')||0)}, better ${pct(focusSummaryGet(s,spec,'better_frac')||0)} `+
+	      `(delta p05/p50/p95 ${fmtNum(s[d+'_p05'])}/${fmtNum(s[d+'_p50'])}/${fmtNum(s[d+'_p95'])}, min/max ${fmtNum(s[d+'_min'])}/${fmtNum(s[d+'_max'])}). `+
+	      `Red points are worse, green points are better, gray points tie.`+
+	      (hasBins?'':' This saved report has sampled signed-delta points but no full signed-delta bins; regenerate the report to get full-data delta percentile lines.');
+  }else if(focus&&curViewMode==='fp32_fp64'){
+    const s=focus.summary||{}, baseline=focus.baseline_series||'FP32 ATen', bs=(PLOT.series[baseline]||{}).summary||{},
+          ulp=bs.ulp||{}, bits=bs.bits_correct||{}, within=bs.within_ulp||{};
+    viewNote = `<br><b>FP32 baseline view:</b> this isolates PyTorch FP32 ATen against <b>${esc(focus.reference)}</b>, so it shows the reference floor/noise before CUDA enters the comparison. `+
+      `${statTriplet(esc(baseline)+' ULP',ulp.p50,ulp.p99,ulp.max,within['1'])}; correct mantissa bits p1/p50/p99 ${fmtNum(bits.p1)}/${fmtNum(bits.p50)}/${fmtNum(bits.p99)}. `+
+      `${statTriplet('CUDA vs same reference',s.candidate_ulp_p50,s.candidate_ulp_p99,s.candidate_ulp_max,s.candidate_within1)}; `+
+      `${statTriplet('FP32 ATen vs same reference',s.baseline_ulp_p50,s.baseline_ulp_p99,s.baseline_ulp_max,s.baseline_within1)}.`;
+  }else if(focus&&curViewMode==='cuda_fp64'){
+    const s=focus.summary||{};
+    viewNote = `<br><b>CUDA vs rounded-FP64 view:</b> candidate error is measured against <b>${esc(focus.reference)}</b>, not the FP32 ATen output. `+
+      `${statTriplet('CUDA',s.candidate_ulp_p50,s.candidate_ulp_p99,s.candidate_ulp_max,s.candidate_within1)}; `+
+      `${statTriplet('FP32 ATen baseline',s.baseline_ulp_p50,s.baseline_ulp_p99,s.baseline_ulp_max,s.baseline_within1)}.`;
+  }else if(focus){
+    const s=focus.summary||{};
+    viewNote = ` FP64 focus uses the FP64 ATen value rounded to FP32 first; CUDA is worse than FP32 ATen on ${pct(s.worse_frac||0)} of finite compared elements, better on ${pct(s.better_frac||0)}.`;
+  }
+  const randomNote = randomOnlyEnabled()
+    ? ` <b>Random samples only</b> filters sampled points, special markers, and the 2D map to ${samp.random_unique_n??samp.random_n??0} RNG-selected points, and redraws percentile lines from those displayed random samples.`
+    : '';
+  const seedNote = seedFilterActive()
+    ? ` <b>Subset filter</b> is active (${esc(seedFilterLabel(curSeedFilter))}); sampled points, special markers, the 2D map, and percentile lines are redrawn from displayed sampled points for that subset.`
+    : '';
+  const caseNote = caseFilterActive()
+    ? ` <b>Case filter</b> is active (case_id ${esc(curCaseFilter)}); sampled points, special markers, and percentile lines are redrawn from displayed sampled points for that one case.`
+    : '';
+  const lineNote = document.getElementById('optLines')?.checked
+    ? ''
+    : ' <b>Lines off</b>: the plot is using sampled dots plus axes only; full-data percentile curves and p5-p95 bands are hidden.';
+  const bf16Note = curMetric==='bits'
+    ? ` In <b>correct mantissa bits</b> mode, sampled dots are dark green when candidate and reference round to the same BF16 RNE value (with zero/subnormal equivalence), and red otherwise.`
+    : '';
+  const fullBinNote = PLOT.full_bins_enabled === false
+    ? 'Lines are sampled per-bin percentiles from the displayed browser point payload; full-data p50/p99/max summary cards and tables still use every compared element.'
+    : 'Lines are full-data per-bin percentiles on priority axes and sampled percentiles on other axes.';
+  document.getElementById('plotNote').innerHTML =
+    `${fullBinNote} ${xdesc}. Category filters affect sampled points/rugs. `
+    + `Candidate points are only a browser-sized sample: ${samp.special_n??samp.pathology_n??0} special/category-locator, ${samp.worst_error_n??0} worst-error, ${samp.uniform_n??0} uniform-position, `
+    + `${samp.random_n??0} random, ${samp.scatter_n??0}/${samp.full_n??'?'} displayed. The gap between the `
+    + `<b>candidate</b> and its <b>excess</b> / floor curves is the error the kernel adds beyond rounding. `
+    + `Special markers do not affect the y-scale: triangles on the top rail are candidate-disagreement categories; diamonds on the bottom rail are matched/special finite categories. Pick a finite axis such as <code>local_pos</code> or case metadata to place NaN/inf regions spatially.`
+    + randomNote
+    + seedNote
+    + caseNote
+    + lineNote
+    + bf16Note
+    + viewNote;
+  renderFocusSummary();
+}
+(function notes(){
+  renderPlotNote();
+  const axes = (PLOT.x_axes||[]).map(a=>a.name), multiAxis = axes.length > 1;
+  if(REP.x_is_input===false && !multiAxis) document.getElementById('worstSub').textContent =
+    "— worst output elements (position [i,j,…] in the output tensor) to investigate first";
+})();
+// ---- 2D error map: bin elements by any two axes, aggregate error per cell ----
+(function map2d(){
+  const card=document.getElementById('map2dCard');
+  const axes=PLOT.x_axes||[];
+  if(axes.length<2) return;                 // need ≥2 axes to form a plane (unary: skip)
+  card.style.display='';
+  const MAPMETRICS=[['ulp','ULP error'],['rel','relative error'],['abs','absolute error']];
+  if(PLOT.focus){
+    MAPMETRICS.push([FOCUS_DELTA,'signed Δ ULP (CUDA - FP32 ATen)']);
+    MAPMETRICS.push([FOCUS_DELTA_RTOL,'signed Δ rtol (CUDA - FP32 ATen)']);
+    MAPMETRICS.push([FOCUS_DELTA_ABS,'signed Δ abs error (CUDA - FP32 ATen)']);
+  }
+  const AGGS=[['max','max (worst)'],['min','min (best)'],['p99','p99'],['p75','p75'],['p50','median'],['mean','mean'],['count','sample count']];
+  // Default axes: usually real aligned input × output value; for cumulative,
+  // reduction, indexing, sort/search, matmul/conv, and other non-elementwise
+  // ops, operation/logical position × output value is normally more informative. Synthetic
+  // metadata axes (case_id/seed/etc.) stay available but are never picked first.
+  const inAxes=axes.filter(a=>/^in: /.test(a.name)), valAxes=axes.filter(a=>a.kind!=='linear'),
+        metadataAxes=axes.filter(a=>a.role==='metadata'),
+        spatialPosAxes=axes.filter(a=>a.kind==='linear' && a.role!=='metadata'),
+        realInAxes=inAxes.filter(a=>!a.role),
+        opPosAxes=axes.filter(a=>a.role==='operation_position'),
+        tensorPosAxes=axes.filter(a=>a.role==='tensor_position'),
+        localPosAxes=axes.filter(a=>a.role==='position'),
+        outAxis=axes.find(a=>a.name==='output value') || valAxes[0],
+        opText=String(PLOT.op||REP.op||'').toLowerCase(),
+        nonElementwise=/(cum|sum|prod|norm|softmax|mean|var|std|pool|sort|topk|arg|min|max|matmul|mm|bmm|conv|gather|scatter|index|embedding|select)/.test(opText);
+  let mx,my;
+  if(outAxis && nonElementwise && opPosAxes.length){mx=opPosAxes[0].name;my=outAxis.name;}
+  else if(outAxis && nonElementwise && tensorPosAxes.length){mx=tensorPosAxes[0].name;my=outAxis.name;}
+  else if(outAxis && nonElementwise && localPosAxes.length){mx=localPosAxes[0].name;my=outAxis.name;}
+  else if(outAxis && realInAxes.length){mx=realInAxes[0].name;my=outAxis.name;}
+  else if(outAxis && opPosAxes.length){mx=opPosAxes[0].name;my=outAxis.name;}
+  else if(outAxis && tensorPosAxes.length){mx=tensorPosAxes[0].name;my=outAxis.name;}
+  else if(outAxis && localPosAxes.length){mx=localPosAxes[0].name;my=outAxis.name;}
+  else if(spatialPosAxes.length>=2){mx=spatialPosAxes[0].name;my=spatialPosAxes[1].name;}
+  else if(outAxis && spatialPosAxes.length){mx=spatialPosAxes[0].name;my=outAxis.name;}
+  else if(valAxes.length>=2){mx=valAxes[0].name;my=valAxes[1].name;}
+  else{mx=axes[0].name;my=axes[1].name;}
+	  let mMetric='ulp', mRef=PLOT.references[0], mAgg='max', mRes=40, mSeries=REP.primary, mPath=true, mSpecialRails=true, mHideSingles=false, mCase='all';
+  let mxScale=defaultAxisScale(mx), myScale=defaultAxisScale(my);
+
+  function fillSel(id,items,val){const s=document.getElementById(id); s.innerHTML='';
+    items.forEach(it=>{const o=document.createElement('option');o.value=it[0];o.textContent=it[1];o.title=axisDescription(it[0]);s.appendChild(o);});
+    s.value=val; return s;}
+  function absAxisName(name){return name && name.startsWith('abs: ') ? name : `abs: ${name}`;}
+  function sourceAxisName(name){return name && name.startsWith('abs: ') ? name.slice(5) : name;}
+  function hasAxis(name){return axes.some(a=>a.name===name);}
+  function syncMapAbsX(){
+    const cb=document.getElementById('mapAbsX');
+    const src=sourceAxisName(mx), abs=absAxisName(src);
+    cb.checked=mx.startsWith('abs: ');
+    cb.disabled=!hasAxis(abs);
+    cb.title=cb.disabled ? 'No absolute-value axis is available for the selected x axis.' : `Toggle ${axisDisplayName(src)} vs ${axisDisplayName(abs)}`;
+  }
+  function syncMapAbsY(){
+    const cb=document.getElementById('mapAbsY');
+    const src=sourceAxisName(my), abs=absAxisName(src);
+    cb.checked=my.startsWith('abs: ');
+    cb.disabled=!hasAxis(abs);
+    cb.title=cb.disabled ? 'No absolute-value axis is available for the selected y axis.' : `Toggle ${axisDisplayName(src)} vs ${axisDisplayName(abs)}`;
+  }
+  const axItems=axes.map(a=>[a.name,axisDisplayName(a.name)]);
+  fillSel('mapX',axItems,mx).addEventListener('change',e=>{
+    mx=e.target.value;mxScale=defaultAxisScale(mx);
+    document.getElementById('mapXScale').value=mxScale;
+    syncMapAbsX();redraw();
+  });
+  fillSel('mapY',axItems,my).addEventListener('change',e=>{
+    my=e.target.value;myScale=defaultAxisScale(my);
+    document.getElementById('mapYScale').value=myScale;
+    syncMapAbsY();redraw();
+  });
+  document.getElementById('mapXScale').value=mxScale;
+  document.getElementById('mapYScale').value=myScale;
+  document.getElementById('mapXScale').addEventListener('change',e=>{mxScale=e.target.value;redraw();});
+  document.getElementById('mapYScale').addEventListener('change',e=>{myScale=e.target.value;redraw();});
+  syncMapAbsX();
+  syncMapAbsY();
+  document.getElementById('mapAbsX').addEventListener('change',e=>{
+    const src=sourceAxisName(mx), target=e.target.checked ? absAxisName(src) : src;
+    if(hasAxis(target)){mx=target;document.getElementById('mapX').value=mx;}
+    syncMapAbsX();redraw();
+  });
+  document.getElementById('mapAbsY').addEventListener('change',e=>{
+    const src=sourceAxisName(my), target=e.target.checked ? absAxisName(src) : src;
+    if(hasAxis(target)){my=target;document.getElementById('mapY').value=my;}
+    syncMapAbsY();redraw();
+  });
+  ['mapXMin','mapXMax','mapXAbsMin','mapXAbsMax','mapYMin','mapYMax','mapYAbsMin','mapYAbsMax'].forEach(id=>{
+    const e=document.getElementById(id);
+    if(e)e.addEventListener('input',redraw);
+  });
+  fillSel('mapMetric',MAPMETRICS,mMetric).addEventListener('change',e=>{
+    mMetric=e.target.value;
+    if(mapIsFocusDelta()){
+      mSeries=REP.primary;
+      mRef=(PLOT.focus||{}).reference||mRef;
+      if(mAgg==='max')mAgg='p50';
+      document.getElementById('mapSeries').value=mSeries;
+      document.getElementById('mapRef').value=mRef;
+      document.getElementById('mapAgg').value=mAgg;
+    }
+    redraw();
+  });
+  fillSel('mapRef',PLOT.references.map(r=>[r,r]),mRef).addEventListener('change',e=>{mRef=e.target.value;redraw();});
+  fillSel('mapAgg',AGGS,mAgg).addEventListener('change',e=>{mAgg=e.target.value;redraw();});
+  fillSel('mapRes',[['24','24²'],['40','40²'],['56','56²'],['80','80²'],['160','160²'],['320','320²']],String(mRes)).addEventListener('change',e=>{mRes=+e.target.value;redraw();});
+  const mapSeriesItems=seriesLabels.filter(l=>(((PLOT.series[l]||{}).sampling||{}).scatter_n||0)>0).map(l=>[l,l]);
+  fillSel('mapSeries',mapSeriesItems.length?mapSeriesItems:[[mSeries,mSeries]],mSeries).addEventListener('change',e=>{mSeries=e.target.value;redraw();});
+  const mapPrimarySeries=PLOT.series[REP.primary]||{};
+  normalizeSeedFilter(mapPrimarySeries);
+  const mapSeedItems=seedFilterItems(mapPrimarySeries);
+  if(mapSeedItems.length){
+    document.getElementById('mapSeedWrap').style.display='inline-flex';
+    fillSel('mapSeedFilter',mapSeedItems,curSeedFilter)
+      .addEventListener('change',e=>setSeedFilter(e.target.value));
+  }
+  const caseAxisName=(PLOT.x_axes||[]).find(a=>a.role==='metadata'&&a.name.indexOf('case_id')>=0)?.name;
+  const caseVals=caseAxisName ? Array.from(new Set(((PLOT.series[REP.primary]||{}).xc||{})[caseAxisName]||[])).filter(v=>v!=null).sort((a,b)=>a-b) : [];
+  if(caseVals.length){
+    document.getElementById('mapCaseWrap').style.display='inline-flex';
+    wireCaseSelect(
+      fillSel('mapCase',[['all','all'],...caseVals.map(v=>[String(v),caseOptionText(v,false)])],mCase),
+      e=>{mCase=e.target.value;redraw();}
+    );
+  }
+	  if(mapSeriesItems.length<2) document.getElementById('mapSeriesWrap').style.display='none';
+	  document.getElementById('mapPath').addEventListener('change',e=>{mPath=e.target.checked;redraw();});
+	  document.getElementById('mapSpecialRails').addEventListener('change',e=>{mSpecialRails=e.target.checked;redraw();});
+	  document.getElementById('mapHideSingles').addEventListener('change',e=>{mHideSingles=e.target.checked;redraw();});
+  document.getElementById('mapFullscreen').addEventListener('click',()=>{
+    const target=document.getElementById('map2dCard');
+    if(!document.fullscreenElement && target.requestFullscreen)target.requestFullscreen();
+    else if(document.exitFullscreen)document.exitFullscreen();
+  });
+  document.addEventListener('fullscreenchange',()=>{
+    const full=document.fullscreenElement===document.getElementById('map2dCard');
+    document.getElementById('mapFullscreen').textContent=full?'exit fullscreen':'fullscreen';
+    setTimeout(redraw,50);
+  });
+
+  const cv=document.getElementById('map2d'), ctx=cv.getContext('2d');
+  function mix(a,b,f){return `rgb(${Math.round(a[0]+(b[0]-a[0])*f)},${Math.round(a[1]+(b[1]-a[1])*f)},${Math.round(a[2]+(b[2]-a[2])*f)})`;}
+  function ramp(t){t=Math.max(0,Math.min(1,t)); return t<0.5?mix([46,160,80],[254,224,139],t/0.5):mix([254,224,139],[215,48,39],(t-0.5)/0.5);}
+  function signedRamp(v,maxAbs){
+    if(!(maxAbs>0))return '#f1f3f5';
+    const t=Math.max(-1,Math.min(1,v/maxAbs));
+    return t<0 ? mix([47,158,68],[245,247,250],1+t) : mix([245,247,250],[201,42,42],t);
+  }
+  function mapIsFocusDelta(){return mMetric===FOCUS_DELTA || mMetric===FOCUS_DELTA_RTOL || mMetric===FOCUS_DELTA_ABS;}
+  function mapMetricLabel(){return mapIsFocusDelta()?focusMetricInfoForKey(mMetric).label:(MAPMETRICS.find(x=>x[0]===mMetric)||['',mMetric])[1];}
+  function mapMetricValues(sp, br){
+    if(mapIsFocusDelta()){
+      if(mSeries!==REP.primary)return [];
+      return focusSample()[(focusMetricInfoForKey(mMetric).delta)]||[];
+    }
+    return br[mMetric]||[];
+  }
+  function mapCaseAllowed(sp,i){
+    if(mCase==='all' || !caseAxisName)return true;
+    const vals=(sp.xc||{})[caseAxisName]||[];
+    return vals[i]!=null && String(Math.round(vals[i]))===String(mCase);
+  }
+  function mapMetricDetail(q, br, sp){
+    if(!mapIsFocusDelta())return `error: ULP ${fmtNum((br.ulp||[])[q])} · abs ${fmtNum((br.abs||[])[q])} · rel ${fmtNum((br.rel||[])[q])} · correct mantissa bits ${fmtNum((br.bits||[])[q])} · ${bf16Text(br,q)}`;
+    const info=focusMetricInfoForKey(mMetric), d=(focusSample()[info.delta]||[])[q],
+          cu=(focusSample()[info.candidate]||[])[q], base=(focusSample()[info.baseline]||[])[q];
+    return `signed Δ ${info.unit}: ${fmtNum(d)} (${focusDeltaSign(d||0)}) · CUDA ${info.unit} ${fmtNum(cu)} · FP32 ATen ${info.unit} ${fmtNum(base)}`;
+  }
+  function aggval(vals){if(!vals.length)return null; if(mAgg==='count')return vals.length;
+    const s=vals.slice().sort((a,b)=>a-b);
+    if(mAgg==='max')return s[s.length-1]; if(mAgg==='min')return s[0]; if(mAgg==='p99')return jsPct(s,99);
+    if(mAgg==='p75')return jsPct(s,75);
+    if(mAgg==='mean')return s.reduce((a,b)=>a+b,0)/s.length; return jsPct(s,50);}
+	  function domPath(c){let best=null,bn=-1;for(const k in c.path)if(c.path[k]>bn){bn=c.path[k];best=k;}return best;}
+	  function domSpecial(c){let best=null,bn=-1;for(const k in c.special)if(c.special[k]>bn){bn=c.special[k];best=k;}return best;}
+  function cellL(a){return (mAgg==='count')?Math.log10(Math.max(a,1)):Math.log10(Math.max(a,1e-9));}
+  function cellVisible(c){return !!c && !(mHideSingles && c.n<=1);}
+  function pickDeterministic(items,i,j,salt){
+    if(!items || !items.length) return null;
+    const h=((i+1)*73856093)^((j+1)*19349663)^(mMetric.length*83492791)^(mSeries.length*2654435761);
+    return items[Math.abs(h ^ (salt||0)) % items.length];
+  }
+  function pointSameBits(p,q){
+    const th=pointHex(p,'truth',q), ch=pointHex(p,'candidate',q);
+    return th!=='' && ch!=='' && th===ch;
+  }
+  function isExactSample(br, sp, q){
+    const u=(br.ulp||[])[q];
+    if(u===0)return true;
+    if(u!=null)return false;
+    return pointSameBits(sp.points||{},q);
+  }
+	  function sampleDetails(q, br, sp, heading){
+	    const p=sp.points||{}, pos=p.pos&&p.pos[q]?p.pos[q]:[p.index?p.index[q]:q];
+	    const cat=CATNAMES[(br.cat||[])[q]]||'unknown';
+	    return `<b>${esc(heading||'sampled point')}</b> · ${esc(cat)} · ${esc(sampleOrigin(sp,q))}<br>`+
+	      `${esc(metadataLine(sp,q))}<br>`+
+	      `flat index ${p.index?p.index[q]:q} · pos [${pos.join(',')}]<br>`+
+      `expected out=${fmtOut(refTruthValue(br,p,q))} <code>${esc(refTruthHex(br,p,q))}</code><br>`+
+      `actual out=${fmtOut(p.candidate?p.candidate[q]:null)} <code>${esc(pointHex(p,'candidate',q))}</code><br>`+
+      mapMetricDetail(q,br,sp)+focusThreeWayLine(q);
+  }
+
+  // bin the chosen series' points into the (mx,my) grid for the current ref/metric
+	  function bin(){
+	    const sp=PLOT.series[mSeries]; const br=(sp.byref||{})[mRef]||{};
+	    const xs=sp.xc[mx]||[], ys=sp.xc[my]||[], vs=mapMetricValues(sp,br), cats=br.cat||[];
+	    const ax=axisMeta(mx), ay=axisMeta(my);
+	    const xr=axisRange({min:'mapXMin',max:'mapXMax',absMin:'mapXAbsMin',absMax:'mapXAbsMax'});
+	    const yr=axisRange({min:'mapYMin',max:'mapYMax',absMin:'mapYAbsMin',absMax:'mapYAbsMax'});
+	    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+	    for(let i=0;i<xs.length;i++){const x=coordNumber(transformAxisCoord(mx,xs[i],mxScale)),y=coordNumber(transformAxisCoord(my,ys[i],myScale)); if(!sampleAllowed(sp,i)||!mapCaseAllowed(sp,i)||x==null||y==null||!axisRangeAllows(mx,xs[i],xr)||!axisRangeAllows(my,ys[i],yr))continue;
+	      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;}
+	    if(!isFinite(x0)) return null;
+	    if(x1<=x0)x1=x0+1; if(y1<=y0)y1=y0+1;
+	    const nx=(ax.kind==='linear'&&mxScale==='linear')?Math.min(mRes,ax.n):mRes, ny=(ay.kind==='linear'&&myScale==='linear')?Math.min(mRes,ay.n):mRes;
+	    const cells=Array.from({length:ny},()=>new Array(nx).fill(null));
+	    const bidx=(v,lo,hi,n)=>Math.max(0,Math.min(n-1,Math.floor((v-lo)/(hi-lo)*n)));
+	    for(let i=0;i<xs.length;i++){const x=coordNumber(transformAxisCoord(mx,xs[i],mxScale)),y=coordNumber(transformAxisCoord(my,ys[i],myScale)); if(!sampleAllowed(sp,i)||!mapCaseAllowed(sp,i)||x==null||y==null||!axisRangeAllows(mx,xs[i],xr)||!axisRangeAllows(my,ys[i],yr))continue;
+	      const bi=bidx(x,x0,x1,nx), bj=bidx(y,y0,y1,ny);
+	      let c=cells[bj][bi]; if(!c)c=cells[bj][bi]={vals:[],path:{},npath:0,special:{},nspecial:0,n:0,items:[],nonExact:[],exact:0,worst:null,worstVal:-Infinity,xmin:x,xmax:x,ymin:y,ymax:y};
+	      if(x<c.xmin)c.xmin=x; if(x>c.xmax)c.xmax=x; if(y<c.ymin)c.ymin=y; if(y>c.ymax)c.ymax=y;
+	      c.items.push(i);
+	      c.n++; const cat=CATNAMES[cats[i]];
+	      if(isSpecialCategory(cat)){c.nspecial++; c.special[cat]=(c.special[cat]||0)+1;}
+	      if(PATHO.has(cat)){c.npath++; c.path[cat]=(c.path[cat]||0)+1;}
+	      const v=vs[i]; if(v!=null&&isFinite(v)){
+        if(mapIsFocusDelta()){
+          if(v===0)c.exact++; else c.nonExact.push(i);
+        }else if(isExactSample(br,sp,i))c.exact++; else c.nonExact.push(i);
+        c.vals.push(v);
+        const w=mapIsFocusDelta()?Math.abs(v):v;
+        if(w>c.worstVal){c.worstVal=w;c.worst=i;}
+      }}
+    return {cells,nx,ny,x0,x1,y0,y1};
+  }
+
+  let G=null, geom=null;
+  function redraw(){
+    G=bin(); const note=document.getElementById('map2dNote');
+    if(!G){ctx.clearRect(0,0,cv.width,cv.height); note.textContent='no points with both axes defined.'; document.getElementById('map2dLegend').innerHTML=''; return;}
+	    const {cells,nx,ny}=G;
+	    let lmin=Infinity,lmax=-Infinity,maxAbs=0;
+	    const signedMap=mapIsFocusDelta()&&mAgg!=='count';
+	    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=cells[j][i]; if(!cellVisible(c))continue;
+	      if(mPath&&c.nspecial>0)continue; const a=aggval(c.vals); if(a==null)continue;
+	      if(signedMap){maxAbs=Math.max(maxAbs,Math.abs(a));}
+	      else{const L=cellL(a); if(L<lmin)lmin=L; if(L>lmax)lmax=L;}}
+    if(!isFinite(lmin)){lmin=-3;lmax=0;} if(lmax<=lmin)lmax=lmin+1;
+    if(signedMap && !(maxAbs>0))maxAbs=1;
+    const cell=Math.max(4,Math.min(14,Math.floor(620/Math.max(nx,ny))));
+    const M={l:64,t:8,r:108,b:48}, cssW=M.l+nx*cell+M.r, cssH=M.t+ny*cell+M.b, dpr=window.devicePixelRatio||1;
+    cv.width=cssW*dpr; cv.height=cssH*dpr; cv.style.width=cssW+'px'; cv.style.height=cssH+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,cssW,cssH);
+    geom={cell,M,nx,ny,cssW,cssH};
+	    const px=i=>M.l+i*cell, py=j=>M.t+(ny-1-j)*cell;   // y axis points up
+	    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=cells[j][i], shown=cellVisible(c); let col='#eef0f2';
+	      if(shown){ if(mPath&&c.nspecial>0)col=CAT_COLOR[domSpecial(c)]||'#333';
+	        else{const a=aggval(c.vals); if(a!=null)col=signedMap?signedRamp(a,maxAbs):ramp((cellL(a)-lmin)/(lmax-lmin));}}
+	      ctx.fillStyle=col; ctx.fillRect(px(i),py(j),cell,cell);
+	      if(shown&&mSpecialRails&&c.nspecial>0){ctx.strokeStyle=CAT_COLOR[domSpecial(c)]||'#333';ctx.lineWidth=1.2;ctx.strokeRect(px(i)+0.5,py(j)+0.5,Math.max(1,cell-1),Math.max(1,cell-1));}}
+    ctx.fillStyle='#5f6b7a'; ctx.font='11px ui-monospace,monospace'; ctx.textAlign='center'; ctx.textBaseline='top';
+    const NTx=Math.min(7,nx);
+    for(let t=0;t<NTx;t++){const i=Math.round(t*(nx-1)/(NTx-1||1)), cc=G.x0+(i+0.5)/nx*(G.x1-G.x0);
+      ctx.fillText(labelForAxisScale(mx,cc,mxScale),px(i)+cell/2,M.t+ny*cell+6);}
+    ctx.fillText(axisDisplayName(mx)+' →',M.l+nx*cell/2,M.t+ny*cell+24);
+    ctx.textAlign='right'; ctx.textBaseline='middle';
+    const NTy=Math.min(7,ny);
+    for(let t=0;t<NTy;t++){const j=Math.round(t*(ny-1)/(NTy-1||1)), cc=G.y0+(j+0.5)/ny*(G.y1-G.y0);
+      ctx.fillText(labelForAxisScale(my,cc,myScale),M.l-6,py(j)+cell/2);}
+    ctx.save();ctx.translate(16,M.t+ny*cell/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('↑ '+axisDisplayName(my),0,0);ctx.restore();
+    const cbx=M.l+nx*cell+24, cbw=14, cbh=ny*cell;
+    for(let p=0;p<cbh;p++){
+      const f=1-p/cbh;
+      ctx.fillStyle=signedMap?signedRamp((f*2-1)*maxAbs,maxAbs):ramp(f);
+      ctx.fillRect(cbx,M.t+p,cbw,1);
+    }
+    ctx.fillStyle='#5f6b7a';ctx.textAlign='left';ctx.textBaseline='middle';
+    for(let t=0;t<=4;t++){const f=t/4,v=signedMap?(-maxAbs+2*maxAbs*f):(lmin+(lmax-lmin)*f);
+      ctx.fillText(mAgg==='count'?String(Math.round(Math.pow(10,v))):(signedMap?fmtNum(v):'1e'+Math.round(v)),cbx+cbw+4,M.t+cbh-f*cbh);}
+    const cblab=mAgg==='count'?'samples / cell':(mAgg+' '+(mapIsFocusDelta()?'signed Δ':mMetric));
+    ctx.save();ctx.translate(cbx+cbw+60,M.t+cbh/2);ctx.rotate(Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(cblab,0,0);ctx.restore();
+    const usesInput=(/^in: /.test(mx)&&!axisIsMetadata(mx))||(/^in: /.test(my)&&!axisIsMetadata(my));
+    const metadataGlobal=(axisIsGlobalPos(mx)&&axisIsMetadata(my))||(axisIsGlobalPos(my)&&axisIsMetadata(mx));
+	    note.innerHTML=`Each cell aggregates (<b>${esc(mAgg)}</b>) the <b>${esc(mapMetricLabel())}</b> of elements whose <code>${esc(axisDisplayName(mx))}</code>×<code>${esc(axisDisplayName(my))}</code> falls in it, vs <b>${esc(mapIsFocusDelta()?((PLOT.focus||{}).reference||mRef):mRef)}</b>`
+	      +(mPath?'; cells with any special category are drawn in that category’s color so NaN/inf/sign/zero cases pop.':'.')
+	      +(signedMap?' Negative/green means CUDA is closer than FP32 ATen; positive/red means CUDA is worse; neutral means tie.':'')
+	      +` Grid ${nx}×${ny}${seriesLabels.length>1?(' · series <b>'+esc(mSeries)+'</b>'):''}. This map bins the same browser-sized sampled point payload used by scatter dots (${fmtCount((PLOT.series[mSeries]||{}).sampling?.scatter_n)}/${fmtCount((PLOT.series[mSeries]||{}).sampling?.full_n)} displayed), not every full-data element. Hover shows the cell aggregate, exact-rate, a deterministic non-exact example when available, and the cell's worst sampled point.`
+	      +(randomOnlyEnabled()?' Random samples only is active: special/uniform locator points are excluded from this map.':'')
+	      +(seedFilterActive()?` Subset filter is active: <b>${esc(seedFilterLabel(curSeedFilter))}</b>.`:'')
+	      +(mCase!=='all'?` Case filter is active: only case_id <b>${esc(mCase)}</b> is included.`:'')
+	      +(mHideSingles?' Single-sample cells are hidden.':'')
+      +(metadataGlobal?' <b>Note:</b> <code>global_pos</code> is the concatenated report index, so metadata rows appear in blocks/diagonals; use <code>local_pos (within case)</code> to compare positions across shapes.':'')
+      +(metadataAxes.length?' <span class="sub">Case metadata axes are generated by numscope to explain seeds/shapes/cases; they are not aten tensor dimensions.</span>':'')
+      +(usesInput?' <span class="sub">Input axes assume element <i>i</i> of the input lines up with element <i>i</i> of the output (exact for element-wise ops; coincidental for e.g. square mat-mul).</span>':'');
+	    // special legend (only categories actually present on the map)
+	    const lg=document.getElementById('map2dLegend'); lg.innerHTML='';
+	    if(mPath){const present=new Set();
+	      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const c=cells[j][i]; if(cellVisible(c)&&c.nspecial>0)present.add(domSpecial(c));}
+	      [...present].filter(Boolean).forEach(k=>{const it=document.createElement('span');it.className='it';
+	        it.innerHTML=`<span class="dotcat" style="background:${CAT_COLOR[k]||'#868e96'}"></span>${esc(k)}${PATHO.has(k)?' ⚠':''}`;
+	        it.title=LEG.descriptions[k]||''; lg.appendChild(it);});}
+  }
+  cv.addEventListener('mousemove',ev=>{ if(!geom||!G)return; const {cell,M,nx,ny,cssW,cssH}=geom;
+    const r=cv.getBoundingClientRect(), x=(ev.clientX-r.left)*(cssW/r.width), y=(ev.clientY-r.top)*(cssH/r.height);
+    const i=Math.floor((x-M.l)/cell), jr=Math.floor((y-M.t)/cell), j=ny-1-jr;
+    if(i<0||i>=nx||j<0||j>=ny){hideTip();return;}
+    const sp=PLOT.series[mSeries], br=(sp.byref||{})[mRef]||{};
+    const c=G.cells[j][i], xr=G.x0+(i+0.5)/nx*(G.x1-G.x0), yr=G.y0+(j+0.5)/ny*(G.y1-G.y0);
+    const shown=cellVisible(c);
+    let body=`${esc(axisDisplayName(mx))} = ${shown?coordRangeLabelScale(mx,c.xmin,c.xmax,xr,mxScale):coordPointLabelScale(mx,xr,mxScale)}<br>`+
+      `${esc(axisDisplayName(my))} = ${shown?coordRangeLabelScale(my,c.ymin,c.ymax,yr,myScale):coordPointLabelScale(my,yr,myScale)}`;
+    if(!c){body+='<br><span class="sub">empty cell</span>';}
+    else if(!shown){body+='<br><span class="sub">single-sample cell hidden by filter</span>';}
+    else{const a=aggval(c.vals);
+      body+=`<br>cell aggregate: ${esc(mAgg)} ${esc(mapMetricLabel())} = <b>${a==null?'—':fmtNum(a)}</b><br>`+
+	        `${c.n} displayed sample${c.n===1?'':'s'} in cell<br>`+
+	        `0 ULP exact: <b>${pct((c.exact||0)/Math.max(c.n,1))}</b> (${c.exact||0}/${c.n})`;
+	      if(c.nspecial>0)body+=`<br>special: ${c.nspecial} (${esc(domSpecial(c))})`;
+	      if(c.npath>0)body+=`<br>candidate-disagreement special: ${c.npath} (${esc(domPath(c))})`;
+      const q=pickDeterministic((c.nonExact&&c.nonExact.length)?c.nonExact:c.items,i,j,0x51f15e);
+      if(q!=null){
+        const heading=(c.nonExact&&c.nonExact.length)
+          ? 'random non-exact sampled point'
+          : 'random sampled point (all cell samples exact)';
+        body+=`<br><br>${sampleDetails(q,br,sp,heading)}`;
+      }
+      if(c.worst!=null && c.worst!==q && c.worstVal>0){
+        body+=`<br><br>${sampleDetails(c.worst,br,sp,'worst sampled point by '+mapMetricLabel())}`;
+      }}
+    showTip(body,ev.clientX,ev.clientY);});
+	  cv.addEventListener('mouseleave',hideTip);
+	  window._numscopeMapRedraw=redraw;
+	  redraw();
+	})();
+
+drawMain();
+window.addEventListener('resize',()=>{}); // SVG is responsive via viewBox
+</script>
+</body>
+</html>

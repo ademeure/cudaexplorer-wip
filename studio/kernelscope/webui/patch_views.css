@@ -1,0 +1,348 @@
+/* patch_views.css: layout around a patch, inline SASS scaffolding, the result and ktime tabs, stored runs and compare, the ktime capture form, the SASS view strip and its columns. Lines 3250 to 3591 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ---------------------------------------------------------------------------
+   LAYOUT STABILITY AROUND A PATCH. Two rules, both about geometry that must
+   not change when an inline-SASS patch starts or finishes.
+   --------------------------------------------------------------------------- */
+
+/* 1. The stale-values note (app.js renderTraceStaleNote) is OUT OF FLOW. It
+      used to own a full-width row of the pane bar, reserved empty whenever a
+      trace tab was open: a blank 22 px strip between the pills and the panes
+      that moved them when the tab changed (docs/LOADING.md). Now it floats at
+      the right end of the bar's own row, so a patch that flips staleness
+      changes the text and never the geometry, and an empty note costs nothing. */
+.pane-bar > .valstale { position: absolute; right: 12px; top: 50%;
+  transform: translateY(-50%); max-width: 45%; box-sizing: border-box;
+  padding: 1px 7px; margin: 0;
+  border: 1px solid transparent; border-radius: 4px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 600; }
+.pane-bar > .valstale:empty { display: none; }
+.pane-bar > .valstale.valstale-on { color: var(--cf0b429); pointer-events: auto;
+  border-color: var(--c6b4e00); background: rgba(240, 180, 41, .10); }
+
+/* Closed outcomes stay one line; details expand only on demand. */
+#edStatusHead { display: block; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+#edStatusHead::-webkit-scrollbar { display: none; }
+#edStatusHead .ed-fold { white-space: normal; }
+
+/* ---------------------------------------------------------------------------
+   INLINE SASS: the pre-patch (marker) SASS is scaffolding, not output. The
+   pre-patch | patched choice lives on the view strip (sassviewstrip.js), so
+   nothing here can move the SASS rows or the source text.
+   --------------------------------------------------------------------------- */
+/* the stand-in rows are NOT this cubin: dimmed, and inert to hover joins */
+#sassPane.insass-veiled #sass { pointer-events: none; }
+#sassPane.insass-veiled #sass .insass-hidden-note button { pointer-events: auto; }
+#sassPane.insass-veiled #sass .row { opacity: .45; }
+/* the empty case: one dim line where the rows would be, so a blank pane is
+   never a mystery. It replaces nothing, so no SASS text moves. */
+.insass-hidden-note { padding: 10px 12px; max-width: 62ch; color: var(--muted);
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); line-height: 1.55;
+  white-space: normal; }
+.insass-hidden-note code { color: var(--c9fb0cc); background: var(--c161b22);
+  border-radius: 3px; padding: 0 4px; }
+
+/* Result-tab actions share the launch engine and its busy/availability state. */
+#outputPane .op-actions { display: flex; gap: 6px; padding: 3px 6px; align-items: center; }
+#outputPane .op-actions[hidden] { display: none; }
+/* Ktime: history and elapsed time, one settings disclosure, then results. */
+#outputPane .op-kt-runbar { display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 4px 16px; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+#outputPane .op-kt-runbar:has(#ktRuns:empty):has(#ktProgress:empty):not(:has(#opActions)) { display: none; }
+#outputPane .op-sect-head > #opActions { padding: 0; margin: 0; flex-wrap: wrap; }
+#outputPane .op-kt-history { display: grid; grid-template-columns: minmax(0,1fr) auto; min-height: calc(1lh + 1px);
+  flex: 1 1 450px; min-width: 0; align-items: baseline; gap: 4px 12px; }
+/* Reserve the status line and fractional font-metric rounding before pending progress appears, so a capture's
+   first line never moves the timeline under it. */
+#outputPane .op-kt-history:has(#ktRuns:empty):has(#ktProgress:empty) { visibility: hidden; }
+/* Only a capture's running line (or the reserved line before it): it shares the row with the buttons and is cut short
+   rather than wrapped, because a new row would push the timeline down while the person reads it. The headline above
+   says the same in full. Under 240 px left beside the buttons it takes its own row, so it never shrinks to its spinner. */
+#outputPane .op-kt-history:has(#ktRuns:empty):not(:has(.kt-stages)) { flex-basis: min(240px, 100%);
+  grid-template-columns: minmax(0, 1fr); }
+#outputPane .op-kt-history:has(#ktRuns:empty):not(:has(.kt-stages)) #ktProgress { grid-column: 1; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+#outputPane .op-kt-runbar #ktRuns { grid-column: 1; grid-row: 1; min-width: 0; }
+#outputPane .op-kt-runbar #ktProgress { grid-column: 2; grid-row: 1; padding: 0; min-width: 0; max-width: 100%; }
+#outputPane .op-kt-history:has(.kt-stages[open]) #ktProgress,
+#outputPane .op-kt-history .kt-stages[open] { display: contents; }
+/* Native details content has its own box in Chromium. Let the expanded
+   table join the grid so the elapsed-time summary stays in the header. */
+#outputPane .op-kt-history .kt-stages[open]::details-content { display: contents; }
+#outputPane .op-kt-history .kt-stages[open] > summary { grid-column: 2; grid-row: 1; }
+#outputPane .op-kt-history .kt-stages[open] > table { grid-column: 1 / -1; grid-row: 2; }
+#outputPane .kt-stages > summary { white-space: nowrap; }
+/* A narrow pane: the stage breakdown goes under the Stored runs select rather than squeezing it to its dot. */
+@container (max-width: 520px) {
+  #outputPane .op-kt-history { grid-template-columns: minmax(0, 1fr); }
+  #outputPane .op-kt-runbar #ktProgress { grid-column: 1; grid-row: 2; }
+  #outputPane .op-kt-history .kt-stages[open] > summary { grid-column: 1; grid-row: 2; }
+  #outputPane .op-kt-history .kt-stages[open] > table { grid-column: 1; grid-row: 3; }
+  #outputPane #ktRuns label { white-space: nowrap; }
+}
+#outputPane .kt-stage-table { display: block; max-width: 100%; overflow-x: auto; }
+#outputPane .op-kt-settings { margin: 4px 6px; border: 1px solid var(--border);
+  border-radius: 5px; background: var(--panel); min-width: 0; }
+#outputPane .op-kt-settings > summary { display: flex; align-items: center; gap: 8px;
+  padding: 5px 8px; cursor: pointer; list-style: none; color: var(--fg); }
+#outputPane .op-kt-settings > summary::-webkit-details-marker { display: none; }
+#outputPane .op-kt-settings > summary::before { content: "▸"; color: var(--muted); }
+#outputPane .op-kt-settings[open] > summary::before { content: "▾"; }
+#outputPane .op-kt-settings > summary:hover { background: var(--hl); }
+#outputPane #lxKtSummary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--muted); font-weight: normal; min-width: 0; }
+/* the closed fold's words, each basic choice after a muted key
+   (launchpane.js ktimeSummaryParts): "TIME Every wait · LOOPS keep last".
+   The key is drawn, not text: the summary reads, and copies, as before */
+#outputPane #lxKtSummary .lx-kt-sb { color: var(--fg); }
+#outputPane #lxKtSummary .lx-kt-sb[data-k]::before { content: attr(data-k); margin-right: .5em;
+  color: var(--muted2); text-transform: uppercase; letter-spacing: .05em;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane #lxKtSummary .lx-kt-sbsep { color: var(--muted2); }
+#outputPane .op-kt-settingsbody { padding: 0 8px 7px; }
+#outputPane #ktCapture:empty { display: none; }
+#outputPane .op-kt-captureinfo { display: flex; align-items: center; gap: 12px;
+  margin: 1px 8px 5px; min-width: 0; overflow-x: auto; white-space: nowrap; }
+/* the line holds the seeded chip, a withheld capture's name or the shard SASS: none of them, no line (a seeded chip the
+   verdict line already says is hidden, op-said, so a line of that chip alone counts as none; :has() may not nest) */
+#outputPane .op-kt-captureinfo:has(#ktSeeded:empty, #ktSeeded > .op-said:only-child):has(#ktMeta:empty):has(#ktShards:empty) {
+  display: none; }
+#outputPane .kt-capturemeta { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .kt-seeded:empty { display: none; }
+#outputPane .wave-seeded { margin-left: 8px; }
+#outputPane .wave-seeded:empty { display: none; }
+/* the stored-runs select reads its SELECTED run whole where the row has
+   room: it grows from 100 px up to that option's own width (field-sizing,
+   max-content), with no fixed cap (260 px cut "… · run b" at 1920), and
+   ellipsizes where the line is shorter.  It breaks onto a line of its own
+   only when the label and 100 px do not fit, so picking a long run never
+   moves it; a column under 100 px shrinks it too, so the row never spills
+   into the stage breakdown beside it.  Without field-sizing it is as wide
+   as its widest run, up to the row */
+#outputPane :is(.op-ktrun-select, .op-strun-select, .op-profrun-select, .op-waverun-select) { flex: 1 1 100px; min-width: min(100px, 100%);
+  max-width: max-content; field-sizing: content; text-overflow: ellipsis; }
+/* a stored-run list that could not be listed again keeps the runs it
+   showed; its label and select say so in their title
+   and take the warn colour, never a new width */
+#outputPane .op-run-stale { color: var(--warn); }
+#outputPane select.op-run-stale { color: var(--fg);
+  border-color: color-mix(in srgb, var(--warn) 60%, var(--border)); }
+/* "vs previous" (outputpane.js, docs/ux/HISTORY_STATE_CONTRACTS.md §1.3): a
+   result next to the previous comparable run of its kind. A is the accent,
+   B purple, as the state bar draws them; the delta colours are ok/bad. */
+#outputPane .op-vs { margin: 6px 0; }
+#outputPane .op-kt-vs { margin: 0 8px 4px; }
+#outputPane .op-vs:empty, #outputPane .op-kt-vs:empty, #outputPane .op-vs-slot:empty { display: none; }
+/* a tab's compare choice (outputpane_profile.js paintVsMode): on the tab's action line, after its action */
+#outputPane .op-vs-slot { margin-left: auto; }
+#outputPane .op-vs-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#outputPane .op-vs-mode { display: inline-flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
+#outputPane .op-vs-btn { background: transparent; color: var(--muted); border: 0;
+  border-right: 1px solid var(--border); padding: 2px 9px; cursor: pointer; font: inherit; }
+#outputPane .op-vs-mode .op-vs-btn:last-child { border-right: 0; }
+#outputPane .op-vs-head > .op-vs-btn { border: 1px solid var(--border); border-radius: 5px; }
+#outputPane .op-vs-btn.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--fg); }
+#outputPane .op-vs-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#outputPane .op-vs-head { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#outputPane .op-vs-side { padding: 1px 8px; border: 1px solid var(--border); border-radius: 10px; white-space: nowrap; }
+#outputPane .op-vs-side.a { border-color: var(--accent); color: var(--accent); }
+#outputPane .op-vs-side.b { border-color: var(--purple2); color: var(--purple2); }
+#outputPane .op-vs-prob { color: var(--warn); }
+#outputPane .op-vs-pick select { max-width: 360px; }
+#outputPane .op-vs-headline { font-weight: 600; margin: 4px 0; }
+#outputPane .op-vs-table td, #outputPane .op-vs-table th { text-align: left; }
+#outputPane .op-vs-table td.n, #outputPane .op-vs-table th.n { text-align: right; }
+#outputPane .op-vs-table td.good { color: var(--ok); }
+#outputPane .op-vs-table td.bad { color: var(--bad); }
+#outputPane .op-vs-sass { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#outputPane .op-vs-foot, #outputPane .op-vs-wait { color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .op-vs-none { color: var(--warn); }
+/* compare with a state (the state bar's B): B's state named in its chip;
+   the CUDA trace tab's verdict and first divergence */
+#outputPane .op-vs-state { font-weight: 600; }
+#outputPane .op-wave-vs { margin: 4px 8px 6px; }
+#outputPane .op-wave-vs:empty { display: none; }
+#outputPane .op-vs-headline.op-vs-same { color: var(--ok); }
+#outputPane .op-vs-headline.op-vs-differs { color: var(--bad); }
+#outputPane .op-vs-cap { color: var(--muted); margin-top: 4px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .op-vs-table td.bad { color: var(--bad); }
+#outputPane .op-vs-text pre { max-height: 260px; overflow: auto; margin: 4px 0; white-space: pre; }
+#outputPane .op-vs-text summary { cursor: pointer; color: var(--muted); }
+#outputPane .op-kt-hostbcap { margin: 8px 8px 2px; padding-top: 4px; border-top: 2px solid var(--purple2);
+  color: var(--purple2); }
+#outputPane .op-kt-hostb { margin-top: 2px; }
+/* the Timeline's words for a capture sent without its warps */
+#outputPane .op-kt-withheld { margin: 8px; padding: 8px 10px; border: 1px solid var(--line);
+  border-left: 3px solid var(--warn); border-radius: 4px; }
+#outputPane .op-kt-withheld[hidden], #outputPane #ktHost[hidden] { display: none; }
+#outputPane .op-kt-withheld > div + div { margin-top: 6px; }
+#outputPane .op-kt-withheld code { color: var(--info); white-space: normal; }
+/* Timeline only: the timeline's bar is the first line under the pane's tabs. The capture row, the
+   capture settings and the capture's notes hide, and the bar's own Capture button starts a capture (ktcanvas.js). The
+   verdict line moves to the pane's foot, where a capture's progress and errors still show. */
+#outputPane .op-tab[data-tab="ktime"].op-kt-tlonly > .op-kt-runbar,
+#outputPane .op-tab[data-tab="ktime"].op-kt-tlonly > #ktCapture,
+#outputPane .op-tab[data-tab="ktime"].op-kt-tlonly > #lxKtPreview,
+#outputPane .op-tab[data-tab="ktime"].op-kt-tlonly > .op-kt-captureinfo,
+#outputPane .op-tab[data-tab="ktime"].op-kt-tlonly > .op-kt-vs { display: none; }
+#outputPane .op-tab[data-tab="ktime"].op-kt-tlonly .kt-canvasbar { margin-top: 0; }
+body.lp #outputPane.op-tlonly > .op-headline { order: 1; border-top: 1px solid var(--border); }
+/* ktime capture settings (launchpane.js): a dense form, ONE ROW PER
+   SETTING — `label | control | short hint`. The full explanation is the
+   row's tooltip. The rows sit in three sections by where they act, then
+   the Engine fold (the lane t3 block at the end of this file lays them
+   out); under 600 px the hints go (the tooltip keeps them). #ktCapture is
+   the size container. */
+#outputPane #ktCapture { container: ktcapture / inline-size; }
+#outputPane .lx-kt-form { display: flex; flex-direction: column; gap: 4px; padding: 2px 0; min-width: 0; }
+#outputPane .lx-kt-grid { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#outputPane .lx-kt-item { display: grid; column-gap: 8px; align-items: center;
+  grid-template-columns: 12ch minmax(0, auto) minmax(0, 1fr);
+  min-height: 22px; min-width: 0; }
+#outputPane .lx-kt-item .lx-kt-name { color: var(--muted); text-align: right;
+  white-space: nowrap; overflow: hidden; }
+/* the control cell: its parts stay on one line while they fit; a wide
+   warps selection wraps rather than overlapping the next column */
+#outputPane .lx-kt-item .lx-kt-ctl { display: flex; flex-wrap: wrap; gap: 2px 4px;
+  align-items: center; min-width: 0; white-space: nowrap; }
+#outputPane .lx-kt-item .lx-kt-warps { display: flex; flex-wrap: inherit; gap: inherit;
+  align-items: center; min-width: 0; }
+#outputPane .lx-kt-item .lx-kt-ctl label { display: inline-flex; align-items: center; gap: 3px; }
+#outputPane .lx-kt-item .lx-kt-ctl label[hidden] { display: none; }
+#outputPane .lx-kt-item[hidden] { display: none; }
+#outputPane .lx-kt-item .lx-kt-ctl select,
+#outputPane .lx-kt-item .lx-kt-ctl input:not([type="checkbox"]) { height: max(20px, calc(1.2em + 2px));
+  padding: 0 4px; box-sizing: border-box; min-width: 0; max-width: 100%; }
+#outputPane .lx-kt-item .lx-kt-ctl input[type="number"] { width: 7ch; }
+/* the time menu is as wide as the type it shows, not its longest option
+   ("Global/const loads + syncs + branches"): the row's hint has the rest */
+#outputPane #lxKtType { field-sizing: content; }
+/* a browser without field-sizing sizes it by that longest option: a cap
+   keeps the hint's room (only the longest names are clipped there) */
+@supports not (field-sizing: content) {
+  #outputPane #lxKtType { max-width: 24ch; }
+}
+/* "same" (4.24ch in DejaVu Sans) fits at every UI scale: 4.5ch of text room plus the fixed
+   4 px padding and 1 px border each side (border-box) */
+#outputPane .lx-kt-item .lx-kt-ctl input[data-kt-warp] { width: calc(4.5ch + 10px); }
+/* the warps row's selects are as wide as the choice they show, as the time
+   menu is: sized by their longest option ("<=1024 warps") the nine fields of
+   early+late no longer fit one line once controls grew 2 px.
+   Without field-sizing the row wraps, as .lx-kt-ctl allows */
+#outputPane .lx-kt-warps select { field-sizing: content; }
+#outputPane .lx-kt-item .lx-kt-ctl input[data-kt="points"],
+#outputPane .lx-kt-item .lx-kt-ctl input[data-kt="warps"] { width: 26ch; }
+/* the point-class choice on the coverage row: a preset select, and
+   for `custom` a button that opens a checklist UNDER the row, so the row
+   itself keeps to one line */
+#outputPane .lx-kt-classes { position: relative; display: inline-flex; gap: 4px; align-items: center; }
+#outputPane .lx-kt-classes button[data-kt-class] { height: 20px; padding: 0 6px; font: inherit;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* Custom…'s button names what its list times: a long list is cut, whole in the button's tip */
+#outputPane .lx-kt-classes button[data-kt-class="pick"] > span { display: inline-block; max-width: 26ch;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+#outputPane .lx-kt-cpop { position: absolute; top: 100%; left: 0; z-index: 6; margin-top: 2px;
+  display: grid; grid-template-columns: repeat(2, max-content); gap: 1px 10px; padding: 4px 8px;
+  background: var(--panel, var(--bg)); border: 1px solid var(--border); border-radius: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35); white-space: nowrap; }
+#outputPane .lx-kt-cpop[hidden] { display: none; }
+#outputPane .lx-kt-cpop label { display: inline-flex; align-items: center; gap: 4px; }
+/* a hint that does not fit its row wraps to a second line instead of
+   being cut ("entry, exits an…"), inside the size law's 30 px row (two
+   11 px lines at 1.2); a longer one ends in an ellipsis, and its whole
+   text is its own tooltip (launchpane.js setHint) */
+#outputPane .lx-kt-item .lx-kt-help { color: var(--muted2); min-width: 0;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.2;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-clamp: 2; overflow: hidden; overflow-wrap: break-word; }
+#outputPane .lx-kt-more { margin: 0; min-width: 0; }
+#outputPane .lx-kt-more > summary { cursor: pointer; color: var(--muted); line-height: 22px; }
+#outputPane .lx-kt-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 2px 0; }
+#outputPane #lxKtError:empty { display: none; }
+@container ktcapture (max-width: 600px) {
+  #outputPane .lx-kt-item .lx-kt-help { display: none; }
+}
+#outputPane .op-ktprogress:empty { display: none; }
+/* THE SASS VIEW STRIP (sassviewstrip.js): one row under the pane header —
+   original | active pN (pre-patch | patched on an inline-SASS build), then
+   baseline | shard 0 | shard 1 ... It sticks under the header (34 px, more where a narrow pane wraps it: toolbar.js
+   writes --tb-head-h) and under the pinned ⋯ drawer (--tb-drawer-h), so it never covers the drawer. A pane too narrow for one row (two panes side by side at 430 px) wraps its groups onto more
+   rows, each group whole, rather than scroll them sideways. */
+#sassViewStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 2px 8px;
+  position: sticky; top: calc(var(--tb-head-h, 34px) + var(--tb-drawer-h, 0px) - 1px); z-index: 2; min-height: 22px;
+  border-bottom: 1px solid var(--border); background: var(--panel);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); white-space: nowrap; }
+#sassViewStrip[hidden] { display: none; }
+.svs-label { color: var(--muted); flex: none; }
+.svs-group { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.svs-group[hidden] { display: none; }
+.svs-group.svs-dim .svs-opts { opacity: .5; }
+.svs-opts, .op-ktviews { display: inline-flex; border: 1px solid var(--border);
+  border-radius: 4px; overflow: hidden; vertical-align: middle; }
+.svs-opt, .op-ktview { border: 0; border-right: 1px solid var(--border); background: transparent;
+  color: var(--muted); padding: 0 7px; font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  cursor: pointer; line-height: 1.6; }
+.svs-opt:last-child, .op-ktview:last-child { border-right: 0; }
+.svs-opt:hover:not(:disabled), .op-ktview:hover { background: var(--hl); }
+.svs-opt:disabled { cursor: not-allowed; opacity: .55; }
+.svs-opt.svs-on, .op-ktview.op-ktview-on { background: color-mix(in srgb, var(--info) 18%, transparent);
+  color: var(--info); font-weight: 600; }
+.svs-opt.svs-busy { color: var(--warn); font-style: italic; }
+/* the group clips its rounded corners, so a ring drawn outside a button showed only as a sliver between two */
+.svs-opt:focus-visible { outline-offset: -2px; }
+.svs-note { color: var(--muted); flex: none; }
+.svs-note.svs-note-bad { color: var(--bad); }
+/* a long function's callee menu (sasssection.js), in the strip's own small type */
+.svs-callee { font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  padding: 0 4px; line-height: 1.6; }
+/* Forced colours drop the tint that marks a pressed toggle in the SASS pane (the chosen view, SM Latency Model, Find, the
+   find bar's options, follow, used / live / all), so on looked the same as off: it takes the system highlight, as
+   the Execution tabs do (execpane.css). It opts out of the repaint, which would lay a canvas plate behind its text,
+   so its words and its keyboard ring take the highlight's text colour. The pane's maximise button is the chrome's.
+   The light themes tint used / live / all by an id and four classes (theme.css), so those name #livebar too. */
+@media (forced-colors: active) {
+  #sassPane button[aria-pressed="true"]:not(.pane-winbtn), #sassPane #livebar .lv-mode[aria-pressed="true"] {
+    forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  #sassPane button[aria-pressed="true"]:not(.pane-winbtn) * { color: HighlightText; border-color: HighlightText; }
+  #sassPane button[aria-pressed="true"]:not(.pane-winbtn):focus-visible {
+    outline: 2px solid HighlightText; outline-offset: -3px; }
+}
+#outputPane #ktMeta { overflow-wrap: anywhere; }
+
+
+/* Empty catalogs offer a next step in the source pane. */
+.ks-welcome { padding: clamp(18px, 4vw, 40px); max-width: 620px; }
+.ks-welcome h3 { color: var(--fg); font-size: 1.3em; margin: 0 0 12px; }
+.ks-welcome p { color: var(--muted); line-height: 1.7; margin: 0 0 20px; }
+.ks-welcome-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.ks-welcome a { color: var(--accent); }
+
+/* The SASS rows draw no part tick (the grey line at the left of every row
+   with lineinfo was useless and confusing); the row's
+   source link is its click and the stack. The element stays, out of the flow,
+   for the ktime producer's ▲ (.kt-prod .tick::after). The 12px left padding it
+   sat in shrinks to 4px: room for the 3-4px left-edge marks (producers, the
+   live interval) and nothing else. */
+#sass .row[data-i], #sass .row.sd-ref { position: relative; }
+#sass .row .tick { position: absolute; left: 0; top: 1px; bottom: 1px; margin: 0; background: none; }
+#sass .row { padding-left: 4px; }
+#sass .row .gutter.g-addr { text-align: left; }
+/* # is as wide as the listing's biggest number or address (sassflow.js fitColumns), and one gap after it */
+#sass .row .gutter.g-addr { width: calc(var(--sc-num-ch, 7) * 1ch + var(--sc-gap)); }
+/* the pipe column is as wide as the listing's longest pipe name (panes_sass.js fitPipeColumn) */
+#sass .sass-pipeline { width: calc(var(--sc-pipe-ch, 11.5) * 1ch + 1px); margin-right: calc(var(--sc-gap) - 1px); }
+/* Dependency marks never cover the row text or change its geometry. */
+#sass .row.ins-dependent::after { content: ""; position: absolute; right: 0; top: 1px; bottom: 1px;
+  width: 3px; background: var(--c9fc9baa6); pointer-events: none; }
+#sass .reg.ins-input { background: var(--c1f6feb3a); outline: 1px solid var(--ca7bcd6a6); }
+#sass .reg.ins-output { background: var(--c34d3990e); outline: 1px solid var(--c9fc9baa6); }
+#sass .row.dfx-prod, #sass .row.dfx-cons { background: none; box-shadow: none; }
+
+/* After-instruction outstanding global-load payload, bytes per warp. */
+/* As wide as the listing's widest count (sassflow.js fitColumns), and no rule of its own (the thin
+   rules made the grid look misaligned); sass.colLines draws them all. */
+.sf-memory { display:inline-block; flex:none; width:calc(var(--sc-mem-ch, 6) * 1ch); text-align:right; margin-right:max(var(--sc-gap, 1ch), var(--sc-x-room)); color:var(--info); font-variant-numeric:tabular-nums; }
+/* "grey" in the columns menu's bytes row (sass.memoryBlue off): the pipe column's muted grey */
+body.memory-grey .sf-memory { color: var(--muted); }

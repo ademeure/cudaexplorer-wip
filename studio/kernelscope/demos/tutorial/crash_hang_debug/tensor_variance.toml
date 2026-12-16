@@ -1,0 +1,19 @@
+# 2048 CTAs, more than fit at once, so grid_barrier hangs in chapter 5.
+grid = "ceil_div(n, 4096)"
+block = [256, 1, 1]
+smem = 0
+timeout = 2.0               # the hang ends here, in seconds
+atol = 0.0
+rtol = 1e-5                 # sums added in another order differ a little
+
+[dims]
+n = 8388608
+
+[args]
+x = { fill = "randn", n = "n", mean = 100.0, std = 1.0, seed = 5 }
+partial = { fill = "zero", n = "2 * ceil_div(n, 4096)" }  # two per CTA
+bar = { fill = "zero", n = 2 }
+stats = { fill = "zero", n = 2 }
+
+[expected]                  # worked out in float64
+stats = [99.9996748, 0.9997419]

@@ -1,0 +1,100 @@
+[
+ {
+  "claim": "Full-footprint value gate at N%16==8 (N=8,24,...,248; 1-CTA, unique-valued B, sentinel in all 256 dumped cols): D[:, :N] equals the reference on the M-specific lane map and every other (lane, col) of the 128x256 dump keeps the sentinel, for bf16/f16/tf32/e4m3/e5m2/e2m1 SS+TS at M64+M128, mxf8/mxf4/nvf4 SS+TS at M128, s8/u8 SS+TS at M64+M128 N8/N24",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "S_* items, all non-negctl cells",
+  "passed": 496,
+  "cells": 496
+ },
+ {
+  "claim": "Negative controls: the nmma=2 cell of every S item fails the 1-MMA expectation (bad_vs_1mma 3040-3072 words) and passes the 2-MMA model; host rivals (footprint N-8, footprint N+8, column shift by 1) each mismatch every real cell",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "S_* negctl cells + rival_bad_words"
+ },
+ {
+  "claim": "mxf4 TS (UTCOMMA 2X, tmem A) at M128 and N%16==8 (never run before) is legal and value-exact",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "S_o2_ts: kinds mxf4",
+  "cells": 16,
+  "passed": 16
+ },
+ {
+  "claim": "f16 TS-A layout = the bf16 rule (column a + k//2, even k in bits [0:16)); A read from TMEM (smem A poisoned 0x44)",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "S_h_ts: kinds f16",
+  "cells": 32,
+  "passed": 32
+ },
+ {
+  "claim": "s8 TS-A layout = u8 rule (column a + k//4, byte k%4), M64 and M128 N8/N24",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "S_i_ts: kinds s8",
+  "cells": 4,
+  "passed": 4
+ },
+ {
+  "claim": "e5m2 TS (byte per element) and e2m1 TS (code in bits [2:6)) at M64/M128, all 16 N%16==8",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "S_q_ts: kinds e5m2,e2m1",
+  "cells": 64,
+  "passed": 64
+ },
+ {
+  "claim": "e5m2/e2m1 SS (chunk16 for e2m1) at M64/M128, all 16 N%16==8 (previously only N16/64/256)",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "S_q_ss: kinds e5m2,e2m1",
+  "cells": 64,
+  "passed": 64
+ },
+ {
+  "claim": "f16/tf32 SS at M64/M128 and N%16==8 >= 40 legal and value-exact",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "S_h_ss: kinds f16,tf32",
+  "cells": 64,
+  "passed": 64
+ },
+ {
+  "claim": "gen/ timing cells re-run one cell per item (no earlier cell in the item can leave stale D): cy, single_done, bad, v0 identical to the grouped gen/ values",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "G_q_ss_e4m3_N40, G_o4_ts_nvf4_N24"
+ },
+ {
+  "claim": "Sparse .ws N256 traps 715 in every variant tried (bf16 SS, bf16 TS, tf32 SS, bf16 SS sparse selector 1; M128), while the same variants at N128 and dense .ws N256 (SS and TS) run value-exact on the full .ws footprint: the trap is specific to sparse x .ws x N256",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "A_hws_* (one cell per item) + A_ctl_hws_ss, A_ctl_hws_ts"
+ },
+ {
+  "claim": "E0038's idesc 0x04020010 (f16 M64 N8) with smem-descriptor version 0 (A and B) runs without hang or trap and is value-exact (64 rows on lanes L%32<16, cols 0..7, sentinel elsewhere): descriptor version 0 does not reproduce E0038's hang",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "B_E0038_v0"
+ },
+ {
+  "claim": "mxf4nvf4 idesc M field: M128 idesc with bit 24 or 26 set (nvf4) or bit 24 set (mxf4) traps 715, and so does the dense bf16 control (bit 24: M=144 under the 5-bit field). A trap does not separate a 5-bit M>>4 field (M=144/192 illegal) from a 2-bit (M>>7)<<27 field with checked reserved bits 24-26; no cell RAN, so the 2-bit-field reading is not supported",
+  "verdict": "NOT-EVALUATED",
+  "file": "res_p01.json",
+  "cell": "C_nvf4_bit24, C_nvf4_bit26, C_mxf4_bit24, C_bf16_bit24 (all 715)"
+ },
+ {
+  "claim": "Block-scaled TS single-MMA latency branch single_done = 74 + N/2 at N>=136 holds out of sample for mxf8 TS (16 N, 136..256 step 8) and mxf4 TS (16 N): 32/32 exact (rival 72 + N/2: 0/32)",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json / summary_p01.json item7d",
+  "cell": "T_mxf8_ts, T_mxf4_ts_N16, T_mxf4_ts_N8"
+ },
+ {
+  "claim": "Block-scaled TS throughput cy/MMA = N/2 at N136..256 incl. N%16==8 (mxf8, mxf4): 32/32; all gates bad 0",
+  "verdict": "CONFIRMED",
+  "file": "res_p01.json",
+  "cell": "T_* cells"
+ }
+]

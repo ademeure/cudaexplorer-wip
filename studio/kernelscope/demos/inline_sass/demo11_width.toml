@@ -1,0 +1,16 @@
+# vout2 has two float4 stores per thread, one from each block.
+grid = "((N + 31) // 32, 1, 1)"
+block = [32, 1, 1]
+atol = 0
+rtol = 0
+
+[dims]
+N = 35
+
+[args]
+da = { fill = "randn", n = "N", seed = 7 }
+va = { fill = "randn", shape = ["N", 2, 4], seed = 8 }
+dout = { fill = "zero", n = "N" }
+vout = { fill = "zero", shape = ["N", 4] }
+vout2 = { fill = "zero", shape = ["N", 2, 4] }
+n = "N"

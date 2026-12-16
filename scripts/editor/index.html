@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CUDA Explorer · Local editor</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/editor.css">
+<body>
+<header>
+  <h1>CUDA Explorer <span>Local editor</span></h1>
+  <div class="menu">
+    <select aria-label="Saved files" id="files"><option value="">Saved files</option></select>
+    <select aria-label="Examples" id="examples"><option value="">Examples</option></select>
+    <input type="file" id="file" hidden>
+    <button id="open">Open file</button>
+    <button id="new">New</button>
+  </div>
+</header>
+<section aria-label="File and history">
+  <div class="menu">
+    <input id="name" aria-label="File name" value="kernel.cu" spellcheck="false" maxlength="128">
+    <button id="save" class="primary">Save revision</button>
+    <button id="download">Download</button>
+  </div>
+  <div class="menu">
+    <select aria-label="Revision" id="versions"></select>
+    <button id="restore">Restore</button>
+    <button id="diff" aria-pressed="false">Compare</button>
+    <input type="file" id="other" hidden>
+    <button id="browse">Compare file…</button>
+  </div>
+</section>
+<nav aria-label="Comparison" id="details" hidden>
+  <span class="label"><strong id="baseline"></strong>Read only</span>
+  <div class="menu">
+    <button id="previous" aria-label="Previous change" title="Previous change">↑</button>
+    <span id="changes" role="status"></span>
+    <button id="next" aria-label="Next change" title="Next change">↓</button>
+  </div>
+  <span class="label"><strong id="current"></strong>Working copy</span>
+</nav>
+<main aria-label="Source editor"><div id="editor"></div><div id="compare" hidden></div></main>
+<footer><span role="status" id="status">Opening the editor…</span>
+<a href="/notices.txt" target="_blank" rel="noopener">Licenses</a>
+<span>Revisions stay in this browser at this address. Download a copy to keep it on disk.</span></footer>
+<script src="/vreg_names.js"></script>
+<script src="/sasslang.js"></script>
+<script src="/vendor/monaco/vs/loader.js"></script>
+<script type="module" src="/editor.js"></script>
+</body>
+</html>

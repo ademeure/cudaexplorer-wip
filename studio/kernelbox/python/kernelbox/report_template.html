@@ -1,0 +1,854 @@
+<!doctype html>
+<!-- kernelbox.report template. report.py replaces each marker (two percent signs around an
+     upper-case name) in one plain text pass, so braces below are literal. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%%TITLE%% — kernel accuracy report</title>
+<style>
+:root {
+  --bg: #0e1013; --panel: #161922; --panel2: #1c2029; --border: #262b36;
+  --text: #d5dae3; --dim: #8b93a3; --accent: #7aa2f7; --ok: #9ece6a;
+  --bad: #f7768e; --warn: #e0af68;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font: 13px/1.45 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+  sans-serif; }
+code, pre, .mono { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas,
+  monospace; }
+header { padding: 14px 20px 0; border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #12151b, var(--bg)); }
+header h1 { margin: 0 0 2px; font-size: 17px; font-weight: 600; }
+header .sub { color: var(--dim); font-size: 12px; margin-bottom: 10px; }
+#tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+#tabs button { background: none; border: none; border-bottom: 2px solid
+  transparent; color: var(--dim); padding: 7px 12px; font: inherit;
+  cursor: pointer; border-radius: 6px 6px 0 0; }
+#tabs button:hover { color: var(--text); background: var(--panel); }
+#tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+#tabs button .dot { display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+main { padding: 16px 20px 60px; max-width: 1500px; margin: 0 auto; }
+section.view { display: none; }
+section.view.active { display: block; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+.chip { background: var(--panel); border: 1px solid var(--border);
+  border-radius: 20px; padding: 3px 11px; font-size: 12px; color: var(--dim); }
+.chip b { color: var(--text); font-weight: 600; }
+.chip.ok b { color: var(--ok); } .chip.bad b { color: var(--bad); }
+.panel { background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+.panel h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600;
+  color: var(--text); }
+.panel h3 .hint { color: var(--dim); font-weight: 400; margin-left: 8px; }
+.cards { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.card { background: var(--panel2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px; min-width: 108px; }
+.card .k { color: var(--dim); font-size: 11px; }
+.card .v { font-size: 15px; font-weight: 600; margin-top: 2px; }
+.card.ok .v { color: var(--ok); } .card.bad .v { color: var(--bad); }
+.card.warn .v { color: var(--warn); }
+table.tbl { border-collapse: collapse; width: 100%; font-size: 12px; }
+table.tbl th, table.tbl td { border-bottom: 1px solid var(--border);
+  padding: 5px 10px 5px 0; text-align: right; white-space: nowrap; }
+table.tbl th { color: var(--dim); font-weight: 500; }
+table.tbl td:first-child, table.tbl th:first-child { text-align: left; }
+table.tbl tr:last-child td { border-bottom: none; }
+.plots { display: grid; grid-template-columns: repeat(auto-fit,
+  minmax(340px, 1fr)); gap: 12px; }
+.plot { background: var(--panel2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px 4px; overflow: hidden; }
+.plot .t { color: var(--dim); font-size: 11px; margin-bottom: 4px; }
+.plot canvas { width: 100%; height: 240px; display: block; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit,
+  minmax(230px, 1fr)); gap: 4px 20px; }
+.meta div { padding: 2px 0; font-size: 12px; }
+.meta .k { color: var(--dim); margin-right: 7px; }
+details.src { margin-top: 10px; }
+details.src summary { cursor: pointer; color: var(--dim); font-size: 12px;
+  user-select: none; }
+details.src pre { background: #0b0d11; border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px; overflow: auto; max-height: 480px;
+  font-size: 12px; line-height: 1.5; color: #c8d0dd; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px;
+  color: var(--dim); margin: 2px 0 8px; }
+.legend .dot { display: inline-block; width: 9px; height: 9px;
+  border-radius: 50%; margin-right: 5px; }
+#tooltip { position: fixed; display: none; pointer-events: none;
+  background: #0b0d11; border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 9px; font-size: 11px; z-index: 50; color: var(--text);
+  box-shadow: 0 4px 14px rgba(0,0,0,.5); white-space: pre; }
+#h5web-root { height: 74vh; background: #fff; border-radius: 10px;
+  overflow: hidden; border: 1px solid var(--border); }
+#h5web-bar { display: flex; gap: 10px; align-items: center; margin: 0 0 10px; }
+#h5web-bar select { background: var(--panel2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px;
+  font: inherit; }
+#h5web-status { color: var(--dim); font-size: 12px; }
+.note { color: var(--dim); font-size: 12px; }
+.err { color: var(--bad); }
+footer { max-width: 1500px; margin: 0 auto; padding: 0 20px 40px; }
+.notices summary { cursor: pointer; color: var(--dim); font-size: 12px; }
+.notices pre { max-height: 60vh; overflow: auto; white-space: pre-wrap;
+  font-size: 11px; color: var(--dim); }
+%%H5WEB_CSS%%
+</style>
+</head>
+<body>
+<header>
+  <h1>%%TITLE%%</h1>
+  <div class="sub">kernel accuracy report · generated %%GENERATED%% ·
+    <span class="mono">kernelbox.report</span></div>
+  <nav id="tabs"></nav>
+</header>
+<main id="views"></main>
+<footer>%%NOTICES%%</footer>
+<div id="tooltip"></div>
+<script>
+window.REPORT = %%REPORT_JSON%%;
+window.EMBEDDED_H5 = %%H5_JSON%%;
+</script>
+%%H5WEB_JS%%
+<script>
+(function () {
+"use strict";
+const R = window.REPORT || { files: [] };
+const EH5 = window.EMBEDDED_H5 || { files: {}, skipped: [] };
+const PAL = ["#7aa2f7", "#9ece6a", "#f7768e", "#e0af68", "#bb9af7",
+             "#43d9ad", "#ff9e64", "#7dcfff"];
+const views = document.getElementById("views");
+const tabsEl = document.getElementById("tabs");
+const tip = document.getElementById("tooltip");
+
+// ── tiny DOM/format helpers ────────────────────────────────────────────────
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;",
+    ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function num(v) {                       // decode report.py _r() encoding
+  if (v === null || v === undefined) return NaN;
+  if (v === "inf") return Infinity;
+  if (v === "-inf") return -Infinity;
+  return +v;
+}
+function fmt(v) {
+  v = num(v);
+  if (!isFinite(v)) return isNaN(v) ? "—" : (v > 0 ? "inf" : "-inf");
+  if (v === 0) return "0";
+  const a = Math.abs(v);
+  if (a >= 1e5 || a < 1e-3) return v.toExponential(2);
+  return String(+v.toPrecision(4));
+}
+function fmtInt(v) { return (+v).toLocaleString("en-US"); }
+// report.py keeps a percentage below 100 unless every element agrees; print it as given.
+function pctText(v) { return String(num(v)); }
+// Problems that belong to the file rather than to one output.
+function fileProblems(f) {
+  const out = (f.notes || []).slice();
+  if ((f.unpaired || []).length)
+    out.push("not compared, because their names carry no output id: " + f.unpaired.join(", "));
+  if (!f.outputs.length) out.push("no expected_* or got_* outputs found in this file");
+  return out;
+}
+function statusOf(o) {
+  return o.status || (o.metrics ? "compared" : o.error ? "error" : "expected_only");
+}
+function idOf(o) { return o.label !== undefined ? o.label : String(o.index); }
+function runMs(attrs) {                 // boundary `timings` values are SECONDS
+  const t = (attrs || {}).timings || {};
+  if (t.run_s != null) return num(t.run_s) * 1000;   // the kernel-run slice
+  if (t.mean_ms != null) return num(t.mean_ms);      // composer/future shapes
+  return null;
+}
+function showTip(ev, text) {
+  tip.textContent = text;
+  tip.style.display = "block";
+  const w = tip.offsetWidth, x = Math.min(ev.clientX + 14,
+    window.innerWidth - w - 8);
+  tip.style.left = x + "px";
+  tip.style.top = (ev.clientY + 14) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+// ── canvas plumbing ────────────────────────────────────────────────────────
+function ctx2d(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || 340, h = canvas.clientHeight || 240;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const c = canvas.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  return { c, w, h };
+}
+function axis(c, x0, y0, x1, y1) {
+  c.strokeStyle = "#323848"; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, y1); c.lineTo(x1, y1);
+  c.stroke();
+}
+function label(c, text, x, y, align, color) {
+  c.fillStyle = color || "#8b93a3"; c.font = "10px ui-monospace, monospace";
+  c.textAlign = align || "left"; c.fillText(text, x, y);
+}
+const LOGF = 1e-13;                      // display floor for |err| = 0
+let zeroLog = Math.log10(LOGF);          // lowered per plot below its smallest real error
+function elog(v) { return v === 0 ? zeroLog : Math.max(Math.log10(Math.abs(v)), zeroLog); }
+
+// ── scatter: error vs input value ──────────────────────────────────────────
+function drawScatter(canvas, series) {
+  const { c, w, h } = ctx2d(canvas);
+  const L = 48, Rm = 10, T = 8, B = 22;
+  let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+  zeroLog = Math.log10(LOGF);
+  for (const s of series) for (const ev of s.e) {
+    const a = Math.abs(num(ev));
+    if (a > 0 && isFinite(a)) zeroLog = Math.min(zeroLog, Math.floor(Math.log10(a)) - 1);
+  }
+  for (const s of series) for (let i = 0; i < s.x.length; i++) {
+    const x = num(s.x[i]); if (!isFinite(x)) continue;
+    xmin = Math.min(xmin, x); xmax = Math.max(xmax, x);
+    const ev = num(s.e[i]);
+    const y = elog(isFinite(ev) ? ev : 0);   // inf/NaN err must not blow
+    if (isFinite(y)) {                       // the y-range to Infinity
+      ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
+    }
+  }
+  if (!isFinite(xmin)) return;
+  if (xmax === xmin) { xmax += 1; xmin -= 1; }
+  ymin = Math.min(ymin, zeroLog); ymax = Math.max(ymax, ymin + 1);
+  const anyInf = series.some(s => s.e.some(ev => !isFinite(num(ev))));
+  const infLevel = ymax + Math.max(1, (ymax - ymin) / 8);   // a band of its own
+  if (anyInf) ymax = infLevel;
+  const px = x => L + (x - xmin) / (xmax - xmin) * (w - L - Rm);
+  const py = y => T + (ymax - y) / (ymax - ymin) * (h - T - B);
+  axis(c, L, T, w - Rm, h - B);
+  if (anyInf) label(c, "inf", L - 4, py(infLevel) + 3, "right");
+  for (let e = Math.ceil(ymin); e <= Math.floor(anyInf ? infLevel - 1 : ymax); e++) {
+    if (((e % 2) + 2) % 2) continue;
+    const y = py(e);
+    c.strokeStyle = "#1d212b"; c.beginPath();
+    c.moveTo(L, y); c.lineTo(w - Rm, y); c.stroke();
+    label(c, "1e" + e, L - 4, y + 3, "right");
+  }
+  const nx = 5;
+  for (let i = 0; i <= nx; i++) {
+    const x = xmin + (xmax - xmin) * i / nx;
+    label(c, fmt(x), px(x), h - B + 13, "center");
+  }
+  label(c, "input value →", w - Rm, h - 2, "right");
+  label(c, "|err|", L - 40, T + 8, "left");
+  const pts = [];                        // for hover
+  for (let si = 0; si < series.length; si++) {
+    const s = series[si];
+    c.fillStyle = s.color + "cc";
+    for (let i = 0; i < s.x.length; i++) {
+      const x = num(s.x[i]); if (!isFinite(x)) continue;
+      const e = num(s.e[i]);
+      const ye = isFinite(e) ? elog(e) : infLevel;   // infinite or NaN errors: the inf band
+      const X = px(x), Y = py(Math.min(Math.max(ye, ymin), ymax));
+      c.fillRect(X - 1.1, Y - 1.1, 2.2, 2.2);
+      pts.push({ X, Y, x, e, name: s.name });
+    }
+  }
+  canvas.onmousemove = ev => {
+    const r = canvas.getBoundingClientRect();
+    const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    let best = null, bd = 144;
+    for (const p of pts) {
+      const d = (p.X - mx) * (p.X - mx) + (p.Y - my) * (p.Y - my);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (best) showTip(ev, best.name + "\nx = " + fmt(best.x) +
+                      "\nerr = " + fmt(best.e));
+    else hideTip();
+  };
+  canvas.onmouseleave = hideTip;
+}
+
+// ── |err| heatmap (block-max) ──────────────────────────────────────────────
+function heatColor(t) {                  // 0..1 → dark→magma-ish→bright
+  const stops = [[0.0, 13, 15, 24], [0.25, 60, 25, 83], [0.5, 158, 47, 96],
+                 [0.75, 236, 121, 62], [1.0, 250, 230, 150]];
+  t = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < stops.length; i++) {
+    if (t <= stops[i][0]) {
+      const [t0, r0, g0, b0] = stops[i - 1], [t1, r1, g1, b1] = stops[i];
+      const f = (t - t0) / (t1 - t0);
+      return "rgb(" + Math.round(r0 + f * (r1 - r0)) + "," +
+        Math.round(g0 + f * (g1 - g0)) + "," +
+        Math.round(b0 + f * (b1 - b0)) + ")";
+    }
+  }
+  return "rgb(250,230,150)";
+}
+function drawHeat(canvas, heat) {
+  const { c, w, h } = ctx2d(canvas);
+  const L = 8, Rm = 96, T = 8, B = 16;
+  const rows = heat.rows, cols = heat.cols;
+  const vmax = num(heat.vmax) || 0;
+  const vmin = num(heat.vmin) > 0 ? num(heat.vmin) : LOGF;   // smallest real error
+  const lmin = Math.log10(vmin), lmax = Math.log10(Math.max(vmax, vmin * 10));
+  const cw = (w - L - Rm) / cols, ch = (h - T - B) / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let q = 0; q < cols; q++) {
+      const v = heat.data[r][q];
+      if (v === null || v === undefined) continue;
+      const nv = num(v);
+      let fill;
+      if (!isFinite(nv)) fill = "#ff29d4";                  // special mismatch
+      else if (nv <= 0) fill = "#10131a";                   // exactly equal
+      // Real errors start a fifth of the way up the scale, so the smallest one never looks
+      // like the near-black of an exact match.
+      else fill = heatColor(0.2 + 0.8 * (Math.log10(nv) - lmin) / (lmax - lmin || 1));
+      c.fillStyle = fill;
+      c.fillRect(L + q * cw, T + r * ch, Math.ceil(cw), Math.ceil(ch));
+    }
+  }
+  for (let i = 0; i <= 40; i++) {                           // colorbar
+    c.fillStyle = heatColor(0.2 + 0.8 * (1 - i / 40));
+    c.fillRect(w - Rm + 14, T + i * (h - T - B) / 41, 10,
+               (h - T - B) / 41 + 1);
+  }
+  label(c, fmt(vmax) + (heat.has_inf ? " +inf" : ""), w - Rm + 27, T + 8, "left");
+  label(c, fmt(vmin), w - Rm + 27, h - B, "left");
+  label(c, "shape " + JSON.stringify(heat.shape) + " · block " + heat.bh +
+        "×" + heat.bw + " max", L, h - 3, "left");
+  canvas.onmousemove = ev => {
+    const r = canvas.getBoundingClientRect();
+    const q = Math.floor((ev.clientX - r.left - L) / cw);
+    const rr = Math.floor((ev.clientY - r.top - T) / ch);
+    if (q < 0 || q >= cols || rr < 0 || rr >= rows) { hideTip(); return; }
+    const v = heat.data[rr][q];
+    showTip(ev, "block [" + rr + "," + q + "]  rows " + rr * heat.bh + "…" +
+      ((rr + 1) * heat.bh - 1) + "\nmax |err| = " +
+      (v === null ? "(padding)" : fmt(v)));
+  };
+  canvas.onmouseleave = hideTip;
+}
+
+// ── histograms ─────────────────────────────────────────────────────────────
+function drawHist(canvas, hist, color) {
+  const { c, w, h } = ctx2d(canvas);
+  const L = 36, Rm = 8, T = 8, B = 24;
+  const n = hist.counts.length;
+  const total = hist.counts.reduce((a, b) => a + b, 0) + hist.zeros;
+  const maxc = Math.max(1, ...hist.counts, hist.zeros);
+  const ly = v => Math.log10(1 + v) / Math.log10(1 + maxc);
+  axis(c, L, T, w - Rm, h - B);
+  const bw = (w - L - Rm) / (n + 2);
+  c.fillStyle = "#3d4354";                                  // zeros bucket
+  const hz = ly(hist.zeros) * (h - T - B);
+  c.fillRect(L + 1, h - B - hz, bw - 2, hz);
+  label(c, "=0", L + bw / 2, h - B + 12, "center");
+  c.fillStyle = color;
+  for (let i = 0; i < n; i++) {
+    const hh = ly(hist.counts[i]) * (h - T - B);
+    c.fillRect(L + (i + 1.5) * bw + 1, h - B - hh, bw - 1, hh);
+  }
+  for (let e = hist.lo; e <= hist.hi; e += Math.max(3, Math.ceil((hist.hi - hist.lo) / 6))) {
+    const x = L + (1.5 + (e - hist.lo) / (hist.hi - hist.lo) * n) * bw;
+    label(c, "1e" + e, x, h - B + 12, "center");
+  }
+  label(c, "count (log) of |err|, n=" + fmtInt(total) +
+        (hist.inf ? " · infinite errors=" + fmtInt(hist.inf) : "") +
+        (hist.nonfinite ? " · matching NaN/inf=" + fmtInt(hist.nonfinite) : ""),
+        L, h - 2, "left");
+  canvas.onmousemove = ev => {
+    const r = canvas.getBoundingClientRect();
+    const i = Math.floor((ev.clientX - r.left - L) / bw - 1.5);
+    if (i < 0 || i >= n) { hideTip(); return; }
+    const lo = hist.lo + (hist.hi - hist.lo) * i / n;
+    showTip(ev, "1e" + lo.toFixed(2) + " … 1e" +
+      (lo + (hist.hi - hist.lo) / n).toFixed(2) + "\ncount " +
+      fmtInt(hist.counts[i]));
+  };
+  canvas.onmouseleave = hideTip;
+}
+function drawUlpHist(canvas, entries, labels) {
+  const { c, w, h } = ctx2d(canvas);
+  const L = 36, Rm = 8, T = 8, B = 26;
+  const n = labels.length, k = entries.length;
+  let maxc = 1;
+  for (const e of entries) maxc = Math.max(maxc, ...e.counts);
+  const ly = v => Math.log10(1 + v) / Math.log10(1 + maxc);
+  axis(c, L, T, w - Rm, h - B);
+  const gw = (w - L - Rm) / n;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < k; j++) {
+      const hh = ly(entries[j].counts[i]) * (h - T - B);
+      c.fillStyle = entries[j].color;
+      const bw = Math.max(2, (gw - 6) / k);
+      c.fillRect(L + i * gw + 3 + j * bw, h - B - hh, bw - 1, hh);
+    }
+    label(c, labels[i], L + i * gw + gw / 2, h - B + 12, "center");
+  }
+  label(c, "ULP distance (count, log)", L, h - 2, "left");
+  canvas.onmousemove = ev => {
+    const r = canvas.getBoundingClientRect();
+    const i = Math.floor((ev.clientX - r.left - L) / gw);
+    if (i < 0 || i >= n) { hideTip(); return; }
+    showTip(ev, labels[i] + " ulp\n" + entries.map(
+      e => e.name + ": " + fmtInt(e.counts[i])).join("\n"));
+  };
+  canvas.onmouseleave = hideTip;
+}
+function drawBars(canvas, rows) {        // horizontal bars (timings)
+  const { c, w, h } = ctx2d(canvas);
+  const L = 8, Rm = 60, T = 6;
+  const bh = Math.min(26, (h - T - 6) / rows.length);
+  const maxv = Math.max(...rows.map(r => r.v), 1e-9);
+  rows.forEach((r, i) => {
+    const y = T + i * bh;
+    c.fillStyle = r.color + "55";
+    c.fillRect(L, y + 3, (w - L - Rm) * (r.v / maxv), bh - 6);
+    c.fillStyle = r.color;
+    c.fillRect(L, y + 3, 3, bh - 6);
+    label(c, r.name, L + 8, y + bh / 2 + 3, "left", "#d5dae3");
+    label(c, fmt(r.v) + " ms", w - Rm + 52, y + bh / 2 + 3, "right");
+  });
+}
+
+// ── view builders ──────────────────────────────────────────────────────────
+function metricCards(m, atol, rtol) {
+  const cards = el("div", "cards");
+  const add = (k, v, cls) => {
+    const d = el("div", "card" + (cls ? " " + cls : ""));
+    d.appendChild(el("div", "k", k));
+    d.appendChild(el("div", "v", v));
+    cards.appendChild(d);
+  };
+  add("max |err|", fmt(m.max_abs), num(m.max_abs) === 0 ? "ok" : "");
+  add("RMSE", fmt(m.rmse));
+  add("max rel (nonzero ref)", fmt(m.max_rel));
+  if (m.zero_ref_diff)
+    add("differ where ref = 0", fmtInt(m.zero_ref_diff), "warn");
+  if (m.ulp) { add("max ULP", fmt(m.ulp.max)); add("p99 ULP", fmt(m.ulp.p99)); }
+  add("mismatch @tol", fmtInt(m.mismatch) + " / " + fmtInt(m.n),
+      m.mismatch ? "bad" : "ok");
+  add("exact", (m.exact !== undefined ? fmtInt(m.exact) + " / " + fmtInt(m.n) + " · " : "") +
+      pctText(m.exact_pct) + "%");
+  if (m.special_bad) add("special mism.", fmtInt(m.special_bad), "bad");
+  return cards;
+}
+function valText(v) { return typeof v === "string" ? esc(v) : fmt(v); }
+function worstTable(rows) {
+  const t = el("table", "tbl");
+  t.innerHTML = "<tr><th>index</th><th>input x</th><th>got</th>" +
+    "<th>expected</th><th>|err|</th><th>ulp</th></tr>";
+  for (const wr of rows) {
+    const tr = el("tr");
+    tr.innerHTML = "<td class='mono'>" + JSON.stringify(wr.i) + "</td><td>" +
+      (wr.x === null ? "—" : fmt(wr.x)) + "</td><td class='mono'>" + valText(wr.g) + "</td><td class='mono'>" +
+      valText(wr.e) +
+      "</td><td>" + fmt(wr.a) + "</td><td>" +
+      (wr.u === null ? "—" : fmt(wr.u)) + "</td>";
+    t.appendChild(tr);
+  }
+  return t;
+}
+function metaPanel(f) {
+  const p = el("div", "panel");
+  p.appendChild(el("h3", null, "case"));
+  const g = el("div", "meta");
+  const rows = [];
+  const a = f.attrs || {};
+  const add = (k, v) => { if (v !== undefined && v !== null && v !== "")
+    rows.push([k, typeof v === "object" ? JSON.stringify(v) : String(v)]); };
+  add("file", f.path);
+  add("function", a.func_name); add("seed", a.seed);
+  add("grid", a.grid); add("block", a.block); add("smem", a.smem || undefined);
+  add("defines", a.defines); add("n", a.n); add("dims",
+    a.dims && Object.keys(a.dims).length ? a.dims : undefined);
+  add("params", a.params);
+  add("reference", a.reference_kind || (a.got_kind ? undefined : undefined));
+  add("got source", a.got_kind);
+  add("tolerances", "atol " + f.atol + " · rtol " + f.rtol);
+  add("gpu", a.gpu); add("notes", a.notes);
+  if ((f.unread_inputs || []).length) add("inputs not read", f.unread_inputs.join("; "));
+  const rms = runMs(a);
+  if (rms != null) add("kernel run", fmt(rms) + " ms (boundary run_s)");
+  for (const [k, v] of rows) {
+    const d = el("div");
+    d.appendChild(el("span", "k", k));
+    const vv = el("span", "mono", v.length > 200 ? v.slice(0, 200) + "…" : v);
+    d.appendChild(vv);
+    g.appendChild(d);
+  }
+  p.appendChild(g);
+  const it = el("table", "tbl");
+  it.innerHTML = "<tr><th>input</th><th>dtype</th><th>shape</th><th>min</th>" +
+    "<th>max</th><th>mean</th><th>std</th></tr>";
+  for (const inp of f.inputs) {
+    const tr = el("tr");
+    tr.innerHTML = "<td class='mono'>" + esc(inp.key) + "</td><td>" +
+      esc(inp.dtype) +
+      "</td><td class='mono'>" + JSON.stringify(inp.shape) + "</td><td>" +
+      fmt(inp.stats.min) + "</td><td>" + fmt(inp.stats.max) + "</td><td>" +
+      fmt(inp.stats.mean) + "</td><td>" + fmt(inp.stats.std) + "</td>";
+    it.appendChild(tr);
+  }
+  const ip = el("div", "panel");
+  ip.appendChild(el("h3", null, "inputs (seeded, deterministic)"));
+  ip.appendChild(it);
+  return [p, ip];
+}
+function srcDetails(title, text, open) {
+  const d = el("details", "src");
+  if (open) d.open = true;
+  d.appendChild(el("summary", null, title));
+  const pre = el("pre");
+  pre.textContent = text;
+  d.appendChild(pre);
+  return d;
+}
+
+function buildFileView(f, i) {
+  const v = el("section", "view");
+  v.id = "view-f" + i;
+  v._draws = [];
+  metaPanel(f).forEach(p => v.appendChild(p));
+  const fileErrors = fileProblems(f);
+  if (fileErrors.length) {
+    const p = el("div", "panel");
+    fileErrors.forEach(text => p.appendChild(el("div", "err", text)));
+    v.appendChild(p);
+  }
+  f.outputs.forEach(o => {
+    const p = el("div", "panel");
+    p.appendChild(el("h3", null, "output " + idOf(o) + (o.dtype ? " — " + o.dtype +
+      (o.got_dtype ? " (got " + o.got_dtype + ")" : "") + " " +
+      JSON.stringify(o.shape) : "")));
+    if (o.error) { p.appendChild(el("div", "err", o.error)); }
+    if (o.metrics) {
+      p.appendChild(metricCards(o.metrics, f.atol, f.rtol));
+      const plots = el("div", "plots");
+      const mk = (t, draw) => {
+        const pl = el("div", "plot");
+        pl.appendChild(el("div", "t", t));
+        const cv = el("canvas");
+        pl.appendChild(cv);
+        plots.appendChild(pl);
+        v._draws.push(() => draw(cv));
+      };
+      if (o.scatter) mk("error vs input value (log |err|)", cv =>
+        drawScatter(cv, [{ x: o.scatter.x, e: o.scatter.e,
+          color: PAL[i % PAL.length], name: f.name }]));
+      if (o.heat) mk("|err| heatmap over the output index space" +
+        (o.heat.has_inf ? " (magenta: infinite error)" : ""), cv =>
+        drawHeat(cv, o.heat));
+      if (o.hist) mk("|err| distribution", cv =>
+        drawHist(cv, o.hist, PAL[i % PAL.length]));
+      if (o.ulp_hist) mk("ULP distance distribution", cv =>
+        drawUlpHist(cv, [{ name: f.name, counts: o.ulp_hist.counts,
+          color: PAL[i % PAL.length] }], o.ulp_hist.labels));
+      p.appendChild(plots);
+      const worst = o.scatter ? o.scatter.worst : o.worst;
+      if (worst && worst.length) {
+        const wp = el("div");
+        wp.style.marginTop = "12px";
+        wp.appendChild(el("div", "note", "worst offenders"));
+        wp.appendChild(worstTable(worst));
+        p.appendChild(wp);
+      }
+    } else if (statusOf(o) === "empty") {
+      p.appendChild(el("div", "note", "no values: both sides are empty, so " +
+        "nothing was compared"));
+    } else if (statusOf(o) === "expected_only") {
+      p.appendChild(el("div", "note",
+        "no got_* candidate outputs recorded for this output — showing " +
+        "expected stats only: min " + fmt(o.exp_stats.min) + " · max " +
+        fmt(o.exp_stats.max) + " · mean " + fmt(o.exp_stats.mean)));
+    }
+    v.appendChild(p);
+  });
+  if (f.source) v.appendChild(srcDetails("kernel source", f.source,
+    R.files.length === 1));
+  if (f.reference_source) v.appendChild(srcDetails("reference kernel source",
+    f.reference_source, false));
+  return v;
+}
+
+function buildOverview() {
+  const v = el("section", "view");
+  v.id = "view-overview";
+  v._draws = [];
+  const chips = el("div", "chips");
+  const chip = (t, cls) => { const c = el("span",
+    "chip" + (cls ? " " + cls : "")); c.innerHTML = t; chips.appendChild(c); };
+  chip("<b>" + R.files.length + "</b> file" +
+       (R.files.length > 1 ? "s" : ""));
+  if (R.files.length > 1)
+    chip(R.identical_inputs === null ? "inputs <b>not all readable</b>"
+         : R.identical_inputs ? "identical inputs <b>✓</b>" : "inputs <b>differ</b>",
+         R.identical_inputs ? "ok" : "bad");
+  const withGot = R.files.filter(f => f.has_got).length;
+  chip("<b>" + withGot + "</b> with candidate outputs");
+  const problems = R.files.reduce((a, f) => a + (f.problems || 0), 0);
+  if (problems)
+    chip("<b>" + problems + "</b> output" + (problems > 1 ? "s" : "") +
+         " not compared", "bad");
+  v.appendChild(chips);
+  if ((EH5.skipped || []).length && !Object.keys(EH5.files).length)
+    v.appendChild(el("div", "note", "H5Web tab omitted — not embedded " +
+      "(size/type): " + EH5.skipped.join(", ")));
+
+  const leg = el("div", "legend");
+  R.files.forEach((f, i) => {
+    const s = el("span");
+    const d = el("span", "dot");
+    d.style.background = PAL[i % PAL.length];
+    s.appendChild(d);
+    s.appendChild(document.createTextNode(f.name));
+    leg.appendChild(s);
+  });
+  v.appendChild(leg);
+
+  const tp = el("div", "panel");
+  tp.appendChild(el("h3", null, "accuracy summary",));
+  const t = el("table", "tbl");
+  t.innerHTML = "<tr><th>variant</th><th>out</th><th>max |err|</th>" +
+    "<th>RMSE</th><th>max rel (ref ≠ 0)</th><th>max ULP</th><th>p99 ULP</th>" +
+    "<th>mismatch @tol</th><th>exact %</th></tr>";
+  R.files.forEach((f, i) => {
+    f.outputs.forEach(o => {
+      const tr = el("tr");
+      const m = o.metrics;
+      const cell = x => "<td>" + x + "</td>";
+      tr.innerHTML = "<td><span class='dot' style='display:inline-block;" +
+        "width:8px;height:8px;border-radius:50%;margin-right:6px;" +
+        "background:" + PAL[i % PAL.length] + "'></span>" + esc(f.name) +
+        "</td>" + cell(esc(idOf(o))) +
+        (m ? cell(fmt(m.max_abs)) + cell(fmt(m.rmse)) + cell(fmt(m.max_rel) +
+               (m.zero_ref_diff ? " <span class='note'>+ " +
+                fmtInt(m.zero_ref_diff) + " differ at ref 0</span>" : "")) +
+             cell(m.ulp ? fmt(m.ulp.max) : "—") +
+             cell(m.ulp ? fmt(m.ulp.p99) : "—") +
+             cell((m.mismatch ? "<span class='err'>" + fmtInt(m.mismatch) +
+                   "</span>" : "0") + " / " + fmtInt(m.n)) +
+             cell(pctText(m.exact_pct))
+           : statusOf(o) === "expected_only"
+             ? "<td colspan='7' class='note'>no candidate outputs " +
+               "(expected only)</td>"
+             : statusOf(o) === "empty"
+             ? "<td colspan='7' class='note'>no values (empty output)</td>"
+             : "<td colspan='7' class='err'>" + esc(o.error) + "</td>");
+      t.appendChild(tr);
+    });
+    for (const text of fileProblems(f)) {
+      const tr = el("tr");
+      tr.innerHTML = "<td>" + esc(f.name) + "</td><td>—</td><td colspan='7' class='err'>" +
+        esc(text) + "</td>";
+      t.appendChild(tr);
+    }
+  });
+  tp.appendChild(t);
+  v.appendChild(tp);
+
+  // Cross-variant plots show the output id that the most variants compared (the lowest on a
+  // tie), and their titles say so; ids compare as text and BigInt, exact past 2**53.
+  const seen = new Map();
+  for (const f of R.files) for (const o of f.outputs)
+    if (o.metrics) seen.set(idOf(o), (seen.get(idOf(o)) || 0) + 1);
+  let firstId = null;
+  for (const [id, k] of seen) {
+    const best = firstId === null ? 0 : seen.get(firstId);
+    if (k > best || (k === best && BigInt(id) < BigInt(firstId))) firstId = id;
+  }
+  const outputOf = f => f.outputs.find(o => o.metrics && idOf(o) === firstId);
+  const whose = k => k === R.files.length ? "all variants"
+    : k + " of " + R.files.length + " variants";
+  const scat = [];
+  R.files.forEach((f, i) => {
+    const o = outputOf(f);
+    if (o && o.scatter) scat.push({ x: o.scatter.x, e: o.scatter.e,
+      color: PAL[i % PAL.length], name: f.name });
+  });
+  if (scat.length) {
+    const p = el("div", "panel");
+    p.appendChild(el("h3", null, "error vs input value — " + whose(scat.length) +
+      " (output " + firstId + ")"));
+    const cv = el("canvas");
+    cv.style.height = "320px";
+    p.appendChild(cv);
+    v._draws.push(() => drawScatter(cv, scat));
+    v.appendChild(p);
+  }
+  const ulps = [];
+  let labels = null;
+  R.files.forEach((f, i) => {
+    const o = outputOf(f);
+    if (o && o.ulp_hist) {
+      ulps.push({ name: f.name, counts: o.ulp_hist.counts,
+        color: PAL[i % PAL.length] });
+      labels = o.ulp_hist.labels;
+    }
+  });
+  if (ulps.length) {
+    const p = el("div", "panel");
+    p.appendChild(el("h3", null, "ULP distance — " + whose(ulps.length) + " (output " +
+      firstId + ")"));
+    const cv = el("canvas");
+    p.appendChild(cv);
+    v._draws.push(() => drawUlpHist(cv, ulps, labels));
+    v.appendChild(p);
+  }
+  const times = [];
+  R.files.forEach((f, i) => {
+    const v = runMs(f.attrs);
+    if (v != null)
+      times.push({ name: f.name, v, color: PAL[i % PAL.length] });
+  });
+  if (times.length) {
+    const p = el("div", "panel");
+    p.appendChild(el("h3", null, "kernel run time (boundary run_s — one " +
+      "launch, not a benchmark)"));
+    const cv = el("canvas");
+    cv.style.height = (times.length * 28 + 12) + "px";
+    p.appendChild(cv);
+    v._draws.push(() => drawBars(cv, times));
+    v.appendChild(p);
+  }
+  return v;
+}
+
+// ── H5Web tab ──────────────────────────────────────────────────────────────
+function buildH5Web() {
+  const v = el("section", "view");
+  v.id = "view-h5web";
+  const bar = el("div");
+  bar.id = "h5web-bar";
+  const sel = el("select");
+  for (const name of Object.keys(EH5.files))
+    sel.appendChild(new Option(name + ".h5", name));
+  bar.appendChild(sel);
+  const status = el("span");
+  status.id = "h5web-status";
+  status.textContent = "activate the tab to load";
+  bar.appendChild(status);
+  v.appendChild(bar);
+  if (EH5.skipped && EH5.skipped.length)
+    v.appendChild(el("div", "note",
+      "not embedded (size/type): " + EH5.skipped.join(", ")));
+  const root = el("div");
+  root.id = "h5web-root";
+  v.appendChild(root);
+
+  let inited = false, React, createRoot, App, BufferProvider, h5root = null;
+  const buffers = {};
+  function buf(name) {
+    if (!buffers[name]) {
+      const bin = atob(EH5.files[name]);
+      const b = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+      buffers[name] = b.buffer;
+    }
+    return buffers[name];
+  }
+  function render() {
+    const name = sel.value;
+    if (!h5root || !name) return;
+    h5root.render(React.createElement(BufferProvider,
+      { buffer: buf(name), filename: name + ".h5" },
+      React.createElement(App, { key: name, initialPath: "/",
+        sidebarOpen: true })));
+    status.textContent = name + ".h5";
+  }
+  sel.onchange = render;
+  v.dataset.activate = "1";
+  v.addEventListener("view-activated", async () => {
+    if (inited || !Object.keys(EH5.files).length) return;
+    inited = true;
+    try {
+      if (window.__h5bundle) {
+        React = window.__h5bundle.React;
+        createRoot = window.__h5bundle.createRoot;
+        App = window.__h5bundle.App;
+        BufferProvider = window.__h5bundle.H5WasmBufferProvider;
+      } else {
+        status.textContent = "loading H5Web from CDN…";
+        const CDN = "https://esm.sh";
+        const shared = "react@18.3.1,react-dom@18.3.1";
+        const [rm, rdm, am, wm] = await Promise.all([
+          import(CDN + "/react@18.3.1"),
+          import(CDN + "/react-dom@18.3.1/client"),
+          import(CDN + "/@h5web/app@16.0.1?deps=" + shared),
+          import(CDN + "/@h5web/h5wasm@16.0.1?deps=" + shared)]);
+        React = rm.default || rm;
+        createRoot = rdm.createRoot;
+        App = am.App;
+        BufferProvider = wm.H5WasmBufferProvider;
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href =
+          "https://cdn.jsdelivr.net/npm/@h5web/app@16.0.1/dist/styles.css";
+        document.head.appendChild(link);
+      }
+      h5root = createRoot(root);
+      render();
+    } catch (e) {
+      status.textContent = "H5Web unavailable: " + e;
+    }
+  });
+  return v;
+}
+
+// ── tabs + boot ────────────────────────────────────────────────────────────
+const tabs = [];
+function addTab(id, name, dotColor) {
+  const b = el("button");
+  if (dotColor) {
+    const d = el("span", "dot");
+    d.style.background = dotColor;
+    b.appendChild(d);
+  }
+  b.appendChild(document.createTextNode(name));
+  b.onclick = () => activate(id);
+  tabsEl.appendChild(b);
+  tabs.push({ id, b });
+}
+function flushDraws(s) {
+  (s && s._draws || []).forEach(fn => { try { fn(); } catch (e) {} });
+}
+function activate(id) {
+  for (const t of tabs)
+    t.b.classList.toggle("active", t.id === id);
+  for (const s of views.children)
+    s.classList.toggle("active", s.id === "view-" + id);
+  const s = document.getElementById("view-" + id);
+  if (!s) return;
+  s.dispatchEvent(new Event("view-activated"));
+  // canvases size themselves from clientWidth — draw only once visible
+  requestAnimationFrame(() => flushDraws(s));
+}
+
+views.appendChild(buildOverview());
+addTab("overview", R.files.length > 1 ? "Compare" : "Overview");
+R.files.forEach((f, i) => {
+  views.appendChild(buildFileView(f, i));
+  addTab("f" + i, f.name, PAL[i % PAL.length]);
+});
+if (Object.keys(EH5.files).length) {       // no tab without embedded files
+  views.appendChild(buildH5Web());
+  addTab("h5web", "H5Web");
+}
+activate("overview");
+let rsz = null;
+window.addEventListener("resize", () => {
+  clearTimeout(rsz);
+  rsz = setTimeout(() => {
+    const act = tabs.find(t => t.b.classList.contains("active"));
+    if (act) flushDraws(document.getElementById("view-" + act.id));
+  }, 120);
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# The native twin of rsi_core.identity's tree walk and file hashing (README.md):
+# its own Cargo workspace, outside regen-rs.
+[workspace]
+
+[package]
+name = "idwalk"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Parallel stat+SHA-256 tree walker for rsi_core.identity."
+
+[lib]
+name = "idwalk"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

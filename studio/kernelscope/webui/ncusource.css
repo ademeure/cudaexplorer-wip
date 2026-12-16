@@ -1,0 +1,131 @@
+/* ncusource.css — the SASS pane's `ncu` and `exec` columns and the Profile
+   tab's per-instruction list (ncusource.js, docs/NCU_SOURCE.md).  Tokens only.
+
+   The cell is three parts in their own lanes, so nothing sits on top of the
+   text: a small track whose fill is this row's samples against the hottest
+   row's (hue = the top stall reason's class in the timeline palette, --kt-*;
+   strength = the row's share of the kernel), the share as a number, and the
+   reason's short code in the same hue.  Metrics follow the ctrl cell (11 px,
+   the row's line height), so the gutter text sits on one line. */
+#sass .sc-ncu { flex: none; width: 14ch; margin: 0 8px 0 6px; box-sizing: border-box;
+  display: inline-flex; align-items: baseline; gap: 4px; padding-left: 1px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: inherit;
+  font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted);
+  user-select: none; cursor: help;
+  --ncu-c: var(--kt-other); --ncu-a: .35; --ncu-f: 0%; }
+#sass .sc-ncu .ncu-t { flex: none; align-self: center; width: 3ch; height: .75em;
+  position: relative; overflow: hidden; border-radius: 2px;
+  background: color-mix(in srgb, var(--muted) 16%, transparent); }
+#sass .sc-ncu .ncu-t::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+  width: var(--ncu-f); min-width: 1px; background: var(--ncu-c); opacity: var(--ncu-a); }
+#sass .sc-ncu b { flex: none; width: 5ch; text-align: right; font-weight: 400; }
+#sass .sc-ncu i { flex: none; font-style: normal; color: var(--ncu-c); }
+/* forced colours paint the share bar in the canvas colour: it keeps its reason's hue (it holds no text) */
+@media (forced-colors: active) { #sass .sc-ncu .ncu-t::after { forced-color-adjust: none; } }
+/* no samples here: a quiet dot under the number, so the rows that do have
+   them stand out */
+#sass .sc-ncu.ncu-zero { opacity: .45; }
+#sass .sc-ncu.ncu-zero b { margin-left: calc(3ch + 4px); }
+#sass .sc-ncu.ncu-blank { cursor: default; }
+
+/* the reason's class: the timeline's own palette */
+#sass .sc-ncu.ncu-c-vmem, .ncu-src-row.ncu-c-vmem { --ncu-c: var(--kt-vmem); }
+#sass .sc-ncu.ncu-c-smem, .ncu-src-row.ncu-c-smem { --ncu-c: var(--kt-smem); }
+#sass .sc-ncu.ncu-c-sync, .ncu-src-row.ncu-c-sync { --ncu-c: var(--kt-sync); }
+#sass .sc-ncu.ncu-c-alu, .ncu-src-row.ncu-c-alu { --ncu-c: var(--kt-alu); }
+#sass .sc-ncu.ncu-c-other, .ncu-src-row.ncu-c-other { --ncu-c: var(--kt-other); }
+#sass .sc-ncu.ncu-c-issue, .ncu-src-row.ncu-c-issue { --ncu-c: var(--info); }
+#sass .sc-ncu.ncu-c-idle, .ncu-src-row.ncu-c-idle { --ncu-c: var(--muted); }
+/* how much of the kernel, as the fill's strength: under 1 %, under 5 %,
+   under 20 %, 20 % and up (the ktime cell's steps) */
+#sass .sc-ncu.ncu-s0 { --ncu-a: .35; }
+#sass .sc-ncu.ncu-s1 { --ncu-a: .55; }
+#sass .sc-ncu.ncu-s2 { --ncu-a: .8; }
+#sass .sc-ncu.ncu-s3 { --ncu-a: 1; }
+/* how close to the hottest row: the text brightens, the hottest turn bold */
+#sass .sc-ncu.ncu-h0, #sass .sc-ncu.ncu-h1 { color: var(--muted); }
+#sass .sc-ncu.ncu-h2, #sass .sc-ncu.ncu-h3 { color: var(--fg); }
+#sass .sc-ncu.ncu-hot b { font-weight: 700; }
+
+/* the `exec` column: how many times the row's instruction ran, one number of at most six characters. Muted, brighter
+   where it ran at least half as often as the busiest row, faint where it never ran. */
+#sass .sc-exec { flex: none; width: 7ch; margin-right: var(--sc-gap); box-sizing: border-box; overflow: hidden;
+  white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted);
+  user-select: none; cursor: help; }
+#sass .sc-exec:not([title]) { cursor: default; }
+#sass .sc-exec.ex-hi { color: var(--fg); }
+#sass .sc-exec.ex-zero { opacity: .45; }
+
+/* THE HOTTEST ROWS (at least half the hottest row's samples): a faint tint
+   of their reason across the row, so they stand out while scrolling */
+#sass .row.ncu-hot-row { background: color-mix(in srgb, var(--ncu-row, var(--warn)) 7%, transparent); }
+#sass .row.ncu-r-vmem { --ncu-row: var(--kt-vmem); }
+#sass .row.ncu-r-smem { --ncu-row: var(--kt-smem); }
+#sass .row.ncu-r-sync { --ncu-row: var(--kt-sync); }
+#sass .row.ncu-r-alu { --ncu-row: var(--kt-alu); }
+#sass .row.ncu-r-other { --ncu-row: var(--kt-other); }
+#sass .row.ncu-r-issue { --ncu-row: var(--info); }
+#sass .row.ncu-r-idle { --ncu-row: var(--muted); }
+
+/* the Profile tab's list jumped here (ncusource.js adds the rule for the
+   row, #ncuFlashRule, so a windowed repaint keeps it) */
+@keyframes ncu-flash {
+  from { background: color-mix(in srgb, var(--accent) 32%, transparent); }
+  to { background: transparent; }
+}
+
+/* ---- the Profile tab: per instruction ---------------------------------- */
+.ncu-src { margin: 8px 0 6px; }
+.ncu-src-head { font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); margin-bottom: 3px; }
+.ncu-src-head .se-note { margin-left: 4px; }
+.ncu-src-list { display: flex; flex-direction: column; gap: 1px; max-width: 100%; }
+.ncu-src-row { display: flex; align-items: baseline; gap: 6px; width: 100%;
+  text-align: left; background: none; border: 1px solid transparent;
+  border-radius: 3px; padding: 1px 4px; color: var(--fg);
+  font: inherit; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); cursor: pointer;
+  --ncu-c: var(--kt-other); }
+.ncu-src-row:hover, .ncu-src-row:focus-visible { background: var(--chip);
+  border-color: var(--border); outline: none; }
+/* the keyboard's ring: the hover's fill alone was too faint to find */
+.ncu-src-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* the SASS cell's three lanes: track, share, reason code in its hue */
+.ncu-src-row .ncu-t { flex: none; align-self: center; width: 4ch; height: .75em;
+  position: relative; overflow: hidden; border-radius: 2px;
+  background: color-mix(in srgb, var(--muted) 16%, transparent); }
+.ncu-src-row .ncu-t::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+  width: var(--ncu-f, 0%); min-width: 1px; background: var(--ncu-c); }
+.ncu-src-row b { flex: none; width: 5ch; text-align: right; font-weight: 600;
+  font-variant-numeric: tabular-nums; }
+/* the Profile tab has room for ncu's own reason name ("Long Scoreboard");
+   the SASS column keeps the short code */
+.ncu-src-row i { flex: none; width: 18ch; font-style: normal; color: var(--ncu-c);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ncu-src-num { flex: none; width: 6ch; color: var(--muted);
+  font-variant-numeric: tabular-nums; }
+.ncu-src-row code { flex: 1 1 auto; min-width: 0; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+/* A list too narrow for 14ch of instruction beside the 33ch of columns and their gaps (a phone) gives each instruction
+   its own line under its bar, rather than cutting it to a letter or two. The list takes the rows' font size, so its ch
+   is theirs. */
+.ncu-src-list { container-type: inline-size;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+@container (width < calc(47ch + 36px)) {
+  .ncu-src-row { flex-wrap: wrap; margin-bottom: 4px; }
+  .ncu-src-row code { flex-basis: 100%; padding-left: calc(4ch + 6px); }
+}
+.ncu-src-row.ncu-src-miss { opacity: .55; cursor: not-allowed; }
+/* the page was not stored: the numbers, with nothing to jump to */
+.ncu-src-row.ncu-src-static { cursor: default; }
+.ncu-src-row.ncu-src-static:hover { background: none; border-color: transparent; }
+.ncu-src-off, .ncu-src-bad { color: var(--muted); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+/* the list's one header line: names the columns, takes no clicks. It keeps the rows' font size, because the
+   column widths are in ch of that size: a smaller header put each name left of its column. */
+.ncu-src-row.ncu-src-cols { cursor: default; color: var(--muted); padding-top: 0; padding-bottom: 0; }
+.ncu-src-row.ncu-src-cols:hover { background: none; border-color: transparent; }
+.ncu-src-row.ncu-src-cols b { font-weight: 400; }
+.ncu-src-row.ncu-src-cols i { color: var(--muted); }
+.ncu-src-row.ncu-src-cols .ncu-t { visibility: hidden; }
+.ncu-src-row.ncu-src-cols code { color: var(--muted); font-family: inherit; }
+/* the Profile tab's per-pipeline table (outputpane_profile.js): its counter names read left to right under a
+   left-aligned header, while the values keep the run table's right alignment */
+.ncu-pipelines table.se-runtab th:first-child, .ncu-pipelines table.se-runtab td:first-child { text-align: left; }

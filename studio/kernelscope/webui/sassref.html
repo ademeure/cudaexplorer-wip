@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inline SASS reference — CUDA Explorer</title>
+<!-- the app's colour tokens: the page follows the theme picked in the app's settings, as pair.html does -->
+<link rel="stylesheet" href="theme.css">
+<script src="personstore.js"></script>
+<script src="themeboot.js"></script>
+<!-- the tables and the example kernels come from the server (GET /api/inline_sass_reference.js, from the
+     inline SASS engine's own tables), and sassref.js builds the page from them before the first paint
+     (blocking="render"), so the page draws once, already at the entry its address names -->
+<script src="api/inline_sass_reference.js" defer blocking="render"></script>
+<script src="sassref.js" defer blocking="render"></script>
+<style>
+  /* tokens only (theme.css); no colour literals, so every theme works */
+  :root {
+    --p-soft: color-mix(in srgb, var(--chip) 55%, transparent);
+    --p-glow1: color-mix(in srgb, var(--accent) 16%, transparent);
+    --p-glow2: color-mix(in srgb, var(--purple) 12%, transparent);
+    --p-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--fg);
+    background: radial-gradient(1000px 620px at 82% -40px, var(--p-glow1), transparent 70%) top / 100% 900px no-repeat,
+                radial-gradient(760px 520px at -60px 260px, var(--p-glow2), transparent 70%) top / 100% 900px no-repeat,
+                var(--bg);
+    font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  code, pre, kbd { font-family: var(--p-mono); }
+  code { font-size: .86em; background: var(--p-soft); border-radius: 4px; padding: .05em .35em; overflow-wrap: break-word; }
+  pre code { background: none; padding: 0; font-size: inherit; border-radius: 0; overflow-wrap: normal; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 28px 96px; }
+
+  header.hero { padding: 40px 0 8px; }
+  .kicker { font: 600 12px/1 var(--p-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .kicker a { color: var(--muted); }
+  .hero h1 { font-size: 44px; line-height: 1.08; margin: 10px 0 12px; letter-spacing: -1.2px; }
+  .hero .sub { font-size: 18px; margin: 0; max-width: 42em; }
+
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 26px 0 0; font-size: 14px; }
+  nav.toc a { color: var(--muted); } nav.toc a:hover { color: var(--fg); }
+  nav.toc a.all { color: var(--accent); font-weight: 600; }
+  section { margin-top: 64px; scroll-margin-top: 18px; }
+  section h2 { font-size: 27px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.4px; }
+  p.lead { color: var(--muted); font-size: 16px; margin: 0 0 18px; max-width: 50em; }
+  h3 { font-size: 17px; margin: 28px 0 6px; scroll-margin-top: 18px; }
+  p, li { max-width: 52em; }
+  ul.plain { padding-left: 20px; }
+  ul.plain li { margin: 4px 0; }
+  a.k code { color: var(--accent); }
+
+  /* an example kernel: what it shows, then the source */
+  figure.ex { margin: 16px 0 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); overflow: hidden; }
+  figure.ex figcaption { padding: 8px 16px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  figure.ex figcaption .tag { font: 600 11px/1.6 var(--p-mono); padding: 0 7px; border-radius: 999px; border: 1px solid var(--border); }
+  figure.ex figcaption .tag.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  figure.ex figcaption .tag.no { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+  figure.ex pre { margin: 0; border: 0; border-radius: 0; background: var(--bg2); }
+  pre { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; overflow-x: auto;
+    font-size: 13px; line-height: 1.55; margin: 12px 0; }
+  pre .c { color: var(--muted); } pre .h { color: var(--purple); font-weight: 600; } pre .s { color: var(--ok); }
+  pre .y { color: var(--accent); } pre .b { color: var(--purple); }
+  .tip { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent);
+    padding: 10px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; font-size: 14px; max-width: 56em; }
+  .tip.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 7%, transparent); }
+
+  /* the reference: a filter that stays in view, then one block per section */
+  .kbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    padding: 10px 0; margin: 10px 0 4px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .kbar input { flex: 1 1 260px; min-width: 0; font: 14px/1.4 var(--p-mono); color: var(--fg); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+  .kbar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .kbar .count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 13ch; }
+  .kjump { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 8px 0 0; }
+  .kjump a { color: var(--muted); } .kjump a:hover { color: var(--fg); }
+  .ksec { margin-top: 30px; scroll-margin-top: 64px; }
+  .ksec > h3 { margin: 0 0 2px; font-size: 19px; }
+  .ksec > p { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+  .key { padding: 12px 0 10px; border-top: 1px solid var(--border); scroll-margin-top: 64px; }
+  .key:target { border-top-color: var(--accent); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%); }
+  .key h4 { margin: 0; font: 600 14px/1.5 var(--p-mono); overflow-wrap: anywhere; }
+  .key h4 a { color: var(--fg); }
+  .key h4 a:hover { color: var(--accent); text-decoration: none; }
+  .key h4 .sig { font-weight: 400; color: var(--muted); margin-left: 10px; }
+  .key p { margin: 2px 0 6px; }
+  .key dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 14px; margin: 0; font-size: 14px; }
+  .key dt { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding-top: 2px; }
+  .key dd { margin: 0; }
+  .key pre { margin: 8px 0 0; padding: 7px 12px; font-size: 12.5px; }
+  .knone, .kmissing { color: var(--muted); padding: 18px 0; }
+  .foot { margin-top: 76px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 0 16px 72px; }
+    .hero h1 { font-size: 30px; letter-spacing: -.6px; }
+    section { margin-top: 48px; }
+    section h2 { font-size: 23px; }
+    .key dl { grid-template-columns: minmax(0, 1fr); }
+    .key dt { padding-top: 4px; }
+    .key h4 .sig { display: block; margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker"><a href="index.html">CUDA Explorer</a> · <a href="guide.html">guide</a> · inline SASS reference</div>
+  <h1>Inline SASS reference</h1>
+  <p class="sub">A <code>__sass__</code> block puts SASS you write into a CUDA kernel, at the spot where you write it.
+  This page shows how to write one, then lists every word a block can hold and every refusal a build can give.</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#block">A block</a><a href="#binders">Binders</a><a href="#operands">Operands</a>
+  <a href="#registers">Virtual registers</a><a href="#spans">Control spans</a><a href="#scheduling">Scheduling</a>
+  <a href="#options">Options</a><a href="#branches">Labels and branches</a><a href="#marks">Timeline marks</a>
+  <a href="#references">References</a><a href="#timing">Timing</a><a href="#raw">Raw words</a>
+  <a href="#force">Force</a><a href="#editmode">Edit mode</a><a href="#refusals">Refusals</a><a class="all" href="#words">Every word</a>
+</nav>
+
+<section id="block">
+  <h2>A block</h2>
+  <p class="lead">You write real SASS rows and name the CUDA variables they read and write. The build finds the
+  register that holds each variable, writes your rows into the compiled kernel with those registers, and checks
+  the result. When a step cannot be proven safe, the build refuses and says why, and nothing is guessed.</p>
+  <figure class="ex" data-example="first"></figure>
+  <p>The parentheses hold the <a href="#binders">binders</a>: <code>in(a)</code> and <code>in(s)</code> are read,
+  <code>out(r)</code> is written. In a row, <code>$a</code> is the register that holds <code>a</code>. Write each
+  row as the disassembler prints it, with every source operand, and without the <code>;</code>. Rows you do not
+  pin get their stalls and scoreboards from the scheduler.</p>
+  <ul class="plain">
+    <li>A block goes in a <code>.cu</code> file, inside an <code>extern "C"</code> kernel or a device function it
+    calls.</li>
+    <li>Inline SASS builds for <span data-ref="arches-full">sm_120a, sm_90a and the newer data-center arches</span>,
+    and for <span data-ref="arches-desc">sm_89 and sm_80</span> with a few extra limits.</li>
+    <li>Hover over a word in a block in the Source pane to see what it means, with a link to its entry here.</li>
+  </ul>
+</section>
+
+<section id="binders">
+  <h2>Binders</h2>
+  <p class="lead">A binder names one CUDA variable and says how the block uses it.</p>
+  <ul class="plain">
+    <li><a class="k" href="#binder-in"><code>in(x)</code></a> is read and must not be written.
+    <a class="k" href="#binder-out"><code>out(x)</code></a> must be written on every path to the block's end, and
+    nothing is read in. <a class="k" href="#binder-inout"><code>inout(x)</code></a> is read and may be
+    written.</li>
+    <li><code>in(x = expr)</code> declares <code>x</code> from any expression. <code>out(x = lvalue)</code> and
+    <code>inout(x = lvalue)</code> declare <code>x</code> and write it back to the lvalue after the block, so
+    <code>inout(acc = sum[i])</code> reads <code>sum[i]</code> once and writes it back once.</li>
+    <li>A width suffix checks the size when the kernel compiles:
+    <a class="k" href="#width-_32"><code>_32</code></a>, <a class="k" href="#width-_64"><code>_64</code></a>,
+    <a class="k" href="#width-_128"><code>_128</code></a>, <a class="k" href="#width-_2x32"><code>_2x32</code></a>,
+    <a class="k" href="#width-_4x32"><code>_4x32</code></a> and
+    <a class="k" href="#width-_2x128"><code>_2x128</code></a>. Without one, the size comes from the variable's
+    type, except that a 32-byte binder needs <code>_2x128</code>.</li>
+    <li>A binder is 4, 8, 16 or 32 bytes. Pack smaller values into a 32-bit variable.</li>
+    <li>Bind a pointer with <code>in_64(p)</code> and use it as an address, <code>[$p.64]</code>.</li>
+  </ul>
+  <figure class="ex" data-example="binders"></figure>
+  <h3 id="binders-array">Arrays</h3>
+  <p><a class="k" href="#width-_array"><code>out_128_array(4, c)</code></a> binds the C++ array
+  <code>float4 c[4]</code>. It is the same binder as <a class="k" href="#binder-array"><code>out_128(c[4])</code></a>,
+  with the count written first, and both work with any role and with every width but <code>_2x128</code>. A row names one element with a literal
+  index, <code>$c[0]</code> to <code>$c[3]</code>. The compile refuses unless <code>c</code> has exactly that many
+  elements. Write <code>out_128(c[])</code> to take the length from the type. Neither form binds separate
+  variables <code>c0</code> to <code>c3</code>: give each of those its own binder.</p>
+  <figure class="ex" data-example="array"></figure>
+</section>
+
+<section id="operands">
+  <h2>Operands</h2>
+  <p class="lead">Inside a row, a binder is written with <code>$</code>, and the rest is ordinary SASS.</p>
+  <ul class="plain">
+    <li><a class="k" href="#operand-$name"><code>$x</code></a> is the register that holds <code>x</code>, and it
+    must be exactly as wide as the operand: a 64-bit binder goes bare into <code>DADD</code> and is refused in
+    <code>FADD</code>. Scratch registers follow the same rule: <code>D0</code> goes bare only into a 64-bit operand,
+    <code>Q0</code> only into a 128-bit one, and they take the same parts (<code>D0.x</code>,
+    <code>Q0.d1</code>).</li>
+    <li><a class="k" href="#operand-$name.unit"><code>$x.x</code> to <code>$x.w</code></a> (also <code>$x.0</code> to
+    <code>$x.3</code>) are 32-bit parts only, and <code>$w.0</code> to <code>$w.7</code> those of a 256-bit binder.
+    Messages name them the same way.</li>
+    <li><a class="k" href="#operand-$name.d"><code>$x.d0</code> to <code>$x.d3</code></a>, or <code>$x.dx</code> to
+    <code>$x.dw</code>, are 64-bit parts, and <code>$w.q0</code> and <code>$w.q1</code> are the 128-bit parts of a
+    256-bit binder.</li>
+    <li><a class="k" href="#operand-$name.lo"><code>$x.lo</code> and <code>$x.hi</code></a> are the bottom and top
+    halves of the binder's width: 32 bits each of a 64-bit binder, 64 of a 128-bit one, 128 of a 256-bit one.</li>
+    <li><a class="k" href="#operand-!name"><code>!x</code></a> is the same register plus your claim that this is
+    its last use, so the block may reuse it as scratch right after. The build checks the claim. An
+    <code>in</code> binder that is dead after the block is released after its last use without it.</li>
+    <li><a class="k" href="#operand-.reuse"><code>.reuse</code></a> on an operand is the register-reuse flag, as
+    the disassembler prints it: <code>$b.reuse</code>.</li>
+    <li><a class="k" href="#operand-desc[AUTO]"><code>desc[AUTO]</code></a> is the function's global-memory
+    descriptor, for loads, stores and atomics: <code>LDG.E $r, desc[AUTO][$p.64+0x10]</code>.</li>
+    <li>A physical register such as <a class="k" href="#operand-physical"><code>R42</code></a> is used as written,
+    only when nothing live uses it. Constants such as <a class="k" href="#operand-immediate"><code>0.5</code>
+    or <code>0x10</code></a> take any spelling of their value.</li>
+  </ul>
+  <figure class="ex" data-example="operands"></figure>
+</section>
+
+<section id="registers">
+  <h2>Virtual registers</h2>
+  <p class="lead">Scratch registers have names, and the build picks free physical registers for them. One name is
+  one register, or one aligned group, for the whole block.</p>
+  <ul class="plain">
+    <li><a class="k" href="#reg-V"><code>V0</code></a> is any R register, <a class="k" href="#reg-E"><code>E0</code></a>
+    an even one and <a class="k" href="#reg-O"><code>O0</code></a> an odd one.</li>
+    <li><a class="k" href="#reg-D"><code>D0</code></a>, <a class="k" href="#reg-Q"><code>Q0</code></a> and
+    <a class="k" href="#reg-X"><code>X0</code></a> are aligned groups of 2, 4 and 8 registers. Each number is its own
+    group, so <code>Q1</code> is a second quad. The bare name is the whole group, only for an operand of its width
+    (<code>LDG.E.128 Q0</code>). <code>Q0.x</code> to <code>Q0.w</code> (or <code>.0</code> to <code>.3</code>,
+    and <code>X0.0</code> to <code>X0.7</code> for an X group) are its 32-bit parts, and <code>.d0</code> to
+    <code>.d3</code>, <code>.q0</code>, <code>.q1</code>, <code>.lo</code> and <code>.hi</code> its wider ones.
+    <code>V0</code>, <code>D0</code>, <code>Q0</code> and <code>X0</code> are separate registers, never parts of each
+    other: <code>D0</code> is not <code>Q0</code>'s low half, which is <code>Q0.d0</code>.</li>
+    <li><a class="k" href="#reg-UV"><code>UV0</code></a>, <a class="k" href="#reg-UD"><code>UD0</code></a>,
+    <a class="k" href="#reg-UQ"><code>UQ0</code></a> and <a class="k" href="#reg-UX"><code>UX0</code></a> are the same
+    in the uniform register file, which the whole warp shares. It has 63 registers and never grows.</li>
+    <li><a class="k" href="#reg-VP"><code>VP0</code></a> and <a class="k" href="#reg-UVP"><code>UVP0</code></a> are a
+    predicate and a uniform predicate. Use them for conditions, since a binder cannot be a predicate.</li>
+    <li>A name may stand where the number does: <code>D_address</code>, <code>V-tmp</code> and <code>Qe4m3</code>
+    are a pair, a register and a quad, and <code>Qe4m3.y</code> is the quad's second register. After the class comes
+    a lowercase letter, <code>_</code> or <code>-</code>, then letters, digits, <code>_</code> and <code>-</code>, so
+    <code>VP0</code> stays predicate 0. <code>D_x</code> and <code>Q_x</code> are two registers, as <code>D1</code>
+    and <code>Q1</code> are. A <code>-</code> followed by a digit ends a name, so <code>[D_addr-0x10]</code> is
+    <code>D_addr</code> minus <code>0x10</code>; write <code>_</code> to put a digit after a separator.
+    <code>!Dsize</code> stays the last use of the binder <code>Dsize</code>, and <code>#Dsize</code> a define.</li>
+    <li>A scratch register must be written before it is read, on every path. A wide operand must start on a member
+    aligned to its width, and the register file must fit the instruction, or the build refuses and names the class
+    to use.</li>
+  </ul>
+  <figure class="ex" data-example="registers"></figure>
+  <figure class="ex" data-example="uniform"></figure>
+</section>
+
+<section id="spans">
+  <h2>Control spans</h2>
+  <p class="lead">Every row has control bits: a stall count, a yield bit and scoreboards. The scheduler sets them,
+  unless a span pins them.</p>
+  <ul class="plain">
+    <li>A span is <code>{S4 Y W0 R- B1,2}</code>, written at the start of a row or at its end.
+    <a class="k" href="#span-S"><code>S</code></a>, the stall from 0 to 15, is required.
+    <a class="k" href="#span-Y"><code>Y</code></a> lets the warp yield.
+    <a class="k" href="#span-W"><code>W</code></a> and <a class="k" href="#span-R"><code>R</code></a> name the
+    write and read scoreboards the row releases, and <a class="k" href="#span-B"><code>B</code></a> the scoreboards
+    it waits for. A field left out means none.</li>
+    <li>Stall 0 is legal only on <code>NOP</code>, and stalls 0 and 12 to 15 need <code>Y</code>. A value out of
+    range refuses.</li>
+    <li>The scheduler never changes a stall you pinned. It may add a wait the hardware needs to the
+    <code>B</code> field, and the build's warnings say so. The one exception is a block that counts its
+    cycles (<a class="k" href="#option-cycles"><code>cycles(t)</code></a>), whose last row stalls at least 2.</li>
+  </ul>
+  <figure class="ex" data-example="spans"></figure>
+</section>
+
+<section id="scheduling">
+  <h2>Scheduling presets and the floor rule</h2>
+  <p class="lead">A preset chooses the stall count and scoreboard (barrier) waits in each unpinned row’s control word.</p>
+  <ul class="plain">
+    <li><a class="k" href="#preset-nvidia_mimicry"><code>nvidia_mimicry</code></a>, the default, gives each row the
+    spacing NVIDIA's compiler would give it, raised wherever measured limits of the GPU need more.</li>
+    <li><a class="k" href="#preset-conservative"><code>conservative</code></a> never spaces a pair closer than
+    NVIDIA's compiler ever did.</li>
+    <li><a class="k" href="#preset-conservative_edits"><code>conservative_edits</code></a>, the mixed mode,
+    schedules exactly as <code>conservative</code>. On a kernel still word for word as NVIDIA's compiler wrote it,
+    the check sets aside the findings on the compiler's own spacing, and a refused fill says for each finding
+    whether it is yours or the compiler's.</li>
+    <li><a class="k" href="#preset-exact"><code>exact</code></a> copies NVIDIA's spacing with no floor check, so a
+    new pair can stall too little.</li>
+    <li><a class="k" href="#preset-hardware"><code>hardware</code></a> and
+    <a class="k" href="#preset-nvidia_mimicry+rows"><code>nvidia_mimicry+rows</code></a> go below NVIDIA's own
+    spacing where the GPU was measured to allow it. Only a block can ask for them, and the build is marked
+    aggressive and unverified.</li>
+  </ul>
+  <p>The preset comes from the block's own <code><!-- not a wait: static inline SASS syntax. -->sched(...)</code>, else from the request, else from the setting
+  <b>Stall &amp; Scoreboard Scheduling</b> in Settings › Edit loop, else <code>nvidia_mimicry</code>. Every block of one build must
+  end up with the same preset, and a block without <code><!-- not a wait: static inline SASS syntax. -->sched(...)</code> takes the request's, so name it in every
+  block or in none.</p>
+  <h3 id="floor">The floor rule</h3>
+  <p>Each pair of dependent rows has a floor: the fewest cycles between them that give the right result. A stall
+  you pinned below a floor refuses in <code>nvidia_mimicry</code> and <code>conservative</code>, naming the pair,
+  the register and the shortfall, and ships as written in <code>exact</code>. Raise the pinned <code>S</code>, or
+  remove the span and let the scheduler fill the row. One stall holds at most 15 cycles, so where a floor is longer
+  the build adds <code>NOP</code> rows before the second row of the pair. When your block's first row needs more
+  room after the compiler's row just before it, that compiler row's stall is raised, never lowered.</p>
+  <figure class="ex" data-example="options"></figure>
+</section>
+
+<section id="options">
+  <h2>Options</h2>
+  <p class="lead">Besides binders and <code><!-- not a wait: static inline SASS syntax. -->sched(...)</code>, the parentheses can hold these words.</p>
+  <ul class="plain">
+    <li><a class="k" href="#option-fence"><code>fence</code></a> keeps the compiler from moving nearby memory work
+    across the block. Use it when the block's memory work must be ordered against memory work it shares no
+    variable with. A block with an <code>EXIT</code> gets one automatically.</li>
+    <li><a class="k" href="#option-cycles"><code>cycles(t)</code></a> and
+    <a class="k" href="#option-print_cycles"><code>print_cycles("text")</code></a> time the block
+    (<a href="#timing">Timing</a>).</li>
+    <li><a class="k" href="#option-arch"><code><!-- not a wait: static inline SASS syntax. -->arch(...)</code></a> and
+    <a class="k" href="#option-clobber"><code><!-- not a wait: static inline SASS syntax. -->clobber(...)</code></a> go with raw words
+    (<a href="#raw">Raw words</a>).</li>
+    <li><a class="k" href="#option-force"><code>force</code></a> and
+    <a class="k" href="#option-no_ldgsts_guard"><code>no_ldgsts_guard</code></a> build past some refusals
+    (<a href="#force">Force</a>).</li>
+    <li><a class="k" href="#option-auto_reuse"><code>auto_reuse</code></a> lets the build set the block's
+    <code>.reuse</code> flags itself, on the rows the scheduler fills. It is off by default, and it adds nothing
+    to a row where you wrote <code>.reuse</code>.</li>
+  </ul>
+</section>
+
+<section id="branches">
+  <h2>Labels, branches and EXIT</h2>
+  <p class="lead">Control flow stays inside the block.</p>
+  <ul class="plain">
+    <li>A <a class="k" href="#operand-label:">label</a> is a lowercase-initial name and a colon on a row of its own.
+    A label on the last row names the block's end.</li>
+    <li><a class="k" href="#flow-BRA"><code>BRA</code></a>, <code>BRA.U</code>, <code>BRA.U.ANY</code> and
+    <code>BRA.DIV</code> go to a label of the same block. A guard such as <code>@VP0</code> makes a branch
+    conditional.</li>
+    <li><a class="k" href="#flow-EXIT"><code>EXIT</code></a> ends the thread, not just the block. On an exiting
+    path nothing after the block runs, so store what the kernel must publish before the <code>EXIT</code>.</li>
+    <li>A row after an unconditional <code>BRA</code> or <code>EXIT</code> needs a label that some branch reaches,
+    and every path must end at the block's end or at an <code>EXIT</code>.</li>
+    <li>Calls, returns, indirect jumps and convergence barriers stay in CUDA
+    (<a href="#sec-flow">every control-flow row</a>). <code>BAR.SYNC</code> with one constant id is allowed.</li>
+  </ul>
+  <figure class="ex" data-example="labels"></figure>
+  <figure class="ex" data-example="exit"></figure>
+</section>
+
+<section id="marks">
+  <h2>Timeline marks</h2>
+  <p class="lead">Marks name places in the kernel for the Warp timeline, which times them when it captures.</p>
+  <ul class="plain">
+    <li><a class="k" href="#constructs-__mark__"><code>__mark__("name");</code></a> in CUDA marks the instant just
+    before the first SASS row of the next source line. It builds to nothing.</li>
+    <li>In a block body, <a class="k" href="#directive-.mark"><code>.mark name</code></a> marks the instant before
+    the next row, and <a class="k" href="#directive-.begin"><code>.begin name</code></a><!-- not a wait: the span between two syntax directives. --> …
+    <a class="k" href="#directive-.end"><code>.end name</code></a> bracket the rows between them as one span.</li>
+    <li>A name is an identifier or a quoted string of at most 80 characters.</li>
+  </ul>
+  <figure class="ex" data-example="marks"></figure>
+</section>
+
+<section id="references">
+  <h2>References: else, __ref__ and __trace_diff__</h2>
+  <p class="lead">A reference is plain CUDA that says what the fast version should compute, so a run can compare
+  the two on the GPU.</p>
+  <ul class="plain">
+    <li>A block's <code><!-- not a wait: static inline SASS syntax. -->else { ... }</code> body is plain CUDA you claim does what the SASS rows do. The build drops
+    it. The reference twin of the kernel runs it instead, so <b>vs ref</b> compares the outputs, and the CUDA trace
+    compares each block's bound values on the same inputs. A reference twin needs an <code>else</code> on every
+    block of the file.</li>
+    <li><a class="k" href="#constructs-__trace__"><code>__trace__(a, b);</code></a> records extra values in a CUDA
+    trace. A normal build turns it into nothing.</li>
+    <li><a class="k" href="#constructs-__ref__"><code>__ref__ { A } else { B }</code></a> keeps two versions in one
+    file. The kernel builds <code>B</code>, and a build also builds <code>A</code> and pins it as the kernel's
+    reference unless a version is pinned by hand. A build of an edit in the page does so only while the compare
+    switch or <b>vs plain CUDA</b> is on.
+    No line moves, and <code>__sass__</code> blocks work in either branch.</li>
+    <li><a class="k" href="#constructs-__trace_diff__"><code>__trace_diff__</code></a> compares two CUDA versions of
+    one step without any SASS: a build ships the first, and a block trace runs both.</li>
+  </ul>
+  <figure class="ex" data-example="else"></figure>
+  <figure class="ex" data-example="ref"></figure>
+  <figure class="ex" data-example="trace_diff"></figure>
+</section>
+
+<section id="timing">
+  <h2>Timing: cycles, print_cycles and __clk__</h2>
+  <p class="lead">Count the GPU clock cycles a stretch of code takes, from the issue of its first row to the issue
+  of its last. One ALU row counts 0, and a chain of dependent rows counts their latencies.</p>
+  <ul class="plain">
+    <li><a class="k" href="#option-cycles"><code>cycles(t)</code></a> on a block stores its count in the 32-bit
+    variable <code>t</code>, and <a class="k" href="#option-print_cycles"><code>print_cycles("text")</code></a>
+    prints it after the block in every thread that runs it. One warp gives the cleanest count.</li>
+    <li><a class="k" href="#constructs-__clk__"><code>__clk__("text", x, y) { CUDA }</code></a> times plain CUDA and
+    prints the count, one line per warp. <code><!-- not a wait: static inline SASS syntax. -->__clk__(slot[i], x) { ... }</code> stores the count instead. Name the
+    values the body works on after the text, or the compiler may move that work outside the timed stretch.</li>
+    <li>Printing needs sm_90a or newer. Inside a loop, use the form that stores the count, and let the loop
+    unroll.</li>
+  </ul>
+  <figure class="ex" data-example="cycles"></figure>
+  <figure class="ex" data-example="clk"></figure>
+</section>
+
+<section id="raw">
+  <h2>Raw instruction words</h2>
+  <p class="lead">A <a class="k" href="#directive-.word"><code>.word</code></a> row ships the exact 128 bits you
+  write, control bits and guard included.</p>
+  <ul class="plain">
+    <li>Write one 32-digit hex value, high bits first, or the two 16-digit halves <code>lo, hi</code> as a
+    disassembly dump prints them.</li>
+    <li>The block names the arch the words are for with <a class="k" href="#option-arch"><code><!-- not a wait: static inline SASS syntax. -->arch(...)</code></a>
+    and schedules in <code>exact</code>, and every text row in it carries a span.</li>
+    <li>A word names physical registers. Scratch stays off them, and a word may not touch a binder's register, so
+    move values through text rows. <a class="k" href="#option-clobber"><code><!-- not a wait: static inline SASS syntax. -->clobber(...)</code></a> lists
+    registers a word touches that its decode does not show.</li>
+    <li>A build with raw words is marked unverified, because nothing schedules or checks the words.</li>
+  </ul>
+  <figure class="ex" data-example="raw"></figure>
+</section>
+
+<section id="force">
+  <h2>Force</h2>
+  <p class="lead"><a class="k" href="#option-force"><code>force</code></a> builds past the refusals that still
+  leave a runnable kernel, for synthetic microbenchmarks.</p>
+  <ul class="plain">
+    <li>Each bypassed refusal becomes a warning, and the build is marked unverified. The refusals it covers, and
+    what each does instead, are marked <b>With force</b> in the <a href="#sec-refusal">refusal list</a>.</li>
+    <li>A binder or scratch register of the wrong width is one of them: the operand takes the bits starting at
+    that register, so a 256-bit <code>$w</code> in <code>FADD</code> is its first 32 bits and <code>$v.z</code> in
+    <code>DADD</code> is bits 64 to 127, each with a one-line note. An operand that would reach past the value,
+    or start a pair on an odd register, stays refused. A binder in an operand whose width this tool cannot tell
+    is kept as written.</li>
+    <li>On one block, write <code>force</code> in its parentheses. For a whole build, turn on <b>Build inline
+    __sass__ past bypassable refusals</b> in Settings, or press <b>Build anyway (unsafe)</b> on a refusal.</li>
+    <li>Everything else still refuses, because no runnable kernel follows it: a parse error, an unknown
+    instruction, a word the disassembler rejects, a missing arch.</li>
+  </ul>
+  <figure class="ex" data-example="force"></figure>
+</section>
+
+<section id="editmode">
+  <h2>A block and the SASS pane's Edit mode</h2>
+  <p class="lead">The <b>?</b> of the SASS pane's Edit mode opens this page too. A block and an Edit mode edit
+  both put SASS you write into a kernel, in nearly the same row language, but a block is part of your source and
+  an edit is a change to one compiled listing.</p>
+  <h3 id="editmode-same">The same in both</h3>
+  <ul class="plain">
+    <li>A row is written as the disassembler prints it, and the disassembler checks the result before it is
+    kept.</li>
+    <li><a href="#registers">Virtual registers</a> work in both: <code>V0</code>, <code>Q0.y</code>,
+    <code>UV0</code>, <code>VP0</code> and named ones such as <code>Q_b_slice</code>, with the same width and
+    alignment rules.</li>
+    <li>A <a href="#spans">control span</a> has the same fields and the same ranges,
+    <code>{S4 Y W0 R- B1}</code>.</li>
+    <li>Both have labels and branches.</li>
+  </ul>
+  <h3 id="editmode-different">Different</h3>
+  <ul class="plain">
+    <li><b>Where it lives.</b> A block is text in the <code>.cu</code> file, and every build puts it in again. An
+    edit is a patch on one build's listing, so compiling the source again leaves it behind.</li>
+    <li><b>CUDA variables.</b> Only a block has <a href="#binders">binders</a>: <code>in(x)</code>,
+    <code>out_128_array(4, c)</code>, <code>$x</code>, <code>$c[2]</code>, <code>!x</code>. An edit names real
+    registers such as <code>R4</code>, or virtual registers, and never a variable.</li>
+    <li><b>A row.</b> A block's row has no address, and its <code>;</code> is optional. An edit's row starts with
+    its address, <code>[0x0150]</code>, or with <code>[NEW]</code> for a row you add.</li>
+    <li><b>A virtual register's reach.</b> In a block, one name is one register for that block. In an edit, one
+    name is one register for the whole kernel.</li>
+    <li><b>Dot words.</b> A block has <code>.begin</code>, <code>.end</code>, <code>.mark</code>,
+    <code>.word</code> and <code>desc[AUTO]</code>. An edit has <code>.vreg</code>, <code>.set</code>,
+    <code>.repeat</code> and <code>.pressure</code>.</li>
+    <li><b>Spans and scheduling.</b> A block's span must spell <code>S</code>, a row without a span is scheduled,
+    and the preset comes from <code><!-- not a wait: static inline SASS syntax. -->sched(...)</code>. In an edit, a field you leave out keeps the compiler's
+    value, and the pane's control mode decides the rest: auto ignores spans and schedules the rows you changed or added,
+    pins keeps a row as written when you changed its span or start it with <code>!</code>, and manual keeps every
+    row as written and schedules nothing.</li>
+    <li><b>Labels.</b> A block's labels are your own names, starting with a lowercase letter, and belong to that block. An edit
+    uses the listing's labels, such as <code>L_0150</code>, and may define more.</li>
+    <li><b>Refusals and force.</b> A block's refusal shows in the Source pane and its Problems list, and the
+    codes listed on this page are a block's. An edit's refusal shows on the SASS pane's status line and on its
+    rows. <code>force</code> and <b>Build anyway (unsafe)</b> are a block's; an edit has <b>Apply anyway</b>,
+    which covers scheduling hazards only.</li>
+  </ul>
+</section>
+
+<section id="refusals">
+  <h2>When a build refuses</h2>
+  <p class="lead">A refusal names the step that refused (its <a href="#sec-stage">stage</a>) and a code, and its
+  message says what to change. The Source pane marks the line, and the refusal's code links to its entry
+  here.</p>
+  <h3 id="refuse-span">A span the encoding cannot hold</h3>
+  <p><a class="k" href="#refusal-span"><code>span</code></a>: stall 0 without <code>Y</code>, a field out of
+  range, or a span with no <code>S</code>. Add <code>Y</code>, or pick a stall from 1 to 11.</p>
+  <figure class="ex" data-example="bad_span"></figure>
+  <h3 id="refuse-floor">A pinned stall below the floor</h3>
+  <p>Two dependent rows pinned closer than the GPU allows refuse at the scheduling stage, naming both rows and
+  the cycles missing. Raise the first row's <code>S</code>, or drop the spans.</p>
+  <figure class="ex" data-example="bad_floor"></figure>
+  <h3 id="refuse-read">A scratch register read before it is written</h3>
+  <p><a class="k" href="#refusal-scratch_read_before_write"><code>scratch_read_before_write</code></a>: write the
+  register first, on every path, before the branch splits.</p>
+  <figure class="ex" data-example="bad_scratch"></figure>
+  <h3 id="refuse-out">An output not written on every path</h3>
+  <p><a class="k" href="#refusal-missing_out_write"><code>missing_out_write</code></a>: a guarded write leaves the
+  output unset in the other lanes. Write it unguarded first, or on both paths.</p>
+  <figure class="ex" data-example="bad_missing_out"></figure>
+  <h3 id="refuse-in">A write to an input</h3>
+  <p><a class="k" href="#refusal-write_to_in"><code>write_to_in</code></a>: an <code>in</code> binder is read-only.
+  Bind it as <code>inout</code>, or write a scratch register.</p>
+  <figure class="ex" data-example="bad_write_in"></figure>
+  <h3 id="refuse-release">A read after the last use</h3>
+  <p><a class="k" href="#refusal-use_after_release"><code>use_after_release</code></a>: <code>!a</code> said that
+  was the last read of <code>a</code>. Move the <code>!</code> to the real last read, or drop it.</p>
+  <figure class="ex" data-example="bad_release"></figure>
+  <h3 id="refuse-group">A register of the wrong width</h3>
+  <p><a class="k" href="#refusal-width_mismatch"><code>width_mismatch</code></a>: a 64-bit operand takes
+  <code>Q0.d0</code> or <code>Q0.d1</code> of a quad, or a pair (<code>D0</code>), never <code>Q0.y</code>. The
+  message names both widths and what to type.</p>
+  <figure class="ex" data-example="bad_align"></figure>
+  <h3 id="refuse-file">A scratch register in the wrong file</h3>
+  <p><a class="k" href="#refusal-register_file_mismatch"><code>register_file_mismatch</code></a>: an instruction
+  that writes a uniform register needs a <code>UV</code>, <code>UD</code>, <code>UQ</code> or <code>UX</code> name,
+  and one that writes an R register a <code>V</code>, <code>D</code>, <code>Q</code> or <code>X</code> name.</p>
+  <figure class="ex" data-example="bad_file"></figure>
+  <h3 id="refuse-unit">A member on a one-register class</h3>
+  <p><a class="k" href="#refusal-scratch_unit_access"><code>scratch_unit_access</code></a>: <code>V0</code> is one
+  register, so <code>V0.x</code> means nothing. Drop the suffix, or use a group such as <code>D0.y</code>.</p>
+  <figure class="ex" data-example="bad_unit"></figure>
+  <h3 id="refuse-flow">Control flow a block cannot hold</h3>
+  <p><a class="k" href="#refusal-control_flow"><code>control_flow</code></a> and
+  <a class="k" href="#refusal-label"><code>label</code></a>: a return, a call or an indirect jump, or a branch to a
+  label that is not in the block. Keep calls and returns in CUDA, and branch to a label of this block.</p>
+  <figure class="ex" data-example="bad_flow"></figure>
+  <figure class="ex" data-example="bad_label"></figure>
+  <h3 id="refuse-elided">A source operand left out</h3>
+  <p>Write every source operand as the disassembler prints it. A short form would be filled with
+  <code>RZ</code> or <code>PT</code> and change the result, so it refuses.</p>
+  <figure class="ex" data-example="bad_elided"></figure>
+  <h3 id="refuse-empty">An empty body with an output</h3>
+  <p><a class="k" href="#refusal-empty_body"><code>empty_body</code></a>: write the output, or remove its
+  binder.</p>
+  <figure class="ex" data-example="bad_empty"></figure>
+</section>
+
+<section id="words">
+  <h2>Every word</h2>
+  <p class="lead">Each construct, binder, option, preset, operand, register class, span field, directive,
+  control-flow row and refusal, with what it does and an example. The lists come from the inline SASS engine
+  itself, so they always match the build.</p>
+  <div class="kbar">
+    <input type="search" id="keyFilter" placeholder="Filter, such as uniform or group_misaligned" aria-label="Filter the reference"
+      autocomplete="off" spellcheck="false">
+    <span class="count" id="keyCount" aria-live="polite"></span>
+  </div>
+  <nav class="kjump" id="keyJump" aria-label="Reference sections"></nav>
+  <div id="keyRef"></div>
+  <p class="knone" id="keyNone" hidden>Nothing matches.</p>
+</section>
+
+<footer class="foot"><a href="index.html">CUDA Explorer</a> · <a href="guide.html">User guide</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,210 @@
+/* ISA viewer domain styles: X-ray routing competition, oracle strip, and witness bands. */
+
+/* Both hosts already name the panel, so the panel's own title is redundant. */
+.detail-field-editor .field-editor-title,
+.xray-fields .field-editor-title { display: none; }
+.detail-field-editor .field-editor,
+.xray-fields .field-editor { margin-top: 0; }
+/* ===== X-ray view — IC-first encoding anatomy + the routing competition ===== */
+.xray-page { padding: 18px 22px 48px; max-width: 1500px; margin: 0 auto; }
+.xray-intro h2 { margin: 0 0 6px; }
+.xray-bar { display: flex; gap: 8px; margin-top: 10px; }
+.xray-bar input {
+  flex: 1 1 auto; font-family: var(--mono); font-size: 13px; padding: 7px 10px;
+  background: var(--bg-1); color: var(--fg-0);
+  border: 1px solid var(--line); border-radius: 6px;
+}
+.xray-bar input:focus { outline: none; border-color: var(--accent); }
+#xrayGo {
+  padding: 7px 14px; font-weight: 600; cursor: pointer; border-radius: 6px;
+  color: var(--accent); background: var(--accent-dim);
+  border: 1px solid var(--accent);
+}
+#xrayGo:hover { background: var(--accent); color: var(--bg-0); }
+.xray-status { margin-top: 8px; font-size: 12px; color: var(--fg-1); }
+.xray-status.xr-err { color: var(--warn); font-weight: 600; }
+.xray-empty { padding: 28px 8px; color: var(--fg-2); }
+
+.xray-winner {
+  margin: 16px 0 10px; padding: 12px 14px; background: var(--bg-1);
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.xr-win-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.xr-win-text { font-family: var(--mono); font-size: 15px; color: var(--fg-0); }
+.xr-win-meta {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  margin-top: 8px; font-size: 11px;
+}
+.xr-badge {
+  display: inline-block; font-family: var(--mono); font-size: 10px;
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+  border-radius: 4px; padding: 1px 7px; border: 1px solid transparent;
+  cursor: help;
+}
+.xr-badge-winner { color: var(--accent); background: var(--accent-dim); border-color: var(--accent); }
+.xr-badge-changed { color: #ffb86b; background: rgba(255, 159, 67, 0.14); border-color: #ff9f43; }
+.xr-badge-none { color: var(--warn); background: var(--warn-dim); border-color: var(--warn); }
+.xr-badge-alarm { color: #ff6b8a; background: rgba(255, 107, 138, 0.14); border-color: #ff6b8a; }
+.xr-chip {
+  font-family: var(--mono); font-size: 10px; border: 1px solid var(--line);
+  border-radius: 4px; padding: 1px 6px; color: var(--fg-1);
+  background: var(--bg-2); cursor: help;
+}
+.xr-chip-dim, .xr-dim { color: var(--fg-2); }
+.xr-vk-link { font-family: var(--mono); font-size: 11px; color: var(--blue); text-decoration: none; }
+.xr-vk-link:hover { text-decoration: underline; }
+
+.xray-compare {
+  margin: 10px 0; padding: 12px 14px; background: var(--bg-1);
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.xr-cmp-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.xr-cmp-row { display: flex; gap: 10px; align-items: baseline; margin: 4px 0; font-family: var(--mono); font-size: 13px; }
+.xr-cmp-lbl { flex: 0 0 62px; font-size: 10px; text-transform: uppercase; color: var(--fg-2); font-weight: 700; }
+.xr-cmp-row code { white-space: pre-wrap; word-break: break-word; }
+.xr-identical { color: var(--fg-1); font-size: 12px; margin: 4px 0; }
+.xr-hist { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+.xr-hist-chip {
+  font-family: var(--mono); font-size: 10px; border: 1px solid var(--line);
+  border-radius: 4px; padding: 2px 7px; background: var(--bg-2);
+  color: var(--fg-1); cursor: pointer;
+}
+.xr-hist-chip:hover { border-color: var(--accent); color: var(--accent); }
+.xr-hist-chip.xr-cur { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); cursor: default; }
+
+.xray-grid-wrap { margin: 10px 0; }
+.xray-grid-wrap .bit-legend { margin-top: 8px; padding-top: 8px; }
+.xray-fields { margin-top: 8px; }
+.xray-fields summary { cursor: pointer; color: var(--fg-1); font-size: 12px; }
+.xr-legend-item { cursor: default; }
+.xr-legend-item .legend-swatch { padding: 0; min-height: 0; height: 12px; width: 12px; cursor: inherit; }
+.bitlayout-table .bit.xr-hl { outline: 2px solid var(--fg-0); z-index: 1; }
+.xr-warn { color: var(--warn); padding: 10px; font-size: 12px; }
+
+.xray-cands-wrap { margin-top: 18px; }
+.xray-cands-wrap h3 { margin: 0 0 4px; }
+.xr-cands-note { font-size: 11px; color: var(--fg-2); margin-bottom: 8px; }
+.xr-cands-scroll { overflow-x: auto; }
+table.xr-cands { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.xr-cands th {
+  text-align: left; font-size: 10px; text-transform: uppercase;
+  color: var(--fg-2); padding: 4px 8px; border-bottom: 1px solid var(--line);
+  cursor: help; white-space: nowrap;
+}
+table.xr-cands th.xr-num { text-align: right; }
+table.xr-cands td { padding: 4px 8px; border-bottom: 1px solid var(--bg-2); vertical-align: baseline; }
+table.xr-cands .xr-num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+table.xr-cands .xr-vk { font-family: var(--mono); white-space: nowrap; }
+tr.xr-winner { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+tr.xr-eliminated { color: var(--fg-2); }
+tr.xr-eliminated .xr-vk a { color: var(--fg-2); }
+.xr-elim-reason { font-size: 11px; color: var(--fg-2); font-family: var(--mono); }
+.xr-cand-text { font-family: var(--mono); font-size: 12px; }
+.xr-st {
+  display: inline-block; font-family: var(--mono); font-size: 9px;
+  font-weight: 700; text-transform: uppercase; border-radius: 3px;
+  padding: 0 5px; border: 1px solid transparent; cursor: help;
+}
+.xr-st-winner { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+.xr-st-qualified { color: var(--blue); border-color: var(--blue); background: rgba(78, 168, 255, 0.10); }
+.xr-st-eliminated { color: var(--fg-2); border-color: var(--line); }
+
+/* Per-candidate routing-condition chips, shown for accepted and refused
+   variants alike. */
+.xr-conds { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 3px; }
+.xr-cond {
+  font-family: var(--mono); font-size: 10px; line-height: 1.5;
+  padding: 0 4px; border-radius: 3px; border: 1px solid transparent;
+  white-space: nowrap; cursor: help;
+}
+.xr-cond-ok { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+.xr-cond-bad { color: var(--red); border-color: var(--red); }
+
+/* X-ray only: opcode bits are editable, so show them as clickable. */
+#xrayBitHost .bitlayout-table .bit-row .bit.readonly { cursor: pointer; }
+#xrayBitHost .bitlayout-table .bit-row .bit.readonly:hover { outline: 1px solid var(--accent); }
+
+/* ✚ X-ray per-instruction action: the ⌕ twin, with its own class so the
+   global sass-search handler never claims the click. */
+.ks-xray-btn {
+  flex: 0 0 auto; background: transparent; color: var(--fg-2);
+  border: 1px solid transparent; border-radius: 4px; font-size: 11px;
+  line-height: 1; padding: 1px 5px; cursor: pointer; opacity: 0;
+  transition: opacity 0.1s, color 0.1s, border-color 0.1s, background 0.1s;
+}
+.ks-row:hover .ks-xray-btn, .ks-xray-btn:focus-visible { opacity: 1; }
+.ks-xray-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); opacity: 1; }
+
+/* Stale-grid honesty band + per-row mirror-mismatch marker. */
+.xr-grid-warn {
+  margin: 0 0 8px; padding: 8px 12px; font-size: 12px; font-weight: 600;
+  color: var(--warn); background: var(--warn-dim);
+  border: 1px solid var(--warn); border-radius: 6px;
+}
+.xr-grid-warn code { font-weight: 400; }
+.xr-st-mm {
+  color: #ff6b8a; border-color: #ff6b8a;
+  background: rgba(255, 107, 138, 0.12); margin-left: 4px;
+}
+
+/* "Decided by" chip — the routing-decision QUALITY signal. Green = a semantic
+   component decided it; amber = an arbitrary tie-break between text-identical
+   aliases (benign); red = gold_rows / file order changing the decode text,
+   the recorded naive-routing defect. */
+.xr-badge-decide-ok { color: var(--accent); background: var(--accent-dim); border-color: var(--accent); }
+.xr-badge-decide-alias { color: #ffb86b; background: rgba(255, 159, 67, 0.14); border-color: #ff9f43; }
+/* alias status UNVERIFIED — deliberately neutral: not benign, not a defect */
+.xr-badge-decide-unknown { color: var(--fg-1); background: var(--bg-2); border-color: var(--line); }
+.xr-st-ru { margin-left: 4px; }
+/* Oracle adjudication strip: the ⚖ affordance, nvdisasm's own row, the
+   defect / modeling-gap banners and the per-row oracle-match markers. */
+.xr-oracle-bar { margin: 0 0 8px; }
+.xr-oracle-btn {
+  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  border: 1px solid var(--accent); border-radius: 6px; padding: 4px 10px;
+  background: var(--accent-dim); color: var(--accent); cursor: pointer;
+}
+.xr-oracle-btn:hover { filter: brightness(1.2); }
+.xr-oracle-row {
+  display: flex; gap: 10px; align-items: baseline; margin: 0 0 8px;
+  padding: 8px 12px; border: 1px solid var(--blue); border-radius: 6px;
+  background: rgba(78, 168, 255, 0.08); font-size: 12px; cursor: help;
+}
+.xr-oracle-lbl {
+  flex: 0 0 auto; font-size: 10px; text-transform: uppercase;
+  font-weight: 700; color: var(--blue);
+}
+.xr-oracle-text { font-family: var(--mono); white-space: pre-wrap; word-break: break-word; }
+.xr-oracle-unavail, .xr-oracle-illegal {
+  border-color: var(--warn); background: var(--warn-dim); color: var(--warn);
+}
+.xr-oracle-illegal .xr-oracle-lbl { color: var(--warn); }
+.xr-oracle-defect {
+  margin: 0 0 8px; padding: 8px 12px; font-size: 12px; font-weight: 700;
+  color: #ff6b8a; background: rgba(255, 107, 138, 0.12);
+  border: 1px solid #ff6b8a; border-radius: 6px; cursor: help;
+}
+.xr-oracle-defect code, .xr-oracle-gap code { font-weight: 400; }
+.xr-oracle-gap {
+  margin: 0 0 8px; padding: 8px 12px; font-size: 12px; font-weight: 600;
+  color: #ffb86b; background: rgba(255, 159, 67, 0.12);
+  border: 1px solid #ff9f43; border-radius: 6px; cursor: help;
+}
+.xr-oracle-inc { margin-left: 6px; color: #ffb86b; border-color: #ff9f43; }
+.xr-oracle-inc-banner {
+  margin: 0 0 8px; padding: 8px 12px; font-size: 12px; font-weight: 600;
+  color: var(--fg-1); background: var(--bg-2);
+  border: 1px solid #ff9f43; border-radius: 6px; cursor: help;
+}
+.xr-nv-match { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); margin-left: 4px; }
+.xr-nv-diff { color: var(--fg-2); border-color: var(--line); margin-left: 4px; }
+.xr-nv-none { color: var(--fg-2); border-color: transparent; margin-left: 4px; }
+.xr-forced-line { margin-top: 2px; display: flex; gap: 6px; align-items: baseline; }
+.xr-forced-lbl {
+  font-size: 9px; text-transform: uppercase; font-weight: 700;
+  color: var(--fg-2); cursor: help;
+}
+.xr-st-ru-ok { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+.xr-st-ru-alias { color: #ffb86b; border-color: #ff9f43; background: rgba(255, 159, 67, 0.14); }
+.xr-st-ru-alarm { color: #ff6b8a; border-color: #ff6b8a; background: rgba(255, 107, 138, 0.12); }
+.xr-st-ru-unknown { color: var(--fg-1); border-color: var(--line); background: var(--bg-2); }

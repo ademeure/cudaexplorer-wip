@@ -1,0 +1,262 @@
+{
+ "key": "p13_order_war",
+ "result": {
+  "topic": "p13_order_war (E0590): ordering of STTM->MMA and UTCCP->D, and the UR write-after-read lifetime after UTC* issue (B200)",
+  "findings_md": "## p13_order_war (E0590 follow-up to E0589): results\n\n**GPU time: 42.96 of 60 Modal GPU-s** (`kbrun.gpu_spent()`; `gpu_ledger.jsonl`). It went to two batches:\n- `p13`: 23.2 s, 5 items.\n- `p13b`: 19.76 s, 3 items.\n\nWall clock was about 40 minutes. 96 verdicts: 71 CONFIRMED, 20 REFUTED, 5 NOT-EVALUATED (`verdicts.json`, each with its file and cells).\n\n**Instruments.** New scaffold `gen_p13.py`. It derives from `x_utccp/gen_x2` (ord2 cfg layout, 128\u00d7512 TMEM dump per cell) and adds:\n- a binary tree of `__sass__` leaves, selected by cfg word 13;\n- mbarriers re-initialised for every cell;\n- leaf-ID asm before and after every block.\n\nArtifacts (all B200):\n- `tc5x_p13_order_war_1`: patch 1, sha `76b46fba\u2026`, source `p13_1.cu`.\n- `tc5x_p13_order_war_2`: patch 2, sha `748610d2\u2026`, source `p13_2.cu`.\n- `tc5x_p13_order_war_3`: sha `901766f2\u2026`, source `p13_3.cu`.\n\nTwo cubins were binary-edited on the CPU:\n- `w_edit.cubin` (log `w_edits.json`, script `binpatch_w.py`);\n- `lawm_edit.cubin` (log `lawm_edits.json`, script `binpatch_m.py`).\n\nControl words actually emitted are in `dis_ctl_item1.json`, `w_edits.json` and `lawm_edits.json`.\n\n**Results files.**\n- Batch 1 (sA/sD/cD, plus w1_*): raw `raw_p13.json`, classified `res_p13_batch1.json`.\n- Batch 2 (sAq, edited w_*, lawm, lawm_e): raw `raw_p13b.json`, classified `res_p13b.json`.\n- Tables: `summary_p13.json`.\n\nEvery cell ran 2 reps. In every cell the cells the producer does not touch held the expected stale value (ctrl_ok); no ctrl_bad occurred.\n\n### CORE 1a: STTM \u2192 MMA, same warp\nSetup: warp 0 runs STTM.x8 32x32b, writing lanes 0\u201331. Lanes 32\u2013127 are the in-cell stale reference. MMA is UTCHMMA M128, bf16. Distance d = STTM stall 1 plus pinned NOPs; t1\u2212t0 = 9 + d.\n\nMeasured control words (`dis_ctl_item1.json`):\n- with no fence, the MMA row carries no wait;\n- with a fence, the scheduler makes the MMA wait the fence's SB1.\n\n**(i) STTM-staged TS-A tile (old A 2.0, new 1.0 \u2192 D 32 vs 16), `sA_hts`:**\n- Ordered with no fence at d = 1, 2, 4, 8, 16, 32, 64 (N8 and N256; 4/4 cells each).\n- Also ordered with FENCE.VIEW.ASYNC.T, with fence + dependent LDTM (read-back 0x3f803f80 in 32/32 lanes), and with commit + wait.\n- This CONFIRMS E0549's \"fence not needed for STTM-staged A\" for a single STTM.\n\n**New race: queued STTMs break that** (`res_p13b.json`, `sAq_hts`):\n- Target STTM preceded by 0, 1 or 2 STTM.x8 to other columns: ordered (4/4 each).\n- Preceded by 3, 4 or 8: **REFUTED**. All 32 lanes read the old A (stale 256/256 at N8, 8192/8192 at N256):\n  - q3: 4/4 cells;\n  - q4: 3/4 (the one ordered cell issued 7 cy later, t1\u2212t0 21 vs 14);\n  - q8: 4/4;\n  - batch 1 `sA_hts/q4`: 4/4.\n- Fixes that worked, each 4/4 ordered:\n  - target STTM issued first, then the queue (`t1q`);\n  - FENCE.VIEW.ASYNC.T with the MMA waiting its barrier (`q4fv`);\n  - fence + LDTM + consume (`q4ld`);\n  - commit + wait (`q4cw`);\n  - an 8/16/32/64-cy gap before the MMA (`q4d`).\n- So a TS MMA can read its A tile before the STTMs ahead of it in the queue have landed. A fence that the MMA waits on is sufficient.\n\n**(ii) STTM-written C/bias in D (5.0, then MMA with UPT):**\n- `sD_hts` (TS) and `sD_hss` (SS) are ordered in every cell: no fence at d = 1\u201364, fence, LDTM, commit + wait, and q4 (4/4 each).\n- Unlike UTCCP, STTM \u2192 accumulator has no race.\n\n### CORE 1b: UTCCP.T.S 128x256b \u2192 accumulator D, remaining forms\nSetup: copy writes C = 5 into D columns 0\u20137; the MMA accumulates. Classes are ok / stale_read / lost (from `an_p13.py`).\n\n**Control `cD_hts`** reproduces E0589 \u00a75.11 exactly at N8: lanes 0\u20137 ok, 8\u201323 stale, 24\u2013127 lost (6/6 cells race).\n\n**UTCQMMA TS block-scaled mxf8 (`cD_qs_ts`) and UTCOMMA TS mxf4 (`cD_o2_ts`):** they race with identical signatures:\n- N16, no sync: lanes 0\u201315 ok, 16\u201323 stale, 24\u2013127 lost.\n- FENCE.VIEW.ASYNC.T, even with the MMA waiting the fence's SB1 (control words): lanes 0\u201331 ok, 32\u201339 stale, 40\u2013127 lost.\n- Fence + dependent LDTM + consume: lanes 0\u201355 ok, 56\u201363 stale, 64\u2013127 lost.\n\nIn each form the race appears in all 6 cells (N16/64/256 \u00d7 2 reps) under no-sync, fence and fence + LDTM. Only **commit + mbarrier wait orders them (6/6 cells)**. So for these forms, commit + wait remains the only fix tested that works.\n\n**UTCHMMA.WS TS bf16 M128 (`cD_hws_ts`, N64/N128) is ordered in every cell**, even with no sync (4/4 each for none, fence, LDTM, commit + wait). The mechanism is NOT-EVALUATED.\n\n**2-CTA forms:** NOT-EVALUATED (not built).\n\n### CORE 2: UR write-after-read (Law Y)\n**Toolchain finding first.** KernelScope's exact_safe scheduler already models Law Y for UTCHMMA/UTCCP/UTCBAR, and a span does not stop it:\n- it sets a read barrier on the consumer (UTCHMMA R4/R5, UTCBAR R0);\n- it overrode my pinned `{S1 W- R- B-}` on the UMOV writer with a wait on that barrier (`w_edits.json`, `writer_ctl` wait = 16/32/1).\n\nSo the batch-1 `w1_*` series ran with that protection:\n- every cell read OLD;\n- t1\u2212t0 stays flat at 25 cy (MMA) and 17 cy (UTCBAR) for small d, i.e. the protected writer issued as if d \u2248 14 / \u2248 9 (CONFIRMED, `res_p13_batch1.json`).\n\nThe real test is batch 2 with `w_edit.cubin`:\n- the consumer's stall is set to 1;\n- the writer's wait on the consumer's read barrier is cleared;\n- so the distance is exactly d. t1\u2212t0 = d + 11 (MMA) or d + 8 (UTCCP/UTCBAR/LDTM/STTM) in every cell, which checks the leaf mapping.\n\nDetection controls: `pre` (writer before the consumer) read NEW in all 10 series; `ctl` (tool-scheduled) read OLD in all 10 series.\n\nLast d that read NEW / first d that read OLD (2/2 reps each, uniform over all 1024 cells or 32 lanes; `res_p13b.json`):\n\n| consumer | UR operand | verdict on Law Y | NEW at d \u2264 | OLD from d \u2265 |\n|---|---|---|---|---|\n| UTCHMMA | D TMEM address | CONFIRMED (read late) | 6 | 8 |\n| UTCHMMA | idesc | CONFIRMED (read late) | 6 | 8 |\n| UTCHMMA | B smem descriptor | CONFIRMED (read late) | 4 | 5 |\n| UTCHMMA | A smem descriptor | REFUTED: OLD at every d \u2265 1 | \u2014 | 1 |\n| UTCCP | source descriptor | CONFIRMED (read late) | 4 | 5 |\n| UTCCP | destination TMEM address | REFUTED: OLD at every d \u2265 1 | \u2014 | 1 |\n| UTCBAR | mbarrier address | REFUTED: OLD at every d \u2265 1 | \u2014 | 1 |\n| LDTM | address UR | REFUTED: OLD at every d \u2265 1 | \u2014 | 1 |\n| STTM | address UR | REFUTED: OLD at every d \u2265 1 | \u2014 | 1 |\n| STTM | data register (WAR on the vector source) | REFUTED: OLD at every d \u2265 1 | \u2014 | 1 |\n\n- The B200 hazard is short: at most 8 cy for MMA D/idesc and at most 5 cy for descriptors. The scheduler's protection (\u2248 14 cy for MMA) is conservative.\n- d = 7 was not run, so the MMA D/idesc threshold is only bracketed in (6, 8].\n\n### Law M\n`lawm_e` clears the LDTM's wait on the FENCE.VIEW.ASYNC.T write barrier. Two edits, each on 2 cells:\n- leaf u2: wait mask B2,5 \u2192 B5;\n- leaf u: all waits cleared, B2,3 \u2192 none.\n\nMapping by t1\u2212t0 shift against unedited `lawm`: u2 33 \u2192 24 cy, u 33 \u2192 30 cy, u3 unchanged at 33. The leaf-ID label in `lawm_edits.json` mis-tagged one of these rows.\n\nAll edited and control cells read FRESH (32/32 lanes) \u2192 Law M **REFUTED** for STTM.x1 \u2192 fence \u2192 LDTM.x1 at the same address and about 3 cy distance.\n\nAlso, `nf`: STTM.x1 \u2192 LDTM.x1 with no fence at d = 1\u201332 is FRESH. However the scheduler there made the LDTM wait the STTM's register-read barrier (R5/B5; see `lawm_base_rows.json`), so `nf` is not a no-wait test.\n\n### Traps and toolchain gotchas (no GPU traps or hangs)\n1. **A span pins every control bit.** UTCCP/UTCHMMA rows carry a rule wait (SB5, apparently the alloc's UTCATOMSWS W5), so pinned rows give REFUSED_SCHED \"row cannot be covered without changing a pin\". Unpin tcgen05 rows and pad with pinned NOPs instead (`build1c.log`).\n2. **A per-leaf `__syncwarp()` breaks the match.** Its BRA.DIV slow path re-enters the marker region: REFUSED_MATCH multi_entry_region (`build2*.log`). Fix: one `__syncwarp()` before the tree. Kernel `w_bar_mma` (commit with an MMA outstanding) was dropped because of this.\n3. **exact_safe overrides a pinned writer's `B-`** with a WAR wait (above).\n4. **KernelBox caps an item at 16 buffers.** 22 buffers gave `ValueError: worker layout has 22 buffers > 16`, and batch-1 item 5 was lost; it was re-run in batch 2.\n5. **Per-function inline_sass dry_run is unusable on multi-function files** (\"block 0 has zero matched instances\").\n\n### Remaining (NOT-EVALUATED)\n- UTCCP \u2192 D on 2-CTA forms.\n- UTCCP-form distance ladders beyond d = 1.\n- STTM shapes other than 32x32b.x8, TS kinds other than bf16, cross-warp STTM \u2192 MMA.\n- Queue race on D and on SS.\n- Law Y: d = 7; UTCQMMA/UTCOMMA, scale-factor and sparse-metadata URs; UTCSHIFT; commit with outstanding MMA (`w_bar_mma`); B300.\n- Law M with larger STTMs.",
+  "files": [
+   "<scratch>/tc5/x_p13_order_war/verdicts.json",
+   "<scratch>/tc5/x_p13_order_war/summary_p13.json",
+   "<scratch>/tc5/x_p13_order_war/res_p13_batch1.json",
+   "<scratch>/tc5/x_p13_order_war/res_p13b.json",
+   "<scratch>/tc5/x_p13_order_war/raw_p13.json",
+   "<scratch>/tc5/x_p13_order_war/raw_p13b.json",
+   "<scratch>/tc5/x_p13_order_war/gen_p13.py",
+   "<scratch>/tc5/x_p13_order_war/run_p13.py",
+   "<scratch>/tc5/x_p13_order_war/run_p13b.py",
+   "<scratch>/tc5/x_p13_order_war/an_p13.py",
+   "<scratch>/tc5/x_p13_order_war/verdicts_p13.py",
+   "<scratch>/tc5/x_p13_order_war/binpatch_w.py",
+   "<scratch>/tc5/x_p13_order_war/w_edits.json",
+   "<scratch>/tc5/x_p13_order_war/w_edit.cubin",
+   "<scratch>/tc5/x_p13_order_war/binpatch_m.py",
+   "<scratch>/tc5/x_p13_order_war/lawm_edits.json",
+   "<scratch>/tc5/x_p13_order_war/lawm_edit.cubin",
+   "<scratch>/tc5/x_p13_order_war/lawm_base_rows.json",
+   "<scratch>/tc5/x_p13_order_war/dis_ctl_item1.json",
+   "<scratch>/tc5/x_p13_order_war/p13_1.cu",
+   "<scratch>/tc5/x_p13_order_war/p13_2.cu",
+   "<scratch>/tc5/x_p13_order_war/p13_3.cu",
+   "<scratch>/tc5/x_p13_order_war/gpu_ledger.jsonl",
+   "<scratch>/tc5/x_p13_order_war/tc5x_p13_order_war_1.patches.json",
+   "<scratch>/tc5/x_p13_order_war/tc5x_p13_order_war_2.patches.json",
+   "<scratch>/tc5/x_p13_order_war/tc5x_p13_order_war_3.patches.json"
+  ],
+  "open": [
+   "UTCCP->D race on 2-CTA forms (UTCHMMA/UTCQMMA .2CTA TS): not built, NOT-EVALUATED",
+   "Why UTCHMMA.WS TS is ordered after UTCCP while non-ws TS forms race (mechanism NOT-EVALUATED)",
+   "STTM-queue -> TS-A race: other STTM shapes (x32/x128, 16x*), other TS kinds, D/SS with >=8 queued, exact gap threshold between 1 and 8 cy",
+   "Law Y: MMA D/idesc threshold at d=7 (bracket (6,8]); UTCQMMA/UTCOMMA URs, scale-factor and sparse-metadata URs, UTCSHIFT; UTCBAR with an outstanding MMA (w_bar_mma dropped after REFUSED_MATCH); B300 (K1's original fuzz platform)",
+   "Law M with larger STTM (x32/x128) and larger distances; nf series had a scheduler-inserted LDTM wait on the STTM read barrier, so a no-wait no-fence STTM->LDTM test is still open",
+   "Toolchain: exact_safe silently overrides a pinned writer span's B- with a WAR wait; tcgen05 rows cannot be pinned (rule wait on SB5); per-leaf __syncwarp gives REFUSED_MATCH multi_entry_region; KernelBox items are capped at 16 buffers. These should be added to HARNESS.md gotchas"
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "GPU time 42.96 of 60 Modal GPU-s: batch p13 23.2 s with 5 items, batch p13b 19.76 s with 3 items",
+    "status": "CONFIRMED",
+    "note": "gpu_ledger.jsonl has 2 rows (23.2 + 19.76 = 42.96). run2.log prints gpu_spent 42.96."
+   },
+   {
+    "claim": "Wall clock was about 40 minutes",
+    "status": "NOT-CHECKABLE",
+    "note": "File mtimes in the package span only 23:26 to 23:58 (about 32 min). Reading time before that is not recorded."
+   },
+   {
+    "claim": "96 verdicts: 71 CONFIRMED, 20 REFUTED, 5 NOT-EVALUATED",
+    "status": "CONFIRMED",
+    "note": "The counts match verdicts.json, but the 5 NOT-EVALUATED entries are stale 'cell ran' rows. They belong to the 5 batch-1 w_* kernels lost to the 16-buffer cap. verdicts_p13.py renames w_ to w1_ before its error filter, so these rows were not dropped. All 5 series re-ran in batch 2. They are not open questions, and the real open items (2-CTA, .WS mechanism) are not in verdicts.json."
+   },
+   {
+    "claim": "Artifacts tc5x_p13_order_war_1/2/3 have shas 76b46fba (patch 1), 748610d2 (patch 2) and 901766f2; w_edit.cubin and lawm_edit.cubin were edited on the CPU",
+    "status": "CONFIRMED",
+    "note": "The patches.json files match. Local sha256: w_edit 563342d0 and lawm_edit 4fadb10b, which match the raw_p13b metas. A CPU diff against lawm_base.cubin (748610d2) shows only control bits (>=105) changed, and only in the w_* and lawm functions."
+   },
+   {
+    "claim": "Every cell ran 2 reps; untouched cells held the expected stale value (ctrl_ok); no ctrl_bad",
+    "status": "CONFIRMED",
+    "note": "Recomputed for sA/sAq (lanes 32-127 = 32.0, cols >= N = 100.0) and for sD/cD (cols 8..N-1 = 100+m, cols >= N = 100). Every cell's tag word and runtime leafid/leafpre match its mode."
+   },
+   {
+    "claim": "1a: t1-t0 = 9 + d (d = STTM stall 1 plus pinned NOPs)",
+    "status": "CONFIRMED",
+    "note": "sA/sD no-fence cells give 10, 11, 13, 17, 25, 41, 73 for d = 1, 2, 4, 8, 16, 32, 64; one d=8 cell gave 20. The NOP stalls in dis_ctl_item1.json are S0/S1/S3/S7/S15/S15+S15+S1/4xS15+S3."
+   },
+   {
+    "claim": "Control words: with no fence the MMA carries no wait; with a fence the MMA waits the fence's SB1",
+    "status": "CONFIRMED",
+    "note": "dis_ctl_item1.json sA_hts: FENCE {W1}, UTCHMMA {B1}; the none leaves give UTCHMMA {B-}. In sAq q4fv the fence barrier is SB0 (W0/B0)."
+   },
+   {
+    "claim": "Single STTM.x8 -> TS-A is ordered with no fence at d = 1..64 (N8/N256, 4/4 each), and with fence, with fence+LDTM (0x3f803f80 in 32/32 lanes), and with commit+wait",
+    "status": "CONFIRMED",
+    "note": "Recomputed: lanes 0-31 all 16.0 (256 cells at N8, 8192 at N256) in every cell. The LDTM read-back is 0x3f803f80 in all 32 lanes."
+   },
+   {
+    "claim": "This CONFIRMS E0549's 'fence not needed for STTM-staged A' for a single STTM",
+    "status": "CONFIRMED",
+    "note": "Holds only for one STTM.x8 32x32b from warp 0 (lanes 0-31), bf16 TS M128, N8/N256. The same data refutes it once 3 or more STTMs are queued ahead, which is the usual way to stage a wider K tile."
+   },
+   {
+    "claim": "Queue race: 0/1/2 queued STTM.x8 ordered (4/4); 3/4/8 queued all-stale (q3 4/4, q4 3/4 with the ordered cell at t1-t0 21 vs 14, q8 4/4, batch-1 sA_hts/q4 4/4; 256/256 at N8, 8192/8192 at N256)",
+    "status": "CONFIRMED",
+    "note": "Every number re-derived from raw_p13b.json and raw_p13.json. I also checked that the target STTM's data is in the A columns (0x3F803F80, lanes 0-31) and in every queued column after each run. So the stale cells are a late landing, not a dropped write."
+   },
+   {
+    "claim": "Fixes each 4/4 ordered: t1q, q4fv (MMA waits fence barrier), q4ld, q4cw, q4d with an 8/16/32/64-cy gap; 'a fence that the MMA waits on is sufficient'",
+    "status": "CONFIRMED",
+    "note": "All 4/4 hold. dis_ctl_item1.json shows q4fv UTCHMMA {B0} after FENCE {W0}. 'Sufficient' is tested only with 4 queued STTMs; deeper queues with a fence were not run."
+   },
+   {
+    "claim": "sD_hts and sD_hss are ordered in every cell (no fence d = 1-64, fence, LDTM, commit+wait, q4; 4/4 each)",
+    "status": "CONFIRMED",
+    "note": "Lanes 0-31, cols 0-7 = 37 (TS) or 21 (SS) in all 44+44 cells. The q4 columns 64-95 hold 5.0 at N8 and 5+m at N256, as expected."
+   },
+   {
+    "claim": "Unlike UTCCP, STTM -> accumulator has no race",
+    "status": "UNSUPPORTED",
+    "note": "This goes beyond the tested cells. Only STTM.x8 32x32b from warp 0 (lanes 0-31) was tested, at most 4 queued (the A-side race already appears at 3 queued, and D with 8 or more queued was not run), and only N8/N256. The claim should read 'no race in the tested cells'."
+   },
+   {
+    "claim": "cD_hts control reproduces E0589 section 5.11 at N8: lanes 0-7 ok, 8-23 stale, 24-127 lost (6/6 cells race)",
+    "status": "CONFIRMED",
+    "note": "The README section 5.11 text is identical. At N64/N256 the hts signature is 0-7 ok, 8-127 lost, with no stale lanes."
+   },
+   {
+    "claim": "UTCQMMA TS mxf8 and UTCOMMA TS mxf4 race with identical signatures: no sync 0-15 ok / 16-23 stale / 24-127 lost; fence 0-31 / 32-39 / 40-127; fence+LDTM 0-55 / 56-63 / 64-127",
+    "status": "CONFIRMED",
+    "note": "The two forms are identical in every cell, but the quoted lane splits hold only at N16. At N64/N256 there is no stale class. no-sync: 0-7 ok, lanes 8-15 cols 0-3 ok and cols 4-7 lost, 16-127 lost. fence: 0-23 ok, 24-31 split, 32-127 lost. fence+LDTM: 0-47 ok, 48-55 split, 56-127 lost."
+   },
+   {
+    "claim": "For qs_ts and o2_ts the fence case has the MMA waiting the fence's SB1",
+    "status": "CONFIRMED",
+    "note": "dis_ctl_item1.json cD_qs_ts shows UTCQMMA {B1} after FENCE {W1}. For UTCOMMA the evidence is only in dis_p13_1.json leaf 2 (UTCOMMA {B1}), not in dis_ctl_item1.json."
+   },
+   {
+    "claim": "The race appears in all 6 cells (N16/64/256 x 2) under none, fence and fence+LDTM; only commit+mbarrier wait orders them (6/6)",
+    "status": "CONFIRMED",
+    "note": "Recomputed per lane and per column from raw_p13.json."
+   },
+   {
+    "claim": "UTCHMMA.WS TS bf16 M128 (N64/N128) is ordered in every cell, even with no sync (4/4 each); mechanism NOT-EVALUATED",
+    "status": "CONFIRMED",
+    "note": "All 16 cells are 37.0 in lanes 0-127, cols 0-7. No N8/N16 cells were run. The .WS MMA finishes about 35 cy later than hts (t_done 167 vs 132 at N64), so a plain timing-window explanation is not excluded."
+   },
+   {
+    "claim": "2-CTA forms NOT-EVALUATED (not built)",
+    "status": "CONFIRMED",
+    "note": "No 2-CTA kernel exists in gen_p13.py."
+   },
+   {
+    "claim": "exact_safe models Law Y for UTCHMMA/UTCCP/UTCBAR: a read barrier on the consumer, and the pinned writer's B- is overridden with a wait on it (writer wait 16/32/1)",
+    "status": "CONFIRMED",
+    "note": "In w_edits.json the consumers carry rbar 4/5 (MMA), 4/0 (UTCCP) and 0 (UTCBAR), and the writers wait that bit. It also protects the STTM vector-source WAR (writer waits 4/32). It inserts no WAR wait for the LDTM/STTM address UR."
+   },
+   {
+    "claim": "Batch-1 w1_*: every cell OLD; t1-t0 flat at 25 (MMA, d <= 14) and 17 (UTCBAR, d <= 8), i.e. the protected writer issued as if d ~ 14 / ~ 9",
+    "status": "CONFIRMED",
+    "note": "Recomputed from raw_p13.json. pre = NEW in all 5 series. The flatness comes from the writer's read-barrier wait; the consumer stalls were only S1/S2. The binpatch_w.py docstring blames consumer stalls, which is wrong."
+   },
+   {
+    "claim": "Batch 2 (w_edit.cubin): consumer stall set to 1 and the writer's wait on the consumer's read barrier cleared, so the distance is exactly d",
+    "status": "CONFIRMED",
+    "note": "The conclusion holds by timing, but the edit description is inexact. Only the d=1 consumer rows changed (S2 to S1); the others were already S1. The d=40 leaf was never edited in any series, because binpatch_w's leaf label is off by one (d=40 labelled 16, past the 1..15 gate), so its writer still waited the read barrier. w_sttm needed no edit (its functions are byte-identical to the base), and w_ldtm had only the d=1 stall edit. The no-wait test therefore covers d = 1..32."
+   },
+   {
+    "claim": "t1-t0 = d + 11 (MMA) or d + 8 (UTCCP/UTCBAR/LDTM/STTM) in every cell",
+    "status": "WRONG",
+    "note": "True for 9 of 10 series. The STTM data-register series (w_sttm_data) gives d + 9 in all 30 d-cells (d=1: 10, ..., d=40: 49). The control words match w_sttm, so one extra cycle comes from somewhere not identified."
+   },
+   {
+    "claim": "Detection controls: pre read NEW in all 10 series; ctl read OLD in all 10 series",
+    "status": "CONFIRMED",
+    "note": "Recomputed from raw_p13b.json, 2/2 reps each."
+   },
+   {
+    "claim": "Law Y CONFIRMED (read late) for UTCHMMA D address and idesc: NEW at d <= 6, OLD from d >= 8",
+    "status": "CONFIRMED",
+    "note": "1024/1024 cells uniform per cell. idesc base cols 0-7 = 16 in every cell, so the MMA ran. The idesc OLD signal is the untouched fill (100.0), which is negative evidence and is gated only implicitly."
+   },
+   {
+    "claim": "Law Y CONFIRMED for the UTCHMMA B descriptor (NEW <= 4, OLD >= 5) and the UTCCP source descriptor (NEW <= 4, OLD >= 5)",
+    "status": "CONFIRMED",
+    "note": "Recomputed: uniform over 1024 cells, 2/2 reps."
+   },
+   {
+    "claim": "Law Y REFUTED (OLD at every d >= 1) for the UTCHMMA A descriptor, UTCCP destination TMEM address, UTCBAR mbarrier address, LDTM address, STTM address and STTM data register",
+    "status": "CONFIRMED",
+    "note": "All d-cells are OLD and pre is NEW. Scope: idle tensor pipe, nothing outstanding. UTCBAR was tested only as an empty commit; w_bar_mma, the K1-relevant case of a commit with an outstanding MMA, was not built."
+   },
+   {
+    "claim": "The B200 hazard is short (<= 8 cy MMA D/idesc, <= 5 cy descriptors); the scheduler's ~14 cy protection is conservative",
+    "status": "UNSUPPORTED",
+    "note": "Measured only with an idle tensor pipe: one SS bf16 M128 N8 MMA, no tcgen05 op outstanding, 1 CTA, 2 reps. The protection is a hardware read-scoreboard wait released when the operand is read (about 14 cy after an idle UTCHMMA), not a fixed delay. Whether URs are read later when MMAs are queued ahead, or at larger N (K1's fuzz conditions), was not tested."
+   },
+   {
+    "claim": "d = 7 was not run; the MMA D/idesc threshold is bracketed in (6, 8]",
+    "status": "CONFIRMED",
+    "note": "DIST_W in gen_p13.py omits 7."
+   },
+   {
+    "claim": "lawm_e edits: leaf u2 wait mask B2,5 -> B5; leaf u all waits cleared B2,3 -> none",
+    "status": "WRONG",
+    "note": "The mapping is swapped. In lawm_base_rows.json the block at rows 616-628 has leafpre IMAD R5 = 0x9 and leafid HFMA2 = 9 x 2^-24, so it is leaf u; its LDTM at row 625 got B2,5 -> B5. Rows 632-644 (leaf 0xa = u2) contain row 641, which got B2,3 -> none. u3 (rows 646-658) was not edited. With the correct mapping the full clear gives the larger speed-up, which makes physical sense."
+   },
+   {
+    "claim": "t1-t0 shift vs unedited lawm: u2 33 -> 24 cy, u 33 -> 30 cy, u3 unchanged at 33",
+    "status": "CONFIRMED",
+    "note": "Recomputed from raw_p13b.json (2 cells each)."
+   },
+   {
+    "claim": "The leaf-ID label in lawm_edits.json mis-tagged one of these rows",
+    "status": "WRONG",
+    "note": "All three labels are off by one leaf: 10 is really 9 (u), 11 is really 10 (u2), and 1024 is really 11 (u3). The regex picks up the next block's leafpre or another constant. binpatch_w.py has the same off-by-one."
+   },
+   {
+    "claim": "All edited and control lawm cells read FRESH (32/32 lanes); Law M REFUTED for STTM.x1 -> fence -> LDTM.x1, same address, ~3 cy",
+    "status": "CONFIRMED",
+    "note": "The no-wait cell is u2 (2 cells, STTM S1 + FENCE S2 = 3 cy). In u the LDTM still waits the STTM register-read barrier B5. A stale read would show 0x42c80000, and none occurred."
+   },
+   {
+    "claim": "nf (STTM.x1 -> LDTM.x1, no fence, d = 1-32) is FRESH, but the scheduler made the LDTM wait the STTM read barrier (R5/B5), so it is not a no-wait test",
+    "status": "CONFIRMED",
+    "note": "lawm_base_rows.json rows 495-496 show STTM {R5} and LDTM {B5}, and t1-t0 is flat at 30 for d <= 8. The cause is that the LDTM destination register is allocated to the STTM source register, creating a WAR."
+   },
+   {
+    "claim": "Trap 1: a span pins every control bit; tcgen05 rows carry a rule wait on SB5, so pinned rows give REFUSED_SCHED",
+    "status": "CONFIRMED",
+    "note": "build1c.log: 'row 574/575 cannot be covered without changing a pin ... verify_barriers S5'. The UTCATOMSWS W5 source is plausible (dis_p13_1.json shows UTCATOMSWS {W5})."
+   },
+   {
+    "claim": "Trap 2: a per-leaf __syncwarp's BRA.DIV path re-enters the region (REFUSED_MATCH multi_entry_region); one __syncwarp before the tree fixes it; w_bar_mma dropped because of this",
+    "status": "NOT-CHECKABLE",
+    "note": "REFUSED_MATCH multi_entry_region is confirmed in build2/2c/2d/2e (w_bar_mma) and build2f (w_cp_desc), and build2g succeeds. p13_2_v1.cu has 211 __syncwarp calls and p13_2.cu has 22. The logs never mention BRA.DIV, and w_bar_mma kept failing over 4 builds, so the cause is not shown."
+   },
+   {
+    "claim": "Trap 3: exact_safe overrides a pinned writer's B- with a WAR wait",
+    "status": "CONFIRMED",
+    "note": "w_edits.json writer_ctl wait bits on spans written as {S1 W- R- B-}."
+   },
+   {
+    "claim": "Trap 4: KernelBox caps an item at 16 buffers; 22 buffers lost batch-1 item 5, which was re-run in batch 2",
+    "status": "CONFIRMED",
+    "note": "raw_p13.json item 4 error: 'worker layout has 22 buffers > 16'. Batch 2 used 16/16/10 buffers."
+   },
+   {
+    "claim": "Trap 5: per-function inline_sass dry_run fails on multi-function files ('block 0 has zero matched instances')",
+    "status": "NOT-CHECKABLE",
+    "note": "No log or reply in the package contains that string."
+   },
+   {
+    "claim": "No GPU traps or hangs",
+    "status": "CONFIRMED",
+    "note": "All launched items returned ok. The one failure is a pre-launch layout ValueError."
+   }
+  ],
+  "method_flaws": [
+   "The leaf-ID labels in binpatch_m.py and binpatch_w.py are off by one: the regex reads the next block's leafpre or another constant. As a result the Law M edit-to-leaf mapping in the findings and verdicts.json is swapped (u got B2,5->B5, u2 got B2,3->none), and the d=40 leaf in every w_* series was never edited, so its writer still waits the consumer read barrier. Verdicts are unaffected only because timing and values happen to agree.",
+   "The Law Y thresholds (D/idesc NEW <= 6 / OLD >= 8; descriptors <= 4 / >= 5) were measured only with an idle tensor pipe: one SS bf16 M128 N8 MMA, no outstanding tcgen05 op, an empty UTCBAR commit, 1 CTA, 2 reps. 'Hazard at most 8 cy' and 'scheduler protection conservative' are extrapolations. The protection is a hardware read scoreboard released when the operand is read, not a fixed delay, and the queued-pipe case K1's fuzz exercised (w_bar_mma) was dropped.",
+   "There are only 2 reps per distance, so intermittent misses near the threshold (K1 reported 5-264/1000) cannot be excluded. Thresholds are deterministic only within 2/2 reps.",
+   "w_mma_idesc labels a cell OLD from the untouched fill value (cols 8-15 == 100.0), which is negative evidence. The verdict code does not gate on base_ok (cols 0-7 == 16), although the data happen to show 1024/1024 in every cell.",
+   "The STTM->D test covers only warp 0 (lanes 0-31), STTM.x8 32x32b, and at most 4 queued STTMs, while the A-side queue race appears at 3 or more. 'STTM -> accumulator has no race' extrapolates beyond these cells.",
+   "The UTCQMMA/UTCOMMA race signatures are quoted at N16 for all three mechanisms, but they change with N: at N64/N256 there is no stale class, and the boundary lanes split by column (cols 0-3 ok, cols 4-7 lost).",
+   ".WS ordering was tested only at N64/N128, with no distance ladder. The .WS MMA completes about 35 cy later than hts, so 'ordered' may be a timing window rather than an ordering guarantee.",
+   "verdicts_p13.py renames batch-1 w_ kernels to w1_ before filtering errored cells. This leaves 5 stale NOT-EVALUATED 'cell ran' verdicts for series that ran successfully in batch 2. The verdict tally therefore misstates what is open, and the real open items are absent from verdicts.json.",
+   "The w_sttm_data timing intercept is d+9, not d+8, and the extra cycle is not explained. Whether the hardware delays the vector MOV writer behind the STTM's register read is not resolved.",
+   "The Law M REFUTED verdict rests on 2 cells (u2, all waits cleared) at one distance (~3 cy) with STTM.x1/LDTM.x1. There is no positive control showing a stale LDTM is observable in this scaffold.",
+   "The nf leaves alias the LDTM destination register with the STTM source register. This forced a scheduler WAR wait, so the no-fence, no-wait STTM->LDTM case was never run.",
+   "dis_ctl_item1.json omits cD_o2_ts and cD_hws_ts. The UTCOMMA fence-wait claim rests on dis_p13_1.json leaf 2 instead."
+  ],
+  "corrected_md": "## p13_order_war (E0590 follow-up to E0589): results (corrected after review)\n\n**GPU time: 42.96 of 60 Modal GPU-s** (`gpu_ledger.jsonl`), spent in two batches:\n- `p13`: 23.2 s, 5 items.\n- `p13b`: 19.76 s, 3 items.\n\nThe package files carry mtimes from 23:26 to 23:58.\n\n**Verdict tally.** `verdicts.json` holds 96 entries: 71 CONFIRMED, 20 REFUTED, 5 NOT-EVALUATED.\n- The 5 NOT-EVALUATED entries are stale \"cell ran\" rows for the batch-1 w_* kernels lost to the 16-buffer cap. `verdicts_p13.py` renames w_ to w1_ before it filters errors, so these rows survived.\n- All five series re-ran in batch 2 and are evaluated below.\n- The real open items are listed under Remaining. They are not in `verdicts.json`.\n\n**Instruments.** The scaffold is `gen_p13.py`: a binary tree of `__sass__` leaves selected by cfg word 13. Mbarriers are re-initialised for every cell, and leaf-ID asm sits before and after each block.\n\nArtifacts (B200):\n- `tc5x_p13_order_war_1`: patch 1, sha 76b46fba.\n- `tc5x_p13_order_war_2`: patch 2, sha 748610d2.\n- `tc5x_p13_order_war_3`: sha 901766f2.\n\nBinary-edited cubins:\n- `w_edit.cubin`: sha 563342d0.\n- `lawm_edit.cubin`: sha 4fadb10b.\n\nA CPU diff against base 748610d2 shows that only control bits changed, and only in the w_* and lawm functions.\n\nEvery cell ran 2 reps. The runtime leafid and leafpre matched the mode in every cell. In the ordering kernels, every untouched cell held its expected stale value (no ctrl_bad).\n\n### CORE 1a: STTM -> MMA, same warp\nSetup:\n- Warp 0 runs STTM.x8 32x32b into lanes 0-31; lanes 32-127 are the in-cell reference.\n- The MMA is UTCHMMA M128 bf16.\n- t1-t0 = 9 + d.\n\nControl words (`dis_ctl_item1.json`):\n- With no fence, the MMA carries no wait.\n- With a fence, the MMA waits the fence barrier: SB1 in sA, SB0 in sAq q4fv.\n\n**(i) STTM-staged TS-A (old A 2.0 gives D 32, new A 1.0 gives D 16).**\n- A single STTM.x8 is ordered with no fence at d = 1, 2, 4, 8, 16, 32, 64 (N8 and N256, 4/4 each).\n- It is also ordered with a fence, with fence + dependent LDTM (read-back 0x3f803f80 in 32/32 lanes), and with commit + wait.\n- This confirms E0549's \"fence not needed for STTM-staged A\" only for one STTM.x8 from one warp.\n\n**Queued STTMs break it** (`raw_p13b.json`):\n- With 0, 1 or 2 STTM.x8 to other columns queued ahead of the target STTM: ordered (4/4 each).\n- With 3, 4 or 8 queued: all 32 lanes read the old A (256/256 cells at N8, 8192/8192 at N256).\n  - q3: 4/4 cells.\n  - q4: 3/4; the ordered cell issued 7 cy later (t1-t0 21 vs 14).\n  - q8: 4/4.\n  - Batch-1 q4: 4/4.\n- After every run the target and queued data are present in TMEM, so this is a late landing, not a lost write.\n\nFixes, each 4/4 at q4 (deeper queues with a fix were not tested):\n- target STTM issued first (t1q);\n- FENCE.VIEW.ASYNC.T with the MMA waiting its barrier;\n- fence + LDTM + consume;\n- commit + wait;\n- an 8/16/32/64-cy gap before the MMA.\n\nThe exact gap threshold lies between 1 and 8 cy.\n\n**(ii) STTM-written C/bias in D (5.0, then MMA with UPT).** `sD_hts` and `sD_hss` are ordered in every cell: no fence at d = 1-64, fence, LDTM, commit + wait, and q4 (4/4 each).\n\nThese cells show no STTM -> accumulator race. That covers only warp 0, STTM.x8, at most 4 queued, N8/N256; \"no race\" in general is not established.\n\n### CORE 1b: UTCCP.T.S 128x256b -> accumulator D\n**Control `cD_hts`** matches E0589 \u00a75.11 at N8: lanes 0-7 ok, 8-23 stale, 24-127 lost (6/6 cells race). At N64/N256 it is 0-7 ok, 8-127 lost.\n\n**UTCQMMA TS mxf8 and UTCOMMA TS mxf4** race identically, but the signature depends on N.\n\n| sync | N16 | N64 / N256 |\n|---|---|---|\n| none | 0-15 ok, 16-23 stale, 24-127 lost | 0-7 ok; lanes 8-15 cols 0-3 ok, cols 4-7 lost; 16-127 lost |\n| fence | 0-31 ok, 32-39 stale, 40-127 lost | 0-23 ok; 24-31 split; 32-127 lost |\n| fence + LDTM | 0-55 ok, 56-63 stale, 64-127 lost | 0-47 ok; 48-55 split; 56-127 lost |\n\nWith the fence, the MMA waits the fence's SB1 (`dis_ctl_item1.json` for qs, `dis_p13_1.json` leaf 2 for o2).\n\nThe race appears in all 6 cells under none, fence and fence + LDTM. Only commit + mbarrier wait orders these forms (6/6).\n\n**UTCHMMA.WS TS M128** (N64/N128) is ordered in all 16 cells, including with no sync.\n- The mechanism is NOT-EVALUATED.\n- No N8/N16 cells and no distance ladder were run.\n- The .WS MMA completes about 35 cy later (t_done 167 vs 132 at N64), so a timing-window explanation is open.\n\n**2-CTA forms:** NOT-EVALUATED (not built).\n\n### CORE 2: UR write-after-read (Law Y)\n**What the scheduler does.** KernelScope exact_safe gives UTCHMMA, UTCCP and UTCBAR a read barrier, and makes the pinned UMOV writer wait it, overriding the pinned `B-` (`w_edits.json`). It also protects the STTM vector-source WAR. It inserts no WAR wait for the LDTM or STTM address UR.\n\n**Batch 1 (tool-scheduled).** Every cell read OLD. t1-t0 is flat at 25 cy (MMA, d <= 14) and 17 cy (UTCBAR, d <= 8), so the read barrier released about 14 cy (MMA) and 9 cy (UTCBAR) after issue.\n\n**Batch 2 (`w_edit.cubin`).**\n- The writer's wait on the consumer's read barrier was cleared for d = 1..32 in the MMA, UTCCP, UTCBAR and STTM-data series.\n- The d=1 consumer stall changed from S2 to S1; the other consumers were already S1.\n- The d=40 leaf was not edited (binpatch_w's leaf label is off by one), so its writer still waited. It is OLD regardless.\n- w_sttm needed no edit (byte-identical to the base); w_ldtm had only the d=1 stall edit.\n\nTiming: t1-t0 = d + 11 (MMA) or d + 8 (UTCCP, UTCBAR, LDTM, STTM address) in every cell, but d + 9 for the STTM data series. The cause of that extra cycle is not identified.\n\nControls: pre read NEW and ctl read OLD in all 10 series.\n\n| consumer | UR operand | Law Y (idle pipe) | NEW at d <= | OLD from d >= |\n|---|---|---|---|---|\n| UTCHMMA | D TMEM address | read late | 6 | 8 |\n| UTCHMMA | idesc | read late | 6 | 8 |\n| UTCHMMA | B smem descriptor | read late | 4 | 5 |\n| UTCHMMA | A smem descriptor | OLD at every d >= 1 | none | 1 |\n| UTCCP | source descriptor | read late | 4 | 5 |\n| UTCCP | destination TMEM address | OLD at every d >= 1 | none | 1 |\n| UTCBAR (empty commit) | mbarrier address | OLD at every d >= 1 | none | 1 |\n| LDTM | address UR | OLD at every d >= 1 | none | 1 |\n| STTM | address UR | OLD at every d >= 1 | none | 1 |\n| STTM | data register | OLD at every d >= 1 | none | 1 |\n\nThe table rests on 2 reps per distance. Cells are uniform over 1024 cells or 32 lanes, or one poll bit for UTCBAR. d = 7 was not run, so the D/idesc threshold is bracketed in (6, 8].\n\n**Scope.** These are idle-pipe values:\n- one SS N8 MMA (idesc N8 -> N16);\n- nothing outstanding;\n- an empty commit;\n- 1 CTA.\n\nThe scheduler's protection is a hardware read scoreboard, not a fixed delay. So \"the hazard is at most 8 cy and the protection is conservative\" is NOT-EVALUATED with MMAs queued ahead, at larger N, or for a commit tracking an outstanding MMA (`w_bar_mma` was not built).\n\n### Law M\nThe leaf labels in `lawm_edits.json` are all off by one (10/11/1024 are really 9/10/11).\n\nFrom `lawm_base_rows.json`, using the leafpre and leafid immediates:\n- **Leaf u (row 625):** LDTM wait B2,5 -> B5. The fence bit is cleared, but the LDTM still waits the STTM register-read barrier. t1-t0 goes from 33 to 30.\n- **Leaf u2 (row 641):** B2,3 -> none, all waits cleared. t1-t0 goes from 33 to 24.\n- **Leaf u3:** unedited, 33.\n\nAll edited and control cells read FRESH (32/32 lanes, 2 cells each). So Law M is REFUTED for STTM.x1 -> FENCE.VIEW.ASYNC.T -> LDTM.x1 at the same address, about 3 cy apart and with no wait (u2, 2 cells).\n\n`nf` (no fence, d = 1-32) is FRESH, but the LDTM waited the STTM read barrier R5/B5. The scheduler put that wait there because the LDTM destination register is the STTM source register. So a no-wait, no-fence STTM -> LDTM test is still open.\n\n### Toolchain gotchas (no GPU traps or hangs)\n1. **A span pins every control bit.** tcgen05 rows carry a rule wait on SB5, so pinned rows give REFUSED_SCHED (`build1c.log`). Unpin them and pad with pinned NOPs instead.\n2. **REFUSED_MATCH multi_entry_region** hit w_bar_mma in 4 builds and w_cp_desc in 1. Builds succeeded after per-leaf `__syncwarp()` calls were replaced by one before the tree. The logs do not show that the BRA.DIV path was the cause. w_bar_mma was dropped.\n3. **exact_safe overrides a pinned writer's `B-`** with a WAR wait.\n4. **KernelBox caps an item at 16 buffers.** 22 buffers lost batch-1 item 5; it was re-run in batch 2.\n5. The \"zero matched instances\" dry_run failure is not evidenced in the package files.\n6. The leaf-label regex in binpatch_*.py is off by one leaf.\n\n### Remaining (NOT-EVALUATED)\n- UTCCP -> D: 2-CTA forms; distance ladders beyond d = 1; .WS at N8/N16 and with a ladder.\n- STTM -> MMA: other STTM shapes; other TS kinds; cross-warp STTM -> MMA; STTM -> D with 8 or more queued; STTM -> MMA from warps 1-3; a fence with deeper queues.\n- Law Y: d = 7; a busy pipe (MMAs queued ahead) and larger N; UTCQMMA/UTCOMMA, scale-factor and sparse-metadata URs; UTCSHIFT; commit with an outstanding MMA; B300; more than 2 reps near the thresholds.\n- Law M: larger STTMs and more distances; a no-wait, no-fence STTM -> LDTM."
+ }
+}

@@ -1,0 +1,14 @@
+# Launch plan for softmax_rows (docs/LAUNCH_PLAN.md): 2048 rows x 4096 columns,
+# one 256-thread CTA per row. 33 MB in (each row is loaded once and kept in
+# registers) and 33 MB out.
+grid = [2048, 1, 1]
+block = [256, 1, 1]
+smem = 0
+atol = 1e-5
+rtol = 1e-5
+bench = { benchtime = 0.5 }
+trace = { warp = 0 }
+
+[args]
+in = { fill = "randn", n = 8388608 }          # 2048 x 4096 floats
+out = { fill = "zero", n = 8388608 }

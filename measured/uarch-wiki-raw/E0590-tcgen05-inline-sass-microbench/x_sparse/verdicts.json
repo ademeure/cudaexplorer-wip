@@ -1,0 +1,310 @@
+[
+ {
+  "q": "1",
+  "claim": "Metadata nibble code semantics (all kinds): per group, first compressed element takes logical index idx0=min(bits[1:0],2), second takes idx1=max(bits[3:2],1); no trap for any of the 16 codes. Units: element for f16/bf16/e4m3/u8/mxf8 (group = 4 K), 16-bit half for tf32 (group = 2 tf32 = 4 halves), pair of fp4 for mxf4/nvf4 (group = 8 K = 4 pairs)",
+  "verdict": "CONFIRMED",
+  "source": "expA_bf16.json, expA_tf32_e4m3_u8_mxf8_mxf4_nvf4_f16.json (cells '<kind> code 0'..'<kind> code f', dense controls)",
+  "t": "08:25:08"
+ },
+ {
+  "q": "4",
+  "claim": "tf32 sparse value-gate anomaly reproduced: meta word 0x3f800000 at TMEM col 448 gives D=6 (not 8) per MMA in rows with (m//8) odd, 8 in rows with (m//8) even; single nibble=8 at nibbles 0-3 hits rows (m//8) even, nibbles 4-7 hits rows (m//8) odd; cause: nibble 5 of 0x3f800000 = code 8 = halves (0,2) = low half of el0 + low half of el1 = 0 for tf32 (zero product), read by the rows using the upper 16 bits; each nibble feeds 2 K-groups (g and g+4) so 2 of 8 products vanish. Throughput probe: 64 rows x 2 checked cols = 128 bad/CTA, lane0 col0 correct",
+  "verdict": "CONFIRMED",
+  "source": "expT.json cells 'tf32 sp M128 N64 meta@448=fill_a (probe replica)', 'tf32 sp meta=0x4.. nibble{0..7}=8', controls 'tf32 sp meta=0x44444444' / '0xeeeeeeee' (8.0 everywhere), 'bf16 sp meta@448=fill_a' (16.0 everywhere)",
+  "t": "08:25:08"
+ },
+ {
+  "q": "1",
+  "claim": "e4m3 (kind::f8f6f4) M=128 SS sp_id2=0: metadata of row m is lane m (TMEM lane = row), 64 bits: column meta+0 nibbles 0..7 -> K-groups 0..7 (k 0..31), column meta+1 nibbles 0..7 -> K-groups 8..15 (k 32..63); columns meta+2, meta+3 unused",
+  "verdict": "CONFIRMED",
+  "source": "expB_e4m3_M128_sp0_m256.json ('B c0 n0'..'B c1 n7' consistent=True, 'B c2/c3 *' empty; L c0/c1: row m changed groups = bits of m); anB_e4m3_M128_sp0_m256.json",
+  "t": "08:30:33"
+ },
+ {
+  "q": "1",
+  "claim": "Element-wise 2:4 (not pair-wise) for kind::f8f6f4 e4m3, kind::i8 (u8) and kind::mxf8f6f4 (mxf8): code 0x8 selects k=4g+0 and 4g+2 (single bytes), code 0x1 duplicates k=4g+1",
+  "verdict": "CONFIRMED",
+  "source": "expA_tf32_e4m3_u8_mxf8_mxf4_nvf4_f16.json cells 'e4m3 code 8', 'u8 code 8', 'mxf8 code 8', 'e4m3 code 1'",
+  "t": "08:30:33"
+ },
+ {
+  "q": "1",
+  "claim": "mxf4 and nvf4 (UTCOMMA / UTCOMMA.4X): 4:8 pair-wise sparsity: one nibble per 8 logical K (4 fp4 pairs); idx units are pairs: code 4 -> k 8g+0..3, code 8 -> 8g+{0,1,4,5}, code e -> 8g+4..7; same idx0<=2 / idx1>=1 clamping",
+  "verdict": "CONFIRMED",
+  "source": "expA_tf32_e4m3_u8_mxf8_mxf4_nvf4_f16.json cells 'mxf4 code 0..f', 'nvf4 code 0..f'",
+  "t": "08:30:33"
+ },
+ {
+  "q": "1",
+  "claim": "tf32: one nibble per 2 tf32 elements; indices address 16-bit halves (like f16): valid codes 0x4 (element 0) and 0xE (element 1); code 0 behaves as 4 (clamp), codes 1/5 give half1,half1 (B high half duplicated -> 1+2^-10 after tf32 truncation), codes 8-b give halves (0or1,2) -> low half of el1 as high half -> 0 for our data, codes 2,3,6,7 give (half2, half1)",
+  "verdict": "CONFIRMED",
+  "source": "expA_tf32_e4m3_u8_mxf8_mxf4_nvf4_f16.json cells 'tf32 code 0..f' (junk values 1.0009765625*2^j for codes 1,5)",
+  "t": "08:30:33"
+ },
+ {
+  "q": "3",
+  "claim": "Invalid metadata (repeated index, idx0>idx1, idx0=3, idx1=0) never traps and never zeroes: all 16 nibble codes x 8 kinds completed (136/136 ok, timeout 4 s, one cfg per item); the hardware clamps idx0 to <=2 and idx1 to >=1, then gathers whatever those indices select (duplicates multiply the same B element twice; reversed pairs are used as-is). Only tf32 shows 'zero/garbage' because its indices address 16-bit halves, so mixed halves form new tf32 bit patterns",
+  "verdict": "CONFIRMED",
+  "source": "expA_bf16.json, expA_tf32_e4m3_u8_mxf8_mxf4_nvf4_f16.json (status ok for all 136 cells)",
+  "t": "08:30:45"
+ },
+ {
+  "q": "1",
+  "claim": "tf32 M=128 SS sp_id2=0 metadata layout: K-group g (2 tf32 elements; 8 groups) of row m lives in column meta+0, lane (m & ~15) | (m & 7) | ((g//4) << 3), nibble 4*((m>>3)&1) + g%4 of the 32-bit word. I.e. each lane word holds two 16-bit chunks: low half = row (lane & ~8), high half = row (lane | 8), both for K-half (lane>>3)&1. Columns meta+1..3 unused. 1024/1024 (m,g) match",
+  "verdict": "CONFIRMED",
+  "source": "expL2_tf32_M128_sp0_m256_h_ss.json (table), anB_tf32_M128_sp0_m256.json, check_layout.py f16M128",
+  "t": "08:31:12"
+ },
+ {
+  "q": "1",
+  "claim": "e4m3 M=128: lane = row m verified for all 128 rows in both metadata columns (single-bit lane code, 256/256 row x column patterns match)",
+  "verdict": "CONFIRMED",
+  "source": "expB_e4m3_M128_sp0_m256.json 'L' section c0,c1 (c2,c3 empty)",
+  "t": "08:31:17"
+ },
+ {
+  "q": "1",
+  "claim": "mxf4 M=128 SS sp_id2=0: same as 8-bit kinds: lane = row m, 64 bits: column meta+0 nibble i -> K-group i (k 8i..8i+7), column meta+1 nibble i -> K-group 8+i; meta+2/+3 unused; lane=row verified 256/256",
+  "verdict": "CONFIRMED",
+  "source": "expB_mxf4_M128_sp0_m256.json ('B c0/c1 n*' consistent=True; 'L' c0,c1)",
+  "t": "08:31:24"
+ },
+ {
+  "q": "1",
+  "claim": "u8 (kind::i8) M=128 SS sp_id2=0: identical to e4m3: lane = row m (256/256), column meta+0 nibbles 0-7 -> groups 0-7, column meta+1 -> groups 8-15, meta+2/3 unused",
+  "verdict": "CONFIRMED",
+  "source": "expB_u8_M128_sp0_m256.json ('B' and 'L' sections)",
+  "t": "08:32:13"
+ },
+ {
+  "q": "1",
+  "claim": "bf16 (and f16, same B/L patterns) M=128 SS sp_id2=0 metadata layout = tf32's: K-group g (4 logical K; 8 groups) of row m at column meta+0, lane (m & ~15) | (m & 7) | ((g//4)<<3), nibble 4*((m>>3)&1) + g%4. 1024/1024 (m,g) match for bf16; f16 B/L patterns identical to bf16",
+  "verdict": "CONFIRMED",
+  "source": "expL2_bf16_M128_sp0_m256_h_ss.json + anB_bf16_M128_sp0_m256.json (check_layout.py f16M128: 1024/1024); expB_f16_M128_sp0_m256.json L section identical to expB_bf16",
+  "t": "08:33:42"
+ },
+ {
+  "q": "2",
+  "claim": "Sparsity selector idesc[1:0] for 16-bit kinds (bf16, tf32; M=128 SS): selector 1 makes the MMA read metadata column meta+1 instead of meta+0, with the identical lane/16-bit-half/nibble layout (per-row nibble feed of selector 1 == selector 0 shifted by +1 column for all 128 rows x 8 groups); columns meta+0, +2..+7 not read",
+  "verdict": "CONFIRMED",
+  "source": "expB_bf16_M128_sp1_m256_nol.json, expB_tf32_M128_sp1_m256_nol.json ('B c1 n*' non-empty, all other columns empty), anB_{bf16,tf32}_M128_sp{0,1}_m256*.json",
+  "t": "08:37:00"
+ },
+ {
+  "q": "5",
+  "claim": "Sparse A operand (SS): compressed K/2 per row = 32 bytes per MMA for every kind (bf16/f16 16 el, tf32 8, e4m3/u8/mxf8 32, mxf4/nvf4 64 fp4), K-major no-swizzle core matrices exactly like a dense A of 32 B (LBO=128, SBO=256); B is the full logical K (64 B/row: bf16 K=32, tf32 K=16, 8-bit K=64, fp4 K=128)",
+  "verdict": "CONFIRMED",
+  "source": "every EXP-A/B/TS SS cell (e.g. expTS.json 'bf16 M128 SS code4' 128/128 rows; expA_*.json dense controls)",
+  "t": "08:37:34"
+ },
+ {
+  "q": "5",
+  "claim": "Sparse TS (A from TMEM; h_ts bf16/tf32, q_ts e4m3, qs_ts mxf8, o4_ts nvf4): compressed A row m at TMEM lane = D-lane of row m, 8 consecutive 32-bit columns (32 B), elements packed little-endian (2 x 16-bit, 4 x 8-bit, 8 x fp4 per column) = the dense TS-A layout with K replaced by K/2; all rows match for metadata codes 4 and e at M=128 and M=64 (64-row TS uses lanes (m//16)*32+m%16)",
+  "verdict": "CONFIRMED",
+  "source": "expTS.json cells '<kind> M128 TS code4/codee', '<kind> M64 TS code4/codee' (rows matching 128/128, 64/64)",
+  "t": "08:37:34"
+ },
+ {
+  "q": "5",
+  "claim": "Sparse M=64 (SS and TS; bf16, tf32, e4m3) D layout = dense M=64 layout: row m in TMEM lane (m//16)*32 + m%16, column n; no write to any other lane or to columns >= N (sentinel intact)",
+  "verdict": "CONFIRMED",
+  "source": "expTS.json cells '<kind> M64 SS/TS code*' (writes outside D = 0)",
+  "t": "08:37:34"
+ },
+ {
+  "q": "5",
+  "claim": "i8 (u8) TS not evaluated: tc5_sem has no sem_i_ts kernel [superseded later: evaluated on artifact tc5x_sparse_1, see the i8 TS CONFIRMED entry / expX1.json]",
+  "verdict": "NOT-EVALUATED",
+  "source": "gen_sem kernel list (sem_all.cu)",
+  "t": "08:37:34"
+ },
+ {
+  "q": "1",
+  "claim": "Metadata TMEM address alignment: meta column 257 (odd) -> CUDA_ERROR_MISALIGNED_ADDRESS (716) for bf16 and e4m3 (16/16 cells each); column 258 (even, not 4-aligned) runs; lane field 32 (meta_rel = 32<<16 | 256) runs",
+  "verdict": "CONFIRMED",
+  "source": "expL3ref_{bf16,e4m3}_M128_sp0_m257_*.pkl (all ERR 716), expL3ref_*_m258_*.pkl, expL3ref_*_m2097408_*.pkl (all ok); coll4.log",
+  "t": "08:40:50"
+ },
+ {
+  "q": "2",
+  "claim": "Selector legality (one cfg per item, M=128 and M=64): f16/bf16/tf32 accept sp_id2 in {0,1}; sp_id2 = 2 or 3 -> CUDA_ERROR_ILLEGAL_INSTRUCTION (715). e4m3, u8 (i8), mxf8, mxf4, nvf4 accept only sp_id2 = 0; 1, 2, 3 -> CUDA_ERROR_ILLEGAL_INSTRUCTION (715). Legal non-zero selector reproduces the code-4 selection in all rows",
+  "verdict": "CONFIRMED",
+  "source": "expSEL.json (48 cells; ERR strings verbatim)",
+  "t": "08:41:14"
+ },
+ {
+  "q": "5",
+  "claim": "Sparse .ws D layout == dense .ws D layout (bf16 UTCHMMA.WS, exact (m,n)->(lane,col) map equality, all cells present, no stray writes): M=32: (m,n) -> lane 32*(n div (N/4)) + m, col n mod (N/4); M=64: lane 64*(n div (N/2)) + m, col n mod (N/2); M=128: lane m, col n; for N = 64 and 128. Non-ws sparse M=64/M=128 maps also equal dense",
+  "verdict": "CONFIRMED",
+  "source": "expWS.json (all 16 cells; printed 'sparse map == dense map: True' for 8 pairs)",
+  "t": "08:41:14"
+ },
+ {
+  "q": "1",
+  "claim": "nvf4 M=128 metadata: lane = row m, column meta+0 nibble i -> K-group i (8 fp4 each), column meta+1 nibble i -> group 8+i (2048/2048 (m,g) match lane, column and nibble); mxf8: lane = row m, col meta+0/meta+1 nibbles -> groups 0-7 / 8-15 (see check)",
+  "verdict": "CONFIRMED",
+  "source": "expL3_nvf4_M128_sp0_m256_o4_ss.json, expL3_mxf8_M128_sp0_m256_qs_ss.json (check3.py i8M128)",
+  "t": "08:41:38"
+ },
+ {
+  "q": "1",
+  "claim": "M=64 metadata layout: 16-bit kinds (bf16, tf32): the M=128 formula applied to the D-lane: (m,g) -> column meta+0, lane (dl & ~15) | (m & 7) | ((g//4) << 3) with dl = (m//16)*32 + m%16, nibble 4*((m>>3)&1) + g%4 (512/512). 8-bit kinds (e4m3, u8): lane = D-lane (m//16)*32 + m%16, col meta+g//8, nibble g%8 (1024/1024). Lanes 16-31 of each quadrant are never read",
+  "verdict": "CONFIRMED",
+  "source": "expL3_{bf16,tf32}_M64_sp0_m256_h_ss.json (check3.py f16M64_dlane), expL3_{e4m3,u8}_M64_sp0_m256_{q,i}_ss.json (check3.py i8M64_dlane)",
+  "t": "08:41:38"
+ },
+ {
+  "q": "1",
+  "claim": "Metadata address: column 258 (2-aligned) is used exactly (bf16 reads col 258, e4m3 cols 258/259; 1024/1024 and 2048/2048 (m,g) match the M=128 laws shifted by +2 columns); the lane field of the metadata address (32<<16) is ignored at M=128 (layout identical to lane 0, 1024/1024 and 2048/2048)",
+  "verdict": "CONFIRMED",
+  "source": "expL3_{bf16,e4m3}_M128_sp0_m258_*.json, expL3_{bf16,e4m3}_M128_sp0_m2097408_*.json (image placed at TMEM col 256 via META_IMG_COL=0)",
+  "t": "08:43:20"
+ },
+ {
+  "q": "1",
+  "claim": "End-to-end prediction (retrodiction-free): random compressed A, random B, random VALID per-(row,group) codes placed by the derived laws, ALL other metadata bits (other columns, unused halves/lanes) random garbage; D == numpy gather-GEMM exactly in 36/36 cells (0 mismatches of 389,120 values, 0 stray writes): 8 kinds at M=128 (2 seeds each), bf16/tf32/e4m3/u8 at M=64, selector 1 for bf16/f16/tf32 at M=128 and M=64, TS for bf16/tf32/e4m3/mxf8/nvf4 (M=128) and bf16/e4m3 (M=64), N=256 for bf16/e4m3/nvf4",
+  "verdict": "CONFIRMED",
+  "source": "expVAL.json (all cells mismatches=0, stray=0); generator exp_val.py (place() = the law)",
+  "t": "08:44:40"
+ },
+ {
+  "q": "2",
+  "claim": "Selector 1 (bf16, tf32, M=128): full (lane, column, nibble) identification = the selector-0 law with column meta+1 (1024/1024 each); columns meta+0 and meta+2 not read",
+  "verdict": "CONFIRMED",
+  "source": "expL3_{bf16,tf32}_M128_sp1_m256_h_ss.json",
+  "t": "08:48:01"
+ },
+ {
+  "q": "1",
+  "claim": "Sub-byte element types under sparse kind::f8f6f4 (e2m1, e2m3, e3m2, and A=e4m3 x B=e2m1) follow the 8-bit law (element-wise 2:4, lane = D-lane, col g//8, nibble g%8) with the dense 'chunk16' operand container (compressed A = 32 elements in 2 chunks, B = 64 elements in 4 chunks): 8/8 cells exact at M=128 and M=64 with random codes and garbage elsewhere",
+  "verdict": "CONFIRMED",
+  "source": "expVAL2.json (mismatches 0 in all 8 cells)",
+  "t": "08:48:11"
+ },
+ {
+  "q": "1",
+  "claim": "tf32 half-index model exact: with B pair (1+2^-8, 1+2^-9) the MMA uses tf32trunc((H[idx1]<<16)|H[idx0]) with H = [lo(el0), hi(el0), lo(el1), hi(el1)], idx0=min(code&3,2), idx1=max(code>>2,1): 16/16 codes match bit-exactly (e.g. code 8 -> 2.0078125, code 9 -> 2.001953125)",
+  "verdict": "CONFIRMED",
+  "source": "expTF.json (match=True for codes 0..f)",
+  "t": "08:50:04"
+ },
+ {
+  "q": "1",
+  "claim": "Block-scale factors under sparsity (mxf8 1X, mxf4 2X, nvf4 4X; M=128 SS): same TMEM layout and scale count per MMA as dense; each scale covers twice the logical K: SFA(m, blk) at lane m, column sfa + m//32, byte blk with blk = compressed position j // B (B = 32 for mx, 16 for nv); SFB(n, blk) at lane 32*(m//32) + n%32 (each D-row quadrant reads its own copy), column sfb + n//32, byte = logical k // (2B). Dense control obeys the same law with blk = k // B. 100% of probed cells (18 configs, 102,400 cells) match",
+  "verdict": "CONFIRMED",
+  "source": "expSF2.json + check_sf.py/check_sf.json (all ok/tot equal); expSF.json (first pass)",
+  "t": "08:50:04"
+ },
+ {
+  "q": "1",
+  "claim": ".ws sparse (UTCHMMA.WS bf16/tf32) metadata law: lane block b computes D columns [b*N/nb, (b+1)*N/nb) (nb = 4 for M=32, 2 for M=64, 1 for M=128; lane block = 128/nb lanes) and reads its OWN copy of the metadata: (row m, group g) at column meta+0, lane (128/nb)*b + ((m & ~15) | (m & 7) | ((g//4)<<3)), nibble 4*((m>>3)&1) + g%4. Probed with B one-hot shifted into every lane block (M=32 shifts 0/32/64/96, M=64 0/64, M=128 64; N=128): 2,560/2,560 (m,g,block) cells match (bf16), tf32 M=32 256/256",
+  "verdict": "CONFIRMED",
+  "source": "expL3_bf16_M{32,64,128}_sp0_m256_hws_ss_wsN128[_s*].json, expL3_{bf16,tf32}_M*_hws_ss_ws.json (D map from expWS.json)",
+  "t": "08:55:16"
+ },
+ {
+  "q": "1",
+  "claim": ".ws end-to-end: random data/codes placed by the ws law in every lane block (garbage elsewhere) -> 0 mismatches (bf16 & tf32, M=32/64/128, N=128; 57,344 values); with metadata only in lane block 0 the mismatches fall exactly in the D columns of lane blocks 1-3 (M=32) / block 1 (M=64) -> replication across lane blocks is REQUIRED",
+  "verdict": "CONFIRMED",
+  "source": "expVAL3.json (meta=all: mismatches 0; meta=q0only: bad_blocks [1,2,3] / [1])",
+  "t": "08:55:16"
+ },
+ {
+  "q": "5",
+  "claim": "8-bit .ws (UTCQMMA.WS e4m3, UTCIMMA.WS u8) sparse D layout == dense .ws layout == bf16 .ws layout (exact map equality, all cells, M=32/64/128 x N=64/128, 12/12 pairs)",
+  "verdict": "CONFIRMED",
+  "source": "expX1.json cells 'qws_ss e4m3 M* N* {dense,sparse}', 'iws_ss u8 ...' (artifact tc5x_sparse_1 patch 2)",
+  "t": "08:58:55"
+ },
+ {
+  "q": "5",
+  "claim": "i8 (u8) sparse TS (UTCIMMA A from TMEM): compressed A at the D-lane, 8 columns, 4 x u8 little-endian per column; random data + codes by the 8-bit law: 0 mismatches at M=128 and M=64 (2 seeds each)",
+  "verdict": "CONFIRMED",
+  "source": "expX1.json cells 'i_ts u8 M128/M64 N64 r0/r1'",
+  "t": "08:58:55"
+ },
+ {
+  "q": "5",
+  "claim": "Sparse .ws TS (UTCHMMA.WS, A from TMEM, bf16): every lane block reads its own copy of A: A row m must be at lane (128/nb)*b + m for every lane block b (M=32: 4 copies, M=64: 2); with A only in block 0, mismatches fall exactly in the D columns of the other blocks (3072/4096 at M=32, 4096/8192 at M=64); replicated: 0 mismatches. Dense .ws TS control shows the identical requirement (A=q0: 3072/4096 and 4096/8192 mismatches in the other blocks; A=all: 0), so this is a .ws-TS property, not sparse-specific",
+  "verdict": "CONFIRMED",
+  "source": "expX1.json cells 'hws_ts bf16 M{32,64,128} N128 A={q0,all}'; expX2.json (dense control)",
+  "t": "08:58:55"
+ },
+ {
+  "q": "5",
+  "claim": "Sparse with 128B-swizzled K-major smem operands (desc swizzle 2, SBO 1024): A K-block advance = +32 B per sparse MMA (4 per 128-B row), B K-block advance = +64 B (2 per row), absolute-address swizzle as dense; random data/codes: 0 mismatches for bf16 and e4m3 at (A+0,B+0), (A+32,B+64), (A+64,B+0), (A+96,B+64)",
+  "verdict": "CONFIRMED",
+  "source": "expSWZ.json (8 cells, mismatches 0)",
+  "t": "09:03:57"
+ },
+ {
+  "q": "1",
+  "claim": "8-bit .ws sparse (UTCQMMA.WS e4m3, UTCIMMA.WS u8) metadata law: lane block b (nb = 4/2/1 blocks for M = 32/64/128) reads its own copy: (row m, group g) at lane (128/nb)*b + m, column meta + g//8, nibble g%8; probed in every lane block (B one-hot shifts 0/64, N=128): e4m3 M=32 1024/1024, M=64 2048/2048, M=128 2048/2048, u8 M=32 1024/1024",
+  "verdict": "CONFIRMED",
+  "source": "expL3_e4m3_M{32,64,128}_sp0_m256_qws_ss_wsN128[_s64].json, expL3_u8_M32_sp0_m256_iws_ss_wsN128[_s64].json (D map from expX1.json)",
+  "t": "09:04:20"
+ },
+ {
+  "q": "5",
+  "claim": "Block-scaled sparse at M=64 (mxf8, mxf4, nvf4) -> CUDA_ERROR_ILLEGAL_INSTRUCTION (715), like dense block-scaled M=64",
+  "verdict": "CONFIRMED",
+  "source": "expVAL4.json cells '(a) {mxf8,mxf4,nvf4} sparse M=64'",
+  "t": "09:06:16"
+ },
+ {
+  "q": "1",
+  "claim": "Extra end-to-end checks, all 0 mismatches: two accumulating sparse MMAs (!UPT then UPT) give 2x the gather-GEMM (bf16, e4m3, tf32, nvf4); .ws + selector 1 (bf16 M=32/64, metadata per lane block in column meta+1); e5m2 and s8 at M=128; 8-bit .ws end-to-end (e4m3 qws, u8 iws; M=32/64, N=128) with metadata replicated per lane block",
+  "verdict": "CONFIRMED",
+  "source": "expVAL4.json cells (b)-(e)",
+  "t": "09:06:16"
+ },
+ {
+  "q": "5",
+  "claim": "cta_group::2 (UTC*MMA.2CTA) operand split, dense and sparse: CTA r smem holds A rows [r*M/2,(r+1)*M/2) and B rows [r*N/2,(r+1)*N/2) (compressed A for sparse); M=256: D row m in CTA m//128, lane m%128, column n (dense == sparse, N=64/128, all cells)",
+  "verdict": "CONFIRMED",
+  "source": "exp2C.json cells '2CTA bf16 {dense,sparse} M256 N{64,128}' (complete maps; formula check 16384/16384, 32768/32768)",
+  "t": "09:12:13"
+ },
+ {
+  "q": "5",
+  "claim": "cta_group::2 M=128: sparse D layout DIFFERS from dense. Dense: CTA m//64, lane 64*(n div (N/2)) + m%64, column n mod (N/2) (.ws-M64-like); sparse: CTA m//64, lane ((m%64)//16)*32 + (m%64)%16, column n (single-CTA-M64-like, lanes 16-31 of each quadrant unused). All cells, N=64 and 128",
+  "verdict": "CONFIRMED",
+  "source": "exp2C.json cells '2CTA bf16 dense M128 N*' vs '2CTA bf16 sparse M128 N*' (formula checks 8192/8192, 16384/16384)",
+  "t": "09:12:13"
+ },
+ {
+  "q": "1",
+  "claim": "cta_group::2 M=256 sparse metadata: each CTA reads ITS OWN TMEM metadata for its 128 rows with the M=128 law on the local row (bf16 16-bit law, e4m3 8-bit law): random end-to-end 0/16384 mismatches; with CTA1's metadata replaced by garbage, mismatches appear only in rows 128-255 (8001 bf16, 8060 e4m3)",
+  "verdict": "CONFIRMED",
+  "source": "exp2C.json cells '2CTA {bf16,e4m3} sparse M256 N64 meta={both,cta0only}'",
+  "t": "09:12:13"
+ },
+ {
+  "q": "1",
+  "claim": "cta_group::2 M=128 sparse metadata: each CTA holds its 64 rows with the single-CTA M=64 law on the local row (D-lane dl = (ml//16)*32 + ml%16; bf16: lane (dl&~15)|(ml&7)|((g//4)<<3), nibble 4*((ml>>3)&1)+g%4; e4m3: lane dl, col g//8, nibble g%8): 0/8192 mismatches for bf16 and e4m3; the alternative 'lane = local row' law gives 6014 / 6037 mismatches",
+  "verdict": "CONFIRMED",
+  "source": "exp2C2.json (4 cells)",
+  "t": "09:12:53"
+ },
+ {
+  "q": "2",
+  "claim": "cta_group::2 + selector 1: bf16 reads column meta+1 with the per-CTA laws (M=256: 0/16384, M=128: 0/8192 mismatches); e4m3 sp_id2=1 with .2CTA -> CUDA_ERROR_ILLEGAL_INSTRUCTION (715), as single-CTA",
+  "verdict": "CONFIRMED",
+  "source": "exp2C3.json (3 cells)",
+  "t": "09:14:30"
+ },
+ {
+  "q": "5",
+  "claim": "Sparse with MN-major operands (idesc bit15 a_major / bit16 b_major, no swizzle) is legal and follows the dense MN-major law (core = 8 K-rows x 16 B along MN; LBO = K-direction stride, SBO = MN-direction stride) with A's K replaced by K/2: bf16 and e4m3, A-MN, B-MN and both: 0 mismatches (6 cells, random data/codes)",
+  "verdict": "CONFIRMED",
+  "source": "expMN.json",
+  "t": "09:16:04"
+ },
+ {
+  "q": "4",
+  "claim": "Fix for the throughput-probe gate verified on the throughput instrument itself (tc5_mma_all mma_h_ss, 2 CTAs, not a throughput run): tf32 sparse M128 N64 meta=448 -> bad 128/CTA, the bad lanes hold 8670 = 6 x 1445 MMAs vs 11560 = 8 x 1445; meta=256 (fill_sf = 0 -> code 0 = element 0) -> bad 0; M64: 64/CTA -> 0; bf16 meta=448 -> 0",
+  "verdict": "CONFIRMED",
+  "source": "expGATE.json (exp_gate.py)",
+  "t": "09:17:35"
+ }
+]

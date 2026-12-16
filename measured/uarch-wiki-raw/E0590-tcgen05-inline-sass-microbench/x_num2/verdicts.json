@@ -1,0 +1,569 @@
+[
+ {
+  "claim": "(1) C with exponent far below the anchor is truncated toward zero onto the 2^(X-25) grid (bf16/tf32/f16 inputs, f32 acc)",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "c_small_bf16 | c_small_tf32 | c_small_f16",
+  "evidence": "c_small_bf16: c_trunc 8192/8192; c_exact 1019 (disc 7173); c_small_tf32: c_trunc 8192/8192; c_exact 1032 (disc 7160); c_small_f16: c_trunc 8192/8192; c_exact 995 (disc 7197)"
+ },
+ {
+  "claim": "(1) C added exactly (not truncated to the grid)",
+  "verdict": "REFUTED",
+  "file": "e1_result.json",
+  "cell": "c_small_bf16 | c_small_tf32 | c_small_f16",
+  "evidence": "scored by alternative c_exact; see cell(s)"
+ },
+ {
+  "claim": "(1) C truncated onto the grid also for f8f6f4 e4m3 and e2m1 inputs (f32 acc)",
+  "verdict": "CONFIRMED",
+  "file": "e4_result.json (hw: e4_hw.pkl, raw/e4_*.json)",
+  "cell": "c_small_e4m3 | c_small_e2m1",
+  "evidence": "c_small_e4m3: c_trunc 8192/8192; c_exact 3097 (disc 5095); c_small_e2m1: c_trunc 8192/8192; c_exact 4705 (disc 3487)"
+ },
+ {
+  "claim": "(1)/(4) C truncated onto the grid with the f16 accumulator (c_format 0, f16 inputs), F=25",
+  "verdict": "CONFIRMED",
+  "file": "e4_result.json (hw: e4_hw.pkl, raw/e4_*.json)",
+  "cell": "c_small_f16acc",
+  "evidence": "c_small_f16acc: c_trunc_rne 8192/8192; c_exact_rne 5110 (disc 3082), F24 4807 (disc 3385), F26 5343 (disc 2849)"
+ },
+ {
+  "claim": "(1) dominating C sets the anchor (products truncated to 2^(eC-25)) (bf16)",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "c_dom_bf16",
+  "evidence": "c_dom_bf16: c_anchor 8192/8192; c_not_in_anchor 5385 (disc 2807)"
+ },
+ {
+  "claim": "(1) bf16 C-small dump pins F=25 (F=24/26 fail)",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "c_small_bf16",
+  "evidence": "c_small_bf16: c_trunc 8192/8192; c_trunc_F24 3872 (disc 4320), c_trunc_F26 4001 (disc 4191)"
+ },
+ {
+  "claim": "(2) zero products are excluded from the anchor max (bf16: 0 x 2^E)",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "zero_anchor_bf16",
+  "evidence": "zero_anchor_bf16: excl 8192/8192; zero_E=1-bias 7154 (disc 1038), zero_E=-bias 7307 (disc 885)"
+ },
+ {
+  "claim": "(2) zero products enter the anchor with exponent 1-bias or -bias",
+  "verdict": "REFUTED",
+  "file": "e1_result.json",
+  "cell": "zero_anchor_bf16",
+  "evidence": "scored by alternative zero_E=1-bias / zero_E=-bias; see cell(s)"
+ },
+ {
+  "claim": "(2) zero products excluded and subnormal operands anchor at 1-bias (e5m2)",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "anchor_e5m2",
+  "evidence": "anchor_e5m2: excl_den 8192/8192; zero_den 5812 (disc 2380), zero_mbias 6154 (disc 2038), sub_act 5153 (disc 3039)"
+ },
+ {
+  "claim": "(2) subnormal operand anchors at exponent 1-bias (not its actual exponent) (bf16)",
+  "verdict": "CONFIRMED",
+  "file": "e3_result.json (hw: e3_hw.pkl, raw/e3_*.json)",
+  "cell": "sub_anchor_bf16_v2",
+  "evidence": "sub_anchor_bf16_v2: sub_E=1-bias 8192/8192; sub_E=actual 1940 (disc 6252), sub_den_F26 2811 (disc 5381), sub_den_F24 2554 (disc 5638)"
+ },
+ {
+  "claim": "(2) subnormal operand anchors at its actual exponent floor(log2|x|)",
+  "verdict": "REFUTED",
+  "file": "e3_result.json",
+  "cell": "sub_anchor_bf16_v2",
+  "evidence": "scored by alternative sub_E=actual; see cell(s)"
+ },
+ {
+  "claim": "(2) e1 sub_anchor_bf16 (first design) could not discriminate the subnormal anchor (0 discriminating cells; B exponent bug)",
+  "verdict": "NOT-EVALUATED",
+  "file": "e1_result.json",
+  "cell": "sub_anchor_bf16",
+  "evidence": "{'sub_E=actual': 0, 'sub_den_F26': 0}"
+ },
+ {
+  "claim": "(2) subnormal C anchors at -126 (C-anchor test, xmin law)",
+  "verdict": "CONFIRMED",
+  "file": "e3_result.json (hw: e3_hw.pkl, raw/e3_*.json)",
+  "cell": "sub_floor_Canchor_bf16",
+  "evidence": "sub_floor_Canchor_bf16: xmin-133 8192/8192; c_sub_act 6610 (disc 1582)"
+ },
+ {
+  "claim": "(5/new) anchor clamp: X := max(X, -133), i.e. grid >= 2^-158 (fitted on 3 cells of e1 subnormal_out_bf16: xmin-133 unique 8192/8192)",
+  "verdict": "CONFIRMED",
+  "file": "sub_subnormal_out_bf16_result.json",
+  "cell": "subnormal_out_bf16",
+  "evidence": "base 8189, xmin-133 8192, xmin-132 8186, xmin-134 8190"
+ },
+ {
+  "claim": "(5/new) anchor clamp X>=-133 confirmed A PRIORI on designed bf16 and tf32 dumps (base 2^Xb, tiny -2^-t)",
+  "verdict": "CONFIRMED",
+  "file": "e3_result.json (hw: e3_hw.pkl, raw/e3_*.json)",
+  "cell": "sub_floor_bf16 | sub_floor_tf32",
+  "evidence": "sub_floor_bf16: xmin-133 8192/8192; no_clamp 7606 (disc 586), xmin-132 8094 (disc 98), xmin-134 8102 (disc 90), xmin-126 7309 (disc 883), gmin-149 6790 (disc 1402); sub_floor_tf32: xmin-133 8192/8192; no_clamp 7588 (disc 604), xmin-132 8092 (disc 100), xmin-134 8100 (disc 92), xmin-126 7296 (disc 896), gmin-149 6773 (disc 1419)"
+ },
+ {
+  "claim": "(2) subnormal operand anchors at 1-bias for f16, tf32 and (A operand, mixed with e5m2) e4m3, e2m3, e3m2, e2m1",
+  "verdict": "CONFIRMED",
+  "file": "e6_result.json (hw: e6_hw.pkl, raw/e6_*.json)",
+  "cell": "sub_anchor_f16xf16 | sub_anchor_tf32xtf32 | sub_anchor_e4m3xe5m2 | sub_anchor_e2m3xe5m2 | sub_anchor_e3m2xe5m2 | sub_anchor_e2m1xe5m2",
+  "evidence": "sub_anchor_f16xf16: sub_E=1-bias 8192/8192; sub_E=actual 1723 (disc 6469), F24 2374 (disc 5818), F26 2493 (disc 5699); sub_anchor_tf32xtf32: sub_E=1-bias 8192/8192; sub_E=actual 1323 (disc 6869), F24 2115 (disc 6077), F26 2155 (disc 6037); sub_anchor_e4m3xe5m2: sub_E=1-bias 8192/8192; sub_E=actual 2715 (disc 5477), F24 3072 (disc 5120), F26 3511 (disc 4681); sub_anchor_e2m3xe5m2: sub_E=1-bias 8192/8192; sub_E=actual 1777 (disc 6415), F24 2727 (disc 5465), F26 2710 (disc 5482); sub_anchor_e3m2xe5m2: sub_E=1-bias 8192/8192; sub_E=actual 3774 (disc 4418), F24 3458 (disc 4734), F26 4101 (disc 4091); sub_anchor_e2m1xe5m2: sub_E=1-bias 8192/8192; sub_E=actual 2942 (disc 5250), F24 2843 (disc 5349), F26 2942 (disc 5250)"
+ },
+ {
+  "claim": "(3) tf32 B operand truncated toward zero to 10 mantissa bits (also with A and B both carrying low bits)",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "tf32_B_low_bits | tf32_AB_low_bits",
+  "evidence": "tf32_B_low_bits: trunc10 8192/8192; rne10 1 (disc 8191), keep23 0 (disc 8192); tf32_AB_low_bits: trunc10 8192/8192; rne10 0 (disc 8192), keep23 0 (disc 8192)"
+ },
+ {
+  "claim": "(3) tf32 B rounded RNE or kept at full fp32 precision",
+  "verdict": "REFUTED",
+  "file": "e1_result.json",
+  "cell": "tf32_B_low_bits | tf32_AB_low_bits",
+  "evidence": "scored by alternative rne10 / keep23; see cell(s)"
+ },
+ {
+  "claim": "(4) f16 accumulator (c_format 0, f16 inputs): sum on the F=25 grid, ONE rounding RNE to f16 (not RZ)",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "f16acc_f16in | f16acc_f16in_C",
+  "evidence": "f16acc_f16in: f32grid_rne 8192/8192; f32grid_rz 4123 (disc 4069), F13_rz 3910 (disc 4282), F14_rz 4043 (disc 4149), exact_rz 4123 (disc 4069); f16acc_f16in_C: f32grid_rne 8192/8192; f32grid_rz 4186 (disc 4006), F13_rz 3904 (disc 4288), F14_rz 4134 (disc 4058), exact_rz 4185 (disc 4007)"
+ },
+ {
+  "claim": "(4) f16 accumulator output rounds toward zero",
+  "verdict": "REFUTED",
+  "file": "e1_result.json",
+  "cell": "f16acc_f16in | f16acc_f16in_C",
+  "evidence": "scored by alternative f32grid_rz; see cell(s)"
+ },
+ {
+  "claim": "(4) f16 accumulator ties: RNE ties-to-even of the grid sum (not RZ32-then-RNE, not exact-RNE, not ties-away)",
+  "verdict": "CONFIRMED",
+  "file": "e3_result.json (hw: e3_hw.pkl, raw/e3_*.json)",
+  "cell": "f16acc_ties_f16in",
+  "evidence": "f16acc_ties_f16in: grid_rne 8192/8192; rz32_then_rne 7940 (disc 252), exact_rne 6932 (disc 1260), grid_rn_away 6476 (disc 1716), grid_rz 4404 (disc 3788)"
+ },
+ {
+  "claim": "(4) f16 accumulator with e4m3 inputs: RNE ties-to-even (ties-away and RZ refuted)",
+  "verdict": "CONFIRMED",
+  "file": "e3_result.json (hw: e3_hw.pkl, raw/e3_*.json)",
+  "cell": "f16acc_ties_e4m3",
+  "evidence": "f16acc_ties_e4m3: grid_rne 8192/8192; grid_rn_away 7968 (disc 224), grid_rz 4488 (disc 3704)"
+ },
+ {
+  "claim": "(4) f16 accumulator overflow -> +-inf (RNE semantics), not 0x7bff",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "f16acc_ovf",
+  "evidence": "f16acc_ovf: rne_inf 8192/8192; rz_inf 7898 (disc 294), rz_max 331 (disc 7861)"
+ },
+ {
+  "claim": "(4) f16-accumulator path accumulates on the F=25 grid (f16 inputs, cancellation design): F=25 unique among 20..30 and exact",
+  "verdict": "CONFIRMED",
+  "file": "e4_result.json (hw: e4_hw.pkl, raw/e4_*.json)",
+  "cell": "gridF_f16acc_f16in",
+  "evidence": "gridF_f16acc_f16in: F25 8192/8192; F24 4695 (disc 3497), F26 5238 (disc 2954), exact 3831 (disc 4361)"
+ },
+ {
+  "claim": "(4) f16-accumulator path with e5m2 inputs: F=25 unique (also f32 acc)",
+  "verdict": "CONFIRMED",
+  "file": "e4_result.json (hw: e4_hw.pkl, raw/e4_*.json)",
+  "cell": "gridF_f16acc_e5m2 | gridF_f32acc_e5m2",
+  "evidence": "gridF_f16acc_e5m2: F25 8192/8192; F24 2740 (disc 5452), F26 2667 (disc 5525), exact 187 (disc 8005); gridF_f32acc_e5m2: F25 8192/8192; F24 2740 (disc 5452), F26 2667 (disc 5525), exact 180 (disc 8012)"
+ },
+ {
+  "claim": "(4) c_format 0 is legal for f8f6f4 (e4m3/e5m2/e2m3/e2m1) and rounds RNE",
+  "verdict": "CONFIRMED",
+  "file": "e2_result.json (hw: e2_hw.pkl, raw/e2_*.json)",
+  "cell": "cfmt0_e4m3 | cfmt0_e5m2 | cfmt0_e2m3 | cfmt0_e4m3_C",
+  "evidence": "cfmt0_e4m3: f32grid_rne 8192/8192; f32grid_rz 4070 (disc 4122); cfmt0_e5m2: f32grid_rne 8192/8192; f32grid_rz 4135 (disc 4057); cfmt0_e2m3: f32grid_rne 8192/8192; f32grid_rz 6397 (disc 1795); cfmt0_e4m3_C: f32grid_rne 8192/8192; f32grid_rz 4105 (disc 4087)"
+ },
+ {
+  "claim": "(4) [e2 only, superseded by e7 f16acc_ties_e2m1] c_format 0 with e2m1 inputs: rounding mode not discriminated in e2 (sums exact in f16)",
+  "verdict": "NOT-EVALUATED",
+  "file": "e2_result.json",
+  "cell": "cfmt0_e2m1",
+  "evidence": "{'f32grid_rz': 8192, 'f32grid_rne': 8192, 'exact_rne': 8192, 'F13_rz': 8192, 'F14_rz': 8192, 'F12_rz': 8192}"
+ },
+ {
+  "claim": "(4) c_format 0 (f16 accumulator) on kind::tf32 traps CUDA_ERROR_ILLEGAL_INSTRUCTION (715)",
+  "verdict": "CONFIRMED",
+  "file": "e2_result.json (raw/e2_0.json)",
+  "cell": "cfmt0_tf32",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | None"
+ },
+ {
+  "claim": "(4/5) f16 accumulator specials: NaN -> 0x00007fff (canonical, high half 0), inf propagates, C NaN/inf honoured",
+  "verdict": "CONFIRMED",
+  "file": "e3_result.json (hw: e3_hw.pkl, raw/e3_*.json)",
+  "cell": "special_f16acc",
+  "evidence": "special_f16acc: nan7fff 8192/8192; nan7e00 2324 (disc 5868), nan_ffff 2324 (disc 5868)"
+ },
+ {
+  "claim": "(5) bf16/f16/tf32 NaN/Inf: any NaN input (quiet, signalling, payload, negative) or C NaN -> 0x7fffffff; inf*0 and inf-inf -> 0x7fffffff; finite overflow -> +-inf (not FLT_MAX)",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "special_bf16 | special_tf32",
+  "evidence": "special_bf16: ieee_canonNaN_ovfinf 8192/8192; ovf_max 7716 (disc 476), nan_7fc00000 2498 (disc 5694); special_tf32: ieee_canonNaN_ovfinf 8192/8192; ovf_max 7687 (disc 505), nan_7fc00000 3065 (disc 5127)"
+ },
+ {
+  "claim": "(5) overflow saturates to FLT_MAX under RZ",
+  "verdict": "REFUTED",
+  "file": "e1_result.json",
+  "cell": "special_bf16 | special_tf32",
+  "evidence": "scored by alternative ovf_max; see cell(s)"
+ },
+ {
+  "claim": "(5) NaN payload/quiet-NaN 0x7fc00000 propagated",
+  "verdict": "REFUTED",
+  "file": "e1_result.json",
+  "cell": "special_bf16 | special_tf32",
+  "evidence": "scored by alternative nan_7fc00000; see cell(s)"
+ },
+ {
+  "claim": "(5) f16 inputs (f32 acc): same NaN/Inf rules",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "special_f16",
+  "evidence": "special_f16: ieee_canonNaN_ovfinf 8192/8192; nan_7fc00000 2498 (disc 5694)"
+ },
+ {
+  "claim": "(5) e4m3 0x7f/0xff and e5m2 0x7d-0x7f/0xfd-0xff are NaN -> 0x7fffffff; e5m2 0x7c/0xfc are +-inf; C NaN/inf honoured",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "special_e4m3 | special_e5m2",
+  "evidence": "special_e4m3: ieee_canonNaN 8192/8192; nan_7fc00000 3770 (disc 4422); special_e5m2: ieee_canonNaN 8192/8192; nan_7fc00000 805 (disc 7387)"
+ },
+ {
+  "claim": "(5) e4m3 subnormal inputs decode exactly (not flushed); sum of only -0 products is +0",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "e4m3_subnormal_negzero",
+  "evidence": "e4m3_subnormal_negzero: den 8192/8192; ftz_in 512 (disc 7680), neg0_sum 7680 (disc 512)"
+ },
+ {
+  "claim": "(5) fp32 subnormal outputs are produced (gradual underflow, RZ), not flushed (law incl. anchor clamp; without the clamp 3 cells miss)",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "subnormal_out_bf16",
+  "evidence": "subnormal_out_bf16: gradual_xmin133 8192/8192; ftz_out_xmin133 12 (disc 8180), gradual 8189 (disc 3)"
+ },
+ {
+  "claim": "(5) every zero result is +0: all -0 products (with/without C=-0), C=-0 plus zero products, exact cancellation",
+  "verdict": "CONFIRMED",
+  "file": "zero_result.json",
+  "cell": "signed_zero_bf16 | signed_zero_bf16_noC | e4m3_subnormal_negzero",
+  "evidence": "{\"signed_zero_bf16\": {\"all products +0, C=-0\": [1024, 1024, \"+0\"], \"all products +0, C=+0\": [1024, 1024, \"+0\"], \"all products -0, C=-0\": [1024, 1024, \"-0\"], \"nonzero products cancel exactly, C=-0\": [1024, 1024, \"+0\"], \"nonzero products cancel exactly, C=+0\": [512, 512, \"+0\"]}, \"signed_zero_bf16_noC\": {\"all products +0\": [3072, 3072, \"+0\"], \"all products -0\": [1024, 1024, \"-0\"], \"nonzero products cancel exactly\": [2048, 2048, \"+0\"]}, \"e4m3_subnormal_negzero\": {\"all products +0\": [32, 32, \"+0\"], \"all products -0\": [32, 32, \"-0\"], \"mixed +-0 products\": [448, 448, \"+0\"]}}"
+ },
+ {
+  "claim": "(6) fp6 elements are LSB-first inside a chunk16 (mixed e4m3 x e2m3, e4m3 x e3m2, e2m3 x e4m3, e5m2 x e2m3); MSB-first refuted",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "mixed_e4m3xe2m3 | mixed_e4m3xe3m2 | mixed_e2m3xe4m3 | mixed_e5m2xe2m3",
+  "evidence": "mixed_e4m3xe2m3: chunk16_lsb 8192/8192; msb_first_in_chunk 0 (disc 8192); mixed_e4m3xe3m2: chunk16_lsb 8192/8192; msb_first_in_chunk 0 (disc 8192); mixed_e2m3xe4m3: chunk16_lsb 8192/8192; msb_first_in_chunk 0 (disc 8192); mixed_e5m2xe2m3: chunk16_lsb 8192/8192; msb_first_in_chunk 0 (disc 8192)"
+ },
+ {
+  "claim": "(6) mixed A/B format pairs (incl. e3m2xe2m1, e2m1xe5m2, e4m3xe5m2, e2m1xe2m3, e3m4xe2m1) follow the dense model",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "mixed_e3m2xe2m1 | mixed_e2m1xe5m2 | mixed_e4m3xe5m2 | mixed_e2m1xe2m3 | mixed_e3m4xe2m1",
+  "evidence": "mixed_e3m2xe2m1: chunk16_lsb 8192/8192; ; mixed_e2m1xe5m2: chunk16_lsb 8192/8192; ; mixed_e4m3xe5m2: chunk16_lsb 8192/8192; ; mixed_e2m1xe2m3: chunk16_lsb 8192/8192; ; mixed_e3m4xe2m1: chunk16_lsb 8192/8192; "
+ },
+ {
+  "claim": "(6) f8f6f4 format code 2 = E3M4 (bias 3) in dense UTCQMMA, random data",
+  "verdict": "CONFIRMED",
+  "file": "e1_result.json (hw: e1_hw.pkl, raw/e1_*.json)",
+  "cell": "mixed_e3m4xe3m4",
+  "evidence": "mixed_e3m4xe3m4: chunk16_lsb 8192/8192; "
+ },
+ {
+  "claim": "(1/6) F=25 pinned per f8f6f4 element type with a dominating C: e4m3, e5m2, e3m4, e2m3, e3m2 (F24/F26/exact refuted)",
+  "verdict": "CONFIRMED",
+  "file": "e4_result.json (hw: e4_hw.pkl, raw/e4_*.json)",
+  "cell": "gridF_Cdom_e4m3 | gridF_Cdom_e5m2 | gridF_Cdom_e3m4 | gridF_Cdom_e2m3 | gridF_Cdom_e3m2",
+  "evidence": "gridF_Cdom_e4m3: F25 8192/8192; F24 6029 (disc 2163), F26 7154 (disc 1038), exact_rz 6826 (disc 1366); gridF_Cdom_e5m2: F25 8192/8192; F24 6645 (disc 1547), F26 7552 (disc 640), exact_rz 7332 (disc 860); gridF_Cdom_e3m4: F25 8192/8192; F24 5832 (disc 2360), F26 7033 (disc 1159), exact_rz 6599 (disc 1593); gridF_Cdom_e2m3: F25 8192/8192; F24 7129 (disc 1063), F26 7782 (disc 410), exact_rz 7667 (disc 525); gridF_Cdom_e3m2: F25 8192/8192; F24 7155 (disc 1037), F26 7796 (disc 396), exact_rz 7662 (disc 530)"
+ },
+ {
+  "claim": "(1/6) e2m1 with dominating C: F>=25 (F24 refuted; F26+ not discriminated in e4)",
+  "verdict": "CONFIRMED",
+  "file": "e4_result.json (hw: e4_hw.pkl, raw/e4_*.json)",
+  "cell": "gridF_Cdom_e2m1",
+  "evidence": "gridF_Cdom_e2m1: F25 8192/8192; F24 8110 (disc 82)"
+ },
+ {
+  "claim": "(7) s8xs8 with C near INT32_MAX/MIN: saturate bit 0 -> wrap",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (e1_hw.pkl)",
+  "cell": "i8_sat0",
+  "evidence": "wrap 8192/8192, saturate 8031, disc 161, overflow cells +79/-82"
+ },
+ {
+  "claim": "(7) s8xs8 with C near INT32_MAX/MIN: saturate bit 1 -> saturate",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (e1_hw.pkl)",
+  "cell": "i8_sat1",
+  "evidence": "saturate 8192/8192, wrap 8031, disc 161, overflow cells +79/-82"
+ },
+ {
+  "claim": "(7) i8_cfmt0: traps CUDA_ERROR_ILLEGAL_INSTRUCTION (715)",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (raw/e2_0.json)",
+  "cell": "i8_cfmt0",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | N"
+ },
+ {
+  "claim": "(7) i8_cfmt3: traps CUDA_ERROR_ILLEGAL_INSTRUCTION (715)",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (raw/e2_0.json)",
+  "cell": "i8_cfmt3",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | N"
+ },
+ {
+  "claim": "(7) i8_negB: traps CUDA_ERROR_ILLEGAL_INSTRUCTION (715)",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (raw/e2_0.json)",
+  "cell": "i8_negB",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | N"
+ },
+ {
+  "claim": "(8) negate A / negate B bits are honoured on tf32, e4m3 and e2m1 (both set = no change)",
+  "verdict": "CONFIRMED",
+  "file": "e2_result.json (hw: e2_hw.pkl, raw/e2_*.json)",
+  "cell": "neg10_tf32 | neg01_tf32 | neg10_e4m3 | neg01_e4m3 | neg10_e2m1 | neg01_e2m1",
+  "evidence": "neg10_tf32: neg_applied 8192/8192; ignored 128 (disc 8064); neg01_tf32: neg_applied 8192/8192; ignored 128 (disc 8064); neg10_e4m3: neg_applied 8192/8192; ignored 128 (disc 8064); neg01_e4m3: neg_applied 8192/8192; ignored 128 (disc 8064); neg10_e2m1: neg_applied 8192/8192; ignored 140 (disc 8052); neg01_e2m1: neg_applied 8192/8192; ignored 140 (disc 8052)"
+ },
+ {
+  "claim": "(8) saturate bit (idesc bit 3) on float kind bf16 traps 715",
+  "verdict": "CONFIRMED",
+  "file": "e2_result.json (raw/e2_0.json)",
+  "cell": "sat_bf16",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | N"
+ },
+ {
+  "claim": "(8) saturate bit (idesc bit 3) on float kind tf32 traps 715",
+  "verdict": "CONFIRMED",
+  "file": "e2_result.json (raw/e2_0.json)",
+  "cell": "sat_tf32",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | N"
+ },
+ {
+  "claim": "(8) saturate bit (idesc bit 3) on float kind e4m3 traps 715",
+  "verdict": "CONFIRMED",
+  "file": "e2_result.json (raw/e2_0.json)",
+  "cell": "sat_e4m3",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | N"
+ },
+ {
+  "claim": "(8) saturate bit (idesc bit 3) on float kind f16_f16acc traps 715",
+  "verdict": "CONFIRMED",
+  "file": "e2_result.json (raw/e2_0.json)",
+  "cell": "sat_f16_f16acc",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | N"
+ },
+ {
+  "claim": "(8) major10_tf32: tf32 MN-major (no swizzle) legal, D = 0 (matches desc2 tf32 MN-major no-swizzle result)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major10_tf32",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x8108910\", \"file\": \"e2_hw.pkl\", \"score_mn_law_values\": 4096, \"score_D_all_zero\": 8192, \"score_kmajor_model\": 0, \"disc\": 8192}"
+ },
+ {
+  "claim": "(8) major01_tf32: tf32 MN-major (no swizzle) legal, D = 0 (matches desc2 tf32 MN-major no-swizzle result)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major01_tf32",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x8110910\", \"file\": \"e2_hw.pkl\", \"score_mn_law_values\": 4096, \"score_D_all_zero\": 8192, \"score_kmajor_model\": 0, \"disc\": 8192}"
+ },
+ {
+  "claim": "(8) major10_e4m3: major bit legal and reads the MN-major no-swizzle layout of gpu2_desc2 (K-major model refuted)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major10_e4m3",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x8108010\", \"file\": \"e2_hw.pkl\", \"score_mn_model\": 8192, \"score_kmajor_model\": 0, \"disc\": 8192}"
+ },
+ {
+  "claim": "(8) major01_e4m3: major bit legal and reads the MN-major no-swizzle layout of gpu2_desc2 (K-major model refuted)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major01_e4m3",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x8110010\", \"file\": \"e2_hw.pkl\", \"score_mn_model\": 8192, \"score_kmajor_model\": 0, \"disc\": 8192}"
+ },
+ {
+  "claim": "(8) major10_e2m1: major bit legal and reads the MN-major no-swizzle layout of gpu2_desc2 (K-major model refuted)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major10_e2m1",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x8109690\", \"file\": \"e2_hw.pkl\", \"score_mn_model\": 8192, \"score_kmajor_model\": 23, \"disc\": 8169}"
+ },
+ {
+  "claim": "(8) major01_e2m1: major bit legal and reads the MN-major no-swizzle layout of gpu2_desc2 (K-major model refuted)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major01_e2m1",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x8111690\", \"file\": \"e2_hw.pkl\", \"score_mn_model\": 8192, \"score_kmajor_model\": 32, \"disc\": 8160}"
+ },
+ {
+  "claim": "(8) major10_s8: major bit legal and reads the MN-major no-swizzle layout of gpu2_desc2 (K-major model refuted)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major10_s8",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x81084a0\", \"file\": \"e2_hw.pkl\", \"score_mn_model\": 8192, \"score_kmajor_model\": 16, \"disc\": 8176}"
+ },
+ {
+  "claim": "(8) major01_s8: major bit legal and reads the MN-major no-swizzle layout of gpu2_desc2 (K-major model refuted)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major01_s8",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x81104a0\", \"file\": \"e2_hw.pkl\", \"score_mn_model\": 8192, \"score_kmajor_model\": 20, \"disc\": 8172}"
+ },
+ {
+  "claim": "(8) major10_bf16: major bit legal and reads the MN-major no-swizzle layout of gpu2_desc2 (K-major model refuted)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major10_bf16",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x8108490\", \"file\": \"e2_hw.pkl\", \"score_mn_model\": 8192, \"score_kmajor_model\": 0, \"disc\": 8192}"
+ },
+ {
+  "claim": "(8) major01_bf16: major bit legal and reads the MN-major no-swizzle layout of gpu2_desc2 (K-major model refuted)",
+  "verdict": "CONFIRMED",
+  "file": "major_result.json (e2_hw.pkl)",
+  "cell": "major01_bf16",
+  "evidence": "{\"status\": \"ok\", \"idesc\": \"0x8110490\", \"file\": \"e2_hw.pkl\", \"score_mn_model\": 8192, \"score_kmajor_model\": 0, \"disc\": 8192}"
+ },
+ {
+  "claim": "(3/5) tf32 operand NaN detection happens AFTER truncation to tf32: fp32 0x7f800001 (payload only in the dropped 13 bits) acts as +inf, not NaN",
+  "verdict": "CONFIRMED",
+  "file": "tf32nan_result.json (e1_hw.pkl)",
+  "cell": "special_tf32 (A rows m%12==4, B rows n%12==4)",
+  "evidence": "{\"file\": \"e1_hw.pkl\", \"case\": \"special_tf32\", \"cells_with_0x7f800001_operand\": 1289, \"disc\": 567, \"hits_truncate_then_inf\": 567, \"hits_full_pattern_nan\": 0, \"total_truncate\": 8192, \"total_nan\": 7625}"
+ },
+ {
+  "claim": "(4) c_format 0 with e2m1 / e3m2 / e3m4 inputs: RNE ties-to-even to f16 (RZ and ties-away refuted)",
+  "verdict": "CONFIRMED",
+  "file": "e7_result.json (hw: e7_hw.pkl, raw/e7_*.json)",
+  "cell": "f16acc_ties_e2m1 | f16acc_e3m2 | f16acc_e3m4",
+  "evidence": "f16acc_ties_e2m1: grid_rne 8192/8192; grid_rz 6183 (disc 2009), grid_rn_away 6194 (disc 1998); f16acc_e3m2: grid_rne 8192/8192; grid_rz 4738 (disc 3454), grid_rn_away 7601 (disc 591); f16acc_e3m4: grid_rne 8192/8192; grid_rz 4194 (disc 3998), grid_rn_away 8158 (disc 34)"
+ },
+ {
+  "claim": "(4b) final dense-float law retrodicted over every float cell run here",
+  "verdict": "CONFIRMED",
+  "file": "retro_result.json",
+  "cell": "TOTAL",
+  "evidence": "737280/737280 over 90 dumps"
+ },
+ {
+  "claim": "(5) no intermediate overflow: a product sum above FLT_MAX brought back into range by C gives the finite law value (not inf)",
+  "verdict": "CONFIRMED",
+  "file": "extra_result.json (e1_hw.pkl)",
+  "cell": "special_bf16 | special_tf32 (cells listed)",
+  "evidence": "14/14 cells hw == law, inf in 0"
+ },
+ {
+  "claim": "(5/6) e3m4 (format code 2) 0x7f/0xff are NaN in dense UTCQMMA -> 0x7fffffff",
+  "verdict": "CONFIRMED",
+  "file": "extra_result.json (e5_hw.pkl)",
+  "cell": "special_e3m4",
+  "evidence": "{\"nan_rows\": 38, \"cells\": 2432, \"hw_0x7fffffff\": 2432, \"finite_alt_hits\": 0}"
+ },
+ {
+  "claim": "TS forms (A from TMEM; sem2_h_ts / sem2_q_ts) give bit-identical D to SS for 11 numerics cases (bf16, tf32, f16acc, e4m3, e5m2)",
+  "verdict": "CONFIRMED",
+  "file": "extra_result.json (e5_hw.pkl vs e1/e3/e4_hw.pkl)",
+  "cell": "c_small_bf16_TS | sub_floor_bf16_TS | f16acc_ties_f16in_TS | special_bf16_TS | c_small_tf32_TS | zero_anchor_bf16_TS | c_small_e4m3_TS | special_e4m3_TS | gridF_Cdom_e5m2_TS | gridF_f16acc_e5m2_TS | c_small_f16acc_TS",
+  "evidence": "{\"c_small_bf16_TS\": 8192, \"sub_floor_bf16_TS\": 8192, \"f16acc_ties_f16in_TS\": 8192, \"special_bf16_TS\": 8192, \"c_small_tf32_TS\": 8192, \"zero_anchor_bf16_TS\": 8192, \"c_small_e4m3_TS\": 8192, \"special_e4m3_TS\": 8192, \"gridF_Cdom_e5m2_TS\": 8192, \"gridF_f16acc_e5m2_TS\": 8192, \"c_small_f16acc_TS\": 8192}"
+ },
+ {
+  "claim": "(1/6) F=25 pinned from both sides for e2m1 with dominating C (eC 22..27)",
+  "verdict": "CONFIRMED",
+  "file": "e5_result.json (e5_hw.pkl)",
+  "cell": "gridF_Cdom_hi_e2m1",
+  "evidence": "{\"F23\": 2616, \"F24\": 5147, \"F25\": 8192, \"F26\": 6960, \"F27\": 6760, \"F28\": 6750, \"F29\": 6746, \"exact_rz\": 6746}"
+ },
+ {
+  "claim": "(1/6) F=25 pinned from both sides for e2m3 with dominating C (eC 22..27)",
+  "verdict": "CONFIRMED",
+  "file": "e5_result.json (e5_hw.pkl)",
+  "cell": "gridF_Cdom_hi_e2m3",
+  "evidence": "{\"F23\": 1285, \"F24\": 3218, \"F25\": 8192, \"F26\": 5299, \"F27\": 4611, \"F28\": 4381, \"F29\": 4328, \"exact_rz\": 4318}"
+ },
+ {
+  "claim": "(1/6) F=25 pinned from both sides for e3m2 with dominating C (eC 22..27)",
+  "verdict": "CONFIRMED",
+  "file": "e5_result.json (e5_hw.pkl)",
+  "cell": "gridF_Cdom_hi_e3m2",
+  "evidence": "{\"F23\": 1496, \"F24\": 3654, \"F25\": 8192, \"F26\": 6043, \"F27\": 5639, \"F28\": 5526, \"F29\": 5499, \"exact_rz\": 5493}"
+ },
+ {
+  "claim": "(8) saturate bit on float kind e2m1 traps 715",
+  "verdict": "CONFIRMED",
+  "file": "e5_result.json (raw/e5_0.json)",
+  "cell": "sat_e2m1",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | N"
+ },
+ {
+  "claim": "(8) saturate bit on float kind e2m3 traps 715",
+  "verdict": "CONFIRMED",
+  "file": "e5_result.json (raw/e5_0.json)",
+  "cell": "sat_e2m3",
+  "evidence": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715) | N"
+ },
+ {
+  "claim": "(7) u8xu8 with C near INT32 limits: saturate bit 0 -> wrap",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (e5_hw.pkl)",
+  "cell": "i8_u8xu8_sat0",
+  "evidence": "wrap 8192/8192, saturate 7215, overflow +977/-0"
+ },
+ {
+  "claim": "(7) u8xu8 with C near INT32 limits: saturate bit 1 -> saturate",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (e5_hw.pkl)",
+  "cell": "i8_u8xu8_sat1",
+  "evidence": "saturate 8192/8192, wrap 7215, overflow +977/-0"
+ },
+ {
+  "claim": "(7) s8xu8 with C near INT32 limits: saturate bit 0 -> wrap",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (e5_hw.pkl)",
+  "cell": "i8_s8xu8_sat0",
+  "evidence": "wrap 8192/8192, saturate 8084, overflow +49/-59"
+ },
+ {
+  "claim": "(7) s8xu8 with C near INT32 limits: saturate bit 1 -> saturate",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (e5_hw.pkl)",
+  "cell": "i8_s8xu8_sat1",
+  "evidence": "saturate 8192/8192, wrap 8084, overflow +49/-59"
+ },
+ {
+  "claim": "(7) u8xs8 with C near INT32 limits: saturate bit 0 -> wrap",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (e5_hw.pkl)",
+  "cell": "i8_u8xs8_sat0",
+  "evidence": "wrap 8192/8192, saturate 8113, overflow +35/-44"
+ },
+ {
+  "claim": "(7) u8xs8 with C near INT32 limits: saturate bit 1 -> saturate",
+  "verdict": "CONFIRMED",
+  "file": "i8_result.json (e5_hw.pkl)",
+  "cell": "i8_u8xs8_sat1",
+  "evidence": "saturate 8192/8192, wrap 8113, overflow +35/-44"
+ },
+ {
+  "claim": "(4) f16 accumulator reads C from the low 16 bits only (high half 0xabcd ignored) and writes 0 to the high half",
+  "verdict": "CONFIRMED",
+  "file": "extra_result.json (e1_hw.pkl)",
+  "cell": "f16acc_f16in_C (odd rows)",
+  "evidence": "{\"rows_with_garbage_high\": 64, \"hits_odd\": 4096, \"cells_odd\": 4096, \"out_high_half_zero\": 8192, \"cells\": 8192, \"C_as_zero_alt_hits\": 18}"
+ },
+ {
+  "claim": "(4b) anchor clamp X>=-133 is inactive on all 28 prior sem3-5 float dumps (min X = -1), so the prior 229,376/229,376 fit is unchanged",
+  "verdict": "CONFIRMED",
+  "file": "prior_xrange.json",
+  "cell": "all prior float dumps",
+  "evidence": "cells with X<-133: 0"
+ }
+]

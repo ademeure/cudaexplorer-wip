@@ -1,0 +1,137 @@
+/* liveedit.css: the live edit controls. Lines 1823 to 1951 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ==================== live edit controls (liveedit.js, index.html) =========
+   The edit half of the unified source pane: edit CUDA in Monaco → POST
+   /api/recompile → every pane refreshes from the verified artifact. The
+   status strip carries the verified pill, the compile errors, and the busy,
+   timeout and unreachable states. With no serve status the controls
+   collapse to .ed-hint. */
+.ed-controls { flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px; background: var(--c0d1117); border-bottom: 1px solid var(--border);
+  flex-wrap: wrap; }
+/* the forced-unroll control sits in the source header's core, beside Build
+   (index.html); a narrow header spills it into the ⋯ drawer (toolbar.js) */
+#edUnrollSrcWrap { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap;
+  flex: 0 0 auto; }
+/* its select wears the face of the chips beside it (toolbar.css buttons):
+   their fill and weight; toolbar.css gives it their 24 px, 1 px border and
+   6 px radius. Its text keeps the control
+   size, the one rule every select follows (docs/SETTINGS.md "Controls never
+   shrink", tests/test_settings_ui.py), so it stays 2 px larger than a chip's. */
+#edUnrollSrc { width: auto; font-weight: 500;
+  background-color: color-mix(in srgb, var(--chip) 70%, transparent); }
+/* only as wide as the chosen option: the native arrow brings its own room, as #edAutoRun's does */
+#edUnrollSrc { padding-right: 2px; }
+/* the arch a compile-only preview's Build targets (index.html #edGuestArchWrap, liveedit.js paintGuestArch), beside
+   Build in the source header's core, in the face of the unroll select above, and its compiler (paintGuestCompiler) */
+#edGuestArchWrap:not([hidden]) { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 4px; }
+#edGuestArch, #edGuestCompiler { width: auto; font-weight: 500; padding-right: 2px;
+  background-color: color-mix(in srgb, var(--chip) 70%, transparent); }
+.ed-btn { min-height: 24px; font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.5; padding: 2px 12px;
+  border-radius: 6px; border: 1px solid var(--border); background: var(--c161b22);
+  color: var(--fg); cursor: pointer; }
+.ed-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.ed-btn:disabled { opacity: .45; cursor: default; }
+/* green, or the colour a theme names for a primary action (gen_theme.py EXTRA_THEMES `action`) */
+.ed-go { border-color: color-mix(in srgb, var(--action, var(--c2ea043)) 40%, transparent);
+  color: var(--action, var(--c3fb950)); font-weight: 600; }
+.ed-go:hover:not(:disabled) { border-color: var(--action, var(--c3fb950)); color: var(--action, var(--c3fb950));
+  background: color-mix(in srgb, var(--action, var(--c2ea043)) 8%, transparent); }
+/* the danger tone of the dialogs' kc-danger, for an offer that must stand out (debug the fault) */
+.ed-bad { color: var(--bad); font-weight: 600; background: color-mix(in srgb, var(--bad) 10%, transparent);
+  border-color: color-mix(in srgb, var(--bad) 60%, var(--border)); }
+.ed-bad:hover:not(:disabled) { color: var(--fg); border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 30%, transparent); }
+/* amber dot = the editor content differs from the loaded artifact. The dot's
+   slot is ALWAYS reserved (visibility, not existence): showing it otherwise
+   widens the button and nudges the controls row on the first keystroke. */
+.ed-go::after { content: "●"; color: var(--ce3b341); margin-left: 6px;
+  font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1))); vertical-align: 1px;
+  visibility: hidden; }
+.ed-go.ed-dirty::after { visibility: visible; }
+.ed-namelab { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); display: inline-flex;
+  align-items: center; gap: 5px; }
+.ed-namein { background: var(--c0d1117); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 2px 7px; font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  width: 19ch; min-width: 8ch; flex: 0 1 auto; }
+.ed-namein:focus { border-color: var(--accent); outline: none; }
+/* status strip — one line normally; error details expand inside it */
+.ed-status { flex: none; padding: 4px 12px; border-bottom: 1px solid var(--border);
+  background: var(--c0d1117); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); line-height: 1.6; white-space: normal;
+  min-height: calc(1.6em + 9px); max-height: 45vh; overflow: auto; color: var(--muted); }
+.ed-status.ed-ok { background: var(--c10190f); border-bottom-color: var(--c2ea04344); color: var(--fg); }
+.ed-status.ed-bad { background: var(--c1a1012); border-bottom-color: var(--cf8514944); color: var(--fg); }
+.ed-status.ed-warn { background: var(--c191408); border-bottom-color: var(--cbb800055); color: var(--fg); }
+.ed-status b { color: var(--fg); }
+.ed-status code { color: var(--c9fb0cc); background: var(--c161b22); border-radius: 3px; padding: 0 4px; }
+.ed-idle { color: var(--muted); }
+.ed-ms { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 600; }
+/* What the spinner is waiting for, once the wait stops looking normal: the
+   server's own answer. Muted, so a healthy build's clock is the only thing
+   moving. */
+.ed-tick-note { color: var(--muted); }
+.ed-stage { color: var(--ce3b341); }
+/* the status strip's interrupt affordance (liveedit.js cancelLink) */
+.ed-cancel { color: var(--ce3b341); text-decoration: underline dotted; margin-left: 6px; }
+.ed-cancel:hover { color: var(--cf0cb6a); }
+.ed-cancel[aria-disabled="true"], .ed-cancel[aria-disabled="true"]:hover { color: var(--muted); text-decoration: none; }
+/* the cancel was SENT: the same slot, no longer a link, no second click */
+.ed-cancelling { text-decoration: none; opacity: .7; cursor: default; }
+/* In the Source strip the build's own clock beside it already counts the same seconds, so it is not said twice. */
+#edStatus .ed-cancelling .ks-elapsed { display: none; }
+/* the evidence behind "outcome for older text": which file, which line, and
+   what was posted against what is on screen. Quiet and monospace: it is a
+   fact to check, not a second warning. */
+.ed-stale-why { display: block; margin-top: 2px; color: var(--muted);
+  font-family: ui-monospace, monospace; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  white-space: pre-wrap; word-break: break-word; }
+.ed-spin { display: inline-block; width: 11px; height: 11px; flex: none;
+  border: 2px solid var(--c539bf53a); border-top-color: var(--accent); border-radius: 50%;
+  animation: edspin .7s linear infinite; vertical-align: -2px; margin-right: 4px; }
+@keyframes edspin { to { transform: rotate(360deg); } }
+/* compile error: first diagnostic shouted in the strip, full stderr collapsible */
+.ed-firsterr { color: var(--cff9aa5); font-weight: 600; display: inline-block;
+  max-width: 60ch; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; vertical-align: bottom; }
+.ed-stderr { margin-top: 3px; }
+/* generic one-line head clamp (the ed-firsterr rule, colour-neutral): any
+   status-strip prose wears this, so the head never wraps and never shifts the
+   editor. The full text rides the hover title and the details fold. */
+.ed-clamp { display: inline-block; max-width: 60ch; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+/* the strip's tall evidence (stderr details) folds BELOW the code: liveedit's
+   _statusChildren parks #edStatusBody after #mon, so an arriving error never
+   pushes the editor down. */
+#edStatusBody { flex: none; max-height: 40vh; overflow: auto; padding: 4px 12px;
+  border-top: 1px solid var(--cf8514944); background: var(--c1a1012);
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); line-height: 1.6; color: var(--fg); }
+#edStatusBody:empty { display: none; }
+/* a cancel's words above the rebuild it sent (livestatus.js startTick), and why a visitor's build was refused
+   (liveedit.js guestBuild; an inline-SASS error keeps the error colours), are no error in the source: the panel's
+   plain colours */
+#edStatusBody:has(> .ed-cancelnote, > .ed-guest-refused) { border-top-color: var(--border); background: var(--panel); }
+/* under a refusal, that the SASS and the other panes are the last build's (liveedit.js GUEST_KEPT) */
+.ed-guest-kept { color: var(--muted); }
+/* inside the one-line strip itself it needs none of that chrome */
+#edStatus > #edStatusBody { border-top: 0; padding: 0; background: none; }
+.ed-stderr summary { cursor: pointer; color: var(--c8ab4ff); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+  user-select: none; }
+.ed-stderr summary:hover { color: var(--accent); }
+.ed-stderr pre { margin: 4px 0 2px; padding: 6px 9px; background: var(--c10141c);
+  border: 1px solid var(--border); border-radius: 6px; max-height: 240px;
+  overflow: auto; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.45; color: var(--fg);
+  white-space: pre; }
+.ed-stderr pre.ed-oneline { white-space: pre-wrap; }
+.ed-errhi { background: var(--cf8514926); color: var(--cff9aa5); outline: 1px solid var(--cf8514966);
+  border-radius: 3px; font-weight: 700; display: inline-block; padding: 0 2px; }
+.ed-errln { color: var(--cff9aa5); }
+.ed-stopgap { color: var(--ce3b341); border-bottom: 1px dotted var(--ce3b341); cursor: help; }
+/* static-hosting hint (controls collapsed). CAPPED: the hint renders the
+   operator's setup instructions verbatim, and inside the flex column an
+   uncapped hint crushes the editor (#mon) to a sliver. The hint scrolls;
+   the editor keeps its space. */
+.ed-hint { flex: none; padding: 3px 12px; color: var(--muted); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  line-height: 1.6; border-bottom: 1px solid var(--border); white-space: normal;
+  max-height: 96px; overflow-y: auto; }
+.ed-hint code { color: var(--c9fb0cc); background: var(--c161b22); border-radius: 3px; padding: 0 4px; }
+/* (the editor itself is Monaco — see the "unified source pane" section) */
+

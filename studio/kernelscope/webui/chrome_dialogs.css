@@ -1,0 +1,310 @@
+/* chrome_dialogs.css: phones, what's new, log out, a visitor's preview, about, the keys and focus layer, and the empty serve. Lines 1443 to 1731 of the former chrome.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ================================================================ phones */
+@media (max-width: 700px) {
+  body.lp > header > h1 { border-right: 0; padding-right: 0; }
+  body.lp > header .hdr-sep, body.lp > header #ksCmdkBtn { display: none; }
+  body.lp > header > #bndChipHost { margin-left: auto; }
+  /* the phone's pane switcher: comfortable tap targets, at full size under the phone's 70 % UI scale
+     (layoutdefault.js), so only their words shrink with it */
+  body.lp .pane-bar { --box-scale: 1; }
+  body.lp .pane-bar .pane-pill { height: 30px; min-height: 30px; padding: 0 12px 0 10px;
+    font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+  body.lp .pb-adv-menu > summary { height: 30px; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+  body.lp .pb-adv-pop .pb-adv-item { min-height: 36px; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+}
+
+/* the Workspace door's icon (a CSS mask: panes.js paints the summary text) */
+body.lp .pb-layout-menu > summary::before {
+  content: ""; flex: none; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: var(--ki-layout) center / contain no-repeat; mask: var(--ki-layout) center / contain no-repeat;
+}
+
+/* ------------------------------------------------------- what's new
+   whatsnew.js: a dot on the help button until this release's list has been
+   opened once; the list is a small modal with one "Show me" per feature. */
+body.lp > header #ksHelpBtn { position: relative; }
+body.lp > header #ksHelpBtn.ks-has-new::after {
+  content: ""; position: absolute; top: 1px; right: 1px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.ks-mi.ks-mi-new::after {
+  content: ""; flex: none; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%;
+  background: var(--accent);
+}
+/* The chrome's marks under forced colours (Windows High Contrast). Forced colours repaint every background in the
+   canvas colour, which erased each mask icon (its background is the icon) and each status dot, so they opt out of
+   the repaint. An opted-out mark keeps its theme colour rather than its text's forced colour, and a saved theme
+   colour can match the forced canvas, so each mark takes a system colour: a mask icon its text's, the new-feature
+   dots the highlight. The GPU chip's dot keeps its status colour, because that colour says whether the GPU answers.
+   These come after the marks' own rules above, which would otherwise win. */
+@media (forced-colors: active) {
+  .ki-mask::before, body.lp .pb-layout-menu > summary::before { forced-color-adjust: none; background: CanvasText; }
+  body.lp > header #ksHelpBtn.ks-has-new::after, .ks-mi.ks-mi-new::after {
+    forced-color-adjust: none; background: Highlight; box-shadow: none; }
+  .bnd-dot { forced-color-adjust: none; }
+  /* An svg keeps the colour its own rule sets (the logo's and + New's accent, the search's and chevrons' muted), so
+     a saved theme colour equal to the canvas erased it: each header icon takes its control's forced colour. Those
+     rules name ids (catalog.css #ksNewBtn), so this one outranks them only by importance. */
+  body.lp > header svg { color: inherit !important; }
+}
+dialog.ks-wn {
+  width: min(600px, calc(100vw - 32px)); max-height: min(80vh, 720px); padding: 0;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--ch-pop-line);
+  border-radius: 12px; box-shadow: var(--ch-shadow); overflow: auto;
+  font: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)))/1.5 var(--mono);
+}
+dialog.ks-wn::backdrop { background: color-mix(in srgb, black 45%, transparent); }
+.ks-wn-head {
+  display: flex; align-items: baseline; gap: 10px; padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--ch-line);
+}
+.ks-wn-head h2 { margin: 0; font-size: max(min(14px, var(--chrome-floor, 10px)), calc(14px * var(--chrome-scale, 1))); font-weight: 700; }
+.ks-wn-rel { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.ks-wn-x {
+  margin-left: auto; width: 26px; height: 26px; border: 1px solid transparent; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer; font: inherit;
+  font-size: max(min(16px, var(--chrome-floor, 10px)), calc(16px * var(--chrome-scale, 1))); line-height: 1;
+}
+.ks-wn-x:hover { color: var(--fg); background: var(--ch-hover); }
+.ks-wn-list { list-style: none; margin: 0; padding: 6px 8px; }
+.ks-wn-row {
+  display: flex; align-items: center; gap: 14px; padding: 9px 8px; border-radius: 8px;
+}
+.ks-wn-row + .ks-wn-row { border-top: 1px solid var(--ch-line); }
+.ks-wn-row:hover { background: var(--ch-soft); }
+.ks-wn-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ks-wn-t b { font-weight: 700; color: var(--fg); }
+.ks-wn-t span { color: var(--muted); }
+.ks-wn-go {
+  flex: none; height: 24px; padding: 0 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--fg);
+  font: inherit; font-size: var(--control-font-size);
+}
+.ks-wn-go:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.ks-wn-go:disabled { opacity: .45; cursor: default; }
+.ks-wn-foot { padding: 8px 16px 14px; color: var(--muted); border-top: 1px solid var(--ch-line); }
+.ks-wn-foot a { color: var(--accent); }
+
+/* ------------------------------------------------------- the account box and log out
+   The top bar's account button (signout.js, in the header chips' look, chrome_header.css) and its box (account.js),
+   and the Log out dialog (signout.js) in the What's new dialog's frame. The box and the dialog share their buttons and
+   fields (.ks-lo-*). The delete is the dialog's second step, with its own red button, enabled only with the password
+   and the typed word. */
+#ksAcct[hidden] { display: none; }
+#ksAcct { display: inline-flex; align-items: center; flex: none; }
+body.lp > header #ksAcctBtn { gap: 6px; padding: 0 9px 0 7px; }
+body.lp > header #ksAcctBtn > svg { flex: none; color: var(--muted); }
+/* the name the browser is signed in as (signout.js showWho), a long username cut with an ellipsis (the button's title
+   holds it whole). 18ch holds "Temporary account" (17 characters) whole, where 16ch cut it to "Temporary acco…" */
+body.lp > header .hdr-who { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.lp > header .hdr-who[hidden] { display: none; }
+/* a phone's button is the icon alone: its tip and its label keep the name, and the box says it first */
+@media (max-width: 700px) {
+  body.lp > header #ksAcctBtn .hdr-who { display: none; }
+  body.lp > header #ksAcctBtn { padding: 0 6px; }
+}
+.acct-pop { width: min(340px, calc(100vw - 16px)); padding: 10px 12px; }
+.acct-pop .acct-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.acct-pop .acct-head b { font-size: 1.1em; overflow-wrap: anywhere; }
+.acct-pop .acct-head span { color: var(--muted); }
+.acct-pop .acct-say { margin: 0 0 8px; color: var(--muted); }
+.acct-pop .acct-hint { margin: 0 0 8px; color: var(--muted); font-size: 0.92em; }
+.acct-pop .acct-hint:empty { display: none; }
+.acct-pop .acct-sec { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ch-line); }
+.acct-pop .acct-sec[hidden], .acct-pop [hidden] { display: none; }
+.acct-pop .acct-k { color: var(--muted); }
+.acct-pop .acct-store { display: flex; align-items: center; gap: 8px; }
+.acct-pop .acct-store > span:nth-child(2) { flex: 1 1 auto; font-family: var(--mono); }
+.acct-pop .acct-sm { height: 24px; padding: 0 8px; }
+.acct-pop form { margin-top: 8px; }
+.acct-pop .acct-link { flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 8px; box-sizing: border-box;
+  border: 1px solid var(--ch-line); border-radius: 6px; background: var(--bg2); color: var(--fg);
+  font-family: var(--mono); font-size: var(--control-font-size); }
+.acct-pop .acct-wait { margin: 6px 0 0; padding-left: 18px; }
+.acct-pop .acct-wait li + li { margin-top: 4px; }
+.acct-pop .acct-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--ch-line); }
+.acct-pop .acct-foot a { margin-left: auto; color: var(--accent); }
+dialog.ks-logout { width: min(480px, calc(100vw - 32px)); }
+.ks-lo-body { padding: 12px 16px 14px; }
+.ks-lo-body > p { margin: 0 0 10px; }
+.ks-lo-body ul { margin: 0 0 10px; padding-left: 18px; }
+.ks-lo-body li + li { margin-top: 3px; }
+.ks-lo-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ks-lo-go, .ks-lo-plain, .ks-lo-danger {
+  height: 28px; padding: 0 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: var(--control-font-size);
+}
+.ks-lo-go { border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 700; }
+.ks-lo-go:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.ks-lo-plain { border: 1px solid var(--ch-line); background: none; color: var(--fg); }
+.ks-lo-plain:hover { background: var(--ch-hover); }
+.ks-lo-danger { border: 1px solid color-mix(in srgb, var(--bad) 55%, transparent); background: none; color: var(--bad); }
+.ks-lo-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.ks-lo-final:not(:disabled) { background: var(--bad); border-color: var(--bad); color: var(--bg); font-weight: 700; }
+.ks-lo-final:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 85%, black); }
+:is(.ks-lo-go, .ks-lo-danger):disabled { opacity: .45; cursor: default; }
+.ks-lo-erase { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ch-line); }
+.ks-lo-note { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--ch-line); color: var(--muted); }
+.ks-lo-note a { color: var(--accent); }
+.ks-lo-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; color: var(--fg); }
+.ks-lo-field input { height: 28px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--ch-line);
+  border-radius: 6px; background: var(--bg2); color: var(--fg);
+  font-family: inherit; font-size: var(--control-font-size); }
+.ks-lo-said { margin: 8px 0 0; color: var(--muted); }
+.ks-lo-err { margin: 8px 0 0; color: var(--bad); }
+:is(.ks-lo-said, .ks-lo-err):empty { display: none; }
+
+/* ------------------------------------------------------- a visitor's preview
+   preview.js (docs/VISITOR_PREVIEW.md): the top bar's marker, right of the reference chip; the sign-in dialog, in the
+   What's new dialog's frame; and the quiet line a pane shows for a read the preview does not hold. */
+body.lp > header > #ksVisitor { order: 12; }
+#ksVisitor {
+  display: inline-flex; align-items: center; gap: 1px; flex: none; height: 26px; box-sizing: border-box;
+  padding: 0 1px 0 9px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent); white-space: nowrap;
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+}
+#ksVisitor[hidden] { display: none; }
+#ksVisitor .hdr-visitor-tag { margin-right: 4px; color: var(--fg); font-weight: 600; cursor: help; }
+#ksVisitor .hdr-visitor-act {
+  padding: 2px 6px; border-radius: 5px; line-height: 20px; color: var(--accent); text-decoration: none;
+}
+@media (max-width: 440px) {
+  /* "Temporary account" replaces "Register" beside Sign in. Keep the whole label on Welcome's row. */
+  #ksVisitor:has([data-pv="welcome-entry"]) { padding-left: 5px; }
+  #ksVisitor:has([data-pv="welcome-entry"]) .hdr-visitor-act { padding-inline: 3px; }
+}
+#ksVisitor .hdr-visitor-act:hover, #ksVisitor .hdr-visitor-act:focus-visible { background: var(--ch-hover); }
+dialog.ks-visitor { width: min(460px, calc(100vw - 32px)); }
+.ks-visitor-body { padding: 10px 16px 2px; }
+.ks-visitor-body p { margin: 0 0 8px; }
+.ks-visitor-foot { display: flex; gap: 8px; justify-content: flex-end; }
+.ks-visitor-foot .ks-wn-go { display: inline-flex; align-items: center; color: var(--fg); text-decoration: none; }
+.ks-visitor-quiet { color: var(--muted); }
+.ks-visitor-quiet a { color: var(--accent); }
+/* a door's offer of a temporary account (preview.js makeTemporary): its sentence, the door's refusal when there is
+   one, and its button, the dialog's main one, which stands apart from Sign in and Register */
+.ks-visitor-temp { margin: 0; padding: 0 16px 10px; }
+.ks-visitor-temp-err { margin: 0; padding: 0 16px 10px; color: var(--bad); }
+.ks-visitor-foot .ks-visitor-temp-go { margin-right: auto; font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.ks-visitor-temp-wrap { position: relative; display: inline-flex; margin-right: auto; }
+.ks-visitor-temp-wrap > .ks-visitor-temp-go { margin-right: 0; }
+.ks-visitor-temp-wrap.ks-visitor-temp-off { cursor: not-allowed; }
+.ks-visitor-temp-wrap.ks-visitor-temp-off > button:disabled { pointer-events: none; opacity: .55; }
+.ks-visitor-temp-tip {
+  display: none; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 6;
+  width: max-content; max-width: min(280px, 75vw); padding: 6px 10px; border-radius: 6px;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--ch-pop-line, var(--border));
+  box-shadow: var(--ch-shadow); font-weight: 400; line-height: 1.4; text-align: left; white-space: normal;
+}
+.ks-visitor-temp-wrap.ks-visitor-temp-off:hover .ks-visitor-temp-tip,
+.ks-visitor-temp-wrap.ks-visitor-temp-off:focus .ks-visitor-temp-tip,
+.ks-visitor-temp-wrap.ks-visitor-temp-off:focus-within .ks-visitor-temp-tip { display: block; }
+/* while this tab's Register is the door's public invite (preview.js build): the places left on the foot's first
+   line, and under them Register in the invite's words, as the dialog's main button */
+.ks-visitor-foot-public { flex-wrap: wrap; }
+.ks-visitor-places { flex-basis: 100%; text-align: right; color: var(--accent); font-weight: 600; }
+.ks-visitor-foot-public .ks-wc-gb-join { font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 30%, transparent); }
+/* Register where the visitor signs up in the Welcome (preview.js paintMarker): the marker's main button, in the
+   accent's own colours, so it is very visible, found at once, and stays until they have an account */
+#ksVisitor .hdr-visitor-act.hdr-visitor-reg { margin-left: 2px; background: var(--accent); color: var(--bg);
+  font-weight: 600; }
+#ksVisitor .hdr-visitor-act.hdr-visitor-reg:hover, #ksVisitor .hdr-visitor-act.hdr-visitor-reg:focus-visible {
+  background: color-mix(in srgb, var(--accent) 85%, var(--fg)); }
+/* line.js: a person waiting for a seat. The marker is one button, the place or the door's title for the state, that
+   opens the line's box; the box is the dialog's frame with the door's words, a status line while the door does not
+   answer, and the door's one button when there is one. */
+#ksVisitor.hdr-visitor-line { padding-left: 1px; }
+#ksVisitor button.hdr-visitor-act {
+  max-width: 32ch; overflow: hidden; text-overflow: ellipsis; border: 0; background: none; font: inherit;
+  cursor: pointer;
+}
+.ks-line-lost { color: var(--muted); }
+.ks-line-lost:empty, .ks-line-foot[hidden] { display: none; }
+
+/* ------------------------------------------------------- about
+   aboutbox.js: the build that is running, in the What's new dialog's frame. */
+dialog.ks-about { width: min(440px, calc(100vw - 32px)); }
+.ks-about-body { padding: 10px 16px 12px; }
+/* the owner's own words (first_words.md's About), above the build's facts */
+.ks-about-text { padding: 10px 16px 0; line-height: 1.45; }
+.ks-about-text p { margin: 0 0 8px; }
+.ks-about-text a { color: var(--accent); }
+.ks-about-grid { margin: 0; display: grid; grid-template-columns: max-content 1fr; column-gap: 16px; row-gap: 4px; }
+.ks-about-row { display: contents; }
+.ks-about-row dt { color: var(--muted); }
+.ks-about-row dd { margin: 0; color: var(--fg); overflow-wrap: anywhere; }
+.ks-about-row a { color: var(--accent); }
+.ks-about-note { margin: 10px 0 0; color: var(--muted); }
+.ks-about-bad { margin: 10px 0 0; padding-left: 18px; color: var(--bad); }
+.ks-about-foot { display: flex; justify-content: flex-end; padding-top: 10px; }
+.ks-about-copy { min-width: 9ch; }     /* "copied" and "failed" fit: the button never moves */
+
+/* ==== ux-keys-focus: the skip link, the palette key's word, the Tab toggle ====
+   The skip link is the page's first Tab stop: off screen until it has focus. */
+.ks-skip {
+  position: absolute; left: 8px; top: -60px; z-index: 10000;
+  padding: 6px 12px; border-radius: 7px; border: 1px solid var(--accent);
+  background: var(--panel); color: var(--fg); font: inherit; cursor: pointer;
+}
+.ks-skip:focus { top: 8px; }
+main#ksMain:focus { outline: none; }
+/* a place the focus rests on (focusrule.js) does nothing on the next key, so it shows no ring, whatever the pane's own rule draws */
+[data-focus-rest]:focus { outline: none !important; }
+/* the command icon before the two keycaps; a header up to 1600 px keeps the keycaps alone (the crumb needs it) */
+body.lp > header .hdr-kbd .ks-cmdk-word { margin-right: 3px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+@media (max-width: 1600px) { body.lp > header .hdr-kbd .ks-cmdk-word { display: none; } }
+/* ==== ux-empty-serve (docs/CHROME.md "Empty serve"): the no-kernel state and
+   the no-GPU chip. body.ks-nokernel is KSubject.none() (subject.js): the
+   catalog holds no kernel. Tokens only. ==== */
+/* the card stands alone: the blank scratch editor under it builds nothing.
+   Hidden, not removed: it still holds the footer at the pane's bottom. */
+body.ks-nokernel :is(#mon, #epMon) { visibility: hidden; }
+/* the panes with nothing to draw say what fills them */
+body.ks-nokernel :is(#sass, #lat, #split, #vars, #ptx, #epMon)::before {
+  display: block; padding: 14px 16px; color: var(--muted); white-space: normal;
+  font-family: inherit; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+}
+body.ks-nokernel #sass::before { content: "Open or create a kernel to see its SASS."; }
+body.ks-nokernel #lat::before { content: "Open or create a kernel to see its estimated issue timeline."; }
+body.ks-nokernel #split::before { content: "Open or create a kernel to see its source split one operation per line."; }
+body.ks-nokernel #vars::before { content: "Open or create a kernel to see which registers hold each variable."; grid-column: 1 / -1; }
+body.ks-nokernel #ptx::before { content: "Open or create a kernel to see its PTX."; }
+body.ks-nokernel #epMon::before { content: "Open or create a kernel to edit its source."; visibility: visible; }
+body.ks-nokernel #diffStatus { flex: 1 1 auto; height: auto; padding-block: 14px; line-height: 1.4; white-space: normal; }
+/* the register file's heading waits for a register map (app_sass.js shows it with one), and the split's empty legend
+   strip takes no room */
+body.ks-nokernel :is(#rfHead, #legend:empty) { display: none; }
+/* the crumb with no kernel open: the search button ("Search") and one muted label instead of three bare dashes; one
+   name when the target and the kernel are the same */
+#ksCrumb .ks-crumb-nokernel { display: none; }
+#ksCrumb.ks-crumb-none .ks-crumb-nokernel {
+  display: inline-flex; align-items: center; color: var(--muted); padding: 2px 6px;
+}
+#ksCrumb.ks-crumb-none .ks-crumb-seg:not(#ksPickBtn), #ksCrumb.ks-crumb-none .ks-crumb-lbl,
+#ksCrumb .ks-crumb-dup { display: none !important; }
+/* no GPU here is a fact, not a fault: a hollow dot and a muted name */
+.bnd-none .bnd-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+#bndChipHost .bnd-chip.bnd-none .bnd-gpu { color: var(--muted); font-weight: 500; }
+
+/* Keep the CUDA trace scope chip after the layout tabs. Amber marks a partial capture. */
+#pb-valcap { order: 50; margin-left: 6px; padding: 1px 7px; border-radius: 4px; white-space: nowrap; cursor: help;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 600; }
+#pb-valcap.vc-partial { color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
+  background: color-mix(in srgb, var(--warn) 10%, transparent); }
+#pb-valcap.vc-whole { color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--border));
+  background: color-mix(in srgb, var(--ok) 10%, transparent); }
+/* its short face under 1700 px, so the maximised pane bar stays one row at 1366 (the title and aria-label keep the
+   sentence) */
+#pb-valcap .vc-short { display: none; }
+@media (max-width: 1700px) {
+  #pb-valcap .vc-long { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  #pb-valcap .vc-short { display: inline; }
+}
+

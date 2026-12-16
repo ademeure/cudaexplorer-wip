@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bring your own Triton or CuTe DSL kernel — CUDA Explorer</title>
+<!-- the app's colour tokens: the page follows the theme picked in the app's settings, as pair.html does -->
+<link rel="stylesheet" href="theme.css">
+<script src="personstore.js"></script>
+<script src="themeboot.js"></script>
+<style>
+  /* tokens only (theme.css); no colour literals, so every theme works */
+  :root {
+    --p-soft: color-mix(in srgb, var(--chip) 55%, transparent);
+    --p-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--fg); background: var(--bg);
+    font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  code, pre, .ui { font-family: var(--p-mono); }
+  code { font-size: .86em; background: var(--p-soft); border-radius: 4px; padding: .05em .35em; overflow-wrap: anywhere; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 28px 96px; }
+  header { padding: 40px 0 0; }
+  .kicker { font: 600 12px/1 var(--p-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .kicker a { color: var(--muted); }
+  h1 { font-size: 38px; line-height: 1.12; margin: 12px 0; letter-spacing: -.9px; max-width: 17em; }
+  .sub { font-size: 18px; margin: 0; max-width: 42em; }
+  section { margin-top: 56px; scroll-margin-top: 18px; }
+  h2 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.4px; }
+  h3 { font-size: 17px; margin: 26px 0 6px; }
+  p, li { max-width: 50em; }
+  p.lead { color: var(--muted); font-size: 16px; margin: 0 0 16px; }
+
+  /* the three ways in */
+  .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+  .way { display: block; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); padding: 14px 16px;
+    color: var(--fg); }
+  .way:hover { border-color: var(--accent); text-decoration: none; }
+  .way b { display: block; font-size: 16px; color: var(--accent); }
+  .way span { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
+
+  .tscroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td:first-child { font-weight: 600; }
+  pre { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; overflow-x: auto;
+    font-size: 13px; line-height: 1.55; margin: 8px 0 12px; }
+  /* a command or a prompt wraps, so the text a person copies is never cut at the right */
+  pre.copyable { white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* a command a person types into their own terminal says so (tests/test_no_cli_hints.py); the label is not copied */
+  pre.own-terminal::before { content: "in your own terminal"; display: block; margin-bottom: 4px; color: var(--muted);
+    font: 600 11px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .copyhead { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; }
+  .copyhead h3, .copyhead b { margin: 0; }
+  button.copy { margin-left: auto; font: 600 12px/1 var(--p-mono); padding: 5px 10px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--panel); color: var(--fg); }
+  button.copy:hover { border-color: var(--accent); }
+  button.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ui { display: inline-block; font-size: 12.5px; line-height: 1.5; padding: 0 6px; border: 1px solid var(--border);
+    border-radius: 5px; background: var(--panel); white-space: nowrap; }
+  .tip { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent);
+    padding: 10px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; font-size: 14px; max-width: 54em; }
+  .sha { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .foot { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 760px) {
+    .ways { grid-template-columns: minmax(0, 1fr); }
+    h1 { font-size: 29px; letter-spacing: -.6px; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 0 16px 72px; }
+    section { margin-top: 44px; }
+    h2 { font-size: 23px; }
+    /* each row of a table becomes a block, its first cell the heading, so nothing scrolls sideways */
+    table, tbody, tr, td { display: block; }
+    tr:has(th) { display: none; }
+    tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    td { border: 0; padding: 2px 0; }
+    td[data-at]::before { content: attr(data-at) ": "; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker"><a href="index.html">CUDA Explorer</a> · <a href="guide.html">guide</a> · your own DSL kernel</div>
+  <h1>Bring your own Triton or CuTe DSL kernel</h1>
+  <p class="sub">Build the kernel where you build it today. Then bring the cubin and its Python here, and read it from
+    each Python line, through the compiler's own stages, down to the SASS. Nothing is compiled again, so what you read is
+    the cubin you built.</p>
+  <div class="ways">
+    <a class="way" href="#hand"><b>By hand</b><span>One command, then drop one file on the page. A few minutes.</span></a>
+    <a class="way" href="#agent"><b>Ask your agent</b><span>Paste one prompt into any coding agent. It gathers the files and
+      you import them.</span></a>
+    <a class="way" href="#pair"><b>Pair with an agent</b><span>Change the kernel together, and compare each new build with the
+      one before.</span></a>
+  </div>
+</header>
+
+<section id="can">
+  <h2>What you can do with it</h2>
+  <p class="lead">An imported kernel opens like any other. To see one now, open <b>demo_triton_dsl</b> from the kernel
+    search: it is a Triton kernel that was imported this way.</p>
+  <div class="tscroll"><table>
+    <tr><th></th><th>The public site</th><th>Your own install</th></tr>
+    <tr><td>Read it from Python to SASS, with an estimate of each line's cycles</td><td data-at="Public site">yes</td><td data-at="Your install">yes</td></tr>
+    <tr><td>Edit the SASS and download the cubin</td><td data-at="Public site">yes</td><td data-at="Your install">yes</td></tr>
+    <tr><td>Run it, time it or trace it</td><td data-at="Public site">not yet (the demo runs because its inputs ship with it)</td>
+      <td data-at="Your install">yes, when the import holds a recorded launch, which the
+        <a href="#hand">capture tool</a> saves when your program runs the kernel on a GPU</td></tr>
+  </table></div>
+</section>
+
+<section id="hand">
+  <h2>By hand</h2>
+  <h3>With the capture tool</h3>
+  <p>Download <a href="kscope_capture.pyz" download>kscope_capture.pyz</a> and put it beside your program. It is one file of
+    plain Python with nothing to install. Run your program through it:</p>
+  <div class="copyhead"><b>Triton or CuTe DSL</b><button class="copy" type="button" data-copy="cmdCapture">copy</button></div>
+<pre class="copyable own-terminal" id="cmdCapture">python kscope_capture.pyz run my_kernel.py</pre>
+  <p>Your program runs as usual, though the first launch of each kernel takes a little longer, because the tool records
+    it. At the end the tool names the <code>.tar.gz</code> files it wrote in the folder you started it in, one for each
+    build of a kernel. Press <span class="ui">+</span> new kernel in CUDA Explorer, then <b>Import cubin</b>, and drop one
+    of them on the dialog.</p>
+  <p>The tool sees a Triton kernel when your program first launches it, and a CuTe DSL kernel when your program gives it
+    to <code>cute.compile</code>. It does not see kernels that are built in another process your program starts. On a
+    computer with no NVIDIA GPU, set <code>CUTE_DSL_ARCH</code> to your GPU's architecture for CuTe DSL, such as
+    <code>sm_120a</code>. Triton then needs a short script that calls <code>triton.compile</code>, which
+    <a href="#agent">your agent</a> can write.</p>
+  <p>The tool sends nothing, unless you set <code>KSCOPE_URL</code> to the address of an install of your own. Its files can
+    hold private data, so read <a href="#privacy">what an import holds</a> before you share one.</p>
+  <p class="sha">SHA-256 of the tool: <code id="pyzSha">88a517c2c96b341d3bf84eb32e7c01686311b97f91a5586b5d0358d30af6558e</code></p>
+
+  <h3>Without the tool: build once and keep the compiler's files</h3>
+  <p>Run your program as you always do, with the settings that keep those files. Use a new, empty folder.</p>
+  <div class="copyhead"><b>Triton</b><button class="copy" type="button" data-copy="cmdTriton">copy</button></div>
+<pre class="copyable own-terminal" id="cmdTriton">TRITON_CACHE_DIR=$PWD/triton-out python my_kernel.py</pre>
+  <div class="copyhead"><b>CuTe DSL</b><button class="copy" type="button" data-copy="cmdCute">copy</button></div>
+<pre class="copyable own-terminal" id="cmdCute">CUTE_DSL_LINEINFO=1 CUTE_DSL_KEEP=cubin,ptx,ir-debug CUTE_DSL_DUMP_DIR=$PWD/cute-out python my_kernel.py</pre>
+  <p>CuTe DSL leaves the line information out unless you ask for it, and without it the SASS has no link to your Python.
+    Triton writes it unless you set <code>TRITON_DISABLE_LINE_INFO</code>.</p>
+
+  <h3>Pick out the files</h3>
+  <div class="tscroll"><table>
+    <tr><th>File</th><th>Where it is</th><th>What it gives you</th></tr>
+    <tr><td>.cubin</td><td>Triton: <code>triton-out/</code>, in a folder with a long name. CuTe DSL: <code>cute-out/</code>.</td>
+      <td>The kernel itself. Take one.</td></tr>
+    <tr><td>Your .py file</td><td>Where you wrote it.</td>
+      <td>The Source pane, and the SASS of each line. Keep its name, because the cubin refers to it.</td></tr>
+    <tr><td>.ptx</td><td>Beside the cubin.</td><td>The PTX pane.</td></tr>
+    <tr><td>.source, .ttir, .ttgir, .llir (Triton) or .mlir (CuTe DSL)</td><td>Beside the cubin.</td>
+      <td>The IR Ladder, which shows your line at every stage of the compiler.</td></tr>
+  </table></div>
+  <p>Triton makes one folder for each build, so a program that builds several kernels or shapes leaves several. The files
+    carry the kernel's name, and the newest folder is the last build.</p>
+
+  <h3>Import them</h3>
+  <p>In <b>Import cubin</b>, drop the build's folder on the dialog, or choose the files. Then choose your .py file too,
+    because files you add join those already there. Pick Triton or CuTe DSL under <b>Made by</b>, and press
+    <b>Import</b>.</p>
+  <p>The <b>Subject</b> is the kernel's name here, such as <code>triton.my_kernel</code>. When you build the kernel again,
+    import it under the same subject. If the cubin changed, it becomes a new version beside the old one, so you can compare
+    the two. To add a file you left out, import the same cubin under another subject.</p>
+</section>
+
+<section id="agent">
+  <h2>Ask your agent</h2>
+  <p class="lead">This works in any coding agent that can run commands where your kernel builds. It gathers the files
+    and uploads nothing, so you see what goes in before you import it.</p>
+  <div class="copyhead"><h3>Paste this, with your kernel filled in</h3>
+    <button class="copy" type="button" data-copy="askPrompt">copy</button></div>
+<pre class="copyable" id="askPrompt">Prepare one of my GPU kernels for CUDA Explorer, a web page that shows a kernel's SASS beside the Python it came from. It imports a cubin together with its source and the compiler's own files.
+
+The kernel: [the Python file and the kernel's name]
+
+If kscope_capture.pyz is in the folder of my program, use it instead of steps 1 to 4: run "<code class="own-terminal">python kscope_capture.pyz run</code>" with my program and its arguments after it, with KSCOPE_URL unset, so that it only writes files. It names a .tar.gz file for each build of a kernel, and I need the one for this kernel. If this computer has no NVIDIA GPU, do what step 1 says about that, and run the short script through the tool. If the file is over 6 MB, follow steps 1 to 4 instead. The file also holds the contents of the kernel's small integer buffers other than int8 and uint8 ones, so if those may be private, such as the token ids of a text, set KSCOPE_LAUNCH=off for the run and tell me.
+
+1. Run my program once, unchanged, with the settings that keep the compiler's files.
+   Triton: set TRITON_CACHE_DIR to a new, empty folder.
+   CuTe DSL: set CUTE_DSL_LINEINFO=1 and CUTE_DSL_KEEP=cubin,ptx,ir-debug, and set CUTE_DSL_DUMP_DIR to a new, empty folder.
+   If this computer has no NVIDIA GPU, compile without running. Ask me which GPU the kernel is for. For CuTe DSL also set CUTE_DSL_ARCH to its architecture, such as sm_120a. For Triton write a short separate script that calls triton.compile with that GPU as the target, such as target=GPUTarget("cuda", 120, 32).
+2. Make a new folder named cuda-explorer and copy these files into it under their own names:
+   - the kernel's .cubin, exactly one. If the run built several, ask me which shapes or settings I mean.
+   - the .ptx beside it
+   - for Triton the .source, .ttir, .ttgir and .llir files beside it, for CuTe DSL the .mlir file
+   - each Python file of mine that the kernel's code is in
+3. Check that the cubin names my Python file, because that is what links the SASS to my lines: grep -c with the file's name on the cubin must not print 0. If it prints 0, the line information is missing, so build again with the settings above.
+4. If the folder is over 6 MB when compressed, leave out the .mlir, .source, .ttir, .ttgir and .llir files.
+5. Upload nothing. Tell me if the Python files hold passwords, tokens or private data. Then give me the folder's full path, the GPU architecture the cubin was built for, and anything you could not find.</pre>
+  <p>Then press <span class="ui">+</span> new kernel, <b>Import cubin</b>, and drop the folder or the file on the dialog.</p>
+</section>
+
+<section id="pair">
+  <h2>Pair with an agent</h2>
+  <p class="lead">You read and decide, and the agent changes the code and rebuilds. Each build that changes the cubin
+    is a new version of the same kernel, next to the one before it.</p>
+  <h3>On your own install</h3>
+  <p>There the agent reads the kernel itself, through the install's MCP server. Import the kernel once, as above, then
+    connect the agent from your clone of CUDA Explorer. This prints the settings for your MCP client, and
+    docs/clients.md shows where they go:</p>
+<pre class="copyable">uv run cx.py config</pre>
+  <div class="copyhead"><h3>Then paste this in the folder of your program</h3>
+    <button class="copy" type="button" data-copy="pairPrompt">copy</button></div>
+<pre class="copyable" id="pairPrompt">Help me improve a GPU kernel. It is in CUDA Explorer under the subject [such as triton.my_kernel], imported from my Triton or CuTe DSL program [the Python file]. Read it with the kscope MCP server, whose tools call it imp__ and the subject with each dot as an underscore (imp__triton_my_kernel).
+
+1. Read before you change anything. import_ir lists the compiler's stages and shows the IR of one Python line, and sass_range shows the SASS. Tell me in a few sentences which Python lines cost the most and why.
+2. Suggest one change at a time, in my Python. Say what you expect from it, and wait for my answer.
+3. After the change, build it again into a new, empty folder with the settings that keep the compiler's files (Triton: TRITON_CACHE_DIR. CuTe DSL: CUTE_DSL_LINEINFO=1, CUTE_DSL_KEEP=cubin,ptx,ir-debug and CUTE_DSL_DUMP_DIR). Copy the .cubin, the .ptx, the IR files and my Python files into one folder, and give me its path. If kscope_capture.pyz is in the folder of my program, run "<code class="own-terminal">python kscope_capture.pyz run</code>" with my program instead, with KSCOPE_URL unset, and give me the .tar.gz file it names. I import it under the same subject.
+4. When I say it is imported, read the new version, compare it with the one before, and tell me what changed in the SASS and whether it did what you expected. Keep the change only if it helped.</pre>
+  <p>Keep the kernel open while you work. With <b>follow</b> on in the header, the page moves to each new version when you
+    import it.</p>
+  <h3>On the public site</h3>
+  <p>An agent cannot connect to the public site, so you carry the kernel between the two. Ask with
+    <a href="#agent">the first prompt</a>, import the folder, and tell the agent what you see. After each change, ask for a
+    new folder and import it under the same subject.</p>
+  <div class="tip"><a href="pair.html">Pair with an agent</a> in a folder, where the page builds what the agent saves, is for
+    CUDA kernels. An imported kernel is built by your own program, so it uses the steps here.</div>
+</section>
+
+<section id="privacy">
+  <h2>What an import holds</h2>
+  <p>It holds the files you choose and nothing else from your computer. They are kept exactly as your compiler wrote
+    them, so a cubin, its PTX and its IR carry the full paths of your Python files, which often include your user name.
+    Look through the Python files for anything private before you import them, and remember those paths before you share
+    the kernel or its files.</p>
+  <p>A file of the capture tool holds more, because the tool gathers it for you:</p>
+  <ul>
+    <li>the cubin, its PTX and the compiler's stages, with those full paths, and the versions of the tools that built
+      them</li>
+    <li>the text of every file the kernel's line table names: your Python files, those of Triton or CuTe DSL, and any
+      CUDA header</li>
+    <li>the settings and constant arguments the kernel was built with, and the time</li>
+    <li>if the kernel ran, its first launch: the names, sizes, shapes and values of its arguments, floating-point numbers
+      among them, and the bytes they were passed as, how the kernel used each buffer, the name of your GPU and its driver
+      version, and the contents of each integer and true/false buffer of up to 256 KiB that the kernel was given, at most
+      1 MiB in all. That is the whole tensor, also the part outside a slice you pass, and an output's contents from before
+      the launch. Those can be private data, such as the token ids of a text. It copies no buffer that any argument passes as int8 or uint8, because a
+      byte buffer can hold packed low-precision numbers or a model's quantized weights, and the launch names each such
+      buffer as not recorded, so a replay fills it instead. It copies no floating-point buffer, nor a byte view of one, but the tensor descriptors of
+      a CuTe DSL kernel can carry a few bytes your program left in memory, and a launch names a few of the GPU's memory
+      addresses.</li>
+  </ul>
+  <p>Set <code>KSCOPE_LAUNCH=off</code> before you run the tool to leave the launch out. Each run writes the files it names
+    anew, and files an earlier run left in the folder stay as they were. The tool always leaves out your computer's name
+    and its environment variables, but not a name or a value that your files, their paths or your compiler's options hold
+    themselves.</p>
+</section>
+
+<div class="foot">CUDA Explorer · <a href="guide.html">the user guide</a> · <a href="index.html">open CUDA Explorer</a></div>
+</div>
+<script src="doccopy.js"></script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+/* timeline_ux.css: the Timeline's marks and capture settings, the SASS history chip and the first-run orientation. Lines 3685 to 3998 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ==== lane t2 (KernelScope UX round 4): the Timeline's marks and brackets ====
+   The two new timeline colours, declared for the SASS pane (the ⚑ column,
+   the lit rows) the way the latency palette above is: ktimeline.js declares
+   the identical pair for a bare host, and tests/test_ktime_ui.py pins the
+   two declarations equal. A mark is a named instant, a bracket a named span. */
+:root { --kt-mark: var(--cyan); --kt-bracket: var(--purple2); }
+/* their glyphs in the Execution header and the Overview (outputpane.js) */
+.op-kt-mark { color: var(--kt-mark); }
+.op-kt-brk { color: var(--kt-bracket); font-weight: 700; }
+/* a mark span from two launches whose residual outweighs it, shards
+   whose anchors drifted past tolerance, and warps not sent (never
+   .op-stale: markStale() reads that class as "already marked stale") */
+.op-kt-unrel, .op-kt-warn { color: var(--warn); }
+/* M11: the ktime verdict leads with its core, the badge and the named
+   spans (outputpane.js ktimeVerdictLine). The line cuts the core last:
+   the rest of the line (the counts, the top wait, the overhead) is what
+   the ellipsis cuts first. The verdict has its own line under the header
+   since 2026-09-28, so it no longer trades width with the tabs; the core's
+   measured width (--op-vcore, outputpane.js holdVerdictCore) still sets
+   its floor, capped at the line's width. */
+#outputPane > .op-headline .op-verdict:has(> .op-vcore) {
+  display: flex; min-width: min(var(--op-vcore, 8ch), 100%); }
+#outputPane .op-verdict > .op-vcore { flex: 0 1 auto; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+#outputPane .op-verdict > .op-vrest { flex: 1 1 0; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+#outputPane .op-verdict:has(> .op-vcore) > .op-stale { flex: none; margin-left: .6ch; }
+
+/* ===== lane t3 (KernelScope UX round 4): the Timeline's capture settings: the Advanced fold with the actions on
+   its line, the ⚑ marks toggle and its list, the Custom… list's opcode globs and "Save as type", and the Capture
+   types editor in Settings (kttypes.js). */
+/* no loop in the kernel: its loop rows rest */
+#outputPane .lx-kt-noloops .lx-kt-item, #outputPane .lx-kt-noloops .lx-kt-outside { opacity: .55; }
+/* the second line of Inside loops: what the keep choice changes outside */
+#outputPane .lx-kt-outside { display: grid; column-gap: 8px; min-height: 18px; min-width: 0;
+  grid-template-columns: 12ch minmax(0, 1fr); }
+#outputPane .lx-kt-outside .lx-kt-otext { min-width: 0; color: var(--muted2); line-height: 16px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); overflow-wrap: anywhere; }
+#outputPane .lx-kt-outside .lx-kt-otag { color: var(--muted); }
+#outputPane .lx-kt-outside.lx-kt-outside-on #lxKtOutsideText { color: var(--fg); }
+/* the plan runs another keep than the one asked (a ring with no batch
+   registers runs as last): the line says so in the warning colour */
+#outputPane .lx-kt-outside.lx-kt-outside-warn #lxKtOutsideText { color: var(--warn); }
+/* the time row stays one line: the menu gives way (down to 14ch) before
+   the toggle and the buttons wrap */
+#outputPane #lxKtTimeItem .lx-kt-ctl { flex-wrap: nowrap; }
+#outputPane #lxKtTimeItem .lx-kt-classes { flex: 0 1 auto; min-width: 0; }
+#outputPane #lxKtTimeItem #lxKtType { flex: 0 1 auto; min-width: 14ch; }
+/* small buttons on the rows: one family with the Custom… pick button */
+#outputPane .lx-kt-typesbtn, #outputPane .lx-kt-marks > button, #outputPane .lx-kt-reset,
+#outputPane .lx-kt-csave button { height: 20px; padding: 0 6px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* the ⚑ marks toggle: [⚑ marks 3][▾], one control of two halves */
+#outputPane .lx-kt-marks { position: relative; display: inline-flex; align-items: center; }
+#outputPane .lx-kt-marks[hidden] { display: none; }
+#outputPane .lx-kt-marks > .lx-kt-mk { border-radius: 3px 0 0 3px; }
+#outputPane .lx-kt-marks > .lx-kt-mkl { border-radius: 0 3px 3px 0; margin-left: -1px; padding: 0 4px; }
+#outputPane .lx-kt-mk.lx-kt-mk-on { color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg2)); }
+#outputPane .lx-kt-mk[aria-disabled="true"] { cursor: default; }
+/* warp lifetimes ignore the marks: the chip dims, its tooltip still opens */
+#outputPane .lx-kt-mk.lx-kt-mk-ignored { color: var(--muted); background: transparent; border-color: var(--border); }
+/* its list (M14): check · glyph · name · where · status, one grid */
+#outputPane .lx-kt-mpop { position: absolute; top: 100%; left: 0; z-index: 7; margin-top: 2px;
+  display: grid; grid-template-columns: auto auto max-content max-content max-content; gap: 1px 10px;
+  align-items: center; padding: 4px 8px; min-width: 300px; white-space: nowrap;
+  background: var(--panel, var(--bg)); border: 1px solid var(--border); border-radius: 3px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--c000000) 35%, transparent); }
+#outputPane .lx-kt-mpop[hidden] { display: none; }
+#outputPane .lx-kt-mphead, #outputPane .lx-kt-mfoot { grid-column: 1 / -1; display: flex; align-items: center;
+  gap: 8px; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .lx-kt-mphead b { color: var(--fg); }
+#outputPane .lx-kt-mphead .lx-kt-mpact { margin-left: auto; display: inline-flex; gap: 4px; }
+#outputPane .lx-kt-mphead button { height: 18px; padding: 0 5px; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+#outputPane .lx-kt-mfoot { padding-top: 2px; border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+/* (the row's own specificity beats the rows' `.lx-kt-ctl label` rule) */
+#outputPane .lx-kt-item .lx-kt-mpop label.lx-kt-mrow { display: grid; grid-column: 1 / -1;
+  grid-template-columns: subgrid; align-items: center; min-height: 20px; cursor: pointer; border-radius: 3px; }
+#outputPane .lx-kt-item .lx-kt-mpop label.lx-kt-mrow:hover { background: var(--hl); }
+#outputPane .lx-kt-mrow .lx-kt-mg { color: var(--accent); }
+#outputPane .lx-kt-mrow .lx-kt-mname { color: var(--fg); }
+#outputPane .lx-kt-mrow .lx-kt-mwhere { font-family: var(--mono); color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .lx-kt-mrow .lx-kt-mstat { color: var(--muted2); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .lx-kt-mrow.lx-kt-mnot { cursor: default; }
+#outputPane .lx-kt-mrow.lx-kt-mnot .lx-kt-mg, #outputPane .lx-kt-mrow.lx-kt-mnot .lx-kt-mname { color: var(--muted2); }
+#outputPane .lx-kt-mrow.lx-kt-mnot .lx-kt-mstat, #outputPane .lx-kt-mrow.lx-kt-mwarn .lx-kt-mstat { color: var(--warn); }
+/* the Custom… list: opcode globs and "Save as type" span its two columns */
+#outputPane .lx-kt-cpop .lx-kt-cops, #outputPane .lx-kt-cpop .lx-kt-csave { grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+#outputPane .lx-kt-cpop .lx-kt-cops input { flex: 1 1 auto; width: 24ch; }
+#outputPane .lx-kt-cpop .lx-kt-csave input { width: 16ch; }
+#outputPane .lx-kt-cpop input[aria-invalid="true"] { border-color: var(--bad); }
+#outputPane .lx-kt-csaved { font-style: normal; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  white-space: normal; max-width: 36ch; }
+#outputPane .lx-kt-csaved.lx-kt-cbad { color: var(--bad); }
+/* the capture fold, the actions on its summary's line (right), the reset
+   shown only when this kernel's capture differs from the defaults */
+#outputPane .lx-kt-head { position: relative; min-width: 0; }
+#outputPane .lx-kt-head > .lx-kt-actions { position: absolute; top: 0; right: 0; padding: 0; min-height: 22px; }
+#outputPane .lx-kt-more > summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#outputPane .lx-kt-enginesum { color: var(--muted2); }
+#outputPane .lx-kt-grid.lx-kt-engine { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 20px; padding: 2px 0 0; }
+@container ktcapture (min-width: 900px) {
+  #outputPane .lx-kt-grid.lx-kt-engine { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* three to a line: a row each for stamps, the exit block, the caps and manual selection */
+@container ktcapture (min-width: 1300px) {
+  #outputPane .lx-kt-grid.lx-kt-engine { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container ktcapture (max-width: 600px) {
+  #outputPane .lx-kt-head > .lx-kt-actions { position: static; }
+  #outputPane .lx-kt-outside { grid-template-columns: minmax(0, 1fr); }
+  #outputPane .lx-kt-outside > span[aria-hidden] { display: none; }
+}
+#outputPane .lx-kt-reset { visibility: hidden; }
+#outputPane .lx-kt-reset.lx-kt-reset-on { visibility: visible; }
+/* the plan line (M13) under the fold: the fold's own inset, the buttons
+   on its line, the details under it */
+#outputPane .lx-kt-preview { margin: 2px 8px 5px; min-width: 0; line-height: 22px; }
+#outputPane .lx-kt-preview:empty { display: none; }
+#outputPane .lx-kt-preview > button { height: 20px; padding: 0 6px; margin-left: 4px; vertical-align: baseline;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .lx-kt-preview > details > summary { cursor: pointer; color: var(--muted); }
+#outputPane .lx-kt-preview > details[open] { padding-bottom: 4px; line-height: 18px; }
+#outputPane .lx-kt-preview > details[open] > :not(summary) { margin-left: 14px; }
+#outputPane .lx-kt-preview ul { margin-top: 0; margin-bottom: 0; padding-left: 18px; }
+/* the plan line's "marks not placed ▸" and their list in the details */
+#outputPane .lx-kt-planmarks { height: 20px; padding: 0 6px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  color: var(--warn); }
+#outputPane .lx-kt-planmarklist b { color: var(--fg); font-weight: 600; }
+/* Settings › Timeline › Capture types (kttypes.js): a list of the types,
+   built in first; the editor opens under the row it edits */
+.ktt-host { margin: 0 0 10px; }
+.ktt-list { display: flex; flex-direction: column; border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 6px; overflow: hidden; }
+.ktt-row { display: grid; grid-template-columns: minmax(12ch, 38ch) minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 4px 10px; border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent); }
+.ktt-row:first-child { border-top: 0; }
+.ktt-row:hover { background: color-mix(in srgb, var(--fg) 3%, transparent); }
+.ktt-row.ktt-open { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.ktt-nm { color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ktt-builtin .ktt-nm { color: var(--muted); }
+.ktt-desc { min-width: 0; color: var(--muted); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ktt-btns { display: inline-flex; gap: 6px; align-items: center; }
+.ktt-btns button, .ktt-foot button, .ktt-act button { height: 22px; padding: 0 8px; }
+.ktt-tag { color: var(--muted2); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.ktt-form { display: grid; gap: 4px; padding: 8px 10px 10px; border-top: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg2)); }
+.ktt-f { display: grid; grid-template-columns: 9ch minmax(0, auto) minmax(0, 1fr); gap: 8px; align-items: center; }
+.ktt-f > span:first-child { color: var(--muted); text-align: right; }
+.ktt-f small { color: var(--muted2); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ktt-f input[type=text], .ktt-f select { height: max(24px, calc(1.2em + 6px)); box-sizing: border-box; padding: 0 8px; background: var(--bg2);
+  color: var(--fg); border: 1px solid var(--border); border-radius: 6px; }
+.ktt-f input[type=text]:focus, .ktt-f select:focus { outline: none; border-color: var(--accent); }
+.ktt-f .ktt-name { width: 24ch; }
+.ktt-f .ktt-ops { width: 30ch; }
+.ktt-f input:disabled { opacity: .5; }
+.ktt-classes .ktt-checks { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.ktt-classes[aria-disabled="true"] .ktt-checks { opacity: .5; }
+.ktt-checks label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ktt-sends code { grid-column: 2 / -1; color: var(--fg); font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.ktt-act > span:last-child { grid-column: 2 / -1; display: inline-flex; gap: 8px; align-items: center; }
+.ktt-err { font-style: normal; color: var(--bad); }
+.ktt-foot { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+.ktt-undo { color: var(--muted); }
+
+/* ==== lane p1 (KernelScope UX round 4): the SASS history chip ====
+   The chip is as wide as its words. sassedit.js keeps a long stack to its
+   ends (the first patch, one "…" for the middle, the two newest), so the
+   active patch and the "+N branches" count always show whole; the 18ch cap
+   on .se-chip above cut "SASS p7 +5 branches" at 1920 px with room to
+   spare. A header too narrow for its core moves the whole history slot into
+   the ⋯ drawer (toolbar.js); a chip squeezed anyway still ends in "…". */
+.se-chip { max-width: none; min-width: 0; }
+.se-pid.se-pmore { cursor: help; }
+
+/* ---- first-run orientation (ux-firstrun-shell) ---------------------------
+   (1) the recordings strip (seededbanner.js) in #ksNotices: plain text on the
+   panel colour, a coloured edge only, so it reads in both themes; the strong
+   face (a recording of another arch than this host builds) uses the warn edge.
+   (2) owner-only links (ownerlink.js): a class rule such as `.ks-mi {display:
+   flex}` outranks the hidden attribute, so hidden is restated here. */
+/* its desktop home: the end of the pane bar, in the room the bar's controls leave
+   (basis 0, so it never wraps the bar; the bar reserves its row, so it moves nothing:
+   tests/test_cls_ui.py), one line cut with an ellipsis (the title keeps the sentence).
+   It used to float over the bottom edge and covered the Warp timeline's tiles and the
+   trace controls at 1366 px (tests/test_ux_c8_fixes_ui.py). */
+.pane-bar > .ks-seededslot { order: 55; flex: 1 1 0; min-width: 0; display: flex;
+  justify-content: flex-end; container-type: inline-size; }
+.ks-seedednote .ksn-short { display: none; }
+/* a slot too narrow for the sentence (1366 px) shows the short face, "Recordings from H100" */
+@container (max-width: 340px) {
+  .ks-seededslot > .ks-seedednote .ksn-txt { display: none; }
+  .ks-seededslot > .ks-seedednote .ksn-short { display: inline; overflow: hidden;
+    text-overflow: ellipsis; min-width: 0; }
+}
+.ks-seededslot:empty { display: none; }
+/* the stale-values warning (.valstale, out of flow at the bar's right end) wins that
+   spot from the recordings note: the per-pane "recorded on <gpu>" chips still say where
+   the results come from. */
+.pane-bar:has(> .valstale.valstale-on:not(:empty)) > .ks-seededslot { display: none; }
+.ks-seededslot > .ks-seedednote { max-width: 100%; height: 24px; align-items: center;
+  line-height: 20px; padding-block: 0; white-space: nowrap;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.ks-seededslot > .ks-seedednote .ksn-txt { overflow: hidden; text-overflow: ellipsis; }
+/* a page without a pane bar (a phone): one line in the notice strip under the header, the
+   short face. It floated over the bottom edge and covered three rows of History or H5 at
+   390 px; the phone's header already wraps, so a strip that arrives late may push the one
+   pane down (the one-line, nothing-moves header contract is a desktop rule) */
+#ksNotices > .ks-seedednote { max-width: 100%; white-space: nowrap; }
+#ksNotices > .ks-seedednote .ksn-txt { display: none; }
+#ksNotices > .ks-seedednote .ksn-short { display: inline; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0; }
+.ks-seedednote { display: inline-flex; align-items: baseline; gap: 6px; max-width: min(96ch, 100%);
+  box-sizing: border-box; border: 1px solid var(--border); border-left: 3px solid var(--info);
+  background: var(--panel); color: var(--fg); border-radius: 6px; padding: 2px 4px 2px 8px;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.6; }
+.ks-seedednote.strong { border-left-color: var(--warn); }
+.ks-seedednote .ksn-ico { flex: 0 0 auto; color: var(--muted); }
+.ks-seedednote.strong .ksn-ico { color: var(--warn); }
+.ks-seedednote:not(.strong) .ksn-ico { width: 1.15em; height: 1.15em; line-height: 1.15em; text-align: center;
+  align-self: center; border: 1px solid var(--muted); border-radius: 50%; font-size: .85em; font-style: italic;
+  font-family: serif; }
+.ks-seedednote .ksn-txt { flex: 0 1 auto; min-width: 0; }
+.ks-seedednote .ksn-x { flex: 0 0 auto; align-self: center; cursor: pointer; font: inherit;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--muted); background: none;
+  border: 1px solid transparent; border-radius: 6px; padding: 0 6px; }
+.ks-seedednote .ksn-x:hover { color: var(--fg); border-color: var(--border); }
+[data-owner-only][hidden] { display: none !important; }
+.kss-foot a.kss-link { font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); color: var(--muted);
+  text-decoration: none; border: 1px solid var(--border); border-radius: 6px; padding: 2px 10px;
+  background: var(--bg2); white-space: nowrap; }
+.kss-foot a.kss-link:hover { color: var(--accent); border-color: var(--accent); }
+
+/* what a run's H5 holds, buffer by buffer, and how long it is kept
+   (h5store.js; the Overview's H5 toolbar and the H5 explorer's card) */
+.h5s-bufs { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 2px 0; }
+.h5s-buf { white-space: nowrap; }
+.h5s-role { color: var(--muted); font-size: 0.9em; }
+.h5s-mark { border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+.h5s-whole { color: var(--ok); border-color: var(--ok); }
+.h5s-summary, .h5s-capped { color: var(--warn); border-color: var(--warn); }
+.h5s-fetch { color: var(--info); border-color: var(--info); }
+.h5s-none { color: var(--muted); border-style: dashed; }
+.h5s-n { opacity: .85; }
+.h5s-fix { color: var(--info); }
+.h5s-flash { outline: 2px solid var(--info); outline-offset: 2px; }
+.h5-run .h5-rk { color: var(--fg); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.h5-run .h5-rstate { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+  padding: 0 5px; border-radius: 7px; border: 1px solid var(--border); }
+.h5-run .h5-st-here { color: var(--ok); border-color: var(--ok); }
+.h5-run .h5-st-other { color: var(--muted); border-style: dashed; }
+.h5-run .h5-bytes { margin-left: 0; }
+.h5-root .h5-state { text-transform: none; color: var(--fg); margin-left: 4px; }
+.h5-all { margin: 6px 0 4px; }
+.h5-all > summary.h5-showall { cursor: pointer; color: var(--info); padding: 2px 6px; border-radius: 6px; }
+.h5-all > summary.h5-showall:hover { background: var(--ch-hover); }
+/* the size both buttons move, left of them: text, not a button. The reply's estimate holds its place unseen until
+   the file's own read fills it (outputpane_insass.js paintH5Store), so one size ever shows */
+#outputPane .op-h5size, .h5-cardacts .h5-size { color: var(--fg); margin: 0 0 0 4px; white-space: nowrap;
+  font-size: var(--control-font-size); font-weight: 600; }
+#outputPane .op-h5size-est { visibility: hidden; }
+#outputPane .op-h5size.op-h5gone { color: var(--muted); font-weight: 400; }
+/* the file's name gives way first, so its size and the three buttons keep one row in a narrow dock */
+#outputPane .op-tools .op-h5path { flex: 1 1 0; max-width: max-content; min-width: 8ch; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+#outputPane .op-dlwhy { margin: 0 0 2px; }
+/* panes.js flashPane: a door to a pane already on screen lights its edge for a moment */
+.pane.pane-flash { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* H5 facts share one compact line; expanding the viewer keeps its restore control visible. */
+.h5-file-details { min-width: 0; }
+.h5-file-details summary { cursor: pointer; white-space: nowrap; color: var(--muted); }
+.h5-file-details[open] { flex-basis: 100%; }
+/* Expand Viewer and Back: one button drawn as the switches beside it */
+.h5-expand-view { margin-left: auto; white-space: nowrap; width: auto; font: inherit;
+  font-size: calc(var(--ui-font-size) - 1px * var(--ui-scale, 1)); color: var(--muted); background: none;
+  border: 1px solid var(--border); border-radius: 6px; padding: 1px 9px; cursor: pointer; }
+.h5-expand-view:hover { color: var(--fg); background: var(--c1f6feb14); }
+.h5-expand-view:focus-visible { outline: 1px solid var(--accent); }
+#h5Pane.h5-view-only #h5Save, #h5Pane.h5-view-only .h5-head, #h5Pane.h5-view-only .h5-left { display: none; }
+#h5Pane.h5-view-only .h5-right { width: 100%; min-width: 0; }
+
+/* The viewer is the main thing. The pane fills its slot: the open file's line on top, a narrow
+   column of buffers and runs on the left, and the viewer, which takes every row and column left (a maximised pane
+   fills the screen). Expand Viewer gives it the whole pane. */
+#h5Pane { display: flex; flex-direction: column; }
+#h5Pane > h2 { flex: none; }
+#h5Pane > .h5-body { flex: 1 1 auto; min-height: 0; }
+.h5-main { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+.h5-right { display: flex; flex-direction: column; min-height: 0; }
+/* a docked pane can be short: the viewer takes what is left, down to a floor that keeps a plot readable */
+.h5-view { flex: 1 1 auto; min-height: 200px; overflow: auto; display: flex; flex-direction: column; }
+.h5w-host { flex: 1 1 auto; height: auto; min-height: 200px; resize: none; }
+.h5-view > .h5-scroll { flex: 1 1 auto; min-height: 0; max-height: none; }
+#h5Pane.h5-view-only .h5-view, #h5Pane.h5-view-only .h5w-host { min-height: 0; }
+
+.h5-cardacts { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+.h5-runname { font-family: var(--mono); font-weight: 400; }
+.h5-file-details > summary { cursor: pointer; color: var(--muted); }
+.h5-file-details > summary:hover { color: var(--fg); }
+.h5-file-details[open] { flex-basis: 100%; }

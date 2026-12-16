@@ -1,0 +1,26 @@
+[project]
+name = "cudaexplorer-opdump"
+version = "0.1.0"
+description = "Read TorchGraph HDF5 dumps and provide CUDA Explorer viewer assets"
+license = "MIT"
+license-files = [
+    "LICENSE", "torch_graph/h5web_bundle/THIRD_PARTY_LICENSES.md",
+    "torch_graph/h5web_bundle/h5web.txt",
+]
+requires-python = ">=3.10"
+dependencies = ["h5py", "hdf5plugin", "numpy"]
+
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = [
+    "torch_graph", "torch_graph.cuda_ref_kernels", "torch_graph.h5web_bundle", "tg_opdump",
+]
+
+[tool.setuptools.package-data]
+torch_graph = [
+    "h5web_bundle/*.js", "h5web_bundle/*.css",
+    "h5web_bundle/THIRD_PARTY_LICENSES.md", "h5web_bundle/h5web.txt",
+]

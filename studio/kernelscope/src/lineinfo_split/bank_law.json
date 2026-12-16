@@ -1,0 +1,98 @@
+{
+ "schema": "kernelscope/bank_law@1",
+ "shared": {
+  "law": "sm_103a",
+  "status": "ruling",
+  "ruling": "CUDA Explorer applies shared register rules with per-target issue spacing.",
+  "issue_floor": {
+   "y0": 2,
+   "y1": 1
+  }
+ },
+ "archs": {
+  "sm_100a": {
+   "silicon": "B200",
+   "status": "measured",
+   "rules": "shared"
+  },
+  "sm_103a": {
+   "silicon": "B300",
+   "status": "measured",
+   "assumed": [
+    "block_entry",
+    "overlap.split",
+    "overlap.split_flagged"
+   ],
+   "banks": {
+    "count": 2,
+    "of": "mod"
+   },
+   "reads": {
+    "distinct": "triple_late",
+    "wide": "each_register",
+    "forms": "all",
+    "late_roots": [
+     "MUFU",
+     "POPC",
+     "I2F"
+    ],
+    "measured": [
+     "BMSK",
+     "F2FP",
+     "FADD",
+     "FFMA",
+     "FFMA2",
+     "FMNMX",
+     "FMUL",
+     "FSEL",
+     "FSETP",
+     "HADD2",
+     "HFMA2",
+     "HMUL2",
+     "I2F",
+     "IABS",
+     "IADD3",
+     "IDP",
+     "IMAD",
+     "ISETP",
+     "LEA",
+     "LOP3",
+     "MOV",
+     "MUFU",
+     "POPC",
+     "PRMT",
+     "SEL",
+     "SHF",
+     "STG"
+    ]
+   },
+   "reuse": {
+    "key": "port_bank",
+    "depth": 1,
+    "clear_on_unflagged_read": true,
+    "write_invalidates": false,
+    "bc_either": false,
+    "wide": "each_half",
+    "clear_on_yield": true,
+    "yield_row_hits": "served"
+   },
+   "overlap": {
+    "rule": "prefetch1",
+    "early": 1,
+    "operand_lookahead": 2,
+    "late_offset": 1,
+    "prefetch": "clean_per_bank",
+    "split": {
+     "IMAD.WIDE": "half_rows_bypass"
+    },
+    "issue_floor": {
+     "y0": 2,
+     "y1": 2.65
+    },
+    "split_flagged": "estimate"
+   },
+   "block_entry": "reset",
+   "port_overrides": []
+  }
+ }
+}

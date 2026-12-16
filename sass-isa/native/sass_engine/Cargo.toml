@@ -1,0 +1,42 @@
+# Copyright (c) 2026 Aroun Demeure
+# SPDX-License-Identifier: MIT
+# `sass serve` inside the calling process, as a C library (src/lib.rs describes its interface).
+# regen-rs here is a link to ../../regen-rs. The path dependencies below go through it, so that they sit under
+# this workspace's root, where cargo names a package by its relative path and the library's bytes do not depend
+# on where the checkout is. `exclude` keeps cargo from taking them as members of this workspace.
+[workspace]
+exclude = ["regen-rs"]
+
+[package]
+name = "sass_engine"
+version = "0.1.0"
+license = "MIT"
+edition = "2021"
+description = "sass serve's request handling inside the calling process, behind a C interface."
+
+[lib]
+name = "sass_engine"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+# What crates/bin/src/bin/sass.rs uses: the library compiles that binary's source as a module, as
+# regen-rs/fuzz does, so this list is regen-rs/fuzz/Cargo.toml's without libfuzzer-sys.
+[dependencies]
+regen-bin = { path = "regen-rs/crates/bin" }
+regen-core = { path = "regen-rs/crates/core" }
+regen-sass = { path = "regen-rs/crates/sass" }
+clap = { version = "4", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+anyhow = "1"
+rayon = "1"
+sha2 = "0.10"
+libc = "0.2"
+
+# The vendored serde_json that regen-rs builds with (regen-rs/Cargo.toml says why).
+[patch.crates-io]
+serde_json = { path = "regen-rs/vendor/serde_json" }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

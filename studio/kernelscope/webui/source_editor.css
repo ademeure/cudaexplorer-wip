@@ -1,0 +1,192 @@
+/* source_editor.css: the unified source pane, its Monaco part anchors, and the dirty, phased and broken-edit states. Lines 2123 to 2289 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ==================== unified source pane (Monaco, index.html) =============
+   ONE editor is both the source viewer and the live editor. The pane is a
+   flex column: header, tabs, controls, status and notes are fixed rows, and
+   the editor host (#mon) takes the rest. Monaco applies the decoration
+   classes below through inlineClassName/className. They speak the SAME visual
+   language as the .lp-* part-highlight roles, so the source hover, the
+   SASS→source flash and the dependency tints read like the DOM panes. */
+#srcPane { display: flex; flex-direction: column; overflow: hidden; }
+#srcPane h2 { flex: none; display: flex; align-items: center; gap: 6px; }
+#srcPane h2 .ed-meta { margin-left: auto; display: inline-flex; gap: 8px;
+  align-items: center; text-transform: none; letter-spacing: normal; }
+#srcPane .file-tabs.multi { position: static; flex: none; padding-top: 6px; }
+#srcNotes { flex: none; }
+#srcNotes .ll-filenote { margin: 6px 10px; }
+#mon { flex: 1 1 auto; min-height: 0; }
+/* auto-recompile control: default OFF at 2 s idle, persisted (settings.js
+   edit.autoRecompile) */
+.ed-auto { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); display: inline-flex;
+  align-items: center; gap: 5px; cursor: pointer; }
+.ed-auto input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
+.ed-auto input[type="number"] { width: 4.5ch; background: var(--c0d1117);
+  color: var(--fg); border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 3px; }
+.ed-auto.on { color: var(--c6cb6ff); }
+
+/* ---- Monaco part-anchor decorations ----
+   The at-rest tints are OFF by default: the source pane reads clean until the
+   "source part colors" settings pill flips body.src-tints. The .mn-part
+   decorations are ALWAYS in the DOM (hover tooltips and targets); only the
+   tint is gated. The base tint is one neutral colour, kept subtle so syntax
+   colouring stays readable, and the dotted underline marks "hover-live".
+
+   Monaco splits ONE inline decoration into one <span> per syntax token, so an
+   outline or a border-radius here would draw a pill around EVERY token. All
+   mn-* inline classes therefore use only backgrounds and top/bottom borders,
+   which join across adjacent spans into one continuous box. */
+/* :where() keeps the tint at specificity 0,1,0, UNDER the heat classes
+   (heatpalette.js, `.monaco-editor .mn-heatN` = 0,2,0): a part with heat
+   shows its heat, only a part without heat shows the neutral tint. */
+:where(body.src-tints) .mn-part {
+  background: color-mix(in srgb, var(--c8b949e) 12%, transparent);
+  border-bottom: 1px dotted color-mix(in srgb, var(--c8b949e) 55%, transparent); }
+/* inline-SASS after-text, beside a patched __sass__ block (app.js
+   paintInlineSassDecos -> SrcView.setAfterDecorations). It is an ANNOTATION,
+   not code: muted and italic, and cleared the moment the text is edited. */
+.mn-after { color: var(--muted); font-style: italic; }
+/* SASS heat: the palette's classes are GENERATED (heatpalette.js — the
+   expression tints .mn-heatN on the characters, the line cells .mn-hgN in
+   the left lane; heatpalette.css holds their fixed shape). No !important,
+   so the hover roles below stay stronger. A hover never dims the heat.
+   .mn-hi is the STRONG highlight, the Monaco twin of .lp-cur: a deeper fill
+   with continuous top and bottom rules in place of the DOM ring. */
+.mn-hi { background: var(--cffd33d3d) !important;
+  border-top: 1px solid var(--cffd33d99); border-bottom: 1px solid var(--cffd33d99); }
+/* No .mn-dim, the same rule as the DOM panes: heat and untouched text keep
+   full brightness while a highlight is up. */
+/* dependency roles, gated by the "original dependencies" pill. They mirror
+   .lp-read and .lp-readby. An underline replaces the DOM panes' side bar,
+   which would repeat on every token span. Panes.partRoles(p, "mn")
+   (panes_highlight.js) builds these five names at run time, so no literal
+   in the page names them. */
+.mn-read { background: var(--c58a6ff10) !important; border-bottom: 2px solid var(--ca7bcd680); }
+.mn-readby { background: var(--c34d3990e) !important; border-bottom: 2px solid var(--c9fc9ba80); }
+/* speculative fused / CSE partners — mirrors .lp-fi / .lp-ff / .lp-cse
+   (dashed/dotted UNDERLINE carries the speculative language) */
+.mn-fi { background: var(--cf28d332b) !important; border-bottom: 1px dashed var(--cf28d33); }
+.mn-ff { background: var(--ca6b56b2b) !important; border-bottom: 1px dashed var(--ca6b56b); }
+.mn-cse { background: var(--ca6b56b2b) !important; border-bottom: 1px dotted var(--ca6b56b); }
+/* the pinned anchor range (click-to-pin): a stronger fill and double rules,
+   so it is obvious why the highlights stopped following the mouse */
+.mn-pin { background: var(--cffd33d52) !important;
+  border-top: 2px solid var(--hlborder); border-bottom: 2px solid var(--hlborder); }
+/* a pinned line inside an inline __sass__ block: a bar beside it, where the box would hide its text */
+.monaco-editor .mn-pin-line { background: var(--hlborder); width: 4px !important; margin-left: 2px; border-radius: 2px; }
+/* the line-level attribution floor inside the editor. A dotted underline says
+   the line is hover-live at LINE granularity. mn-llhi is the active
+   line-level highlight, in the .ll-hi slate family. */
+.mn-llsrc { text-decoration: underline dotted var(--c76839088); text-underline-offset: 3px; }
+.mn-llhi { background: var(--c8b949e2b) !important; outline: 1px dashed var(--c8b949e); }
+/* a kernel picked in a menu: its declaration flashes once in the accent (srcview.js markLine), the person's colour,
+   apart from the agent's purple mark (filewatch.css .mn-flash) */
+.monaco-editor .mn-jump { animation: ks-jump-flash 1.6s ease-out; }
+@keyframes ks-jump-flash {
+  0%, 40% { background: color-mix(in srgb, var(--accent) 26%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+  100% { background: transparent; box-shadow: inset 3px 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monaco-editor .mn-jump { animation: none; background: color-mix(in srgb, var(--accent) 20%, transparent); }
+}
+/* the keyboard's way out of a code editor, in its bottom right corner (settings.js leaveHint). Monaco sets
+   its top from its clientHeight, which leaves a border out, so the edge is an inset shadow and the gap a margin. */
+.monaco-editor .ks-leave-hint { max-width: 70%; margin: -4px 4px 0 0; padding: 2px 8px; white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: inset 0 0 0 1px var(--border); border-radius: 4px; background: var(--panel); color: var(--muted);
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); line-height: 1.5;
+  pointer-events: none; }
+/* all lineinfo levels: the hovered SASS row's stack in the editor, one faint
+   band per line, graded by level — the deepest frame strongest, each call
+   site out to the kernel lighter. Blue, so it reads apart from the yellow
+   part highlight and the slate line-level one. The bands are whole-line
+   overlays under the text (srclevels.js lineItems), so the heat tints and the
+   row's yellow sub-expression stay on top; as inline marks with a dashed
+   outline they boxed every token and hid the sub-expression. */
+.mn-lvl0 { background: var(--c1f6feb22); }
+.mn-lvl1 { background: var(--c1f6feb12); }
+.mn-lvl2 { background: var(--c1f6feb0d); }
+/* ...and the SASS rows a source line reaches through inlining: the slate
+   line fill plus a left bar graded the same way (ll-l0 = the line is the
+   row's deepest frame) */
+.row.ll-hi.ll-l0 { box-shadow: inset 3px 0 var(--c58a6ff); }
+.row.ll-hi.ll-l1 { box-shadow: inset 3px 0 var(--c58a6ff88); }
+.row.ll-hi.ll-l2 { box-shadow: inset 3px 0 var(--c58a6ff88); opacity: .85 !important; }
+/* a tab the hovered row's stack reaches (the editor shows one file at a time) */
+.file-tab.ft-lvl::after { content: "◆"; color: var(--c58a6ff); font-size: max(min(8px, var(--chrome-floor, 10px)), calc(8px * var(--chrome-scale, 1)));
+  margin-left: 6px; vertical-align: 1px; }
+
+/* ---- dirty state: the editor text no longer matches the loaded artifact.
+   Every other pane says in plain words that it shows the last build, since it
+   can be on screen while the editor is not (a closed Source pane, an agent's
+   or a watched file's change), and the editor wears an amber top rule. A
+   person's own edit is never called stale. A build of the current text
+   keeps its marks and layout until their replacements arrive. */
+body.src-dirty :is(#mon, #epMon) { box-shadow: inset 0 2px 0 0 var(--ce3b341aa); }
+body.src-dirty .pane:not(#srcPane, #editorPane, #diffPane) h2:first-of-type::after {
+  content: "from the last build"; color: var(--muted); background: none;
+  border: 1px dashed var(--border); border-radius: 8px; padding: 0 7px;
+  margin-left: 8px; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); letter-spacing: .04em; white-space: nowrap; }
+/* the SASS pane says it with its build chip's ⚠ (sassarch.js), the words on hover: the long chip pushed its
+   controls into ⋯. Without the chip (no arch) the long one stays. Wins the partial rules below too: dirty wins. */
+body.src-dirty #sassPane > h2:has(> #sassArch.sa-dirty:not([hidden]))::after { content: none; }
+body.src-dirty.src-building .pane:not(#srcPane, #editorPane, #diffPane) h2:first-of-type::after { content: none; }
+
+/* ── phase A of a two-phase recompile (serve/phased.py) ───────────────────
+   A DIFFERENT claim from src-dirty. The artifact on screen describes exactly
+   the text in the editor, and its MACHINE CODE is final: phase B only proves
+   the split produces the same instructions. What is missing is the
+   sub-expression mapping, so the chip says "coarse", not "stale", and only
+   the panes whose content gets finer wear it. Nothing is disabled here: the
+   hover joins are legitimate at line granularity. */
+body.artifact-partial #mon { box-shadow: inset 0 2px 0 0 var(--c58a6ff88); }
+body.artifact-partial #sassPane h2:first-of-type::after,
+body.artifact-partial #ptxPane h2:first-of-type::after,
+body.artifact-partial #splitPane h2:first-of-type::after {
+  content: "⏳ statement-level lineinfo — sub-expression split verifying";
+  color: var(--c58a6ff); background: var(--c1f6feb22); border: 1px dashed var(--c1f6feb77);
+  border-radius: 8px; padding: 0 7px; margin-left: 8px; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1)));
+  letter-spacing: .04em; white-space: nowrap; }
+/* the editor is dirty AND the artifact is partial: dirty wins, because it is
+   the stronger statement — the artifact does not describe this text at all */
+body.src-dirty.artifact-partial #sassPane h2:first-of-type::after,
+body.src-dirty.artifact-partial #ptxPane h2:first-of-type::after,
+body.src-dirty.artifact-partial #splitPane h2:first-of-type::after {
+  content: "from the last build"; color: var(--muted);
+  background: none; border-color: var(--border); }
+body.src-dirty.src-building.artifact-partial :is(#sassPane, #ptxPane, #splitPane) h2:first-of-type::after {
+  content: none; }
+/* the edit does not compile (liveedit.js src-broken): the Execution pane and the notice say so, and the panes' chip
+   beside them added nothing */
+body.src-dirty.src-broken .pane:not(#srcPane, #editorPane, #diffPane) h2:first-of-type::after { content: none; }
+.ed-phase-note { color: var(--muted); }
+/* which recompile mode ran (liveedit.js predictPhased). The dotted underline
+   says the tooltip carries the reason it was chosen. */
+.ed-mode { color: var(--muted); border-bottom: 1px dotted currentColor;
+  cursor: help; }
+/* The Source pane's early view (srcearly.js): the text over #mon until Monaco has drawn it beneath. Its rows copy
+   Monaco's own boxes (editor.main.css: .margin-view-overlays > div, .line-numbers, .view-line > span, .core-guide,
+   .current-line), so each glyph lands on the same pixel; srcearly.js sets the font, the colours and the sizes. */
+#mon { position: relative; }
+/* sized as Monaco is, by its own font scale, so the UI scale's mirror of this sheet leaves it be (uisize.css) */
+.src-early { position: absolute; inset: 0; z-index: 3; overflow: hidden; --box-scale: 1; }
+.src-early .se-scroll { position: absolute; inset: 0; overflow: auto; scrollbar-width: none; outline: none; cursor: text; }
+.src-early .se-scroll::-webkit-scrollbar { display: none; }
+.src-early .se-lines { position: relative; white-space: nowrap; }
+.src-early .se-row { position: absolute; left: 0; width: 100%; }
+.src-early .se-cur { display: block; position: absolute; left: 0; top: 0; height: 100%; box-sizing: border-box; }
+.src-early .se-num { bottom: 0; font-variant-numeric: tabular-nums; position: absolute; text-align: right;
+  display: inline-block; vertical-align: middle; box-sizing: border-box; cursor: default; user-select: none; }
+.src-early .se-num.se-odd { margin-top: 1px; }
+/* clipped at the gutter's edge as Monaco's text is, so an italic glyph's overhang never reaches the gutter */
+.src-early .se-content { position: absolute; top: 0; bottom: 0; right: 0; overflow: hidden; }
+.src-early .se-guide { position: absolute; top: 0; height: 100%; box-sizing: border-box; }
+.src-early .se-text { position: absolute; top: 0; bottom: 0; }
+.src-early .se-ruler { position: absolute; top: 0; pointer-events: none; }  /* left: srcearly.js paintRuler */
+.src-early .se-slider { position: absolute; width: 14px; pointer-events: none; display: none; }  /* placeSlider */
+/* a key that would type before the editor is ready: refused, and said so (srcearly.js), beside the early view and
+   above the editor, which it outlives by its time */
+#mon > .se-note { position: absolute; z-index: 20; right: 18px; bottom: 8px; padding: 2px 8px; border-radius: 4px;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.5;
+  color: var(--fg); background: var(--bg); border: 1px solid var(--border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+

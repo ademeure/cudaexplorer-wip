@@ -1,0 +1,77 @@
+[project]
+name = "kernelbox"
+version = "0.1.0"
+description = "CUDA kernel development toolkit: local iterate loop + hosted MCP/Modal server"
+license = "MIT"
+license-files = ["LICENSE"]
+# 3.11: tomllib (climb/task.py), asyncio.timeout (compileiq.py) and hashlib.file_digest
+# (climb/core.py, sassedit/identity.py).
+requires-python = ">=3.11"
+dependencies = [
+    "cuda-python; sys_platform == 'linux'",
+    # DELIBERATELY LOOSE, and do not tighten it. kernelbox compiles with CUDA 13.4, but
+    # NO torch build exists for 13.4: torch 2.12.x+cu132 hard-requires
+    # cuda-toolkit==13.2.1 -> nvidia-cuda-nvrtc==13.2.78.*, so an exact 13.4 pin
+    # here makes the environment unsatisfiable for every resolver (it used to,
+    # and `make setup` had to lie with --override).
+    # The 13.4 compile path is enforced where it can actually be enforced --
+    # kerneltools.cuda_toolchain.ensure_nvrtc() dlopens the SYSTEM toolkit's
+    # libnvrtc before cuda-python resolves one, and raises if the loaded
+    # library is not the pin. This range only guarantees a same-major fallback
+    # exists for wheel-only environments (Modal images pin it exactly at build
+    # time via modal_shared._pin_cuda_python_nvrtc).
+    "nvidia-cuda-nvrtc>=13,<14; sys_platform == 'linux'",
+    "numpy",
+    "h5py",
+    # the seed-fill drift guard (rsi_core.digest): BLAKE3, multithreaded,
+    # ~10x sha256. Optional at runtime (sha256 stays the fallback), but the
+    # host and the worker both want it: the same pin as
+    # scripts/venv_requirements.txt and the Modal images.
+    "blake3",
+    "rsi-core",
+    # the library under KernelBox and KernelScope (studio/kerneltools); path sources resolve it
+    "rsi-kerneltools",
+    "torch>=2.12,<2.13",
+]
+
+[project.optional-dependencies]
+# mcp 2.0 renamed CallToolResult.isError -> is_error (and friends); the
+# client-side checks here are written against the 1.x attribute names.
+# PyYAML: the broker lease's controller (kernelbox/mcp/gpu_broker_controller.py) runs cuda-queue's
+# gpuqueue client in this Python, and it imports yaml.
+# mcp 1.30.0 is the first that routes a stateful session only for the user that opened it (the auth
+# middleware puts that user in scope["user"]); older ones let anyone who knows a session id use or end it.
+mcp = ["mcp>=1.30.0,<2", "modal>=1.4.0", "pyyaml"]
+modal = ["modal>=1.4.0"]
+triton = ["triton"]
+# In-process NVML for the post-batch clock sample (one_off_run._smi_clocks).
+# Optional: without it the sample falls back to one short nvidia-smi query.
+nvml = ["nvidia-ml-py"]
+
+[project.scripts]
+kbox-mcp = "kernelbox.mcp.cli:main"
+kbox-compileiq = "kernelbox.compileiq_cli:main"
+
+[tool.uv.sources]
+# This checkout's copies, never an index's: the PyPI name kerneltools is unowned.
+rsi-core = { path = "../../../core", editable = true }
+rsi-kerneltools = { path = "../../kerneltools/python", editable = true }
+
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-data]
+# KernelBox's own kernels: each generated fatbin (_seed_device loads seed_mix_fill, _bytes_check
+# loads bytes_check), its record and the source _fatbins builds it from (test_fatbins.py checks all
+# three)
+"kernelbox" = ["seed_mix_fill.fatbin", "seed_mix_fill.json", "seed_mix_fill.cu",
+               "bytes_check.fatbin", "bytes_check.json", "bytes_check.cu",
+               "worker_l2.fatbin", "worker_l2.json", "worker_l2.cu",
+               "_native/*"]
+# the CUDA reference registry's docs (RESPLIT 5.5) and extracted CUDA/plan assets
+"kernelbox.ref_kernels" = ["*.md", "kernels/*/*.cu", "plans/*.json"]
+# the MCP server's kbox_help topics (MCP P5: kernelbox/mcp/help.py reads them)
+"kernelbox.mcp" = ["help/*.md"]
+# kbox climb's input-variant transform kernel (climb/core.py builds it)
+"kernelbox.climb" = ["*.cu"]

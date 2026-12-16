@@ -1,0 +1,1023 @@
+:root {
+  --bg-0: #0b0e14;
+  --bg-1: #11151c;
+  --bg-2: #181d26;
+  --bg-3: #20262f;
+  --line: #2a3240;
+  --fg-0: #e7ecf4;
+  --fg-1: #b4bcca;
+  --fg-2: #9099aa;
+  --accent: #76ff03;
+  --accent-dim: color-mix(in srgb, var(--accent) 12%, transparent);
+  --warn: #ffb400;
+  --warn-dim: rgba(255, 180, 0, 0.12);
+  --err: #ff4865;
+  --blue: #4ea8ff;
+  --purple: #b084ff;
+  --pink: #ff7ab6;
+  --op0: #fe8386;
+  --op1: #f5b7dc;
+  --op2: #bf91f3;
+  --op3: #86e2ff;
+  --op4: #ffda7a;
+  --mono: 'SF Mono', 'Consolas', 'Roboto Mono', 'Monaco', monospace;
+  --ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg-0);
+  color: var(--fg-0);
+  font-family: var(--ui);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+body { display: flex; flex-direction: column; overflow: hidden; }
+
+header {
+  flex: 0 0 auto;
+  background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 20px 0;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  grid-template-rows: auto auto;
+  gap: 0 16px;
+  align-items: center;
+}
+/* The brand spans grid columns 1-2 so column 1 is sized by the narrow
+   Sidebar button below it, not by the wide brand block. */
+.brand          { grid-column: 1 / 3; grid-row: 1; }
+.header-stats   { grid-column: 3; grid-row: 1; }
+/* Tooltips on/off (tipswitch.js): the top right corner, at every width */
+.header-tips    { grid-column: 4; grid-row: 1; justify-self: end; }
+.header-actions { grid-column: 1; grid-row: 2; justify-self: start; }
+nav.tabs        { grid-column: 2 / 4; grid-row: 2; }
+/* SASS Static Check: the far right of the tabs' row */
+.header-check   { grid-column: 4; grid-row: 2; justify-self: end; }
+#btnSassLines:disabled { color: var(--fg-2); cursor: not-allowed; }
+
+.brand { display: flex; gap: 10px; align-items: center; }
+
+.logo { width: 32px; height: 32px; }
+.logo rect { fill: var(--bg-3); opacity: 0.8; }
+.logo rect.hl { fill: var(--accent); opacity: 0.9; }
+
+h1 {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  color: var(--fg-0);
+}
+h1 .accent { color: var(--accent); font-weight: 600; }
+h1 .h1-note { color: var(--fg-2); font-size: 12px; font-weight: 400; letter-spacing: 0; }
+.sub {
+  color: var(--fg-2);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  /* Wrap as a flex row, not an inline run: each of arch picker / proof badge /
+   tagline moves to the next line WHOLE instead of breaking mid-phrase. */
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.arch-picker { display: inline-flex; align-items: center; }
+.arch-select {
+  background: var(--bg-1);
+  color: var(--fg-0);
+  border: 2px solid color-mix(in srgb, var(--accent) 58%, var(--line));
+  border-radius: 7px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 750;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  min-height: 26px;
+  padding: 1px 30px 1px 8px;
+  cursor: pointer;
+  max-width: 235px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.arch-select:hover,
+.arch-select:focus-visible { border-color: var(--accent); outline: none; }
+.arch-select:disabled { cursor: default; opacity: 0.7; }
+.arch-proof-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 19px;
+  margin: 0 5px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--fg-1);
+  background: var(--bg-2);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.75px;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+.arch-proof-badge.is-exact {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--accent-dim);
+}
+.arch-proof-badge.is-candidate {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  background: color-mix(in srgb, var(--warn) 10%, var(--bg-2));
+}
+.arch-proof-badge.is-data,
+.arch-proof-badge.is-unavailable { color: var(--fg-1); }
+.arch-proof-badge.is-loading { opacity: 0.75; }
+.arch-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 34px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-1));
+  color: var(--fg-1);
+  border-bottom: 1px solid var(--line);
+  padding: 5px 24px;
+  font-size: 11px;
+}
+.arch-banner b { color: var(--accent); }
+/* An author display:flex beats the UA [hidden]{display:none} on a specificity
+   tie, so every JS-hidden row needs this explicit override. */
+.arch-banner[hidden] { display: none; }
+.arch-banner.is-candidate { background: color-mix(in srgb, var(--warn) 8%, var(--bg-1)); }
+.arch-banner.is-data { background: var(--bg-1); }
+/* the manifest still on its way: a quiet line, not a notice */
+.arch-banner.is-loading { background: var(--bg-1); flex-wrap: nowrap; }
+.arch-banner.is-loading .arch-summary-note { min-width: 0; }
+.arch-loading-spin {
+  flex: none; width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid var(--line); border-top-color: var(--accent);
+  animation: arch-spin 0.9s linear infinite;
+}
+@keyframes arch-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .arch-loading-spin { animation: none; } }
+.arch-summary { color: var(--fg-0); white-space: nowrap; }
+.arch-summary-note { color: var(--fg-2); min-width: 180px; flex: 1 1 240px; }
+.tab.arch-unavailable {
+  color: var(--fg-2);
+  opacity: .46;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+.tab.arch-unavailable:hover { color: var(--fg-2); background: none; }
+
+.header-stats {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  gap: 18px;
+  justify-content: flex-end;
+  align-items: flex-end;
+  color: var(--fg-1);
+  font-size: 12px;
+}
+.header-stats .stat { display: flex; flex-direction: column; align-items: center; }
+.header-stats .stat-val {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--fg-0);
+  font-family: var(--mono);
+}
+.header-stats .stat-val.ok { color: var(--accent); }
+.header-stats .stat-val.warn { color: var(--warn); }
+.header-stats .stat-label {
+  color: var(--fg-2);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.tabs {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: 0;
+  margin-bottom: -1px;
+}
+.tab {
+  background: none;
+  border: 0;
+  /* One tab = one line: shrink would wrap the label inside the tab and make
+   every tab a different height. */
+  white-space: nowrap;
+  flex: 0 0 auto;
+  /* Tabs are <a> elements (real hrefs for middle-click; the Encoding Lab tab is a button) — strip the UA link
+   chrome so they render like buttons. */
+  text-decoration: none;
+  display: inline-block;
+  color: var(--fg-1);
+  padding: 4px 12px;
+  min-height: 28px;
+  font-family: var(--ui);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  transition: all 0.1s;
+}
+.tab:hover { color: var(--fg-0); background: var(--bg-2); }
+.tab:focus-visible { outline-offset: -2px; }
+.tab.active { color: var(--accent); background: var(--bg-1); border-color: var(--line); }
+/* The Encoding Lab tab is a button (the lab has no address of its own): the line height a link tab inherits. */
+button.tab { line-height: inherit; }
+
+#view-archdiff.active { display: flex; }
+.archdiff-frame {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: var(--bg-0);
+}
+
+main { flex: 1; position: relative; overflow: hidden; }
+.view {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+}
+.view.active { display: flex; }
+
+#view-browse { display: none; }
+#view-browse.active { display: grid; grid-template-columns: 320px 1fr; }
+
+/* Sidebar collapse is user-opt-in only (header button or the `s` key).
+   Default: visible at every width. */
+body.sidebar-hidden #view-browse.active { grid-template-columns: 1fr; }
+body.sidebar-hidden .sidebar { display: none; }
+
+/* Narrow screens: drop the header stats so the sidebar toggle + tabs fit. */
+@media (max-width: 820px) {
+  header { padding: 10px 12px 0; gap: 6px 12px; }
+  .header-stats { display: none; }
+  .brand h1 { font-size: 15px; }
+  .brand .sub { gap: 3px 9px; letter-spacing: .45px; }
+  .arch-select { max-width: 190px; font-size: 12px; }
+  .arch-banner { padding-inline: 12px; }
+  /* A long notice (corpus warming + an unbound proof) took 150 px of a phone
+     under the fixed header: bound it, and let the note scroll inside. */
+  .arch-banner .arch-summary-note { max-height: 4.4em; overflow-y: auto; }
+  .logo { width: 32px; height: 32px; }
+}
+/* Below 1400px the brand subtitle wraps and strands its middle dot at the end
+   of the first line; the flex gap already separates badge from tagline. */
+@media (max-width: 1400px) {
+  .brand .sub > [aria-hidden="true"] { display: none; }
+}
+@media (max-width: 520px) {
+  .arch-proof-badge { display: none; }
+  .arch-summary-note { display: none; }
+  .brand h1 .h1-note { display: block; font-size: 11px; }
+  .tab { padding-inline: 9px; }
+  /* A 32-hex-char input does not fit beside two buttons at phone width. */
+  .xray-bar { flex-wrap: wrap; }
+  .xray-bar input { flex-basis: 100%; }
+}
+
+/* One focus ring for the whole app; controls with their own focus treatment
+   (arch select, x-ray input) override it. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+#bootLoadingNote {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 9998;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-1);
+  color: var(--fg-1);
+  font-size: 12px;
+  animation: boot-pulse 1.2s ease-in-out infinite alternate;
+}
+#bootFailure {
+  position: fixed;
+  inset: auto 14px 14px;
+  z-index: 9999;
+  padding: 10px 14px;
+  border: 1px solid var(--err);
+  border-radius: 6px;
+  background: var(--bg-1);
+  color: var(--fg-0);
+}
+@keyframes boot-pulse { from { opacity: .55; } to { opacity: 1; } }
+
+/* Keep the header ? and ☰ buttons in one fit-content flex row so grid
+   auto-flow cannot separate or stretch them. */
+.header-actions {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  width: fit-content;
+}
+.btn-sidebar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-3);
+  color: var(--fg-0);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-sidebar:hover { background: var(--bg-2); border-color: var(--fg-2); }
+/* Accent only on the Instruction Atlas page, whose list is a column; over any
+   other view the ☰ slides the list in (body.list-over, below). */
+body[data-view="browse"].sidebar-hidden #btnToggleSidebar {
+  background: var(--accent);
+  color: var(--bg-0);
+  border-color: var(--accent);
+}
+body[data-view="browse"].sidebar-hidden #btnToggleSidebar:hover { filter: brightness(1.1); }
+
+.sidebar {
+  border-right: 1px solid var(--line);
+  background: var(--bg-1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.searchbar { padding: 12px; border-bottom: 1px solid var(--line); }
+.searchbar input {
+  width: 100%;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--fg-0);
+  font-family: var(--ui);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.1s;
+}
+.searchbar input:focus { border-color: var(--accent); }
+
+.filter-chips {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chip {
+  font-family: inherit;
+  font-size: 11px;
+  min-height: 24px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-3);
+  color: var(--fg-1);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.1s;
+  user-select: none;
+}
+.chip:hover { color: var(--fg-0); background: var(--bg-2); }
+.chip.selected { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+/* FP64 datapath chip: base .chip/.selected apply, no accent, no leading dot.
+   The class survives as a behavior hook. */
+.btn-random.active { color: var(--accent); border-color: var(--accent); }
+
+.opcode-list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0;
+}
+.opcode-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  transition: background 0.05s;
+  /* Rows are <a> elements (arch-qualified hrefs) — strip the UA link chrome. */
+  text-decoration: none;
+  color: inherit;
+}
+.opcode-item:hover { background: var(--bg-2); }
+.opcode-item.active { background: var(--bg-2); border-left-color: var(--accent); }
+.opcode-name {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--fg-0);
+  font-weight: 500;
+}
+.opcode-item.active .opcode-name { color: var(--accent); }
+.opcode-meta { color: var(--fg-2); font-size: 11px; margin-left: auto; }
+
+.category-header {
+  padding: 14px 12px 6px;
+  color: var(--fg-2);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  background: var(--bg-1);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-top: 1px solid var(--line);
+}
+.category-header:first-child { border-top: 0; }
+
+.detail { overflow-y: auto; background: var(--bg-0); }
+.detail-inner { padding: 4px 32px 48px; max-width: 1200px; }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  color: var(--fg-2);
+  padding: 40px;
+}
+.empty-state h2 {
+  font-size: 24px;
+  color: var(--fg-1);
+  margin-bottom: 10px;
+  font-weight: 400;
+}
+
+.section { margin: 24px 0; }
+.section h3 {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--fg-2);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+/* Disclosures use real buttons so keyboard and pointer interactions agree. */
+.section-toggle { border: 0; background: none; color: inherit; font: inherit;
+  letter-spacing: inherit; text-transform: inherit; cursor: pointer; padding: 3px 0; }
+.section-toggle::before { content: '▸'; display: inline-block; width: 16px; color: var(--fg-2); }
+.section-toggle[aria-expanded="true"]::before { content: '▾'; }
+.section-toggle:hover { color: var(--fg-0); }
+.section.sec-collapsed > *:not(h3) { display: none; }
+.section.sec-collapsed > h3 { margin-bottom: 0; }
+/* data-nocollapse sections never collapse; bindCollapsibles skips them. */
+.section[data-nocollapse] > h3 { cursor: default; }
+.section[data-nocollapse] > h3::before { content: none; }
+/* Collapsible wrappers for modifier catalogs, field editing, and encoding details. */
+.section-group { margin: 24px 0; }
+.section-group.sec-collapsed > .section-group-body { display: none; }
+.section-group > .section-group-head > h3 {
+  font-size: 11px; letter-spacing: 2px; color: var(--fg-2);
+  text-transform: uppercase; font-weight: 500; margin: 0;
+}
+.section-group:not(.sec-collapsed) > .section-group-head > h3 { margin-bottom: 4px; }
+.section-group-body { margin-top: 8px; }
+/* Browse-detail density: sections 2-5 of a typical opcode must fit one
+   1440x900 viewport, so the detail pane runs a tighter vertical rhythm. */
+.detail-inner .section, .detail-inner .section-group { margin: 6px 0; }
+.detail-inner .section:not(.sec-collapsed) > h3 { margin-bottom: 4px; }
+.detail-inner .section-group-body { margin-top: 2px; }
+/* The value-tables sub-section hugs the group head above it. It stays in style.css, before the later
+   `.detail-inner .section` rule (margin 12px 0), which wins over it as it did before app/*.css split off. */
+.detail-inner .mod-value-tables { margin: 2px 0 0; }
+/* One blank line of separation before Advanced Information. */
+.detail-inner .section-group[data-collapse-key="advanced-info"] { margin-top: 1em; }
+
+.btn-secondary {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--fg-1);
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  margin-left: 6px;
+}
+.btn-secondary:hover { background: var(--bg-2); color: var(--fg-0); }
+.hint-inline {
+  display: inline-block;
+  margin-left: 10px;
+  font-size: 10px;
+  color: var(--fg-2);
+  font-style: italic;
+}
+
+.back-to-top {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  color: var(--fg-0);
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.1s, background 0.1s;
+  z-index: 100;
+}
+.back-to-top:hover { opacity: 1; background: var(--accent); color: var(--bg-0); }
+
+.doc-link {
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--blue);
+  text-decoration: none;
+  margin-left: 10px;
+}
+.doc-link:hover { text-decoration: underline; }
+
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg-0);
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  max-width: 300px;
+  display: none;
+}
+.tooltip.visible { display: block; }
+
+/* The title= hover layer (tooltips.js): 200 ms open delay, instant while warm
+   ([data-instant="true"] also skips the fade). A fast sweep opens nothing. A plain
+   tip lets the pointer through; a card ([data-card="true"]: a control on it, or more
+   text than it shows) takes it. tooltips.js sets pointer-events on each tip. */
+.kt-tip {
+  position: fixed;
+  z-index: 2000;
+  max-width: 420px;
+  padding: 6px 10px;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-0);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+.kt-tip:not([hidden]) { animation: kt-tip-in 70ms ease-out; }
+.kt-tip[data-instant="true"] { animation: none; }
+@keyframes kt-tip-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kt-tip:not([hidden]) { animation: none; } }
+
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: var(--bg-0); }
+*::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 5px; }
+*::-webkit-scrollbar-thumb:hover { background: var(--line); }
+.kv {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 2px 0;
+}
+.kk {
+  color: var(--fg-2);
+  font-size: 11px;
+  min-width: 80px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.vv {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  color: var(--fg-0);
+  flex: 1;
+  word-break: break-all;
+}
+.vv.copyable {
+  cursor: copy;
+  padding: 1px 4px;
+  border-radius: 3px;
+  transition: background-color 100ms ease;
+}
+.vv.copyable:hover { background: rgba(78, 168, 255, 0.15); }
+
+.help-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+}
+.help-grid span { color: var(--fg-1); font-size: 13px; }
+
+.opcode-item { display: flex; align-items: center; gap: 6px; }
+.opcode-item .opcode-name { flex: 1; min-width: 0; }
+
+.btn-random {
+  background: var(--bg-2);
+  color: var(--fg-1);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 13px;
+  cursor: pointer;
+  margin-left: 6px;
+  transition: all 120ms;
+}
+.btn-random:hover { background: var(--blue); border-color: var(--blue); transform: rotate(15deg) scale(1.1); }
+/* The A-Z toggle borrows .btn-random: match the search input's height and
+   drop the dice spin, which reads as a rendering fault on a text label. */
+.searchbar .btn-random { align-self: stretch; padding: 4px 10px; }
+#btnAlphaSort:hover { transform: none; }
+.searchbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.searchbar input { flex: 1; min-width: 160px; }
+#searchCorpusStat { color: var(--accent); font-weight: 600; }
+#corpusSearch {
+  flex: 1 1 480px; min-width: 280px;
+  font-family: var(--mono); font-size: 14px;
+  background: var(--bg-2); color: var(--fg-0);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 12px; outline: none;
+}
+#corpusSearch:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+#corpusSearchBtn {
+  background: var(--accent); color: #06140a; font-weight: 700;
+  border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; font-size: 14px;
+}
+#corpusSearchBtn:hover { filter: brightness(1.1); }
+/* as tall as Search beside it, quieter */
+#corpusNewSearch { margin-left: 0; padding: 9px 14px; border-radius: 8px; font-size: 14px; color: var(--fg-0); }
+[data-followed-by][hidden] { display: none; }
+
+/* ===== ISA schema search (mnemonics & modifiers) ===== */
+#view-isa.view.active { flex-direction: column; }
+#cutileSearch { max-width: 620px; }
+
+/* ── Variant matrix: key / routing / gold columns · filter · sortable ───── */
+.section h3 .sec-sub,
+.section-group-head h3 .sec-sub {
+  font-size: 11px; font-weight: 400; color: var(--fg-2);
+  text-transform: none; letter-spacing: 0; margin-left: 8px;
+}
+.copy-status { color: var(--err); margin-inline-start: 6px; font: 12px var(--ui); }
+.msf-row { display: flex; gap: 12px; align-items: baseline; }
+.msf-k {
+  flex: 0 0 auto; min-width: 92px; font-size: 10px; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--fg-2); cursor: help;
+}
+.msf-scope {
+  display: block; font-size: 9px; text-transform: none; letter-spacing: 0;
+  color: var(--fg-2);
+}
+.mo-strip { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; min-width: 0; }
+.mo-chip {
+  font-family: var(--mono); font-size: 11px; color: var(--fg-0);
+  background: var(--bg-2); border-radius: 3px; padding: 1px 6px; white-space: nowrap;
+}
+.mo-chip.mo-mnem { color: var(--accent); background: transparent; padding-left: 0; font-weight: 600; }
+.mo-chip.mo-const { color: var(--op4); border: 1px solid var(--bg-3); }
+.mo-chip.mo-cond { color: var(--op3); border: 1px solid var(--bg-3); }
+.mo-chip.mo-eg { font-size: 10px; padding: 0 4px; }
+.mo-tail { display: inline; }
+.mo-tail > summary {
+  display: inline-block; cursor: pointer; font-family: var(--mono);
+  font-size: 10px; color: var(--fg-2); background: var(--bg-2);
+  border-radius: 3px; padding: 1px 6px; user-select: none;
+}
+.mo-tail > summary:hover { color: var(--fg-1); }
+.mo-tail[open] > summary { margin-bottom: 4px; }
+.mo-tail > .mo-strip { margin-top: 4px; }
+.msf-conds { display: flex; flex-direction: column; gap: 4px; }
+.msf-cond { display: flex; gap: 8px; align-items: baseline; }
+.msf-cond-when { font-family: var(--mono); font-size: 11px; color: var(--fg-1); }
+.msf-cond-role {
+  font-size: 9px; color: var(--fg-2); border: 1px dashed var(--bg-3);
+  border-radius: 3px; padding: 0 4px; cursor: help;
+}
+.msf-pseudo {
+  font-size: 9px; color: var(--op3); border: 1px solid var(--bg-3);
+  border-radius: 3px; padding: 0 5px; white-space: nowrap;
+}
+.msf-overlap-note {
+  margin-top: 4px; padding: 6px 8px; max-width: 850px;
+  color: var(--warn); background: var(--warn-dim); border-left: 2px solid var(--warn);
+  border-radius: 3px; font-size: 10.5px; line-height: 1.4;
+}
+.msf-legend {
+  font-size: 10.5px; color: var(--fg-2); border-top: 1px solid var(--bg-2);
+  padding-top: 7px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+}
+.msf-legend-k {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; margin-right: 4px;
+}
+.msf-eg-empty { font-family: var(--mono); font-style: italic; }
+
+/* A reserved/underived token PART inside a compound value or dotted head —
+   muted so it never reads as a real ISA token. */
+.tok-rsv { color: var(--fg-2); font-style: italic; }
+.tok-dot { color: var(--fg-2); }
+.ffc {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 4px;
+  padding: 0 2px 0 6px; height: 22px;
+}
+.ffc-name { font-family: var(--mono); font-size: 10px; color: var(--fg-2); white-space: nowrap; }
+.ffc-select {
+  background: transparent; color: var(--fg-0); border: none; outline: none;
+  font-family: var(--mono); font-size: 11px; padding: 0 2px; height: 20px;
+  max-width: 220px; cursor: pointer;
+}
+.ffc-select:focus { color: var(--accent); }
+.ffc-select option { background: var(--bg-1); color: var(--fg-0); }
+.ffc-select.invalid { color: #ff7a7a; animation: invalidShake 0.3s ease; }
+.ffc-select option.ffc-far { color: var(--fg-2); font-style: italic; }
+/* Same height as a facet pill; the summary chip shares their line. */
+.ffc-note { cursor: help; height: 22px; display: inline-flex; align-items: center; }
+.fc-hidden-n { color: var(--fg-2); font-weight: normal; }
+.ffc-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ffc-group .ffc-note { order: -1; }
+.ffc-group + .ffc-group { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); }
+.ffc-axis-name { font-family: var(--mono); font-size: 10px; color: var(--fg-2); white-space: nowrap; }
+.ffc-const {
+  padding: 0 6px; font-family: var(--mono); font-size: 11px; color: var(--fg-1);
+  background: transparent; border-style: dashed;
+}
+.fc-count {
+  position: sticky; top: 0; padding: 2px 8px; font-size: 10px;
+  color: var(--fg-2); background: var(--bg-1); border-bottom: 1px solid var(--line);
+}
+.fc-item {
+  padding: 2px 8px; font-family: var(--mono); font-size: 11px; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fc-item:hover { background: var(--bg-2); }
+.fc-item.active { background: var(--accent-dim); color: var(--accent); }
+.fc-item.fc-cur { font-weight: 600; }
+.empty-intro {
+  display: block;
+  margin: 14px auto 0;
+  max-width: 52ch;
+  color: var(--fg-2);
+  line-height: 1.6;
+  font-size: 13px;
+}
+.empty-intro a { color: var(--accent); }
+
+/* A small badge on a tab label, such as cuTile (preview). */
+.tab-badge {
+  display: inline-block; margin-left: 5px; font-size: 8px; font-weight: 700;
+  letter-spacing: 0.4px; text-transform: uppercase; color: var(--warn);
+  border: 1px solid var(--warn); border-radius: 3px; padding: 0 3px;
+  vertical-align: middle; opacity: 0.85;
+}
+
+/* ???N naming gaps remain distinct from verified modifier spellings. */
+.unnamed-token { font-style: italic; }
+
+#isaComboBand { margin-top: 12px; }
+
+/* The certified-defaults artifact (witnesses.json) is not served for this SM,
+   so the synchronous seed is synthesized — said out loud, never silent. */
+.witness-channel-warn {
+  margin: 4px 0 2px;
+  padding: 3px 8px;
+  font: 11px/1.5 var(--mono);
+  color: var(--warn);
+  background: var(--warn-dim);
+  border: 1px solid var(--warn);
+  border-radius: 4px;
+}
+/* A shared studio keeps nvdisasm off: plain information (app/fields.js witnessChannelNotice). */
+.witness-channel-warn.off { color: var(--fg-2); background: none; border-color: var(--line); }
+#f2fpCombo[data-pending] { opacity: 0.55; }
+
+/* INSTRUCTION DRAWER — the Browse detail panel docked over any view.
+   #detailPanel is reparented into .op-drawer-body; .detail's own overflow-y
+   keeps scrolling. */
+.op-drawer {
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: min(600px, 94vw);
+  background: var(--bg-1);
+  border-left: 1px solid var(--line);
+  box-shadow: -14px 0 34px rgba(0, 0, 0, .5);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+}
+.op-drawer[hidden] { display: none; }
+.op-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.op-drawer-title { font-weight: 600; color: var(--fg-0); }
+.op-drawer-browse {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--accent);
+  text-decoration: none;
+}
+.op-drawer-browse:hover { text-decoration: underline; }
+.op-drawer-close {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--fg-1);
+  cursor: pointer;
+  padding: 2px 9px;
+  font-size: 13px;
+}
+.op-drawer-close:hover { color: var(--fg-0); border-color: var(--fg-2); }
+.op-drawer-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.op-drawer-body .detail { flex: 1; min-height: 0; }
+.op-drawer-body .detail-inner { padding: 4px 18px 48px; }
+/* The instruction list over any view but the Instruction Atlas page (the
+   header ☰, nav.js openListOver): the one .sidebar node moves into <main> and
+   slides in from the left; the ☰ is accent while it shows. */
+body.list-over main > .sidebar {
+  display: flex;
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: min(320px, 86vw);
+  z-index: 55;
+  box-shadow: 14px 0 34px rgba(0, 0, 0, .5);
+}
+body.list-over #btnToggleSidebar {
+  background: var(--accent);
+  color: var(--bg-0);
+  border-color: var(--accent);
+}
+
+/* PHONE LAYOUT — Browse becomes single-column: the detail page owns the width
+   and the opcode list is a ☰ slide-over (session state, never persisted).
+   Tabs scroll in one row instead of stacking six rows tall. */
+@media (max-width: 700px) {
+  #view-browse.active { grid-template-columns: 1fr; }
+  #view-browse .sidebar { display: none; }
+  body.m-sidebar-open #view-browse .sidebar {
+    display: flex;
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: min(320px, 86vw);
+    z-index: 50;
+    box-shadow: 14px 0 34px rgba(0, 0, 0, .5);
+  }
+  /* Keep the checker with the other header controls. The second row has
+     room for the Atlas, PTX and Corpus Search together on a phone. */
+  .header-tips { align-self: start; }
+  .header-check { grid-row: 1; align-self: end; margin: 38px 0 4px; }
+  .header-check:has(#btnSassLines:disabled) { display: none; }
+  nav.tabs {
+    grid-column: 2 / -1;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    max-width: 100%;
+  }
+  nav.tabs .tab { white-space: nowrap; flex: 0 0 auto; padding-inline: 7px; }
+  .op-drawer { width: 100vw; }
+  .detail-inner { padding: 4px 12px 48px; }
+  /* wide tables pan inside the detail panel instead of clipping at the
+     viewport edge */
+  .detail { overflow-x: auto; }
+  .btn-sidebar-label { display: none; }
+  .btn-sidebar { padding: 8px 12px; }
+}
+@media (max-width: 400px) {
+  .brand .logo { display: none; }
+  header { column-gap: 8px; padding-inline: 8px; }
+  nav.tabs { gap: 2px; }
+  nav.tabs .tab { padding-inline: 5px; }
+}
+@media (max-width: 359px) {
+  .header-actions .btn-sidebar { padding-inline: 8px; }
+  nav.tabs .tab { padding-inline: 3px; font-size: 11px; }
+  .brand h1 .h1-note { font-size: 10px; }
+}
+
+/* view-intro folds: the per-view "how this works" paragraphs are teach-once
+   reference, so they default closed and results own the viewport. */
+.view-help { margin: 2px 0 10px; }
+.view-help > summary {
+  cursor: pointer;
+  color: var(--fg-2);
+  font-size: 12px;
+  user-select: none;
+  width: fit-content;
+}
+.view-help > summary:hover { color: var(--fg-0); }
+.view-help[open] > summary { margin-bottom: 4px; }
+
+.arch-switch-fail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: #ffb4a8;
+  background: rgba(180, 60, 40, .14);
+  border-bottom: 1px solid rgba(220, 90, 60, .35);
+}
+.arch-switch-fail b { color: #ffd9d2; }
+.arch-switch-fail.view-notice { flex-wrap: nowrap; color: var(--fg-1); background: var(--bg-1); border-bottom-color: var(--line); }
+.arch-switch-fail.view-notice > span { flex: 1; }
+.arch-switch-fail.view-notice b { color: var(--fg-0); }
+
+.opcode-filters > summary { cursor: pointer; color: var(--fg-1); padding: 4px 0; min-height: 24px; }
+.opcode-filters[open] { max-height: 45vh; overflow: auto; }
+
+/* Task-oriented navigation and concise starts. The More menu is anchored to
+   the header, outside the horizontally scrollable tab row on narrow screens. */
+header { position: relative; z-index: 80; padding-top: 10px; padding-bottom: 3px; }
+.brand { padding-bottom: 7px; }
+.tab { padding: 8px 11px; font-size: 12px; letter-spacing: 0; }
+.nav-more { flex: 0 0 auto; }
+.nav-more > summary { color: var(--fg-1); cursor: pointer; padding: 8px 12px; font-size: 12px; list-style: none; }
+.nav-more > summary::after { content: ' ▾'; color: var(--fg-2); }
+.nav-more > summary::-webkit-details-marker { display: none; }
+.nav-more.active > summary, .nav-more[open] > summary { color: var(--accent); background: var(--bg-2); border-radius: 5px; }
+.nav-more-menu { position: absolute; top: 100%; right: 20px; width: min(300px, calc(100vw - 24px));
+  padding: 6px; background: var(--bg-1); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 12px 32px #0007; z-index: 90; }
+.nav-more-menu > a { display: block; border-radius: 5px; border: 0; padding: 9px 11px; font-size: 13px; }
+.nav-more-menu > a > span:not(.tab-badge) { display: block; color: var(--fg-2); font-size: 11px; margin-top: 1px; }
+.nav-more-menu > a[hidden] { display: none; }
+.nav-more-switch { display: block; padding: 9px 11px; font-size: 13px; color: var(--fg-1); cursor: pointer;
+  border-top: 1px solid var(--line); margin-top: 4px; }
+.nav-more-switch:hover { color: var(--fg-0); }
+.nav-more-switch > span { display: block; color: var(--fg-2); font-size: 11px; margin-top: 1px; padding-left: 22px; }
+.page-lead { color: var(--fg-1); margin: 5px 0 12px; font-size: 13px; line-height: 1.6; }
+.empty-state { max-width: 760px; margin: 60px auto; height: auto; text-align: left; align-items: flex-start; padding: 32px; }
+.empty-state h2 { font-size: 28px; letter-spacing: -.6px; font-weight: 600; color: var(--fg-0); }
+.empty-intro { display: block; color: var(--fg-1); margin: 10px 0 24px; font-size: 15px; max-width: 50ch; }
+.landing-ops { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.landing-ops a { display: inline-flex; justify-content: space-between; gap: 30px; padding: 12px 16px;
+  min-width: 110px; font: 15px var(--mono); color: var(--accent); text-decoration: none;
+  border: 1px solid var(--line); background: var(--bg-1); border-radius: 8px; }
+.landing-ops a:hover { border-color: var(--accent); background: var(--accent-dim); }
+.landing-count { display: block; font-size: 12px; color: var(--fg-2); }
+.landing-links { display: flex; flex-wrap: wrap; gap: 24px; margin: 28px 0; }
+.landing-note { display: block; color: var(--fg-2); font-size: 12px; line-height: 1.6; margin: 12px 0; max-width: 75ch; }
+.detail-inner .section, .detail-inner .section-group { margin: 12px 0; }
+.detail-inner .section h3, .section-group > .section-group-head > h3 { letter-spacing: .4px; text-transform: none; font-size: 12px; color: var(--fg-1); }
+.detail-inner .section-group-body { margin-top: 6px; }
+
+.searchbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+.searchbar input { min-width: 0; grid-column: 1; }
+.searchbar .btn-random { grid-column: 2; margin: 0; }
+.opcode-filters { grid-column: 1 / -1; }
+@media (max-width: 520px) { .arch-summary-note { display: block; min-width: 0; } }

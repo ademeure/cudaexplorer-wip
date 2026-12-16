@@ -1,0 +1,16 @@
+# Launch plan for quantize_int8.
+grid = "ceil_div(n, 256)"
+block = [256, 1, 1]
+smem = 0
+timeout = 2.0
+atol = 0.0                  # bit for bit against the twin
+rtol = 0.0
+
+[dims]
+n = 65536
+
+[args]
+x = { fill = "randn", n = "n", std = 64.0, seed = 7 }  # about 5 % clip
+inv_scale = 1.0
+q = { fill = "zero", n = "n" }
+flags = { fill = "zero", n = "n" }

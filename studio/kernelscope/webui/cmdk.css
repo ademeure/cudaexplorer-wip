@@ -1,0 +1,158 @@
+/* The command palette (cmdk.js, docs/COMMAND_PALETTE.md). Theme tokens
+   only; the query field is a control, so it takes --control-font-size. */
+/* about half a wide window, so a long tutorial title reads whole at 1920 px (a fixed 660 px cut five of them), and
+   never less than its own text needs: em, of the font set below, so Large text widens it with its words */
+dialog.cmdk {
+  width: min(max(58em, 50vw), max(980px, 75em), calc(100vw - 32px)); max-width: none; max-height: none;
+  margin: 12vh auto auto; padding: 0; border: 0; background: transparent;
+  color: var(--fg); overflow: visible;
+  font: var(--ui-font-size)/1.4 var(--mono);
+}
+dialog.cmdk::backdrop { background: color-mix(in srgb, var(--c000000) 42%, transparent); }
+.cmdk-box {
+  display: flex; flex-direction: column; max-height: min(580px, 76vh);
+  background: var(--panel); color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--fg) 20%);
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 18px 60px color-mix(in srgb, var(--c000000) 50%, transparent),
+              0 2px 8px color-mix(in srgb, var(--c000000) 25%, transparent);
+  animation: cmdk-in 90ms ease-out;
+}
+@keyframes cmdk-in { from { opacity: 0; transform: translateY(-4px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- query */
+.cmdk-top {
+  flex: none; display: flex; align-items: center; gap: 10px;
+  height: 48px; padding: 0 14px; color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.cmdk-q {
+  flex: 1; min-width: 0; height: 100%; padding: 0; margin: 0;
+  border: 0; outline: 0; background: transparent; color: var(--fg);
+  font-size: var(--control-font-size); caret-color: var(--accent);
+}
+.cmdk-q::placeholder { color: var(--muted); opacity: 1; }
+.cmdk-scope {
+  flex: none; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.cmdk-count { flex: none; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- list */
+.cmdk-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px;
+  overscroll-behavior: contain; scroll-padding: 6px; }
+/* more rows below the fold (cmdk.js moreCue): the last visible row fades */
+.cmdk-list.cmdk-more-below {
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
+}
+/* why the row Enter named cannot run (cmdk.js sayWhy) */
+.cmdk-why {
+  flex: none; padding: 6px 14px; border-top: 1px solid var(--border);
+  color: var(--warn); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.35;
+}
+/* empty, it takes no room but stays in the page: a live region must exist
+   before its text arrives, or the first refusal is not announced */
+.cmdk-why:empty { padding: 0; border-top: 0; }
+.cmdk-group { padding: 8px 10px 4px; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cmdk-row {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 64px;
+  align-items: center; column-gap: 10px;
+  min-height: 34px; padding: 3px 10px; border-radius: 8px; cursor: pointer;
+}
+/* a setting's value names no kind (cmdk.js rowHtml), so its row has no kind column */
+.cmdk-row.val { grid-template-columns: 18px minmax(0, 1fr) auto; }
+.cmdk-row.act { background: color-mix(in srgb, var(--accent) 15%, var(--chip)); }
+.cmdk-row.act .cmdk-ico { color: var(--accent); }
+/* Forced colours (Windows High Contrast) repaint every background in the canvas colour, so the row Enter runs looked
+   like every other row: it keeps a system-coloured frame there. */
+@media (forced-colors: active) { .cmdk-row.act { outline: 2px solid Highlight; outline-offset: -2px; } }
+/* the high-contrast theme rings it in its highlight colour too, since a 15 % tint on black is a faint mark */
+:root[data-theme="hc"] .cmdk-row.act { outline: 2px solid var(--hlborder); outline-offset: -2px; }
+.cmdk-row.dis { cursor: default; }
+.cmdk-row.dis .cmdk-title, .cmdk-row.dis .cmdk-ico { color: var(--muted); }
+.cmdk-ico { display: inline-grid; place-items: center; color: var(--muted); }
+.cmdk-svg { display: block; }
+/* A detail that does not fit beside its title goes under it, whole where the row has room: shrunk beside a long
+   tutorial title it read "Tut…", a few pixels of "Tutorials · ref_twins_diffs · 2 fn · 144 loc". */
+.cmdk-main { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; min-width: 0; }
+.cmdk-title { flex: 0 1 auto; min-width: 0; color: var(--fg); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.cmdk-title mark { background: none; color: var(--accent); font-weight: 700;
+  outline: 0; border: 0; padding: 0; border-radius: 0; box-shadow: none; }
+.cmdk-meta { flex: 1 0 auto; min-width: 0; max-width: 100%; color: var(--muted); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* a tutorial's row: its detail always under the title (cmdk.js rowHtml), so short and long titles make one height */
+.cmdk-row.stack .cmdk-meta { flex-basis: 100%; }
+.cmdk-meta.why { color: var(--muted); font-style: italic; }   /* the reason, muted: not an alarm (ux-keys-focus) */
+.cmdk-side { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.cmdk-kind { justify-self: end; color: var(--muted);
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.cmdk-val { color: var(--fg); opacity: .85; max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.cmdk-go { color: var(--muted); }
+.cmdk-cur { color: var(--ok); }
+.cmdk-check { color: var(--accent); font-weight: 700; }
+.cmdk-switch { position: relative; width: 26px; height: 15px; border-radius: 999px;
+  background: var(--chip); border: 1px solid var(--border); }
+.cmdk-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--muted); transition: transform .12s, background-color .12s; }
+.cmdk-switch.on { background: color-mix(in srgb, var(--accent) 75%, var(--chip)); border-color: transparent; }
+.cmdk-switch.on::after { transform: translateX(11px); background: var(--bg); }
+/* forced colours: the same system colours as the Settings switch (settings.css .ks-switch), so on and off differ */
+@media (forced-colors: active) {
+  .cmdk-switch { forced-color-adjust: none; background: Canvas; border-color: CanvasText; }
+  .cmdk-switch::after { background: CanvasText; }
+  .cmdk-switch.on { background: Highlight; border-color: Highlight; }
+  .cmdk-switch.on::after { background: HighlightText; }
+}
+.cmdk-empty { padding: 18px 12px; color: var(--muted); }
+.cmdk-empty b { color: var(--fg); }
+.cmdk-more { padding: 6px 12px 8px; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.cmdk-row.nope { animation: cmdk-nope 240ms; }
+@keyframes cmdk-nope { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+/* ---------------------------------------------------------------- footer */
+.cmdk-foot {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 7px 14px;
+  border-top: 1px solid var(--border); background: var(--bg2);
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.cmdk-foot > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.cmdk-foot .cmdk-scopes { margin-left: auto; gap: 4px; }
+.cmdk-foot b { color: var(--fg); font-weight: 600; margin-left: 6px; }
+dialog.cmdk kbd {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px;
+  border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px;
+  background: var(--bg2); color: var(--muted);
+  font-family: inherit; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); line-height: 1;
+}
+.cmdk-row kbd { background: var(--chip); }
+
+/* what a palette switch or value just became (fixed: never shifts layout) */
+.cmdk-toast {
+  position: fixed; left: 50%; bottom: 28px; z-index: 90; transform: translate(-50%, 8px);
+  padding: 7px 14px; border-radius: 999px; pointer-events: none; opacity: 0;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--border);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--c000000) 40%, transparent);
+  font: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)))/1.3 var(--mono); white-space: nowrap;
+  transition: opacity .14s, transform .14s;
+}
+.cmdk-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cmdk-box, .cmdk-row.nope { animation: none; }
+  .cmdk-switch::after, .cmdk-toast { transition: none; }
+}
+@media (max-width: 560px) {
+  dialog.cmdk { margin-top: 6vh; }
+  .cmdk-row { grid-template-columns: 18px minmax(0, 1fr) auto; }
+  .cmdk-kind { display: none; }
+}
+/* the five scope hints need about 620 px of window at 100 % scale; below that they hide whole, and at a larger UI
+   scale, where a window width cannot tell, they wrap to a line of their own rather than clip */
+@media (max-width: 680px) { .cmdk-foot .cmdk-scopes { display: none; } }

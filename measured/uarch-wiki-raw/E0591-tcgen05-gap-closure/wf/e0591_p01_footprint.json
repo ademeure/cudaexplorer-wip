@@ -1,0 +1,210 @@
+{
+ "key": "p01_footprint",
+ "result": {
+  "topic": "p01_footprint (E0590): full-footprint value gate at N%16==8, plus single cells for E0038 idesc, mxf4nvf4 M-field width, sparse .ws N256 and block-scaled TS latency",
+  "findings_md": "## p01_footprint: results (B200, one KernelBox batch of 28 items and 557 cells, no KernelScope build)\n\nPackage dir: `<scratch>/tc5/x_p01_footprint/` (paths below are relative to it).\n\n**GPU budget: overrun.** `kbrun.gpu_spent()` = **232.0 s against the 60 s budget.**\n- The package made one submit only (`build_all.py --run`, 28 items).\n- KernelBox reported `worker_s` 20.5 s and `batch_glue_s`/`server_s` 220.6 s. The batch stayed in state \"starting\" for about 190 s, with modal backlog 2 and runners 3 (`raw_p01_0.json` \u2192 `batch`).\n- So about 91% of the billed time was waiting for the container to start, not running kernels. I could not see this before submitting and it was not under my control. It is still logged in `gpu_ledger.jsonl`, and no further GPU runs are possible.\n\nWall clock: 23:19 to 23:38 UTC.\n\n**Instruments (patched cubins, sha-checked by `getcub.py`):**\n- `tc5_sem` patch 2: `sem_{h,q,i,qs,o2,o4}_ss`, `sem_{h,q,qs,o4}_ts`, `sem_hws_ss`.\n- `tc5x_sparse_1` patch 2: `sem_i_ts`, `sem_hws_ts`.\n- `tc5x_blockscale_1` patch 2: `sem_o2_ts`.\n- `tc5_mma_all` patch 3: timing.\n\nAll verdicts are in `verdicts.json`. Raw output is `raw_p01_0.json`, with volume outputs inlined. Scored cells are in `res_p01.json`, with per-rung ladder data for the T and G cells. Rollups are in `summary_p01.json`.\n\n### Item 1 (CORE 1): full-footprint gate at N%16==8 \u2014 CONFIRMED, 496/496\nMethod:\n- Each cell uses the sem instrument. The kernel re-fills all 128 lanes \u00d7 256 columns with sentinel 0x7fc0dead before each cfg, so stale D cannot carry over between cells.\n- Expected dump: D on the M-specific lane map (M128: lane m; M64: lane 32\u00b7(m//16)+m%16), columns [0,N), and the sentinel in every other word of the 128\u00d7256 dump.\n- Values (exact; `p01lib.py`):\n  - bf16/f16/tf32/e4m3/e5m2/mxf8: D = m+1+128n.\n  - s8/u8: D = m+128n.\n  - These two designs give a unique value in every cell.\n  - fp4 kinds (e2m1, mxf4, nvf4): D = n + 0.25\u00b7(m%4). This is unique per column within a row. With e2m1, a product is at most 36 and K \u2264 64, so full uniqueness over 128\u00d7256 is impossible.\n- TS images poison the smem A region with 0x44 and put the real A only in TMEM. At M64, the A lanes that should not be read are also poisoned. Images were round-trip checked on the CPU (`verify_img`).\n\nResults:\n\n| item (file res_p01.json) | cells | pass | lanes written | words written outside footprint |\n|---|---|---|---|---|\n| S_h_ss bf16/f16/tf32 M64+M128 | 96 | 96 | 64 / 128 | 0 |\n| S_h_ts bf16/f16/tf32 M64+M128 | 96 | 96 | 64 / 128 | 0 |\n| S_q_ss e4m3/e5m2/e2m1 M64+M128 | 96 | 96 | 64 / 128 | 0 |\n| S_q_ts e4m3/e5m2/e2m1 M64+M128 | 96 | 96 | 64 / 128 | 0 |\n| S_i_ss / S_i_ts s8,u8 M64+M128 N8,N24 | 8 + 8 | 16 | 64 / 128 | 0 |\n| S_qs/o2/o4 _ss and _ts (mxf8/mxf4/nvf4 M128) | 6 \u00d7 16 | 96 | 128 | 0 |\n\n- **Columns:** every cell writes columns [0, N\u22121] exactly (`cols_written_ok`).\n- **Negative controls** (`summary_p01.json` item1_footprint):\n  - Each S item carries an nmma=2 cell. Against the 1-MMA expectation it scores bad 3040\u20133072 words; against the 2-MMA model it passes.\n  - Host-side rival models each mismatch every real cell, with at least 512 words (M64) or 1024 words (M128) bad: footprint N\u22128, footprint N+8, and a one-column shift.\n  - The analyzer self-test (`analyze.py --selftest`) flags synthetic N+8 over-writes and swapped columns.\n- **New facts in this set:**\n  - **Never run before, now legal and value-exact:**\n    - mxf4 TS at N%16==8 (S_o2_ts).\n    - f16/tf32 SS at N%16==8 with N \u2265 40 (S_h_ss).\n    - e5m2/e2m1 SS and TS at all 16 N (S_q_ss, S_q_ts).\n  - **TS-A layouts (E0589 \u00a72.7 listed both as NOT-EVALUATED):**\n    - f16 follows the bf16 rule (S_h_ts f16).\n    - s8 follows the u8 rule (S_i_ts s8).\n    - A was read from TMEM, because smem A was poisoned.\n- **Timing cells re-run one per item** (G_q_ss_e4m3_N40, G_o4_ts_nvf4_N24): cy, single_done, bad and v0 are identical to the grouped gen/ values (42/121/0/46240 and 12/84/0/92480). CONFIRMED.\n\n### Item 7a: sparse .ws N256 \u2014 CONFIRMED trap specific to sparse \u00d7 .ws \u00d7 N256\n- Each variant ran as a single cell in its own item, using uniform ones. All four trap with **CUDA_ERROR_ILLEGAL_INSTRUCTION (715)**:\n  - A_hws_ss_bf16_N256_sp1_sel0\n  - A_hws_ts_bf16_N256_sp1_sel0\n  - A_hws_ss_tf32_N256_sp1_sel0\n  - A_hws_ss_bf16_N256_sp1_sel1\n- Controls pass on the full .ws M128 footprint with sentinel elsewhere (A_ctl_hws_ss 4/4, A_ctl_hws_ts 2/2):\n  - dense .ws N256, SS and TS;\n  - sparse .ws N128 for bf16, tf32, bf16 with selector 1, and bf16 TS.\n- **Not separable:** \"sparse at N256\" versus \"16 KiB of B per .ws MMA\". Sparse doubles B's bytes per row.\n\n### Item 7b: E0038 idesc 0x04020010 (f16 M64 N8) with smem-descriptor version 0 \u2014 CONFIRMED runs\n- Cell B_E0038_v0: no hang or trap; value-exact (0 bad words, 64 lanes, columns 0..7, nothing written outside).\n- Descriptor version 0 therefore does not reproduce E0038's hang. The hang cause stays NOT-EVALUATED.\n\n### Item 7c: mxf4nvf4 M-field width \u2014 NOT-EVALUATED (all trap)\n- These cells all give **715**, M128 N64:\n  - C_nvf4_bit24, C_nvf4_bit26 (M128 idesc | bit 24 or 26);\n  - C_mxf4_bit24 (| bit 24);\n  - C_bf16_bit24, the dense control (M=144 under the 5-bit field).\n- No cell ran, so a 5-bit M>>4 field is not separated from a 2-bit field with checked bits 24\u201326. Row 87 stays NOT-EVALUATED. On cta_group::1 no legality-only test can separate the two readings unless one of these cells runs.\n\n### Item 7d: block-scaled TS single-MMA latency \u2014 CONFIRMED, out of sample\n- single_done = **74 + N/2** in **32/32** cells:\n  - mxf8 TS (T_mxf8_ts), N = 136..256 step 8;\n  - mxf4 TS (T_mxf4_ts_N16 and T_mxf4_ts_N8), N = 136..256 step 8, including N%16==8.\n- The end points are 142 at N136 and 202 at N256. The rival 72 + N/2 is exact in 0/32.\n- cy/MMA = N/2 in 32/32, and every gate has bad 0.\n- Per-rung data (ladder 32/64/128/256 MMAs, rung_done_med, rung_issue_med, CTA-0 reps) is in `summary_p01.json` item7d and `res_p01.json`.\n\n### Still open\n- 7c: no cell-only test separates the two field readings.\n- 7a: the cause (N256 versus B bytes) is not separable.\n- E0038's hang cause.\n- fp4 kinds: rows are tagged only mod 4, so the test catches column mis-mapping but not a row swap between m and m\u00b14.\n- Not in this package: i8 at N%16==8 with N \u2265 40 (known 715, not re-run), sparse and .ws forms at N%16==8, 2-CTA, and B300.\n- The budget overrun above.",
+  "files": [
+   "<scratch>/tc5/x_p01_footprint/build_all.py",
+   "<scratch>/tc5/x_p01_footprint/p01lib.py",
+   "<scratch>/tc5/x_p01_footprint/analyze.py",
+   "<scratch>/tc5/x_p01_footprint/verdicts.py",
+   "<scratch>/tc5/x_p01_footprint/getcub.py",
+   "<scratch>/tc5/x_p01_footprint/plan_p01.json",
+   "<scratch>/tc5/x_p01_footprint/raw_p01_0.json",
+   "<scratch>/tc5/x_p01_footprint/res_p01.json",
+   "<scratch>/tc5/x_p01_footprint/summary_p01.json",
+   "<scratch>/tc5/x_p01_footprint/verdicts.json",
+   "<scratch>/tc5/x_p01_footprint/gpu_ledger.jsonl"
+  ],
+  "open": [
+   "GPU budget overrun: kbrun.gpu_spent() = 232.0 s vs the 60 s budget, from one 28-item batch (worker_s 20.5 s; about 190 s in Modal 'starting' with backlog 2). No further GPU runs are possible under this package budget.",
+   "7c mxf4nvf4 M-field width stays NOT-EVALUATED: bit24/bit26 (nvf4), bit24 (mxf4) and the dense bf16 bit24 control all trap 715; on cta_group::1 no legality-only cell can separate a 5-bit field from a 2-bit field with checked reserved bits.",
+   "7a: the sparse .ws N256 trap is isolated to sparse x .ws x N256 (bf16/tf32, SS/TS, selector 0/1; the N128 versions and dense N256 run), but 'N256' cannot be separated from '16 KiB B per .ws MMA'.",
+   "E0038's hang cause stays NOT-EVALUATED: descriptor version 0 runs value-exact at M64 N8.",
+   "fp4 kinds (e2m1, mxf4, nvf4): D is unique per column within a row but rows are tagged only mod 4, so a row swap between m and m+-4 would go undetected (the M128 lane-m map is CONFIRMED elsewhere).",
+   "Not covered: sparse and .ws forms at N%16==8, i8 N%16==8 N>=40 (known 715, not re-run), cta_group::2, B300."
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "GPU budget: kbrun.gpu_spent() = 232.0 s against the 60 s budget",
+    "status": "WRONG",
+    "note": "Stale. gpu_ledger.jsonl was patched at 23:39:51, after the findings were written at 23:38, with gpu_s 60.51 ('patched 2026-10-12 from raw timeline (billed_s)'). kbrun.gpu_spent() now returns 60.51 s, 0.5 s over the 60 s budget. The 232.0 figure is raw modal_wait_s, which includes placement wait that is not billed. Because timeline.placed=false, the true billed time cannot be fixed from the raw file. 60.51 is a model: sum of container_total_s (20.51) + 3 s x 8 traps + 1 + 15 boot. The HARNESS text, edited at 23:40, estimates 7-15 s per B200 trap, which would give about 92-156 s."
+   },
+   {
+    "claim": "One submit only (build_all.py --run), 28 items, 557 cells",
+    "status": "CONFIRMED",
+    "note": "The ledger has one line (sid af5c4da93831, 28 items). I re-ran build_all.py without --run on CPU and it regenerated plan_p01.json byte-identically: 28 items, 557 cells."
+   },
+   {
+    "claim": "KernelBox worker_s 20.5 s and batch_glue_s/server_s 220.6 s",
+    "status": "CONFIRMED",
+    "note": "raw_p01_0.json: worker_s 20.5139, which equals the sum of container_total_s over the 20 non-trapping items; batch_glue_s 220.54; server_s 220.61; total_s 241.13."
+   },
+   {
+    "claim": "The batch stayed in state 'starting' for about 190 s, with modal backlog 2 and runners 3",
+    "status": "NOT-CHECKABLE",
+    "note": "raw batch.history has no 'starting' state: queued 0, admitted 0.002, on_modal 0.596, collecting 232.618, finished 241.129. timeline.placed=false. batch.modal does show backlog 2, runners 3, running_inputs 1. Nothing in the saved files supports the 190 s figure."
+   },
+   {
+    "claim": "About 91% of the billed time was waiting for the container to start, not running kernels; not under my control",
+    "status": "UNSUPPORTED",
+    "note": "220.5/241.1 = 91% is batch_glue as a share of total_s. The raw file cannot split that time between placement wait and worker restarts after the 8 trapping items (13-20), which report no timings. All 8 traps were planned by the package (9 risky cells; the bf16 bit-24 control's 715 was already predicted by recorded law). Under the current billing model, placement wait is not billed at all."
+   },
+   {
+    "claim": "No further GPU runs are possible under the package budget",
+    "status": "CONFIRMED",
+    "note": "gpu_spent() = 60.51 > 60, so run_batch refuses (spent > budget)."
+   },
+   {
+    "claim": "Wall clock 23:19 to 23:38 UTC",
+    "status": "CONFIRMED",
+    "note": "File mtimes: gpu_budget_s 23:18, ledger t = 23:36:47, summary/verdicts 23:38."
+   },
+   {
+    "claim": "Instruments: tc5_sem p2 (sem_{h,q,i,qs,o2,o4}_ss, sem_{h,q,qs,o4}_ts, sem_hws_ss), tc5x_sparse_1 p2 (sem_i_ts, sem_hws_ts), tc5x_blockscale_1 p2 (sem_o2_ts), tc5_mma_all p3; patched, sha-checked",
+    "status": "CONFIRMED",
+    "note": "The sha256 of each cached *.cubin.b64 equals its patches.json sha. Every non-trapping item's raw kernels[].cubin_sha256 matches its artifact (9cd7cc.., 39d0f3.., 8700cf.., 405849..). Trapped items record no kernel sha."
+   },
+   {
+    "claim": "The sem kernel re-fills all 128 lanes x 256 columns with sentinel 0x7fc0dead before each cfg, so stale D cannot carry over",
+    "status": "CONFIRMED",
+    "note": "gen_sem.py stores C[14] into cols 0..255 for all 4 warps' lanes on every cfg. This is also confirmed on the data for all three artifacts: every S item has 1-6 cfg transitions where the previous footprint is not contained in the next (negctl N24 after N248; M128 to M64), and every next cell shows sentinel there."
+   },
+   {
+    "claim": "Item 1: full-footprint gate at N%16==8 passes 496/496 (64/128 lanes, columns [0,N-1] exactly, 0 words written outside the footprint)",
+    "status": "CONFIRMED",
+    "note": "Independent re-score from raw (sha-checked) against closed forms, not p01lib.ref: D=m+1+128n (V16/V8F), m+128n (V8I), n+0.25(m%4) (fp4), on the M lane map with sentinel elsewhere. 96/96/96/96/8/8/16x6 cells pass, 0 bad words. Lane sets are exact, cols_written=[0,N-1], no non-sentinel word outside the footprint. N+8<=256 for all N, so any round-up over-write would land inside the dump."
+   },
+   {
+    "claim": "Value designs: V16/V8F/V8I unique in every cell; fp4 D = n + 0.25(m%4) unique per column within a row; e2m1 cannot be unique over 128x256",
+    "status": "CONFIRMED",
+    "note": "Checked. With unit scales, e2m1 sums over K<=64 give at most 18433 distinct quarter-multiples, fewer than the 32768 needed. For mxf4/nvf4, non-unit SFA per row could have tagged rows; the design did not use that."
+   },
+   {
+    "claim": "TS images poison smem A (0x44) and the unread A lanes at M64; verify_img round-trip checked",
+    "status": "CONFIRMED",
+    "note": "make_img/verify_img read as described. The CPU regeneration ran every verify_img assert without failure. Poison bytes change D for every kind, so a pass rules out A being read from smem or from a non-D lane."
+   },
+   {
+    "claim": "Negative controls: each S item's nmma=2 cell scores 3040-3072 bad against the 1-MMA model and passes the 2-MMA model",
+    "status": "CONFIRMED",
+    "note": "Re-derived: 3072 for bf16/e4m3/mxf8, 3071 for s8 (D(0,0)=0), 3040 for mxf4/nvf4 (32 zero cells). All pass at 2x, with 0 words outside."
+   },
+   {
+    "claim": "Host-side rivals (footprint N-8, N+8, column shift 1) each mismatch every real cell by >= 512 (M64) / 1024 (M128) words",
+    "status": "CONFIRMED",
+    "note": "Numbers reproduce (min 512/1024). These rivals are tautological: once a cell matches its model exactly, any different expected dump must mismatch. They show the design is not degenerate, not anything about the hardware."
+   },
+   {
+    "claim": "analyze.py --selftest flags synthetic N+8 over-writes and swapped columns",
+    "status": "CONFIRMED",
+    "note": "Re-ran in /tmp/review4_p01_footprint/st. All 12 S items pass cell0, fail cell1 (N+8) and fail cell2 (swap)."
+   },
+   {
+    "claim": "New: mxf4 TS at N%16==8 (S_o2_ts) never run before, now legal and value-exact",
+    "status": "CONFIRMED",
+    "note": "True on B200 (no earlier B200 file has o2_ts at N%16==8). Needs a qualifier: B300 already ran mxf4 o2_ts M128 N8/N24 (x_b300/res_k64_B300.json, bad 0). This package's T_mxf4_ts_N8 cells also run it."
+   },
+   {
+    "claim": "New: f16/tf32 SS at N%16==8 with N>=40 never run before, now legal and value-exact",
+    "status": "CONFIRMED",
+    "note": "gen/res_fmt_ss.json has f16/tf32 h_ss at N%16==8 only for M64 N8/N24. f16/tf32 SS M128 N8/N24 are also new here."
+   },
+   {
+    "claim": "New: e5m2/e2m1 SS and TS at all 16 N (N%16==8) never run before, now legal and value-exact",
+    "status": "CONFIRMED",
+    "note": "Earlier SS covered only N16/64/256 (M128) and N16 (M64) in gen/res_fmt_ss.json. No earlier e5m2/e2m1 TS cells were found."
+   },
+   {
+    "claim": "TS-A layout: f16 follows the bf16 rule (column a + k//2, even k low half); E0589 \u00a72.7 had it NOT-EVALUATED",
+    "status": "UNSUPPORTED",
+    "note": "README \u00a72.7 does list f16 TS-A as NOT-EVALUATED. But V16 sets A[:,k] = B[:,k] = 0 for every k>=2, so only TMEM word 0 is exercised. Swapped-half and interleaved rivals are rejected (17640-35560 bad words), but a rival that keeps k=0,1 and moves k>=2 scores 0 bad. Confirmed for k=0,1 only."
+   },
+   {
+    "claim": "TS-A layout: s8 follows the u8 rule (column a + k//4, byte k%4)",
+    "status": "UNSUPPORTED",
+    "note": "At N8/N24, B slots 2-5 are 0 and A bytes 1-5 are all 64. The design therefore only tests k=0 at word0 byte0 and k=1 at any 64-valued byte. A column-interleaved rival (column k%8, byte k//8) scores 0 bad at M64 and M128 (simulated). Only a big-endian rival is rejected (2048/4064 bad). The cells do show that s8 TS runs and that A is read from TMEM."
+   },
+   {
+    "claim": "In the TS cells A was read from TMEM, because smem A was poisoned",
+    "status": "CONFIRMED",
+    "note": "All 96+96+8+48 TS cells are exact while smem A is 0x44 and the non-D lanes are poisoned."
+   },
+   {
+    "claim": "Timing cells re-run one per item (G_q_ss_e4m3_N40, G_o4_ts_nvf4_N24): cy/single_done/bad/v0 identical to gen/ (42/121/0/46240 and 12/84/0/92480)",
+    "status": "CONFIRMED",
+    "note": "Independent decode matches gen/res_fmt_ss.json and gen/res_fmt_ts.json, rung_done_med included. Only 2 cells were sampled, so this cannot speak for other grouped gen/ cells."
+   },
+   {
+    "claim": "7a: A_hws_ss_bf16, A_hws_ts_bf16, A_hws_ss_tf32 and A_hws_ss_bf16 sel1 (N256 sparse .ws, one cell per item) all trap 715",
+    "status": "CONFIRMED",
+    "note": "raw items 17-20 give CUDA_ERROR_ILLEGAL_INSTRUCTION (715). Regenerated cfgs: idesc 0x8400494/0x8400914/0x8400495, meta_rel 256."
+   },
+   {
+    "claim": "7a controls pass on the full .ws M128 footprint with sentinel elsewhere (A_ctl_hws_ss 4/4, A_ctl_hws_ts 2/2)",
+    "status": "CONFIRMED",
+    "note": "Dense N256: all 128x256 words = 16.0. Sparse N128: 128x128 = 16.0 (8.0 for tf32) with sentinel elsewhere. With uniform ones this checks legality and footprint only, not sparse value semantics."
+   },
+   {
+    "claim": "7a: the trap is specific to sparse x .ws x N256",
+    "status": "CONFIRMED",
+    "note": "In-batch controls drop sparse (dense .ws N256 runs) and drop N256 (sparse .ws N128 runs). Dropping .ws (non-.ws sparse N256 runs) relies on earlier records (README \u00a73.4 sparse SS/TS N256), not an in-batch control. .ws legal N is {64,128,256}, so the N256 vs N128 contrast is the whole N axis."
+   },
+   {
+    "claim": "7a: 'N256' cannot be separated from '16 KiB B per .ws MMA'",
+    "status": "CONFIRMED",
+    "note": "Sparse bf16/tf32 K doubles B to 64 B/row, so 16 KiB of B occurs only for sparse N256. Dense K is fixed, so no cell can separate the two."
+   },
+   {
+    "claim": "7b: E0038 idesc 0x04020010 (f16 M64 N8) with smem-descriptor version 0 runs, value-exact, 64 lanes, cols 0..7, nothing outside",
+    "status": "CONFIRMED",
+    "note": "Re-scored: 0 bad. Regenerated cfg has a_hi=b_hi=0x10, so version bits 14-15 = 0 (version 1 is 0x4010). The same shape with version 1 also passes in S_h_ss. E0038's hang cause stays NOT-EVALUATED."
+   },
+   {
+    "claim": "7c: C_nvf4_bit24, C_nvf4_bit26, C_mxf4_bit24, C_bf16_bit24 (M128 N64 idesc | bit) all trap 715; the M-field width stays NOT-EVALUATED",
+    "status": "CONFIRMED",
+    "note": "raw items 13-16 give 715. idesc 0x9100480 / 0xc100480 / 0x9900480 / 0x9100490 decode to M=144/192/144/144 under the 5-bit field. A trap cannot separate the two readings. The bf16 control's outcome was already predicted by recorded law (illegal M gives 715), so it added no information."
+   },
+   {
+    "claim": "7c: on cta_group::1 no legality-only test can separate the 5-bit and 2-bit readings unless one of these cells runs",
+    "status": "CONFIRMED",
+    "note": "By enumeration: the only legal block-scaled M on cg1 is 128, where both encodings set only bit 27. Every other pattern is illegal or reserved under both readings. The same holds for M256 on cg2."
+   },
+   {
+    "claim": "7d: block-scaled TS single_done = 74 + N/2 in 32/32 (mxf8 N136..256 step 8; mxf4 N136..256 incl. N%16==8); endpoints 142/202; rival 72+N/2 0/32",
+    "status": "CONFIRMED",
+    "note": "Independent decode of the 148-CTA result words: single_done min = max = 74+N/2 on all 148 CTAs in every cell. Rival 72+N/2 is 0/32."
+   },
+   {
+    "claim": "7d: the 32 cells are out of sample (law previously from nvf4 only)",
+    "status": "WRONG",
+    "note": "5/32 cells repeat earlier B200 measurements with the same values: gen/res_fmt_ts.json mxf8 qs_ts and mxf4 o2_ts N192=170 and N256=202, and x_misc2/res_item2b.json mxf8 N248=198. README row 38 already lists mxf8/mxf4 under the 74+N/2 (N>=136) law. 27/32 are genuinely out of sample."
+   },
+   {
+    "claim": "7d: cy/MMA = N/2 in 32/32 and every gate bad 0; per-rung data in summary_p01.json item7d and res_p01.json",
+    "status": "CONFIRMED",
+    "note": "Rungs are exactly linear, e.g. mxf8 N136: 2250/4426/8778/17482 at 32/64/128/256 MMAs = 68/MMA. bad = 0 and v0 = 1445 x expect (46240/92480). The summary matches my decode up to float rounding."
+   },
+   {
+    "claim": "fp4 kinds: rows tagged only mod 4, so a row swap between m and m+-4 goes undetected",
+    "status": "CONFIRMED",
+    "note": "Understated: any row permutation that preserves m%4 goes undetected, not only m to m+-4. The lane set is still checked exactly."
+   }
+  ],
+  "method_flaws": [
+   "The budget figure in the findings (232 s) went stale minutes later: the ledger was patched at 23:39:51 to gpu_s 60.51. The '91% container-start wait' attribution and the 'starting ~190 s' state cannot be derived from raw_p01_0.json (no 'starting' state; timeline.placed=false). The 8 trapping items' restart cost is invisible in worker_s, so placement wait and trap cost cannot be separated.",
+   "8 of the 28 items were B200 traps (about 7-15 GPU-s each per HARNESS). At least one, C_bf16_bit24, had an outcome already fixed by a recorded law (dense M=144 gives 715) and carried no information. The 4 sparse .ws N256 probes re-confirm a trap already isolated in gen/res_sp_wsiso.json (9 cells).",
+   "TS-A layout claims for f16 and s8 rest on K elements 0-1 only. V16 zeroes A and B for k>=2. V8I at N<=24 zeroes B slots 2-5 and repeats A=64 in slots 1-5. A column-interleaved s8 rival scores 0 bad. For f16, k>=2 placement is untested.",
+   "Uniform or repeated slot values hide K-permutations in the other designs: V8F A slots 8-15 are all 128 and B slots 0-7 are all 1; VF4 has A-identical slot groups {0,1,2} and {4..18}. This does not affect the footprint or column-map verdicts, but it limits any layout reading taken from these cells.",
+   "fp4 rows are tagged only mod 4. For mxf4/nvf4 this could have been avoided by encoding m in per-row scale factors (SFA). Scales were all 1.0, so scale-factor mapping is also untested.",
+   "Host-side rival models (N-8, N+8, shift) are tautological once a cell passes exactly. Only the selftest and the GPU nmma=2 control show that the gate can fail.",
+   "7a controls use uniform ones: sparse N128 cells show legality and footprint, not sparse decode. Non-.ws sparse N256 legality comes from earlier records, not an in-batch control.",
+   "7d's 'out of sample' framing copied an inaccurate premise ('in-sample from nvf4 only'). 5/32 cells duplicate earlier B200 mxf8/mxf4 TS measurements.",
+   "'Never run before' statements are B200-only. B300 ran mxf4 TS N8/N24 earlier (x_b300/res_k64_B300.json).",
+   "The G stale-D re-check samples only 2 grouped gen/ cells. Both had neighbours with the same expected v0, so it addresses only those 2 cells."
+  ],
+  "corrected_md": "## p01_footprint: results (B200, one KernelBox batch of 28 items and 557 cells, no KernelScope build) \u2014 reviewed\n\nPackage dir: `x_p01_footprint/`. Raw `raw_p01_0.json` (volume outputs inlined, sha-checked), scored `res_p01.json`, rollups `summary_p01.json`, verdicts `verdicts.json`. `build_all.py` regenerates `plan_p01.json` byte-identically on CPU.\n\n**GPU budget.**\n- One submit, 28 items, with 8 items trapping 715 (items 13-20).\n- Raw (`raw_p01_0.json`): modal_wait_s 232.0, worker_s 20.5 (the sum of container_total_s over the 20 clean items), batch_glue_s 220.5, server_s 220.6, total_s 241.1.\n- batch.history is queued \u2192 admitted \u2192 on_modal (0.6 s) \u2192 collecting (232.6 s) \u2192 finished. timeline.placed=false. Modal backlog 2, runners 3.\n- The ledger was patched after the findings were written (`gpu_ledger.jsonl`, 23:39:51, billed_s model). `kbrun.gpu_spent()` is now **60.5 s against the 60 s budget**, not 232 s. That figure is modeled: 20.5 + 3 s per trap \u00d7 8 + 16 s.\n- Because the batch was never observed placed, the raw file cannot split the 220 s of glue time between unbilled placement wait and worker restarts after the 8 traps. HARNESS estimates 7-15 s per B200 trap, which would put the true billed time at about 90-160 s.\n- The traps were planned risky cells. One of them (C_bf16_bit24) had an outcome already fixed by recorded law.\n- No further GPU runs are possible (60.5 > 60).\n- Wall clock 23:18-23:38 UTC.\n\n**Instruments:**\n- tc5_sem patch 2: sem_{h,q,i,qs,o2,o4}_ss, sem_{h,q,qs,o4}_ts, sem_hws_ss.\n- tc5x_sparse_1 patch 2: sem_i_ts, sem_hws_ts.\n- tc5x_blockscale_1 patch 2: sem_o2_ts.\n- tc5_mma_all patch 3: timing.\n- Cubin sha256 = patches.json sha = the kernels[].cubin_sha256 of every non-trapping item.\n\n### Item 1 (CORE 1): full-footprint gate at N%16==8 \u2014 CONFIRMED, 496/496\n- **Sentinel refill:** every cfg re-fills all 128 lanes \u00d7 256 columns with sentinel 0x7fc0dead (gen_sem.py). The data confirm this on all three artifacts: every S item has cfg transitions where the previous footprint exceeds the next one, and those positions read sentinel.\n- **Designs:** D = m+1+128n (bf16/f16/tf32/e4m3/e5m2/mxf8) and m+128n (s8/u8), unique in every cell. fp4 kinds (e2m1/mxf4/nvf4): D = n + 0.25(m%4), unique per column within a row. With unit scales, e2m1 sums cannot be unique over 128\u00d7256.\n- **Independent re-score** against closed forms (`/tmp/review4_p01_footprint/rv_item1.py`): every cell matches the full 128\u00d7256 dump exactly.\n  - The lane sets are exact: M64 lane 32\u00b7(m//16)+m%16, 64 lanes; M128 lane m.\n  - Columns [0, N\u22121] are written, no word outside the footprint is written, and N+8 \u2264 256 always, so a round-up over-write would land inside the dump.\n\n| item | cells | pass | lanes | written outside |\n|---|---|---|---|---|\n| S_h_ss bf16/f16/tf32 M64+M128 | 96 | 96 | 64/128 | 0 |\n| S_h_ts bf16/f16/tf32 M64+M128 | 96 | 96 | 64/128 | 0 |\n| S_q_ss e4m3/e5m2/e2m1 M64+M128 | 96 | 96 | 64/128 | 0 |\n| S_q_ts e4m3/e5m2/e2m1 M64+M128 | 96 | 96 | 64/128 | 0 |\n| S_i_ss / S_i_ts s8,u8 M64+M128 N8,N24 | 8+8 | 16 | 64/128 | 0 |\n| S_qs/o2/o4 _ss and _ts M128 | 6\u00d716 | 96 | 128 | 0 |\n\n**Controls:**\n- nmma=2 cell per item: 3040-3072 bad against the 1-MMA model; passes the 2-MMA model.\n- `analyze.py --selftest` (re-run): flags N+8 over-writes and column swaps.\n- The host rivals (N\u00b18, shift by 1) mismatch by \u2265512/1024 words. They are tautological given an exact pass, so they show only that the design is not degenerate.\n\n**TS:**\n- smem A is poisoned with 0x44 and the unread M64 lanes are poisoned, so every TS pass shows A was read from TMEM at the D lanes.\n- **TS-A layout for f16 and s8 (E0589 \u00a72.7 NOT-EVALUATED) is only partly addressed.**\n  - V16 zeroes A and B for k \u2265 2, so the f16 cells confirm only k=0 in word 0 bits [0:16) and k=1 in bits [16:32). Swapped-half and interleaved rivals are rejected; placement of k \u2265 2 is untested.\n  - For s8 at N8/N24, only k=0 (byte 0) and k=1 (any 64-valued byte) matter. A column-interleaved rival (column k%8, byte k//8) scores 0 bad. \"s8 follows the u8 rule\" is therefore UNSUPPORTED; s8 TS legality and value-exactness are CONFIRMED.\n\n**New on B200 (legal and value-exact):**\n- mxf4 TS at N%16==8 (B300 already ran N8/N24, `x_b300/res_k64_B300.json`).\n- f16/tf32 SS M128 at all 16 N%16==8 values, and M64 at N \u2265 40.\n- e5m2/e2m1 SS and TS at all 16 N%16==8 values (SS previously only N16/64/256).\n\n**Timing cells re-run one per item:** G_q_ss_e4m3_N40 gives 42/121/0/46240 and G_o4_ts_nvf4_N24 gives 12/84/0/92480. Both are identical to `gen/res_fmt_ss.json` and `gen/res_fmt_ts.json`, rung_done_med included. Two cells only.\n\n### Item 7a: sparse .ws N256 \u2014 CONFIRMED trap for sparse \u00d7 .ws \u00d7 N256 (cause not separable)\n- **Traps:** A_hws_ss_bf16, A_hws_ts_bf16, A_hws_ss_tf32 and A_hws_ss_bf16 sel1 at M128 N256 each trap 715, one cell per item.\n- **Controls with uniform ones** (legality and footprint only):\n  - dense .ws N256, SS and TS: all 128\u00d7256 words = 16.0;\n  - sparse .ws N128, bf16/tf32/sel1 SS and bf16 TS: footprint exact, sentinel elsewhere.\n- Non-.ws sparse N256 legality comes from earlier records (\u00a73.4), not an in-batch control.\n- **Not separable:** \"N256\" versus \"16 KiB B per .ws MMA\".\n\n### Item 7b: E0038 idesc 0x04020010 with smem-descriptor version 0 \u2014 CONFIRMED runs\n- Descriptor hi = 0x10, so version bits are 0. The cell is value-exact: 0 bad, 64 lanes, columns 0..7, nothing outside.\n- Version 1 also passes at the same shape (S_h_ss).\n- Descriptor version 0 does not reproduce E0038's hang. The cause stays NOT-EVALUATED.\n\n### Item 7c: mxf4nvf4 M-field width \u2014 NOT-EVALUATED\n- C_nvf4_bit24 (M=144), C_nvf4_bit26 (M=192), C_mxf4_bit24 and C_bf16_bit24 all trap 715. A trap does not separate the readings.\n- The bf16 control's result was already fixed by recorded law.\n- On cta_group::1, and on cg2 at M256, no legality-only cell can separate the readings: the only legal block-scaled M is where both encodings coincide.\n\n### Item 7d: block-scaled TS single-MMA latency \u2014 CONFIRMED (27/32 out of sample)\n- single_done = 74 + N/2 in 32/32 cells (mxf8 TS N136..256 step 8; mxf4 TS N136..256, N%16==8 included). Every CTA is identical (min = max over 148). Rival 72 + N/2 holds in 0/32.\n- cy/MMA = N/2 in 32/32, bad 0 throughout, and v0 = 1445 \u00d7 expect.\n- **In sample, 5 cells:** mxf8/mxf4 N192=170 and N256=202 (`gen/res_fmt_ts.json`) and mxf8 N248=198 (`x_misc2/res_item2b.json`) were already measured on B200 with these values. README row 38 already lists mxf8/mxf4 under this law, so the premise \"in-sample from nvf4 only\" was inaccurate.\n- Per-rung data is in `summary_p01.json` item7d and `res_p01.json`.\n\n### Still open\n- 7c field width.\n- 7a cause (N256 versus B bytes).\n- E0038's hang cause.\n- fp4 kinds: any row permutation preserving m%4 goes undetected. For mxf4/nvf4 this could be fixed with row-tagging scale factors.\n- TS-A layout for f16 beyond k=0,1, and the s8 TS-A layout (an interleaved rival is not excluded).\n- Not covered: i8 at N%16==8 with N \u2265 40, sparse and .ws forms at N%16==8, cta_group::2, B300.\n- The budget overrun: 60.5 s by the patched ledger; the true billed figure cannot be determined from raw."
+ }
+}

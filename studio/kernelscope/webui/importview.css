@@ -1,0 +1,139 @@
+/* importview.css — the imported mode (importview.js, docs/IMPORT_BINARY.md §7):
+   the header badge's follow button, the IR ladder pane and the rebuild
+   banner. Colors: semantic theme tokens only (the settings test rejects raw
+   hex). Text sizes ride --chrome-scale; code rides --code-font-size. */
+
+/* ------------------------------------------------------------ the header */
+.imp-badge { white-space: nowrap; }
+.imp-follow {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: 4px;
+  padding: 1px 8px; border-radius: 10px; cursor: pointer;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  background: transparent; color: var(--muted); border: 1px solid var(--border);
+}
+.imp-follow .imp-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+.imp-follow[aria-pressed="true"] { color: var(--fg); }
+.imp-follow[aria-pressed="true"][data-state="on"] .imp-dot { background: var(--ok); box-shadow: none; }
+.imp-follow[aria-pressed="true"][data-state="error"] .imp-dot { background: var(--warn); box-shadow: none; }
+
+/* ----------------------------------------------------------- the banner */
+.imp-banner { display: inline-flex; align-items: center; gap: 4px; }
+.imp-banner[hidden] { display: none; }
+.imp-banner .imp-sum { color: var(--muted); }
+.imp-banner .ed-btn { padding: 0 8px; }
+
+/* -------------------------------------------------------------- the pane */
+#irPane { display: flex; flex-direction: column; }
+/* the stats note sits apart from the stage subtitle in the header; in a
+   narrow pane both shrink (ellipsis) before they reach the header buttons */
+#irPane h2 #irNote:not(:empty) { margin-left: 10px; }
+#irPane h2 > .pane-title, #irPane h2 > #irNote {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ir-tabs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
+  padding: 3px 6px; border-bottom: 1px solid var(--border);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.ir-tab {
+  background: transparent; color: var(--muted); border: 1px solid transparent;
+  border-radius: 4px; padding: 1px 7px; cursor: pointer; font: inherit;
+}
+.ir-tab:hover { color: var(--fg); border-color: var(--border); }
+.ir-tab.on { color: var(--fg); background: var(--bg2); border-color: var(--border); }
+.ir-tab .ir-n {
+  margin-left: 4px; padding: 0 5px; border-radius: 8px;
+  background: var(--hl); color: var(--fg); font-size: .9em;
+}
+.ir-arrow { color: var(--muted2); padding: 0 1px; }
+.ir-body {
+  flex: 1; overflow: auto; outline: none;
+  font-family: var(--mono); font-size: var(--code-font-size);
+}
+.ir-body:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); }
+.ir-empty {
+  padding: 10px 12px; color: var(--muted);
+  font-family: inherit; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+}
+.ir-row { display: flex; white-space: pre; line-height: var(--line-height); }
+.ir-row .ir-ln {
+  flex: none; width: 4.5em; padding-right: 8px; text-align: right;
+  color: var(--muted2); user-select: none;
+}
+.ir-row .ir-tx { flex: none; }
+.ir-row:not(.ir-src) .ir-tx { color: var(--muted); }
+.ir-row.ir-src { cursor: pointer; }
+.row.ir-hi { background: var(--hl); }
+.row.ir-exact { outline: 1px solid var(--accent); outline-offset: -1px; background: var(--hl); }
+#sass .row.ir-exact { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+/* the Python rung: one line per Python line that owns SASS */
+.ir-perfbody { font-family: inherit; }
+.ir-perfhead, .ir-perf {
+  display: grid; align-items: center; gap: 0 8px; padding: 1px 8px;
+  grid-template-columns: minmax(7em, 14em) minmax(8em, 1fr) 3.5em 3.5em 4.5em 5em minmax(6em, 10em);
+}
+.ir-perfhead {
+  position: sticky; top: 0; background: var(--panel); z-index: 1;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  border-bottom: 1px solid var(--border);
+}
+.ir-perf { cursor: pointer; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.ir-perf .ir-ploc {
+  font-family: var(--mono); color: var(--cyan); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left;
+}
+.ir-perf .ir-pcode {
+  font-family: var(--mono); white-space: pre; overflow: hidden; text-overflow: ellipsis;
+}
+.ir-perf .ir-pnum { text-align: right; font-variant-numeric: tabular-nums; }
+.ir-perf .ir-share { position: relative; }
+.ir-perf .ir-share b {
+  position: absolute; right: 0; top: 15%; height: 70%; max-width: 100%;
+  background: var(--hl); border-radius: 2px; z-index: -1;
+}
+.ir-perf .ir-where {
+  position: relative; height: 10px; border-radius: 2px;
+  background: var(--bg2); box-shadow: inset 0 0 0 1px var(--border);
+}
+.ir-perf .ir-where svg { display: block; width: 100%; height: 100%; }
+.ir-perf .ir-where path { stroke: var(--accent); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.ir-perf.ir-spread .ir-where path { stroke: var(--warn); }
+
+/* ---------------------------------------- the Plan tab's replay view (§8.8) */
+/* launchpane.js paintImport: an imported kernel's [param_bytes] plan, read
+   only, above the plan editor */
+.imp-plan {
+  margin: 4px 0; padding: 5px 8px; border: 1px solid var(--border);
+  border-radius: 4px; background: var(--bg2);
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.45;
+}
+.imp-plan[hidden] { display: none; }
+.imp-plan code { font-family: var(--mono); }
+.imp-plan-sub, .imp-plan-cluster { color: var(--muted); }
+.imp-plan-cluster b { color: var(--fg); }
+.imp-plan-old { color: var(--warn); }
+.imp-plan-stale {
+  margin: 2px 0 4px; padding: 3px 6px; border-left: 3px solid var(--warn);
+  background: var(--panel); color: var(--fg);
+}
+.imp-plan-stale .imp-plan-fix { color: var(--fg); }
+.imp-plan-stale .ed-btn, .imp-plan-ptrs .ed-btn { padding: 0 8px; margin-left: 4px; }
+.imp-plan-sites { border-collapse: collapse; margin: 4px 0; width: 100%; }
+.imp-plan-sites th {
+  text-align: left; font-weight: normal; color: var(--muted);
+  border-bottom: 1px solid var(--border); padding: 1px 6px;
+}
+.imp-plan-sites td { padding: 1px 6px; vertical-align: top; }
+.imp-plan-sites td.imp-num { font-family: var(--mono); text-align: right; }
+.imp-plan-sites small { color: var(--muted); }
+.imp-plan-unbound { color: var(--bad); }
+.imp-plan-ptrs {
+  margin-top: 4px; padding: 3px 6px; border-left: 3px solid var(--warn);
+}
+.imp-plan-ptrs[data-open="0"] { border-left-color: var(--ok); }
+.imp-plan-ptr { display: block; margin: 2px 0 2px 8px; }
+.imp-launch-note b { color: var(--ok); }

@@ -1,0 +1,17 @@
+# Launch plan for row_sum. C must stay a multiple of 256.
+grid = "(ceil_div(R, 8), 1, 1)"
+block = [256, 1, 1]
+smem = 0
+atol = 2e-4                      # float vs the float64 twin
+rtol = 0.0
+bench = { benchtime = 0.25 }
+trace = { warp = 0 }             # the SASS trace records warp 0 (row 0)
+readback = { y = "R" }
+
+[dims]
+R = 8192
+C = 4096
+
+[args]
+x = { fill = "randn", shape = ["R", "C"], seed = 2 }
+y = { fill = "zero", n = "R" }

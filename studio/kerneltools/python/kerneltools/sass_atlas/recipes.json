@@ -1,0 +1,562 @@
+{
+ "schema": "kerneltools/sass-recipes@1",
+ "recipes": [
+  {
+   "id": "mxfp4_f2fp_scale_fold",
+   "title": "Fold E8M0 Power-of-2 Scale Directly Into F2FP.BF16.E2M1.UNPACK_B + Byte Selectors",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "xu_converts",
+    "f2fp_unscaled_hmul2",
+    "branchy_e2m1",
+    "narrow_global_loads"
+   ],
+   "contract": "default",
+   "losing_regime": "Null win at 1 warp/SMSP or when the loop is bound by single-acc HMMA chain or DRAM bandwidth .",
+   "disqualifiers": [
+    "DRAM/L2 bandwidth bound",
+    "Scale exponent domain overflows BF16/E8M0 or includes subnormal/negative scales"
+   ],
+   "sass_after": [
+    "MOV EV0, $ss",
+    "MOV OV0, $ss",
+    "F2FP.BF16.E2M1.UNPACK_B OV1, $w.0, OV0.H0",
+    "F2FP.BF16.E2M1.UNPACK_B EV2, $w.0.B1, OV0.H0",
+    "F2FP.BF16.E2M1.UNPACK_B EV3, $w.0.B2, OV0.H0",
+    "F2FP.BF16.E2M1.UNPACK_B OV4, $w.0.B3, OV0.H0",
+    "HADD2.BF16_V2 OV1, OV1, EV2",
+    "F2FP.BF16.E2M1.UNPACK_B EV5, $w.1, EV0.H0"
+   ],
+   "pitfalls": [
+    "Note syntax difference: .BF16.E2M1.UNPACK_B takes 3 operands (dst, byte_src, scale.H0); .F16.E2M1.UNPACK_B takes 2 operands (no .H0 scale)!",
+    "Separate inline asm blocks per byte add MOV/IMADs; fuse the unpack tree into one __sass__ loop.",
+    "Vectorize input loads to float4 / LDG.E.128 first if narrow loads dominate."
+   ]
+  },
+  {
+   "id": "ffma_serpentine_banks_reuse",
+   "title": "Serpentine 2-Bank RF Parity + Producer-Slot .reuse + No-Y Dense FFMA Tile",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "register_bank_conflicts",
+    "reuse_opportunities",
+    "yield_in_dense_alu"
+   ],
+   "contract": "default",
+   "losing_regime": "Zero gain at stall >= 3 (conflict hides under stall shadow) or when 2 co-SMSP warps run identical PCs on tight matched stalls and thrash the 6-entry reuse cache. Also hidden behind loop overhead at 1 lap/trip.",
+   "disqualifiers": [
+    "Stall >= 3 on FFMA rows",
+    "Write to a flagged register occurs before next same-(slot, bank) read without a Y/BRA drop (SILENT STALE READ!)"
+   ],
+   "sass_after": [
+    "FFMA $acc0.1, $a0.0.reuse, $b0.0, $acc0.1",
+    "FFMA $acc0.0, $a0.0.reuse, $b0.1, $acc0.0",
+    "FFMA $acc1.2, $a0.0, $b1.3.reuse, $acc1.2",
+    "FFMA $acc3.2, $a0.1.reuse, $b1.3, $acc3.2",
+    "IADD3 V0, V0, -0x1, RZ",
+    "ISETP.NE.AND VP0, PT, V0, RZ, PT"
+   ],
+   "pitfalls": [
+    ".reuse sits on the PRODUCER row (the reader that loads the cache entry for the NEXT reader in that slot+bank).",
+    "Writes NEVER clear .reuse! Never flag $acc.reuse on FFMA $acc, ..., $acc or across any intervening write before the next drop (Y or BRA).",
+    "Drop Y bits on dense FFMA rows (Y drops .reuse and caps 1 warp to 2 cy/op)."
+   ]
+  },
+  {
+   "id": "hmma_single_acc_interlock",
+   "title": "sm_120a Same-Accumulator F32/S32 HMMA Interlock Scheduling (sched(nvidia_mimicry+rows) / exact)",
+   "arches": [
+    "sm_120a"
+   ],
+   "symptoms": [
+    "hmma_chain_spacing"
+   ],
+   "contract": "below_contract",
+   "losing_regime": "Zero gain at >= 2 warps/SMSP (where 2 warps naturally alternate at 16 cy) or when 2+ independent accumulators fit in registers (prefer splitting accumulators under default contract first!). NOT LEGAL ON F16 ACCUMULATION (needs 23 cy, not interlocked!) or B200/B300 (zero interlock, 15 cy corrupts!).",
+   "disqualifiers": [
+    "sm_100a or sm_103a (CORRUPTS DATA!)",
+    "HMMA.1688.F16 / F16 accumulation (NOT interlocked!)",
+    "2+ warps/SMSP or 2+ accumulators already saturating 16-cy pipe"
+   ],
+   "sass_after": [
+    "HMMA.16816.F32 $acc, $a, $b, $acc",
+    "IADD3 V0, V0, -0x1, RZ",
+    "HMMA.16816.F32 $acc, $a, $b, $acc",
+    "ISETP.NE.AND VP0, PT, V0, RZ, PT",
+    "HMMA.16816.F32 $acc, $a, $b, $acc",
+    "HMMA.16816.F32 $acc, $a, $b, $acc"
+   ],
+   "pitfalls": [
+    "MUST keep F32/S32 output feeding C operand only — D feeding next A still needs 27 cy!",
+    "Epilogue ALU reads need D0/D1 >= 20 cy and D2/D3 >= 28 cy after the last HMMA (W scoreboard is a NO-OP on MMA!).",
+    "Mark result as below_contract and validate at max occupancy + diverse seeds."
+   ]
+  },
+  {
+   "id": "hmma_epilogue_half_split",
+   "title": "HMMA Split Accumulator + Early D0:D1 Epilogue Consumption & Late-Read LDSM Overlap",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "hmma_chain_spacing",
+    "hmma_epilogue_pad"
+   ],
+   "contract": "default_and_below_contract",
+   "losing_regime": "Splitting accumulators with asm volatile at reg cliffs can reduce occupancy/prefetches if register pressure spikes (56->49 regs pattern: always benchmark live regs and strip unnecessary volatile).",
+   "disqualifiers": [
+    "F16 accumulation below 23 cy",
+    "B200/B300 same-acc chain below 15 cy"
+   ],
+   "sass_after": [
+    "HMMA.16816.F32.BF16 $c0, $a0, $b0, RZ",
+    "FADD $e0, $prev_d0, $bias",
+    "HMMA.16816.F32.BF16 $c1, $a0, $b1, RZ",
+    "STS.128 [$saddr], $prev_d"
+   ],
+   "pitfalls": [
+    "On sm_120a NEVER read D2/D3 at +20 — only D0/D1 land at 20, D2/D3 land at +28!",
+    "On B200/B300 ptxas pads last HMMA loop tail by 12 cy (9.4% loss); unroll further or use 2 warps/SMSP (T16).",
+    "Never arm a write SB on HMMA — completely ignored on all chips."
+   ]
+  },
+  {
+   "id": "packed_fma_alu_rescue",
+   "title": "Move ptxas-Spilled IMAD.MOV / VIADD Back to ALU Pipe Beside Packed FP (FFMA2/HFMA2)",
+   "arches": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "packed_fma_imad_clash"
+   ],
+   "contract": "default",
+   "losing_regime": "sm_120a (no FFMA2, and MOV/VIADD are already Class B 1-cy steered on sm_120a); or when ALU pipe already has >1 ALU op per packed FP op; or mixing F2FP+LOP3 simultaneously on ALU (serializes 482->962 cy).",
+   "disqualifiers": [
+    "sm_120a for MOV rewrite (MOV is FMA-side on sm_120a!)",
+    "Loops where ALU demand exceeds packed-FP demand"
+   ],
+   "sass_after": [
+    "HFMA2.BF16_V2 $acc0, $w0, $a0, $acc0",
+    "MOV $tmp, $src",
+    "HFMA2.BF16_V2 $acc1, $w1, $a1, $acc1",
+    "IADD3 $idx, PT, PT, $idx, $step, RZ"
+   ],
+   "pitfalls": [
+    "Check consumer stalls when moving an op from FMA (IMAD/VIADD) to ALU (IADD3/MOV on B200): FMA->ALU and ALU->FMA require 5 cycles (4 returns garbage!).",
+    "Never mix scalar FFMA 1:1 with HFMA2/FFMA2 (runs slower per MAC than either alone)."
+   ]
+  },
+  {
+   "id": "bf16_f16_alu_unpack",
+   "title": "ALU BF16x2 Unpack (PRMT 0x1044/0x3254, LOP3 0xC0, SHF) & HADD2.F32 FP16 Convert vs XU F2F",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "xu_converts"
+   ],
+   "contract": "default",
+   "losing_regime": "If ALU Class A pipe is already saturated while XU sits mostly idle (<12.5% of loop).",
+   "disqualifiers": [
+    "F64 conversions (F2F.F64 uses fp64 unit, cannot use PRMT/HADD2)",
+    "Negative source on HADD2.F32 (-Ra faults 715; only -RZ in slot A is legal!)"
+   ],
+   "sass_after": [
+    "PRMT $f_lo, $bf2, 0x1044, RZ",
+    "LOP3.LUT $f_hi, $bf2, 0xffff0000, RZ, 0xc0, !PT",
+    "HADD2.F32 $f_h0, -RZ, $h2.H0_H0"
+   ],
+   "pitfalls": [
+    "CRITICAL VALUE TRAP: PRMT $dst, $src, 0x5410, RZ produces 0x0000xxxx (uint16 zero-extend), NOT float32! Use 0x1044 for low BF16->F32 and 0x3254 or LOP3 0xffff0000 for high BF16->F32.",
+    "HADD2.F32 requires `-RZ` in operand A and `.H0_H0`/`.H1_H1` on operand B; `HADD2.F32 Rd, -Ra, Rx` is sm-illegal (715)."
+   ]
+  },
+  {
+   "id": "multi_scoreboard_ldg_split",
+   "title": "Split Independent Global/Shared Loads Across W0..W5 & Consume Expected L1 Hits First",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "scoreboard_clustering",
+    "excess_addr_ops_per_load",
+    "narrow_global_loads",
+    "ldg_strong_gpu_in_loop"
+   ],
+   "contract": "default",
+   "losing_regime": "Zero gain when single-SM DRAM limit or full chip saturation already binds, or when all loads hit the same DRAM miss queue in one warp (wait on hits first, move cold DRAM stream to separate producer warp!).",
+   "disqualifiers": [
+    "DEPBAR.LE counted barriers (use private W0..W5 for out-of-order LDGs; DEPBAR.LE only works for in-order LDS/LDGSTS and needs stall >=3 on sm_120a)"
+   ],
+   "sass_after": [
+    "LDG.E.128 $a0, desc[UR4][$p.64]",
+    "LDG.E.128 $a1, desc[UR4][$p.64+0x10]",
+    "LDG.E.128 $b0, desc[UR4][$q.64]",
+    "FFMA $acc, $a0.0, $b0.0, $acc"
+   ],
+   "pitfalls": [
+    "Every LDG/LDC needs its own waited scoreboard — waiting a later LDC.64 did NOT cover an earlier unwaited LDC.64 (15/15 faults).",
+    "Armer must have stall >= 2 before wait (C5/S7) under no-yield=1.",
+    "Drop .cg / ld.global.cg unless cross-SM coherence is truly needed (.cg = LDG.E.STRONG.GPU, 0.5x rate, skips L1!)."
+   ]
+  },
+  {
+   "id": "bra_u_uniform_skip",
+   "title": "Skip Warp-Uniform Dead Blocks via BRA.U Instead of Predication or BSSY/BSYNC",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "predicated_dead_block"
+   ],
+   "contract": "default",
+   "losing_regime": "If condition is NOT warp-uniform (hangs/UB!) or skipped body < 8 cycles, or branch target lands at offset 112 mod 128 (+18 cy streaming on GB202).",
+   "disqualifiers": [
+    "Per-lane (non-uniform) conditions (MUST stay predicated with @P!)"
+   ],
+   "sass_after": [
+    "UISETP.GE.AND UP0, UPT, UR4, UR6, UPT",
+    "FFMA $a0, $x0, $y0, $a0",
+    "BRA.U !UP0, 0x20"
+   ],
+   "pitfalls": [
+    "Syntax trap: `BRA.U !UP0, label` assembles; `@!UP0 BRA.U` is rejected by schema!",
+    "Check UIADD3 -> UISETP is >= 4 cy (1-3 silently runs an extra loop iteration!).",
+    "Avoid landing mostly-taken targets at byte offset 112 mod 128."
+   ]
+  },
+  {
+   "id": "bar_defer_blocking_overlap",
+   "title": "Hide Independent ALU Work Inside BAR.SYNC.DEFER_BLOCKING at Stall <= 5",
+   "arches": [
+    "sm_103a",
+    "sm_100a"
+   ],
+   "symptoms": [
+    "bar_without_defer_blocking"
+   ],
+   "contract": "below_contract",
+   "losing_regime": "DO NOT use on sm_120a without local verification (stall boundary unmeasured on GB202, and SM120A_CORE_CARD §15 warns DEFER_BLOCKING does not align warps cleanly before non-SMEM ops). NEVER place LDS immediately after BAR at S<=5!",
+   "disqualifiers": [
+    "LDS right after BAR with S<=5 (SILENT DATA RACE reading pre-barrier SMEM!)",
+    "LDG/STG/STS/atomics/MUFU/FP64 inside the deferred window (unprobed)"
+   ],
+   "sass_after": [
+    "BAR.SYNC.DEFER_BLOCKING 0x0",
+    "IADD3 $off, PT, PT, $off, $stride, RZ",
+    "LDS.128 $v, [$saddr]"
+   ],
+   "pitfalls": [
+    "Audit every edit so NO shared-memory instruction sits immediately after BAR.SYNC.DEFER_BLOCKING at S<=5.",
+    "Pinned under ctrl mode pins/manual (only if default scheduler raises BAR stall to >=6)."
+   ]
+  },
+  {
+   "id": "lds_ldsm_swizzle_pitch",
+   "title": "Conflict-Free SMEM Pitches (Avoid 128-B Multiples for LDSM) + Fair Bit-109 Clear on LDS",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "ldsm_128b_pitch",
+    "lds_noyield_penalty"
+   ],
+   "contract": "default",
+   "losing_regime": "If LDS is already bank-clean and Y-marked by ptxas, or if TMA 128-B swizzle constraints dictate layout (use hardware swizzle B32/B64/B128).",
+   "disqualifiers": [
+    "Removing Y from LDS rows in hand-pinned SASS (slows conflict-free LDS 6x on Blackwell!)"
+   ],
+   "sass_after": [
+    "LDS.128 $v, [$saddr]",
+    "LDSM.16.M88.4 $a, [$saddr]",
+    "DEPBAR.LE SB0, 0x0"
+   ],
+   "pitfalls": [
+    "ALWAYS keep @!PT LDS RZ, [RZ] guard before LDGSTS on sm_120a (162/19250 wrong without [help:inline_sass]).",
+    "On sm_120a, DEPBAR.LE at stall 1 or 2 holds NOTHING — keep stall >= 3 (4 safe)."
+   ]
+  },
+  {
+   "id": "xu_smsp_slot_spread",
+   "title": "Spread MUFU / XU Ops Across SR_VIRTID % 4 Hardware SMSPs With >=3 Streams/Warp",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "xu_mufu_saturation",
+    "xu_converts"
+   ],
+   "contract": "default",
+   "losing_regime": "Adding more warps onto the SAME SMSP (yields 0 gain, splits 8 -> 16 cy/op/warp); or attention/GEMM on sm_120a where 512 tensor cy >> 64 XU cy (profile pipe share before optimizing XU!).",
+   "disqualifiers": [
+    "Do NOT assign XU by CTA-local threadIdx.x/32 on multi-CTA SMs (second CTA can rotate SMSP slots!) — read SR_VIRTID (%warpid) mod 4."
+   ],
+   "sass_after": [
+    "MUFU.EX2 $e0, $x0",
+    "MUFU.EX2 $e1, $x1",
+    "MUFU.EX2 $e2, $x2",
+    "FFMA $acc, $e0, $s0, $acc"
+   ],
+   "pitfalls": [
+    "Always wait on write scoreboard before consuming ANY MUFU result (no fixed stall count survives multi-warp/XU contention).",
+    "Replace `x / (1 + exp(-x))` only when exact algorithm / tolerance allows MUFU.TANH or algebraically faster form."
+   ]
+  },
+  {
+   "id": "slow_fp64_regc_dfma_batch",
+   "title": "Slow-FP64 (sm_103a/sm_120a): Register-c DFMA (16 vs 19 cy) + Last-Op Rolling Scoreboard",
+   "arches": [
+    "sm_103a",
+    "sm_120a"
+   ],
+   "symptoms": [
+    "slow_fp64_non_dfma"
+   ],
+   "contract": "default",
+   "losing_regime": "NEVER apply on B200 (sm_100a): B200 FP64 is 2 cy/op and write SB is a NO-OP (causes silent corruption if relied on!). Also never rewrite x*y -> DFMA(x,y,-0.0) under round-to-minus-infinity (.RM)! Dependent edge stretches 40->46 cy.",
+   "disqualifiers": [
+    "sm_100a (B200)!",
+    "Rounding mode .RM for DMUL->DFMA(-0.0) rewrite"
+   ],
+   "sass_after": [
+    "DFMA $a, $x, $one, $y",
+    "DFMA $b, $w, $z, $negz",
+    "DFMA $d, $u, $v, $kc",
+    "DFMA $s, $a, $one, $b"
+   ],
+   "pitfalls": [
+    "ALWAYS drain FP64 write SB before ANY WAW rewrite of an unwaited FP64 dest (a late FP64 result can overwrite 60+ cy later!).",
+    "Register pairs must be even-aligned (D0)."
+   ]
+  },
+  {
+   "id": "ur_address_and_uniform_fp",
+   "title": "Uniform Address Spacing (8/12 cy), UR64-UR79 Unlock & sm_120a Uniform FP Datapath",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "ur_address_hazard",
+    "high_reg_pressure"
+   ],
+   "contract": "default",
+   "losing_regime": "On B200/B300, uniform ops cost 2 cy/SMSP and share SMSP issue slots: mix 1 FADD + U uniform = max(1+U, 2U). USTGR hits 20 cy/store knee above ~64 uniform stores/SM.",
+   "disqualifiers": [
+    "B200/B300 does NOT have UFFMA/UF2FP (sm_120a+ only)",
+    "Inline SASS / KernelScope enforces software ur_max_index=62 on sm_120a unless raw SASS"
+   ],
+   "sass_after": [
+    "UIADD3 UR6, UPT, UPT, UR6, 0x40, URZ",
+    "UFFMA UR8, UR10, UR12, UR8 // sm_120a",
+    "STG.E.128 desc[UR4][R2.64], R4"
+   ],
+   "pitfalls": [
+    "Never overwrite UR coords/desc behind STG/TMA without waiting the read scoreboard.",
+    "Note uniform ops still consume the warp's 1 instruction/cycle SMSP issue slot (no dual issue!)."
+   ]
+  },
+  {
+   "id": "bitcraft_lop3_prmt_shf",
+   "title": "3-Input LOP3.LUT Fusion + SHF Funnel Rotates + Value-Checked PRMT Byte Moves",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "unfused_bitwise_logic"
+   ],
+   "contract": "default",
+   "losing_regime": "If ALU Class A is saturated while FMA/FMA-heavy sits idle (on sm_120a Class B SEL/MOV take 1 cy).",
+   "disqualifiers": [
+    "Changing evaluation order when short-circuiting or poison inputs exist"
+   ],
+   "sass_after": [
+    "LOP3.LUT $d, $a, $b, $c, 0xca, !PT",
+    "LOP3.LUT $d, $a, $b, $c, 0xe8, !PT",
+    "LOP3.LUT $d, $a, $b, $c, 0x96, !PT",
+    "SHF.R.W.U32 $d, $x, 0x10, $x"
+   ],
+   "pitfalls": [
+    "SHF.R.* -> IADD on sm_120a requires gap 5 (dynamic IADD trap fails at 4 [DYNAMIC_IADD_COUNTEREXAMPLE]).",
+    "Always check PRMT byte index order: 0x1044 -> [0, 0, A0, A1] = low BF16->FP32."
+   ]
+  },
+  {
+   "id": "inline_sass_shfl_and_desc",
+   "title": "Inline-SASS Safety: Keep SHFL Inside __sass__, Use desc[AUTO] & Watch LDG.256 Quad Order",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "shfl_in_loop",
+    "wide_256_loads"
+   ],
+   "contract": "default",
+   "losing_regime": "N/A (correctness & compiler-preservation rule).",
+   "disqualifiers": [
+    "Feeding __sass__ out(sum) directly into CUDA __shfl_xor_sync without volatile/asm barrier inside __sass__"
+   ],
+   "sass_after": [
+    "SHFL.BFLY PT, V1, V0, 0x10, 0x1f",
+    "FADD V0, V0, V1",
+    "LDG.E.ENL2.256 Q1, Q0, desc[AUTO][$p.64]",
+    "STG.E.ENL2.256 desc[AUTO][$p.64], Q0, Q1"
+   ],
+   "pitfalls": [
+    "Never conjure desc[AUTO] with a dummy ld.global (kills const __restrict__ -> LDG.E.CONSTANT) or hardcode 0 (breaks L2 persistence window!).",
+    "On sm_120a keep MOV.64 destination even and declare only R0..R(N-3)."
+   ]
+  },
+  {
+   "id": "cs2r_free_stall_stamp",
+   "title": "Zero-Cost Phase Profiling via CS2R.32 Split Into Existing Producer Stall Shadow",
+   "arches": [
+    "sm_100a",
+    "sm_103a",
+    "sm_120a"
+   ],
+   "symptoms": [
+    "profiling_clock_overhead"
+   ],
+   "contract": "default",
+   "losing_regime": "Final benchmark submissions MUST remove instrumentation stamps; never compare CS2R stamps across different GPCs (epochs differ by 470M+ cycles!).",
+   "disqualifiers": [
+    "Timing unconsumed loads (CS2R stamps issue, not return — consume loaded reg before closing CS2R!)",
+    "Plain CS2R into single V0 (writes 64-bit pair D0! Always write CS2R.32 Rd, SR_CLOCKLO)."
+   ],
+   "sass_after": [
+    "FFMA R12, R4, R5, R12",
+    "CS2R.32 R40, SR_CLOCKLO",
+    "FADD R14, R12, R6"
+   ],
+   "pitfalls": [
+    "Note `.32` suffix is mandatory for single-register `V0` dest; bare `CS2R` writes a 64-bit `D0` pair and refuses `width_mismatch` on `V0`."
+   ]
+  },
+  {
+   "id": "tcgen05_ts_sttm_b300_k96",
+   "title": "Blackwell DC tcgen05: Producer STTM Refill for TS MMAs, Single Elect Burst & B300 K=96 idesc[31]",
+   "arches": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "low_tensor_small_n",
+    "b300_fp4_k64"
+   ],
+   "contract": "default",
+   "losing_regime": "sm_120a (NO tcgen05/TMEM!). Also NEVER mix cta_group::1 and cta_group::2 on the same SM concurrently (hard hang!).",
+   "disqualifiers": [
+    "sm_120a",
+    "Using UTCCP to write D of TS MMA (races by lane 32/36 cells! Preload D via STTM or SS MMA, T18)."
+   ],
+   "sass_after": [
+    "ELECT PT, UR4, PT",
+    "UTCHMMA gdesc[UR4], gdesc[UR6], tmem[UR12], tmem[UR8], idesc[UR9], UR10, UP0",
+    "UTCBAR.FLUSH",
+    "LDTM.16dp128bit R4, tmem[UR12+0x3000003]"
+   ],
+   "pitfalls": [
+    "UTCBAR counts 1 arrival per EXECUTING lane (always run from 1 elected lane for count-1 mbarrier).",
+    "Never predicate off a UTC*MMA (`@!UP0 UTCHMMA` still costs 43+N/2 cy + evicts collector — skip with BRA.U!)."
+   ]
+  },
+  {
+   "id": "tma_4ur_and_gb202_cta",
+   "title": "4-UR Private-SB1..4 TMA Rotation (11 cy/op B200) + B300 w2[22] Swizzle vs sm_120a .shared::cta",
+   "arches": [
+    "sm_100a",
+    "sm_103a",
+    "sm_120a"
+   ],
+   "symptoms": [
+    "tma_issue_bottleneck",
+    "sm120_cluster_tma"
+   ],
+   "contract": "default",
+   "losing_regime": "Never use SB0 as private R-SB (conflicts with DEPBAR.LE SB0 bulk group -> +14 cy/op!). Never keep >=9 live maps in L1 LRU-8 (+43..86 cy miss).",
+   "disqualifiers": [
+    "sm_120a TMA multicast (~253K cy syscall!) and DSMEM stores (2.4 B/cy -> pull with ld.shared::cluster instead!)"
+   ],
+   "sass_after": [
+    "UTMALDG.2D [UR8], [UR20], desc[UR12]",
+    "UIADD3 UR10, UPT, UPT, UR10, 0x40, URZ"
+   ],
+   "pitfalls": [
+    "Wait >= 2 cy after arming R1..R4; space UIADD3->TMA >= 8 cy and R2UR->TMA >= 12 cy (T6).",
+    "On sm_120a aligned SM pairs {2k,2k+1} share ~32 B/cy L2 write port -> for <=94 CTAs write from even %smid only!"
+   ]
+  },
+  {
+   "id": "atomic_sector_packing",
+   "title": "32-B Sector Atomic Packing at 1 KiB Stride (5.6x Global) & Return-Free ATOMS.POPC.INC.32 (2 cy)",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "contended_atomics"
+   ],
+   "contract": "default",
+   "losing_regime": "If thread/lane index uses sequential offsets inside one 32-B sector on few counters instead of 1 KiB strides across dispatch groups.",
+   "disqualifiers": [
+    "Reading return value of atomicAdd(&s[i], 1) — forces serialization instead of ATOMS.POPC.INC.32 warp aggregation!"
+   ],
+   "sass_after": [
+    "ATOMS.POPC.INC.32 RZ, [R4+UR4]"
+   ],
+   "pitfalls": [
+    "In SMEM, float/half2/bf16x2/64-bit atomics ALL compile to slow ATOMS.CAST CAS spin loops! Accumulate contended SMEM reductions in fixed-point u32/s32 instead."
+   ]
+  },
+  {
+   "id": "known_wrong_myths",
+   "title": "16 Silicon-Measured Known-Wrong Myths (Anti-Traps Reference)",
+   "arches": [
+    "sm_120a",
+    "sm_100a",
+    "sm_103a"
+   ],
+   "symptoms": [
+    "all"
+   ],
+   "contract": "default",
+   "losing_regime": "N/A",
+   "disqualifiers": [],
+   "sass_after": [
+    "FSETP.GE.AND P0, PT, R4, R6, PT",
+    "FSEL R4, R6, R8, P0"
+   ],
+   "pitfalls": [
+    "Check full known_wrong table via `isa_skim {op: 'FFMA'}` or `sass_atlas {chapter: '10_inline_sass_idioms'}`."
+   ]
+  }
+ ]
+}
