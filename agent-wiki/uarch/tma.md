@@ -129,7 +129,7 @@ More: DRAM-sized writes, DSMEM, prefetch, evict-last, the prefetch's byte counts
 
 - Level 1 exactly 8 entries, LRU-8: ≥ 9 rotating maps miss every access, +43 cy for global maps. Level 2 ≥ 62 maps keyed by 128-B address. Nothing survives a kernel boundary.
 - Fresh global map's first use per launch +215 or +258 near L2, +516 to 946 from DRAM; prefetch.tensormap (13 cy) makes it a 353-cy hit. In-order front end: a miss in front delays every later queued copy.
-- The first access to a 32 MiB region that is not in the die's last-level TLB pays a page walk, once per die (shown with SM loads; TMA untested across dies): +730 to 1290 cy on B200 for a buffer just uploaded from the host [E0585]. It is not special to uploads: with no host action it returns once other traffic evicts the entries, on B200, B300 and RTX PRO 6000; a buffer a kernel has just written does not pay [E0656]. Random reads over more than 64 GiB miss the L2 TLB → [TLB levels](../../uarch-wiki/memory-hierarchy.md#tlb) [E0656].
+- The first access to a 32 MiB region that is not in the die's last-level TLB pays a page walk, once per die (shown with SM loads; TMA untested across dies): +730 to 1290 cy on B200 for a buffer just uploaded from the host [E0585]. It is not special to uploads: with no host action it returns once other traffic evicts the entries, on B200, B300 and RTX PRO 6000 [E0656]; a buffer a kernel has just written does not pay [E0585]. Random reads over more than 64 GiB miss the L2 TLB → [TLB levels](../../uarch-wiki/memory-hierarchy.md#tlb) [E0656].
 More: B300 +86 misses, lenient SMs, granule warm-up → [uarch-wiki](../../uarch-wiki/tma.md#descriptor-cache-and-cold-state)
 
 ## Multicast performance

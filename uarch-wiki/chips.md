@@ -215,7 +215,7 @@ The instruction-encoding legality per chip is on [legality](legality.md).
   Edition [E0459] means an L2 larger than the 128 MiB the driver reports, or a low-priority insertion
   of streaming reads. The other probes point to about 128 MiB: a dependent chase stays at L2 latency
   up to 128 MB on the Server Edition [E0029], a 128 MiB chase misses on part of its hops on the
-  Workstation Edition [E0639], and a 256 MB write leaves about 120 MB readable
+  Workstation Edition [E0639], and the oldest 128 MB of a 256 MB write reads 670.3 cycles, between L2 and DRAM latency, which does not say how much L2 keeps
   [E0460-nevertouched-zero-path]. The fills that would settle it were not run [E0474, E0475, E0486,
   E0487].
 - Whether the per-die SM split on a given B300 or B200 board can be read from software, other than

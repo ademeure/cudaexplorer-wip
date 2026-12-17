@@ -149,7 +149,7 @@ slopes over three rungs [E0407, E0411, E0606].
 3. **RTX PRO 6000's DSMEM stores cost 2.2-7 times the datacenter parts'** on matched estimators (5-7
    times in one rig), with the same local store cost. Its remote-load issue rate is 1.6 times local
    (3.20 against 2.04 cycles per op), which says nothing about bandwidth, but a measured pull with
-   cluster loads moved 3.04-3.06 B/cy against 1.89-1.90 for a `STAS` push from 2 KiB to 64 KiB
+   cluster loads beat a `STAS` push from 2 KiB to 64 KiB, at 3.04-3.06 against 1.89-1.90 B/cy at 64 KiB
    [E0407, E0411, Workstation Edition, E0639]. A push pattern that is merely expensive on B200 is
    pathological there, so from 2 KiB up let the consumer pull (item 1).
 

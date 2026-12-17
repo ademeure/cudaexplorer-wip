@@ -29,8 +29,8 @@ as behind another L1 hit [E0655]. In ptxas-scheduled code on B200 and B300, cons
 first costs 7 cycles against 283-324 for the same loads consumed in issue order [E0410]. Another warp's
 miss does not hold it either: the hit takes 33 cycles on B200, 33 on B300 and 38 on GB202, against
 336-353, 327-366 and 411-424 for an L2-hit load with the neighbour idle [E0410]. An isolated L1
-hit releases in 34.0 cycles on B200 [E0634], and a dependent L1-hit chase costs 39 cycles per link
-on B200 and B300 and 44 on GB202 [E0404]. E0410's arms time consumption from the opening clock
+hit releases in 34.0 cycles on B200 [E0634], and a dependent L1-hit chase costs 32 cycles per link
+on B200 and B300 and 38 on GB202 [E0656]. E0410's arms time consumption from the opening clock
 read, not latency, so its hit anchor, which issues the load before that read, gives 20-22 cycles
 and is not a hit latency, and its L2-hit anchor gives 292-402 cycles across the three chips
 [E0410]. On B300 the bypass holds against a cold DRAM+TLB miss: the hit's wait releases

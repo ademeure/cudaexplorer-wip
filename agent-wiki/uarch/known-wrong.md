@@ -59,7 +59,7 @@ More: one-rung IMMA, GB202 lap rates, sm_120a tcgen05 → [uarch-wiki](../../uar
 | 32-way LDS conflict 82.25 cy | 62.00 cy surcharge on B300 | [R0034] |
 | pointer chase 187 cy at 256 KB | no curve: R0012 chases at most 48 lines at every footprint label (label mostly = init size). L1 leftovers 39 cy/step, 84 after a 256 KB init, L2 310 to 317, 785 or 896 at 96 to 192 MB after a 256 or 512 MB init; for latency vs footprint use memory-hierarchy | [R0012] |
 | 4 KB translation granule, micro-TLB 256 to 512 entries (an L1-and-L2-capacity curve) | L1 TLB 16 × 16 MiB; L2 TLB 2,048 × 32 MiB, reach 64 GiB; last level 16,384 × 32 MiB per die (B200, B300), 4,096 (RTX PRO 6000) → [TLB](../../uarch-wiki/memory-hierarchy.md#tlb) | [E0342, E0466, E0656] |
-| translation nearly free on the L2 path | L2 TLB hit +10 to 12 cy, last level +104 to 153 more, page walk ~450 to 840 more; B200 random loads 36.4 G loads/s over 64 GiB, 7.9 over 170 GiB | [E0656] |
+| translation nearly free on the L2 path | L2 TLB hit +10 to 12 cy, last level +104 to 132 more, page walk ~450 to 840 more; B200 random loads 36.4 G loads/s over 64 GiB, 7.9 over 170 GiB | [E0656] |
 | L1 hit latency rises with footprint, 34.0 + 0.0326 cy/line (first-lap L2 hits / 8,192) | 32 cy flat, 1 to 192 KiB, B200 and B300, L1 warmed inside the launch | [E0340, E0656] |
 | cold 32 MiB granule = property of host-uploaded buffers | a last-level TLB miss (page walk), paid once per die; returns with no host action once entries are evicted; a just-written buffer does not pay | [E0585, E0656] |
 | same-line atomic fast path 134.5 cy | none: ~302 cy/link B200, ~310 B300 near home, 700 to 725 far | [E0376] |

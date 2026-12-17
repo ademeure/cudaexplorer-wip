@@ -37,7 +37,7 @@ More: bias sign → [uarch-wiki](../../uarch-wiki/methodology.md#ladders-and-the
 
 ## Clocks
 
-- Calibrate Δ`clock64` / Δ`%globaltimer` over ≥1 ms [E0415]; never with NVML. Idle calibration holds for FFMA- and DRAM-bound kernels only. Sustained tensor, uniform 1.0 fills: B200 1.843 to 1.844 GHz, B300 1.9047 GHz, 6.2 to 6.3 percent below NVML [E0599]; a 2 ms bf16 window on B200 averages 1.8192 GHz [E0591] → calibrate short tensor kernels over their own window.
+- Calibrate Δ`clock64` / Δ`%globaltimer` over ≥1 ms [E0415]; never with NVML. Idle calibration holds for FFMA-bound kernels and, from ~150 ms on, an STG write storm; the clock under a DRAM read stream is not measured. Sustained tensor, uniform 1.0 fills: B200 1.843 to 1.844 GHz, B300 1.9047 GHz, 6.2 to 6.3 percent below NVML [E0599]; a 2 ms bf16 window on B200 averages 1.8192 GHz [E0591] → calibrate short tensor kernels over their own window.
 - `CS2R.32 SR_CLOCKLO` stamps at issue, readable at elapsed 4; `S2R SR_CLOCKLO` fresh at 22 on B200, B300, 26 on GB202 [E0434]. B300 L2 = 0.971 times the SM clock [E0546].
 
 More: short-window error, cross-container latency → [uarch-wiki](../../uarch-wiki/methodology.md#clocks-and-converting-cycles-into-time)

@@ -176,11 +176,11 @@ A cycle is not a time until it is divided by a clock measured in the same kernel
 load. Calibrate as the change in `clock64` divided by the change in `%globaltimer` over a window
 of at least 1 ms, because at 5 microseconds one kernel reports a 38 percent clock excursion that
 does not exist while at 2 ms it reports 0.1 percent [E0415]. Never use NVML as the calibration: on
-B200 and B300 an idle, FFMA or DRAM-read load stays within 0.3 percent of NVML and the clocks agree
+B200 and B300 an idle or FFMA load stays within 0.3 percent of NVML and the clocks agree
 across idle, half and full occupancy to 0.28 percent [E0415], but a sustained tensor load with uniform 1.0 operand fills runs at 1.843 to
 1.844 GHz on B200, after a ramp that settles by about 100 ms, and at 1.9047 GHz on B300, which is 6.2 to 6.3 percent below the NVML reading, and
-NVML does not follow it [E0599]. A 2 ms window of the bf16 load on B200 averages 1.8192 GHz [E0591], so calibrate a short tensor kernel over its own window. An idle calibration therefore holds for FFMA-bound and DRAM-bound
-kernels only.
+NVML does not follow it [E0599]. A 2 ms window of the bf16 load on B200 averages 1.8192 GHz [E0591], so calibrate a short tensor kernel over its own window. An idle calibration therefore holds for FFMA-bound kernels and, from about 150 ms on, for an STG
+write storm. The clock under a DRAM read stream is not measured [E0599].
 
 The primary instrument is `CS2R.32 SR_CLOCKLO`, which stamps the SM cycle counter at issue, issues
 every 2 cycles and is readable at elapsed 4 [E0434]. `S2R SR_CLOCKLO` is the safe but slow form:
@@ -233,7 +233,7 @@ arm's SASS, and treat a B200 L2 bandwidth figure measured across a different cod
 unconfirmed [memory-hierarchy](memory-hierarchy.md).
 
 Warm the code before the timed region, and keep the timed body small. On one B300 board, a cold first pass of a stream that issues faster than about 4 cycles per operation
-pays a startup transient of about 85 to 90 cycles [R0001] and then 2.00 to 2.54 cycles per operation, depending on the fetch demand [R0051]. A warm loop of a 1-cycle stream holds its exact rate through 24 KB of body for a warp running alone and creeps from 32 KB. The creep starts at about 16 KB for two warps on one SMSP (one of an SM's four scheduler partitions) at different program counters, because they double the fetch demand. A 24 KB loop body fits the L1 instruction cache and a 32 KB one misses, as on B200 [R0051, E0634]. Keep timed bodies at 24 KB or less for a warp alone, and well below 16 KB for two warps on one SMSP (see [issue-and-stalls](issue-and-stalls.md)). Never time one-shot
+pays a startup transient of about 85 to 90 cycles [R0001] and then 2.00 to 2.54 cycles per operation, depending on the fetch demand [R0051]. A warm loop of a 1-cycle stream holds its exact rate through 24 KB of body for a warp running alone and creeps from 32 KB. Two warps on one SMSP (one of an SM's four scheduler partitions) at different program counters double the fetch demand and should creep earlier, perhaps from about 16 KB, but no warm two-warp run exists [R0047, R0051] [U: inference]. A 24 KB loop body fits the L1 instruction cache and a 32 KB one misses, as on B200 [R0051, E0634]. Keep timed bodies at 24 KB or less for a warp alone, and well below 16 KB for two warps on one SMSP (see [issue-and-stalls](issue-and-stalls.md)). Never time one-shot
 straight-line code that issues faster than about 4 cycles per operation on B200 or B300, because the first-execution tax is present at every length, so loop or warm it [E0385]. On B300 code at stall 4 or more times exactly even cold, because fetch never binds there [R0001]. Chains whose links take 4 cycles or more should be safe on both chips for the same reason, because their waits give the prefetcher slack, though that was not measured on its own [U]. A B200 fp64 chain that waits on its write scoreboard is not such a chain, because that wait does nothing and the chain runs at 2 cycles per op [E0594]. On GB202 keep a one-shot region to 16 instructions or fewer [E0025].
 
 Include stall 0 in every stall sweep and measure elapsed cycles rather than stall units. Stall 0 is
