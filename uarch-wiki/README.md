@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-26
+updated: 2026-12-17
 ---
 # uarch-wiki: a condensed Blackwell SASS wiki
 
@@ -52,8 +52,9 @@ and prefers a range when the spread matters. Where the evidence is one run or on
 says so. Where a thing is not known, the page says so instead of guessing.
 
 The distinction that matters most in practice: a **rule** with a measured edge (a raw dependency
-needs 4 cycles on the same pipe side [E0558]) is safe to build on, while a **single-board number**
-(a sustained clock, a DRAM ceiling) is a target to verify on your own board.
+needs 4 cycles on the same pipe side and 5 across, for one warp alone [E0558]) carries across
+boards, within the conditions it was measured under and with the exceptions its page lists, while a
+**single-board number** (a sustained clock, a DRAM ceiling) is a target to verify on your own board.
 
 ## Conventions
 

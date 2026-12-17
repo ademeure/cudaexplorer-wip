@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 ---
 # Pipes and rates
 
@@ -19,7 +19,7 @@ All arithmetic runs on one of thirteen pipe classes: fma, fmaheavy, alu, xu, fp6
 | alu heavy | 2.0 | 2.0 | 2.0 |
 | xu: MUFU, POPC, FLO, BREV | 0.5, measured for MUFU.RCP [E0634] | 0.5 for MUFU.RCP [R0045] [E0652]; MUFU.EX2 0.847 at one warp per SMSP and 0.992 at two [E0638] | 0.5 [U] |
 | fp64 | about 1.97 [U] | about 0.06 for DFMA with register sources [R0047], about 0.05 for DADD, DMUL and DFMA with an immediate, one warp [R0004] | 2 to 32 warps, board not recorded: 0.0625 for DFMA with register sources, 0.0526 for DADD, DMUL and DFMA with an immediate [E0639] |
-| lsu: LDS, STS | about 1.1 [E0365] | about 1.1 [E0365] | 0.2 to 0.5 at one shared address [U] |
+| lsu: LDS, STS | 128 bytes per SM per cycle for conflict-free accesses, which is 1.0 for 32-bit and 0.25 for 128-bit, reached by LDS from two warps and by STS from about eight [E0365] | the same [E0365] | 0.2 to 0.5 at one shared address [U] |
 | uniform: UIADD3, ULOP3 (UMOV with an immediate and the no-yield bit set reaches 4.0 on B300 [R0040], see below) | 2.0 [E0384] | 2.0 [E0384] | 4.0 [E0384] |
 | tensor: warp HMMA.16816 | 0.5 dense [E0604]; sparse HMMA.SP.16832 0.4389 at 3 warps per SMSP [E0634] | 0.5 dense [E0604]; at 2 to 8 warps per SMSP, 0.4999 to 0.5001 in E0605's loop [E0605], and 0.4923 to 0.5006 by slope when it was re-run on all 148 SMs [E0652]; E0638's one-CTA loop reached 0.466 to 0.475 by its slowest warp's loop time [E0638], which does not bound the pipe [E0652] | 0.25 [E0604] |
 
@@ -44,18 +44,19 @@ Control-word bit 109 is the no-yield bit. With it set, a warp may keep issuing. 
 
 ## The FMA port has two sub-pipes on B200
 
-On B200 the FMA port is two 2-cycle sub-pipes, fmaheavy (A) and fmalite (B). Each accepts one warp instruction every 2 cycles, the ALU port also accepts one every 2 cycles, and the SMSP issues at most one instruction per cycle. One model fits 40 measured cells to under 1 percent [E0524]. The cells ran straight-line SASS with one warp per SMSP, the no-yield bit set, stall 1 and 480 independent instructions. The model is:
+On B200 the FMA port is two 2-cycle sub-pipes, fmaheavy (A) and fmalite (B). One in-order occupancy rule fits all of E0524's single-warp mixed cells to within 1 percent. It is a re-fit of E0524's cycle counts, because E0524's own summed-demand formula fits them only if every scalar FP op is pinned to fmalite [U: re-analysis of E0524]. The cells ran straight-line SASS with one warp per SMSP, the no-yield bit set, stall 1 and 480 independent instructions [E0524]. The rule is:
 
-- **Cell time = max(A demand, B demand, ALU demand, issue slots).**
-- FFMA, FADD, FMUL and FHFMA take one sub-pipe and steer freely, which gives 1.0 per cycle. HFMA2, HFMA2.BF16, HADD2, HMUL2 and FFMA2 take both sub-pipes, which gives 0.5. IMAD, IMAD.SHL, IMAD.SHL.U32 and HADD2.F32 take A only, which gives 0.5 and leaves B free. LOP3, IADD3 and F2FP take the ALU port, which gives 0.5.
+- **Each sub-pipe is busy for 2 cycles after it accepts an instruction, and so is the ALU port. The SMSP issues at most one instruction per cycle, in program order, and an instruction waits until the units it needs are free.**
+- HFMA2, HFMA2.BF16, HADD2, HMUL2 and FFMA2 need A and B both free in the same cycle, which gives 0.5 per cycle solo. IMAD, IMAD.SHL, IMAD.SHL.U32 and HADD2.F32 need A, which gives 0.5 and leaves B free. FFMA, FADD, FMUL and FHFMA take whichever sub-pipe is free, which gives 1.0. LOP3, IADD3, PRMT, SHF and F2FP take the ALU port, which gives 0.5. F2F.F32.F16 and F2F.F32.BF16 use the XU at one per 8 cycles [E0524].
+- **Do not use max(A demand, B demand, ALU demand, issue slots) with free steering.** It predicts 720 cycles for HFMA2:FFMA against 961 measured, and 480 for HFMA2:LOP3:FFMA against 641. The in-order rule predicts about 800 cycles for an untested HFMA2:FFMA:FFMA mix where summed demand predicts 640, so treat other mixes as predictions until measured [U: re-analysis of E0524].
 
 | mix, 1:1 with 480 instructions | cycles | why |
 |---|---|---|
 | FFMA2:LOP3, HFMA2:LOP3 | 483 | a 2-cycle op's gap slot takes another port's work |
-| HFMA2:FFMA, HFMA2:FADD, FFMA2:FFMA, HADD2:FFMA, HFMA2.BF16:FFMA, HFMA2:FHFMA, HFMA2:IMAD, IMAD:FFMA2, HFMA2:FFMA2 | 961 | the packed op takes no FMA-port work |
-| IMAD:FFMA, IMAD:FADD, and HADD2.F32 with FFMA, FADD or FHFMA | 482 | the scalar op steers onto fmalite |
+| HFMA2:FFMA, HFMA2:FADD, FFMA2:FFMA, HADD2:FFMA, HFMA2.BF16:FFMA, HFMA2:FHFMA, HFMA2:IMAD, IMAD:FFMA2, HFMA2:FFMA2 | 961 | the packed op holds both sub-pipes for 2 cycles and the other op holds one, so each waits for the other and a pair takes 4 cycles |
+| IMAD:FFMA, IMAD:FADD, and HADD2.F32 with FFMA, FADD or FHFMA | 482 | the scalar op takes the free fmalite |
 | HADD2.F32 with IMAD, FFMA2, HFMA2 or HADD2 | 961 | both need fmaheavy |
-| HFMA2:LOP3:FFMA, FFMA2:LOP3:FFMA at 1:1:1 | 641 | max(A 320, B 640, ALU 320, issue 480) |
+| HFMA2:LOP3:FFMA, FFMA2:LOP3:FFMA at 1:1:1 | 641 | the packed op waits 2 cycles for the FFMA's sub-pipe, so each group of three takes 4 cycles |
 
 - **The limit is pipe occupancy, not the issue port.** With one warp per SMSP, an op that takes both FMA sub-pipes occupies them for 2 cycles, so it issues at most once every 2 cycles. An op on another port fills the gap slot, which gives 483 cycles for a 1:1 mix with LOP3, but a second FMA-side op cannot, and an FFMA2:FFMA mix serialises at 961 cycles. Solo, every packed op and IMAD measures 2.00 cycles per op, so only a mix tells them apart [E0524]. The 2-warp and 4-warp arms of E0524 are not evaluated, because the warps did not overlap for the whole window, so the model is not shown to hold at higher occupancy [E0524].
 - **FFMA and IMAD do not serialize on the one fma issue port on B200.** GB202's 32-warp mixes cannot decide the question, because pure FFMA already fills 3.87 of its 4 issue slots [U: review reading].
@@ -96,7 +97,7 @@ On B200 and B300, MOV and IADD3 share the ALU side, so all four pairings of MOV 
   | B300 | 8.00, elapsed 8n - 16, RCP, SQRT, RSQ, LG2, SIN and POPC; 4.00 EX2, dependent or not | [E0337, E0338] |
   | L4 | 8.00 | [E0070] |
 
-  On B300 mixed chains cost (8 + 8 + 4)/3 = 6.67 cycles per op, and switching between functions is free [E0337, E0338].
+  On B300, switching between XU ops cost nothing in the one mix measured, a solo-warp rotation of RCP, EX2 and POPC that ran at (8 + 8 + 4)/3 = 6.67 cycles per op without scoreboard waits, and other MUFU pairs are unmeasured [E0338, R0003].
   On GB202 only MUFU.COS was measured [E0421].
 - **POPC, FLO and BREV run at 8.000 cycles per op on B200 and B300,** so a popcount costs as much as four integer adds [E0425].
 - **MUFU.SQRT results are bit-identical on all five chips at all 16 probed generations** [E0441].
@@ -140,21 +141,23 @@ MUFU.EX2.F16x2 saves issue slots, not time, because it replaces two MUFU.EX2.F16
 
 No SM has an integer divide instruction. The table gives slopes in cycles per op against a control of the same shape, over rungs of 8, 16 and 32 [E0427]:
 
-| operation | B200 | B300 | net of the 10 cy/op control |
+| operation | B200 | B300 | net of the 10 cy/op control (an XOR plus an add, of which the divide path holds only the XOR, so the 32-bit net values are about 5 cycles low) |
 |---|---|---|---|
 | u32 divide | 62.000 | 62.000 | about 52 cycles |
 | u32 modulo | 63.000 | 63.000 | about 53 cycles |
 | s32 divide, s32 modulo | 66.000 | 66.000 | about 56 cycles |
 | u64 divide, u64 modulo | 310.4 | 359.4 | about 300 and 350 cycles |
-| f32 divide (IEEE) | about 58 | about 59 | about 48 cycles |
+| f32 divide (IEEE) | 58.4 | 59.4 | not applicable, no XOR on its path |
 
-- 32-bit divide is identical on B200 and B300 to three decimals, the control that lets the 3.79x fp64 divide gap be read [E0424]. Signed divide costs 4 cycles more, for IABS and the sign fixup, and modulo costs within 1 cycle of divide. IEEE fp32 divide at about 48 cycles beats the 32-bit integer divide at about 52.
+- 32-bit divide is identical on B200 and B300 to three decimals, the control that lets the 3.79x fp64 divide gap be read [E0424]. Signed divide costs 4 cycles more, for IABS and the sign fixup, and modulo costs within 1 cycle of divide. A dependent IEEE fp32 divide costs 58.4 cycles on B200 and 59.4 on B300 with nothing else on its path, and a u32 divide costs about 57 once its one XOR hop is removed, so the two cost about the same [E0424, E0427] [U: re-analysis of E0427].
 - 64-bit divide is a CALL.REL.NOINC to a shared subroutine and costs about five 32-bit divides.
 - The 62 cycles for about 10 emitted instructions are latency. The sequence is an I2F seed, then MUFU.RCP, a Newton refinement, an IMAD.WIDE back-multiply and a fix, with every step dependent on the one before [E0425]. That is one XU result plus several fixed hops of 4 cycles on the same side or 5 across sides [E0592].
 
-### Operand values do not change timing
+### Operand values do not change the timing of single instructions
 
-Denormal, zero, infinity and NaN inputs and a denormal result cost nothing at a resolution of 1 cycles per op, on B200 and B300 with 9 to 10 op families each, and B300 read a change of +0.000 in all 33 cells [E0423]. The ops covered were FADD, FFMA, FMUL, FADD.FTZ, FFMA.FTZ, MUFU.RCP, F2I.TRUNC, F2F.F16.F32, F2FP.F16.F32, HADD2 and HFMA2, and FTZ is a numerics choice, not a speed one. Sub-cycle effects are not excluded, and fp64 was not run because of a pair-destination fault [E0423].
+Denormal, zero, infinity and NaN inputs and a denormal result cost nothing at a resolution of 1 cycles per op, on B200 and B300 with 9 to 10 op families each, and B300 read a change of +0.000 in all 33 cells [E0423]. The ops covered were FADD, FFMA, FMUL, FADD.FTZ, FFMA.FTZ, MUFU.RCP, F2I.TRUNC, F2F.F16.F32, F2FP.F16.F32, HADD2 and HFMA2, and for these single instructions FTZ is a numerics choice, not a speed one [E0423]. Sub-cycle effects are not excluded, and fp64 was not run because of a pair-destination fault [E0423].
+
+Compiled code can still depend on values. IEEE fp32 division, which is what `/` on floats compiles to by default, emits an FCHK test and a CALL.REL.NOINC to a slow subroutine for every divide. A dependent divide chain cost 58.4 cycles per divide on B200 while the dividend stayed above about 2^-62, but 32 divides that took it from 2^-62 down to 2^-126 cost 4,665 cycles on B200 and 4,687 on B300, about 146 cycles per divide on average [E0424, E0427]. The code was the same in both cases, so the slow path was most likely taken because of the operand values [U: inference]. Non-ftz rcp.approx also compiles to extra FSEL range checks that cost throughput, as the MUFU.RCP paragraph under Pipe classes and issue rates gives [E0634, E0647].
 
 Packed fp16 buys no math rate: HADD2, HMUL2 and HFMA2 run at 2.0 cycles per op, unmoved by .reuse, while bank-clean FFMA runs at 1.0 with the no-yield bit set, with or without .reuse [E0425, E0281, E0381]. Its value is register and bandwidth density.
 
@@ -357,7 +360,7 @@ An fp64 op that issues behind another enters the unit late, and its edge moves w
 
 Scoreboard chains stay exact under load, and only the time grows. On B300, measured by slope with every warp running a scoreboard-serialised DADD chain, a link costs 44 cycles alone, 152 at 2 warps per SMSP, which is 3.45x, and 543 to 610 at 8 warps per SMSP, about 13x [R0026].
 
-**WAW hazard.** An fp64 op without a write scoreboard can land after, and overwrite, a younger write to the same register. That happens after 12 unprotected ops on GB202 and about 36 on B300 [E0440]. A scoreboard drain cures it, but padding does not [E0440]. Only hand-written SASS meets it.
+**WAW hazard.** An fp64 op without a write scoreboard can land after, and overwrite, a younger write to the same register. That happens after 12 unprotected ops on GB202 and about 36 on B300 [E0440]. A scoreboard drain cures it. A gap of about 60 cycles before the younger write did not, on GB202, and no longer gap was tried [E0440]. Only hand-written SASS meets it.
 
 ### DSETP
 

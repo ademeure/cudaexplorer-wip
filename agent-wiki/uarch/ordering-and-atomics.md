@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki/ordering-and-atomics.md, uarch-wiki/ninja-tricks.md
 ---
 
@@ -20,7 +20,7 @@ Load order, fences, L1 coherence, mbarriers, atomics, CTA handoffs. See [cluster
 - !! mbarrier init (`SYNCS.EXCH.64`) reads its value pair late: an overwrite within 3 cy changes the word, with eight CTAs per SM up to 8 cy. No spacing is safe → wait its read scoreboard at stall ≥ 2 [E0596].
 - !! Never read a live mbarrier with `ld.shared`: stale while among the 16 most recently touched lines, written back only on eviction, `mbarrier.inval`, CTA exit. Use `test_wait`/`try_wait`. One CTA per SM, B200 [E0584].
 - !! DSMEM store then relaxed cluster arrive is never safe [E0606]. Bulk copies are ordered with no flag → own mbarrier [E0607]. Only the `red.async` flag's ordering is a PTX promise [U].
-- !! Timing: a clock after `red` dates issue → same-line REDG ladders void at ≥ 8 words per line [E0482]. A `CS2R` right after a fence skips ERRBAR/CGAERRBAR, which retire ~86 cy later [E0607].
+- !! Timing: a clock after `red` dates issue → REDG throughput ladders give issue rates, not retirement, at any word count [E0373, E0482]. A `CS2R` right after a fence skips ERRBAR/CGAERRBAR, which retire ~86 cy later [E0607].
 
 ## Load order and CTA barrier
 
@@ -41,8 +41,9 @@ GPU-, cluster- and sys-scope acquires and full fences invalidate the SM's whole 
 |---|---|---:|---|
 | `.cta` | all three | 6-14 | [E0404] |
 | `.gpu` = `.cluster` | B200, B300 | 266-271 | [E0404] |
-| `.sys`, 1 fencing SM | B200, B300 | 3.0-3.3 thousand | [E0471] |
-| `.sys`, 24-148 SMs | B200 / B300 | 7632-7646 / 8750-8947 | [E0471] |
+| `.sys`, 1 fencing SM | single-GPU Modal B200, B300 | 3.0-3.3 thousand | [E0471] |
+| `.sys`, 24-148 SMs | single-GPU Modal B200 / B300 | 7632-7646 / 8750-8947 | [E0471] |
+| `.sys`, 1 / 8-64 / 148 SMs | two-B200 NVSwitch box | 3542-3551 / 7178-7550 / 5869-6125 | [U: re-analysis of E0624] |
 
 - Clean-state costs; after a global access since the last GPU fence: 330-347 or 683-697 cy in a lone cluster, 293-749 per SM full-chip; also waits for outstanding stores [E0607].
 - CCTL.IVALL (ptxas 13.4) is in gpu/cluster/sys `fence.{sc,acq_rel}`, `ld.acquire`, `atom.acq_rel`, `barrier.cluster.wait`; not in release ops, CTA-scope ops, `fence.proxy.async`, `__syncthreads()` [E0404].
@@ -56,8 +57,8 @@ More: GB202 and 8-16-SM rows, `.sys` contention, SASS lowering, back-to-back cos
 Rates: whole-GPU ops per SM-clock cycle. Executes at the line's L2 home; L1 never helps [E0378].
 
 - Same-line chain 265-325 cy home near, 700-725 far [E0376]; new line per link 536.7 B200, 529.5 B300 with the line in L2, 837.8 and 852.4 from DRAM [E0372]. All CTAs on one address: near 311-335, far 695-726 cy/link [E0458, E0477].
-- `REDG.E.ADD` same-line chain 15.8 cy vs ~530 returning, an issue chain [E0372]. One word ATOMG / REDG 0.82 / 0.93 B200; 4096 lines 127.15 / 299.84 [E0373, E0374] → quote ATOMG [E0482].
-- Whole grid on one word: float RED 0.37-0.41 vs integer 0.80-0.93 [E0375] → T44.
+- `REDG.E.ADD` same-line chain 15.8 cy vs ~530 returning, an issue chain [E0372]. ATOMG, value-anchored: one word 0.82 B200, 0.92 B300; 4096 lines 127.15, 118.88 [E0373, E0374]. REDG rates are issue-side → no RED-over-ATOM speedup is measured; quote ATOMG [E0373, E0482].
+- Whole grid on one word, B300: f32 ATOMG 0.35 vs u32 0.92, the same uncontended [E0375] → T44.
 - Dispatch index = address bits ≥ 10 plus bit 8; sectors run in parallel iff indices differ [E0496]. Rate ~r1 × n / m (≤ m of n sectors per index), r1 11.9 ± 1.9 B200, 11.7 ± 2.0 B300, exact up to n/m = 8 and ~10 times too high at n/m = 512 [E0497]. Ceiling, 4096 counters eight per sector every 256 B: 645.5 B200, 622.3 B300 [E0497] → T43.
 
 More: DRAM and GB202 latencies, B300 rates, CAS, sector additivity, 32-counter table → [uarch-wiki](../../uarch-wiki/ordering-and-atomics.md#global-atomics)
@@ -71,8 +72,8 @@ More: DRAM and GB202 latencies, B300 rates, CAS, sector additivity, 32-counter t
 - `tcgen05` BF16 GEMM chain over 148 SMs, direct stores and a ring polled by 256-bit strong loads: 1,233-1,251 ns p50 vs 3,028-3,348 with global barriers, 2,035-2,136 with an `ld.acquire` ring; the hop adds 665-689 ns to the 562.5-571.2 ns shared-memory chain. Each round followed a fenced 148-SM barrier → a ring with no fence is unmeasured. Two-CTA cluster with DSMEM: 807.9-808.1 ns [E0630].
 - E0633, B200, 60,000 trials per arm, half quiet, half at 18.8-23.6 TB/s: 0 tears in every positive arm. Fastest 128 B: eight-vector ping-pong, p50 416-464 ns in a die, 656-672 across dies, ahead of 256-bit `STG.E.ENL2.256` + `LDG.E.ENL2.256.STRONG.GPU` [E0633]; the flag-polled arm also stops its clock after its data arrives [E0641].
 - !! Unfenced payload + flag: 0 of 140,000 tears at ~23.5 TB/s [E0633], 0 of 40,000 beside planted late stores, where E0633's reader caught a chunk stored 541 cy (~276 ns) after the flag in 63-67 % of same-TPC trials, across dies from 1,048 cy (~534 ns), none at 151 cy [E0642] → the zeros say nothing about drain order for shorter reorders; keep `st.release` or an inline epoch [E0633]. Divergent LL128 tore 1,000 of 1,000 only with lane 0's store delayed 5,000 cy (0 of 1,000 with `__syncwarp`); the weak-producer control 0 of 60,000 [E0633].
-- Residual + RMSNorm chain, quiet, 70 SMs, near-die 4 KiB home pinning + four striped `REDG.E.ADD.64` + four-slot SASS poll: 787.0-795.5 ns per layer mean vs 909.5-914.0 unpinned and 1,580.0-1,582.5 two-phase PTX [E0632]. Under ~26-29 TB/s a light-slice accumulator cuts the hop 8-9 % with `REDG.64`, 13-18 % with `ATOMG.64` [E0632].
-- Light-slice line vs an unclassified line at ~20.0 TB/s: retry poll p99 353.0 vs 566.5 ns; lines matched by the nearest of eight die-0 probe SMs, not a measured L2 port [E0636]. Quiet `REDG.64` takes 18-25 % less time than `ATOMG.64` on 148 SMs in E0636, not settled on 70 [E0636]; a port on one board with 70 and 78 SMs per die: 5.1-7.0 % at 70 SMs, 8.1-15.2 % at 148, but its `ATOMG.64` took 12-17 % less time than E0636's on such boards → it measures the port [E0648]. Under ~26-27 TB/s a light-slice ring takes 0.33-0.35 µs per layer less than a ring on unclassified lines with `ATOMG`, only 0.10-0.13 less with `REDG`, under the 12 % repeat-to-repeat change, and 0.66-0.70 less in the AllGather [E0636].
+- Residual + RMSNorm chain, quiet, 70 SMs, near-die 4 KiB home pinning + four striped `REDG.E.ADD.64` + four-slot SASS poll: 787.0-795.5 ns per layer mean vs 909.5-914.0 unpinned and 1,580.0-1,582.5 two-phase PTX [E0632]. Under ~18-21 TB/s of L2 reads + a TMA stream fetching ~8 TB/s of DRAM rows but delivering ~0.5 (E0632 sums them as 26-29 TB/s) a light-slice accumulator cuts the hop 8-9 % with `REDG.64`, 13-18 % with `ATOMG.64` [E0632].
+- Light-slice line vs an unclassified line at ~20.0 TB/s: retry poll p99 353.0 vs 566.5 ns; lines matched by the nearest of eight die-0 probe SMs, not a measured L2 port [E0636]. Quiet `REDG.64` takes 18-25 % less time than `ATOMG.64` on 148 SMs in E0636, not settled on 70 [E0636]; a port on one board with 70 and 78 SMs per die: 5.1-7.0 % at 70 SMs, 8.1-15.2 % at 148, but its `ATOMG.64` took 12-17 % less time than E0636's on such boards → it measures the port [E0648]. Under ~26-27 TB/s as E0636 counts it (L2 reads + TMA row span, split not recorded) a light-slice ring takes 0.33-0.35 µs per layer less than a ring on unclassified lines with `ATOMG`, only 0.10-0.13 less with `REDG`, under the 12 % repeat-to-repeat change, and 0.66-0.70 less in the AllGather [E0636].
 - Weights > L2 (384-392 MiB via 2D TMA): with `REDG.64` in both, two-hop PTX and SASS chains tie within 0.1-0.4 µs per layer; a four-slot ring adds 0.3-0.8 and still beats one-hop SASS and DSMEM hybrids [E0636]. E0632's 8 KiB-in-shared-memory chains, whose PTX used `ATOMG.64`: two-hop SASS fastest in every shape [E0632].
 - Sentinel poll on B200: per-half BF16 −0.0 sentinel, slots start 0x80008000, the producer turns −0.0 halves into +0.0, relaxed poll until no half reads 0x8000 → no `CCTL.IVALL` in the poll [E0633]. F32 0x80000000 not measured; E0632 used BF16 NaN 0x7FFF7FFF [E0632]. Clear the slot before reuse: no clear tore 1,000 of 1,000 at 5,000-cy pacing, a weak unfenced clear 0 of 80,000 → fenced clear is prudence [U: inference from E0633].
 
@@ -107,7 +108,7 @@ More: strong-poll round trip, flag-sighting ns table, timer-offset caveat → [u
 ### T44. Accumulate a contended total in fixed-point integers; never let a float atomic become a CAS loop
 (B200, B300)
 - How: scale from value range and count, `red.global.add.u64` (or `red.async.add.u32` into a peer), convert once. Reduce floats in registers in a CTA. A pure count: return-free +1 → `ATOMS.POPC.INC.32`; nvcc makes shared f32, `__half2`, 64-bit atomics an `ATOMS.CAST.SPIN` loop [E0367]. `f16x2` RED adds lane-wise. DSMEM `red` takes integers (scalar float untested) [E0606].
-- Payoff: one word 0.80 u32 vs 0.41 f32, u64 0.91, B300 [E0375]; bit-exact. B300 CAS loop, one word, 2048 threads: 679 times slower [E0375].
+- Payoff: one word ATOMG 0.92 u32 vs 0.35 f32, B300 [E0375]; bit-exact. CAS loop, one word, 2048 threads: ~570 times slower on B300, ~450 on B200 [U: re-analysis of E0375].
 - Limits: needs many SMs on one word; f32, u64 B300 only [E0375]. Hot-word rate follows the L2 clock under a power cap [E0588].
 
 ## B200 TMA & NVLink5 verification [E0624, E0627, E0629]

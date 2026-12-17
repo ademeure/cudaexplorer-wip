@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki/tcgen05-isa.md, uarch-wiki/ninja-tricks.md
 ---
 # tcgen05 ISA: SASS encodings, UR inputs and semantics (B200, B300)
@@ -28,7 +28,7 @@ Silent wrong results:
 - !! TS e2m1 under f8f6f4 and mxf8f6f4 is decoded as E2M3 from the low 6 bits of each byte → put the fp4 code in bits [2:6).
 - !! Unchecked replication: .ws TS-A and .ws sparse metadata in every lane block; SFB in each 32-lane quadrant; cg2 M128 TS-A, SFA, SFB in lanes 64 to 127; cg2 M256 SFB for all N in each CTA [E0591].
 - !! A warp reaches only its own lane quadrant (warp w → lanes from 32(w%4)); LDTM/STTM ignore lane +32 or +64 [E0590] → lane base from w%4 itself; any 4 warps with distinct w%4 cover the 128 lanes [U: PTX ISA], as warps 0-3 did in E0638's passing B300 refill [E0638].
-- !! Some MN-major inputs give D = 0, no trap (tf32 except mode 1; bf16, f16, 8-bit, mxf8 in mode 1) [E0591].
+- !! Some MN-major inputs run with no trap and show no A·B (C returned, zeros under !UPT): tf32 except mode 1; bf16, f16, 8-bit, mxf8 in mode 1. Test images were 62.5% zero, so a wrong-address read is not excluded; M128 N64 cg1 only [E0591].
 - !! A guard-false MMA, or a plain, .A_KEEP or .A_KEEP-plus-reuse MMA from another warp, drops the A collector; .A_REUSE outside the reuse window re-reads smem via its own descriptor [E0590][E0591].
 - !! M64 (non-.ws) writes only lanes 0-15 of each 32-lane quadrant for every issuer, and lanes 16-31 keep old D. In two-CTA launches with rank-dependent counts, the CTAs whose rank changed since the last M128 config carry exactly 128 bad values (64 stale lanes × 2 columns) [E0591].
 - !! Disabled output lanes keep old D even under !UPT. i8 saturate 0 wraps. scale_d is ignored on i8 and block-scaled kinds, applied on dense f8f6f4. A NaN scale gives NaN even with zero data. A wrong sf_id reads another scale byte. Bad sparse-metadata nibbles clamp [E0590].
@@ -37,7 +37,7 @@ Silent wrong results:
 Faults:
 - !! 716: D at an odd column or D lane field 1 to 15 (+16 traps at M128 non-.ws and under .ws); TS-A column not a multiple of 4, or lane +1; SFA/SFB odd column; sparse-metadata odd base; UTCCP column not a multiple of 4 or lane not a multiple of 32; LDTM/STTM lane +1, +16 on 32x32b, odd column on 16-lane and PACK forms; descriptor mode 1 with start, LBO or SBO an odd multiple of 16 B.
 - !! 700: D or SF footprint crossing column 512 (no wrap); D column bit 9 or 15; UTCCP footprint past column 511; smem start bit 13 or UTCCP source past the 96 KiB smem.
-- !! 715 shape: N=0; cg1 M 48, 96, 112 or 256; M=32 without .ws; block-scaled M ≠ 128 at cg1; cg2 M=64 or N%16 = 8; kind::i8 with N%16 = 8 and N ≥ 40; .ws N outside {64, 128, 256}; sparse + .ws + N256; descriptor layout 3, 5 or 7 (1 on UTCCP).
+- !! 715 shape: N=0; cg1 M 48, 96, 112 or 256; M=32 without .ws; block-scaled M ≠ 128 at cg1; cg2 M=64 or N%16 = 8; kind::i8 with N%16 = 8 and N ≥ 40 (every cell tried, most untested); .ws N outside {64, 128, 256}; sparse + .ws + N256; descriptor layout 3, 5 or 7 (1 on UTCCP).
 - !! 715 modifiers (every cell tried): .ASHIFT outside TS at cg1 M=128 or cg2; scale_d with .WS; any B-collector modifier on a non-.ws MMA; .2CTA.WS; lane-mask base not 4-aligned at cg1; zero-column-mask base odd.
 - !! 715 idesc value family: bad c_format, saturate on float kinds, negate on i8, a_fmt/b_fmt 6 or 7, sf_id, sparse selector, scale-format bit, MN-major on mxf4 and nvf4, LDTM/STTM shape v 6 or 7.
 - !! B300 715: sparse + idesc bit 31 (K=96) on nvf4 and mxf4; cg2 K=96 at M=128 (use M=256); kind::i8 unusable (ptxas 13.3 rejects it [E0038]; a hand-edited SS word with bit 72 and an s8 idesc traps 715 [E0591 B300]; E0638's patched SS and TS probes fail with no error code recorded [E0638]); block-scaled M=64; KernelScope's TS block-scaled UTCQMMA has kind [72:74) = 00 → patch to 11 [E0590 B300][E0591 B300]. B300 716: SF at 383; SFB 381 and 385 for nvf4 K=96 [E0590 B300][E0591 B300].
@@ -120,9 +120,9 @@ More: 4x256b rate per loop length, .2CTA single-copy times → [uarch-wiki](../.
 - UTCSHIFT: [24:32) TMEM UR, bit 80 .DOWN, 85 .2CTA. Lane l ← lane l+1 within each 32-lane sub-partition, 8 columns; 12.000 cy/shift [E0590].
 - UTCBAR base 0003e200080000ff000000ff120073e9 = UTCBAR [UR18], URZ: [24:32) mbarrier UR, [64:72) multicast mask UR, 75 .MULTICAST, 85 .2CTA, write SB 7.
 - Each UTCBAR = one arrival, with or without outstanding MMAs; count-1 parity after n commits = n mod 2 [E0591]. PTX commit = one arrival per executing lane; ptxas 13.4 lowers an elected commit to ELECT + one UTCBAR, k lanes to a loop of k UTCBARs (~54 + 36·k cycles); .sync rejected [E0598].
-- State token (mbarrier.arrive or test_wait): bit 63 = phase parity, [43:63) = (2^20 − pending) mod 2^20. An ld.volatile.shared of the mbarrier never changes on arrivals [E0591]. cg1 MULTICAST in a 2-CTA cluster lands locally 122 cycles after commit [E0591].
+- State token (mbarrier.arrive or test_wait): bit 63 = phase parity, [43:63) = (2^20 − pending) mod 2^20. An ld.volatile.shared of the mbarrier is stale while its 16-byte line sits in the SYNCS unit's 16-line write-back cache, and shows state only as of an eviction, inval or CTA exit [E0584][E0591]. cg1 MULTICAST in a 2-CTA cluster lands locally 122 cycles after commit [E0591].
 - alloc = ELECT + UTCATOMSWS.FIND_AND_SET.ALIGN in a NANOSLEEP retry loop: result in 39 cycles for 32 to 512 columns, failure returns UP = 0 without blocking. relinquish_alloc_permit lets two 256-column CTAs co-reside on every SM [E0590].
-- wait::st → FENCE.VIEW.ASYNC.T (2 cycles after an STTM); wait::ld → only the scoreboard wait; fence::before/after_thread_sync → nothing; fence.proxy.async.shared::cta → MEMBAR.ALL.CTA + .S, and .S alone ordered an STS before a following MMA's smem read [E0591].
+- wait::st → FENCE.VIEW.ASYNC.T (2 cycles after an STTM); wait::ld → only the scoreboard wait; fence::before/after_thread_sync → nothing; fence.proxy.async.shared::cta → MEMBAR.ALL.CTA + .S. Bare .S before an MMA's smem read was never tested against no fence, so keep both [E0591].
 - Control word: stall 0 illegal; read SB must be 7 on LDTM and FENCE.
 
 More: UTCATOMSWS, UVIRTCOUNT, FENCE fields → [uarch-wiki](../../uarch-wiki/tcgen05-isa.md#17-utcatomsws-uvirtcount-fenceviewasync); PTX→SASS table → [uarch-wiki](../../uarch-wiki/tcgen05-isa.md#19-ptx-to-sass-ptxas-sm_100a)
@@ -212,12 +212,12 @@ RAW, first distance in cycles that reads the new UR [E0590]:
 
 | consumer | R2UR | UIADD3 | UMOV |
 |---|---|---|---|
-| UTCHMMA, UTCIMMA, UTCQMMA | D TMEM address 6 [E0590] [E0640]; B descriptor high word 7 (UTCQMMA, UTCOMMA.4X; plain or .BROADCAST; B200, B300) [E0640] | 2 | ≤1 |
+| UTCHMMA, UTCIMMA, UTCQMMA | D TMEM address 6 [E0590] [E0640]; B descriptor high word 7 (UTCQMMA, UTCOMMA.4X; plain or .BROADCAST; B200, B300) [E0640] | 2 (D address only) | ≤1 (D address only) |
 | STTM, UTCCP (4dp256bit), LDTM | 12 | 8 | 2 (LDTM inferred) |
 | UTCBAR [E0591] | ≤13 (only 13 run) | — | — |
 
 - B300 reproduces 6, 2, 1 to UTCHMMA [E0590 B300]. Read at issue (safe to overwrite next cycle): UTCHMMA A descriptor, UTCCP destination, UTCBAR mbarrier address, LDTM/STTM address URs, STTM data registers [E0591].
-- Ordered without sync (one thread, stall 1): UTCCP → MMA operand (TS-A, SFA) and → D of an SS MMA [E0590]; one STTM 32x32b.x8 → TS-A at 1 to 64 cycles; STTM 32x32b.x8 (warp 0) → D of TS or SS UTCHMMA M128 with up to 4 queued [E0591].
+- Ordered without sync (one thread, stall 1): UTCCP → MMA operand (TS-A, SFA) [E0590]; one STTM 32x32b.x8 → TS-A at 1 to 64 cycles; STTM 32x32b.x8 (warp 0) → D of TS or SS UTCHMMA M128 with up to 4 queued [E0591].
 
 More: Law Y conditions → [uarch-wiki](../../uarch-wiki/tcgen05-isa.md#2-runtime-ur-inputs); UTCCP → .WS D, UTCSHIFT pairs → [uarch-wiki](../../uarch-wiki/tcgen05-isa.md#14-utccp-tcgen05cp)
 
@@ -232,7 +232,7 @@ More: full accumulation law, specials, format decodes, LAW-Q, collector details 
 
 ## B300 (sm_103a) deltas
 
-- Field positions identical; b63 = 1, b62 = 0 prints UTCOMMA.BLOCK16. B200 value laws unverified [E0590 B300], except LAW-O at F=35 (mxf4, nvf4; K=64 and K=96; SS and TS; M128 N64): bit-exact on cancelling data, while F=34, F=36, exact-then-RZ miss 3,688-8,072 of 8,192; nvf4 cannot separate F=36 from exact, or the sum of scale floors from floor(log2(sfa·sfb)); C truncation untested [E0650].
+- Field positions identical; b63 = 1, b62 = 0 prints UTCOMMA.BLOCK16. Forms outside the sample (.ws TS, Q and I .ws, block-scaled mxf8 TS) not run [E0591 B300]. B200 value laws unverified [E0590 B300], except LAW-O at F=35 (mxf4, nvf4; K=64 and K=96; SS and TS; M128 N64): bit-exact on cancelling data, while F=34, F=36, exact-then-RZ miss 3,688-8,072 of 8,192; nvf4 cannot separate F=36 from exact, or the sum of scale floors from floor(log2(sfa·sfb)); C truncation untested [E0650].
 - K=96 FP4 (idesc bit 31 on UTCOMMA / BLOCK16): nvf4 M128 N16 = 59 cy/MMA; no-op on mxf8f6f4, f8f6f4, bf16 [E0590 B300]. smem: the first 48 B of each K-major row are read, so LBO 128 SBO 256 overflows (7669-7677 of 8192 wrong with random A [E0638]); SBO 384 and 512 give 0 of 8192 wrong with random A, mxf4 and nvf4 [E0638], and cost the same as SBO 256 with uniform A [E0591 B300] (E0638 compared single-MMA latency only). TS-A: 12 columns [E0590 B300][E0591 B300].
 - K=96 scales: mxf4 block 2 at byte 2 of the same word; nvf4 blocks 4, 5 at column O + q/g, byte s - 4, O = 4 x ceil(G/4), G = M/32 or N/32 (SFB measured; SFA and TS extrapolated) [E0591 B300].
 
@@ -242,18 +242,18 @@ More: K=96 value checks, LDTM.STAT, TMEM timing, SF cells → [uarch-wiki](../..
 
 ### T17. Drain or ping-pong queued tcgen05 URs behind a read scoreboard
 (B200 and B300 for the RAW distances; B200 for WAR; needs SASS)
-- RAW, idle pipe: an MMA reads the D TMEM address 6 cy after a plain R2UR, a UR 2 cy after UIADD3 (UTCHMMA, UTCIMMA, UTCQMMA [E0590] [E0640]; UTCHMMA on B300 [E0590 B300]). The B descriptor's high word needs ≥ 7 cy after a plain R2UR or R2UR.BROADCAST before UTCQMMA or UTCOMMA.4X, B200 and B300, idle or right after 6 back-to-back MMAs; 4-6 cy read the old value, which was E0637's failure; M128 N16 SS, one warp, one CTA; deeper backlogs, A descriptor, idesc, SF URs untested [E0640]. Build with force mode only for the 6-cy D address, as E0590 did [E0590]; the 7-cy edge was measured with patched control words, not force [E0640]. Or compute descriptors with UIADD3.
+- RAW, idle pipe: an MMA reads the D TMEM address 6 cy after a plain R2UR, 2 cy after UIADD3 (UTCHMMA, UTCIMMA, UTCQMMA [E0590] [E0640]; UTCHMMA on B300 [E0590 B300]). The B descriptor's high word needs ≥ 7 cy after a plain R2UR or R2UR.BROADCAST before UTCQMMA or UTCOMMA.4X, B200 and B300, idle or right after 6 back-to-back MMAs; 4-6 cy read the old value, which was E0637's failure; M128 N16 SS, one warp, one CTA; deeper backlogs, A descriptor, idesc, SF URs untested [E0640], and UIADD3 or UMOV into any descriptor untested [E0590]. Build with force mode only for the 6-cy D address, as E0590 did [E0590]; the 7-cy edge was measured with patched control words, not force [E0640]. Or compute descriptors with UIADD3.
 - Rewrite a queued MMA's UR only after its MMAs release their read scoreboard: ping-pong two UR sets, or keep the read-barrier wait of ptxas and nvidia_mimicry (once called exact_safe) [U: our tools]. NOP distances (≥5 cycles B descriptor, ≥8 D address and idesc) only on an idle pipe [E0591]; under a queue not evaluated [U: inference]. Leave the tcgen05 row unpinned [E0591].
 - Payoff not measured end to end; KernelScope models R2UR as 16 cycles before UTCHMMA, 32 before UTCIMMA on sm_100a, 13 on sm_103a [E0590][E0590 B300][E0591], so it over-spaces an R2UR writing the D address by 10, 26 and 7 cycles (computed from [E0590][E0590 B300]). WAR from one SS bf16 M128 N8 MMA, one CTA; UTCQMMA, UTCOMMA, SF URs, B300 untested [E0591]. nvidia_mimicry's read barrier releases ~14 cy after an idle UTCHMMA issues; under a queue not measured [E0591].
 
-### T18. Preload D for an accumulating TS MMA by STTM or through the SS form, not by UTCCP
+### T18. Preload D for an accumulating TS MMA by STTM, not by UTCCP
 (B200)
-- UTCCP → D of a TS MMA races by lane (Hazards); → D of an SS MMA is ordered [E0590]; STTM 32x32b.x8 (warp 0) → D of TS or SS UTCHMMA M128 ordered in 88 of 88 cells at 1 to 64 cycles [E0591].
-- Write the bias or partial sum with tcgen05.st 32x32b, then the accumulating MMA. Warp 0 covers lanes 0-31; warps 1-3 need tcgen05.wait::st and a barrier first, untested. If UTCCP must feed a TS D, commit + mbarrier wait between.
+- UTCCP → D of a TS MMA races by lane (Hazards); → D of an SS MMA: no race seen, but short 32x128b_x4 copies passed only by finishing first, so ordering is not shown [E0590][E0591]; STTM 32x32b.x8 (warp 0) → D of TS or SS UTCHMMA M128 ordered in 88 of 88 cells at 1 to 64 cycles [E0591].
+- Write the bias or partial sum with tcgen05.st 32x32b, then the accumulating MMA. Warp 0 covers lanes 0-31; warps 1-3 need tcgen05.wait::st and a barrier first, untested. If UTCCP must feed D, commit + mbarrier wait between.
 - Payoff: correctness (up to 104 of 128 lanes lost at N8 [E0590]); avoids a commit (~61.75 cycles of issue in a loop with work in flight [E0551]) and its wait until the pipe drains (~200 cycles per MMA group in E0554's loop [E0554]). Limits: ≤4 queued STTMs, N8 and N256 [E0591]; cg2 D untested.
 
 ## Unknown
 
 - UR WAR windows under queued MMAs; UTCCP vs a cg2 MMA's D; A collector per SM or per CTA [E0591].
-- Whether the MEMBAR before FENCE.VIEW.ASYNC.S is ever needed [E0591]; scale-factor alignment beyond tested cells & SF lane map [E0591].
+- Whether the MEMBAR or the bare FENCE.VIEW.ASYNC.S is needed between STS and an MMA read [E0591]; scale-factor alignment beyond tested cells & SF lane map [E0591].
 - sm_103a: laws outside the validation sample; K=96 with .ws, scale_d or collectors [E0590 B300][E0591 B300].

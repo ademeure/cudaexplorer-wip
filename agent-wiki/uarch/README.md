@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki
 ---
 # agent-wiki/uarch: Blackwell SASS facts for kernel agents (B200, B300, GB202)
@@ -40,7 +40,7 @@ Each page condenses the uarch-wiki page of the same name, and its Tricks section
 2. Find the binding limit: B200 dense bf16 tcgen05 ~300 FLOP per DRAM byte, warp mma.sync ~76 [E0590, E0534, E0348]; a bf16 decode GEMV needs ~300 batch rows, at tensor peak, before DRAM stops binding.
 3. tcgen05 dense peak 256 x K MAC/SM/cy at M128 N256, same cy per instruction across kinds bar a few block-scaled cases; needs wide N, B200 bf16 SS overtakes the warp path by N24 [E0590, E0544].
 4. GB202: warp mma.sync only, 512 MAC/SM/cy f16/bf16, 1024 e4m3, 2048 block-scaled fp4, at 2 warps per SMSP [E0605]; fp6 also 1024, edition not recorded [E0639].
-5. B200 DRAM read 7.33-7.38 TB/s (256-bit loads, 1 GiB) [E0348]; tensor loads run 6.2-6.3 % below NVML [E0599] → measure the clock in-kernel.
+5. B200 DRAM read 7.33-7.38 TB/s (256-bit loads, 1 GiB) [E0348]; random loads over > 64 GiB are bound by L2 TLB misses, 36.4 G loads/s over 64 GiB vs 7.9 over 170 GiB on B200, sequential reads unaffected → [TLB](../../uarch-wiki/memory-hierarchy.md#tlb) [E0656]; tensor loads run 6.2-6.3 % below NVML [E0599] → measure the clock in-kernel.
 6. Count loads between waits in SASS; a 16-B loop in bursts of 4 loads per thread needs ~32 warps/SM for 98 % of B200's plateau [E0416].
 7. B200, B300 TMA from L2: 124.8-126.8 B/cy per SM only with whole 128-B box rows on 128-B lines, shared row start = global mod 32 B, and as a guideline for 2D rings ≤~24 ops queued per SM [E0585]; GB202 TMA tops out at 32 B/cy per SM [E0601, E0602].
 8. L2 writes ≤32 B/cy per SM, STG and TMA stores shared [E0462]; GB202 ~32 B/cy per aligned SM pair [E0602, E0603].

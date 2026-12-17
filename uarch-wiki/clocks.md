@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 ---
 # Clocks and timers
 
@@ -28,7 +28,7 @@ The L2 slice clock f_L2, the rate at which the slices switch, can be measured wi
 | B300 boost, 6 containers | 2028-2032 | 1965.0-1983.9 | 1972.5 | [E0588] |
 | B300 under a power cap | 1085-1380 | 1546-1685 | not measured | [E0589] |
 
-**The L2 has DVFS states of its own.** Under the cap B300's SM falls by 42-47 % while its L2 falls by 20-22 %, and B200's L2 sits flat at 1299-1368 MHz within a cycle while its SM dithers between 1082 and 1320 MHz. The L2 clock equals the SM clock only at B200 boost and in B200's mid-ramp states [E0588]. A slice serves at most one 32 B request per L2 cycle, and the per-container rate sits at a mode of 1.000, 0.997, 0.972 or about 0.947 times f_L2, while what selects the mode is open [E0588]. The 0.947 mode is not a conversion factor, because on the warm-hit path at B200 boost every NCU domain reads 1962-1964 MHz. Do not scale L2 hops by 0.947 or by the video clock [E0546, E0588]. On B300 at boost the L2 runs 1972.5 MHz against the SM's 2032.3 MHz, which is 0.971 of it, and an L2-bound rate per SM cycle on B300 is 0.969-0.974 of B200's [E0546, E0589]. All-hit chip L2 read bandwidth follows f_L2 and not the SM or video clock [E0589], so the per-SM-cycle L2 read rates on [memory-hierarchy](memory-hierarchy.md) hold at boost only, while its per-L2-cycle figures hold under a cap. An L2 latency has the same count in SM cycles and in L2 cycles only on B200 at boost and in its mid-ramp states, because on B300 at boost the L2 runs at 0.971 of the SM clock and under a cap the two clocks move apart on either chip, so quote an L2 path in L2 cycles or in ns with both clocks. GB202's L2 clock is not measured.
+**The L2 has DVFS states of its own.** Under the cap B300's SM falls by 42-47 % while its L2 falls by 20-22 %, and B200's L2 sits flat at 1299-1368 MHz within a cycle while its SM dithers between 1082 and 1320 MHz. The L2 clock equals the SM clock only at B200 boost and in B200's mid-ramp states [E0588]. Reductions or atomics that every SM sends to one 32 B sector complete at most once per L2 cycle, and that single-sector rate sits at a per-container mode of 1.000, 0.997, 0.972 or about 0.947 times f_L2, while what selects the mode is open [E0588]. This limits one hot sector, not a slice: all-hit reads spread over the slices move 1.80-1.88 sectors, or 57.5-60.2 B, per slice per L2 cycle [E0589]. The 0.947 mode is not a conversion factor, because on the warm-hit path at B200 boost every NCU domain reads 1962-1964 MHz. Do not scale L2 hops by 0.947 or by the video clock [E0546, E0588]. On B300 at boost the L2 runs 1972.5 MHz against the SM's 2032.3 MHz, which is 0.971 of it, and an L2-bound rate per SM cycle on B300 is 0.969-0.974 of B200's [E0546, E0589]. All-hit chip L2 read bandwidth follows f_L2 and not the SM or video clock [E0589], so the per-SM-cycle L2 read rates on [memory-hierarchy](memory-hierarchy.md) hold at boost only, while its per-L2-cycle figures hold under a cap. An L2 latency has the same count in SM cycles and in L2 cycles only on B200 at boost and in its mid-ramp states, because on B300 at boost the L2 runs at 0.971 of the SM clock and under a cap the two clocks move apart on either chip, so quote an L2 path in L2 cycles or in ns with both clocks. GB202's L2 clock is not measured.
 
 The NVML "video" clock is none of these. In-kernel it reads 1867 MHz on B200 and 1860 MHz on B300 while the SM reads 1963.5-1964.5 MHz and 2027.3-2029.4 MHz [E0588], and no measured on-chip rate follows it. Do not convert a cycle count with it.
 
@@ -63,7 +63,7 @@ The NVML "video" clock is none of these. In-kernel it reads 1867 MHz on B200 and
 | spread inside one epoch group, cycles | at most 40 | at most 43 | at most 71, about one 32 ns tick | [E0412] |
 | largest offset between groups | 1.66 billion cycles, 0.84 s | 17.8 billion cycles, 8.76 s | 140 s of clock | [E0412] |
 
-Never compare raw `clock64` values across GPCs, because smid 0 and smid 2 differ by 470 million cycles on B200 and B300 [E0412]. Inside one GPC or one cluster the values compare directly, and two SMs in one TPC agree to under 20 cycles [E0412].
+Never compare raw `clock64` values across GPCs, because smid 0 and smid 2 differ by 466 million cycles on B200 and 15.7 billion on B300 [U: re-analysis of E0412]. Inside one GPC or one cluster the values compare directly, and two SMs in one TPC agree to 30 cycles or less [U: re-analysis of E0412].
 
 **Each GPC's counter also runs at its own rate.** On the 2×B200 box every SM of a GPC keeps one rate against its die's timer to 0.8-1.4 ppm over 26 ms and 0.1-0.3 ppm over 200 ms, while the GPCs differ: GPU 0's GPCs ran at 1960.5-1965.0 MHz, 2,171-2,264 ppm apart, and GPU 1's at 1955.1-1964.1 MHz, 4,539-4,542 ppm apart, and the same GPCs were slow in every run [E0608]. Over 1.6 ms windows a GPC's rate wanders about its mean by 15-87 ppm in the die-shared part and 18-63 ppm in the GPC-shared part, and the per-SM noise floor is 2.3-2.4 ppm [E0608]. A fit of `clock64` to the timer over a 10-40 ms phase misplaced events by up to 2.8 µs [E0609]. Convert a `clock64` interval with a rate measured on that SM over the same window, and use the timer for anything that crosses GPCs.
 
@@ -99,20 +99,20 @@ The register form is not measured.
 
 ## The SM clock under load
 
-**Idle, FFMA and DRAM-read loads run at NVML on B200 and B300, tensor loads run 6.2-6.3 % below it, and a power cap takes the SM clock down by 30-48 % in a dense bf16 GEMM burst [E0588, E0589].** These are in-kernel values of 1000 times Δclock64 divided by Δ%globaltimer, in MHz on Modal [E0415, E0599]:
+**Idle and FFMA loads run at NVML on B200 and B300, and so does a DRAM-write (STG) storm from about 150 ms on, tensor loads with uniform operand fills run 6.2-6.3 % below it, and a power cap takes the SM clock down by 30-48 % in a dense bf16 GEMM burst [E0415, E0599, E0588, E0589].** These are in-kernel values of 1000 times Δclock64 divided by Δ%globaltimer, in MHz on Modal [E0415, E0599]:
 
 | load | B200 | B300 | tag |
 |---|---|---|---|
 | idle, one warp | 1964.8 | 2032.5 | [E0415] |
 | FFMA, 32 warps per SM, 1 s | 1965.1 | 2032.7 | [E0415] |
 | FFMA, 64 warps per SM, 10 s, first to last second | 1959.7 to 1960.0 | 2032.4 to 2032.4 | [E0415] |
-| DRAM read stream, 1 s | 1964.6 | 2029.8 | [E0415] |
-| tcgen05 bf16 or MXF4, or HMMA, 10 s | 1843-1844 | 1904.7 | [E0599] |
+| read loop over a zero-filled 256 MB buffer, 1 s; bandwidth not measured, so not shown to be DRAM-bound | 1964.6 | 2029.8 | [E0415] |
+| tcgen05 bf16 or MXF4, or HMMA, uniform 1.0 fills, 10 s | 1843-1844 | 1904.7 | [E0599] |
 | STG storm, from about 150 ms on | 1964.6 | 2030.4 | [E0599] |
-| bf16 GEMM burst under a software power cap | 1016-1368 | 1085-1380 | [E0588, E0589] |
+| probe kernels during a bf16 GEMM burst's software power cap | 1016-1368 | 1085-1380 | [E0588, E0589] |
 
-- **Tensor load.** The tensor clock is 6.2-6.3 % below NVML and flat over 10 s, while NVML reads 1965 MHz on B200 and 2032 MHz on B300 [E0599]. One clock serves every tensor load, from about 410 W on HMMA to about 600 W on tcgen05. Within a 500 ms B300 HMMA arm, all 148 SMs slowed together for about 100 ms in each of two runs, to an average HMMA rate 8.6 % and 10.5 % below the ladder's, while the SM clock rose from 1905 to about 1920 MHz, and the arm's own load check withheld its result, so the cause is unidentified [E0605 B300]. B200 starts at 1.75 GHz, rises to 1.84 GHz over the first 2 ms [E0591], and is settled by about 100 ms [E0599]. Each load was measured on one board, and B300's bf16 level matches two more boards [E0591].
-- **The rest.** Idle, FFMA and DRAM reads stay within 0.3 % of NVML on B200 and B300, and the first 2 ms of an FFMA burn were within 0.05 % of steady [E0415]. Drift is under 0.05 % over 10 s at the full warp cap, and the largest load effect is 0.28 % on B200 between half and full occupancy [E0415]. No measurement covers minutes.
+- **Tensor load.** The tensor clock is 6.2-6.3 % below NVML and flat over 10 s, while NVML reads 1965 MHz on B200 and 2032 MHz on B300 [E0599]. Every tensor load E0599 ran, from about 410 W on HMMA to about 600 W on tcgen05, ran at this one clock, but all of them used uniform 1.0 operand fills, so the datapath barely toggled [E0599]. A dense bf16 8192 x 8192 `torch.matmul` on random data drives the board into its 1000 W software power cap, and probe kernels run during the cap read 1016-1368 MHz on B200 and 1085-1380 MHz on B300 [E0588, E0589]. Neither value is a production GEMM's clock, so measure the clock inside the timed kernel. Within a 500 ms B300 HMMA arm, all 148 SMs slowed together for about 100 ms in each of two runs, to an average HMMA rate 8.6 % and 10.5 % below the ladder's, while the SM clock rose from 1905 to about 1920 MHz, and the arm's own load check withheld its result, so the cause is unidentified [E0605 B300]. B200 starts at 1.75 GHz, rises to 1.84 GHz over the first 2 ms [E0591], and is settled by about 100 ms [E0599]. Each load was measured on one board, and B300's bf16 level matches two more boards [E0591].
+- **The rest.** Idle and FFMA loads stay within 0.3 % of NVML on B200 and B300, and the first 2 ms of an FFMA burn were within 0.05 % of steady [E0415]. Drift is under 0.05 % over 10 s at the full warp cap, and the largest load effect is 0.28 % on B200 between half and full occupancy [E0415]. No clock under a verified DRAM read stream exists: E0415's read arm never measured its bandwidth, and E0599's retries reported 17.3-30.6 TB/s, above the 8 TB/s DRAM peak, and in its second run drew 982-1092 W and hit the power cap on both chips, so it was not a DRAM stream either [E0599]. A verified DRAM-write storm at 7.25-7.7 TB/s draws 941-952 W, close to the 1000 W cap [E0599]. No measurement covers minutes.
 - **Persistent TMA and tcgen05 load.** Under a mixed persistent decode load across all 148 B200
   SMs, the SM clock settles at 1.78-1.86 GHz, below 1.965 GHz, depending on the tensor issue duty,
   with only mild `sw_power_cap` throttling near 1,000 W [U].
@@ -140,7 +140,7 @@ The register form is not measured.
 
 ### DVFS and power caps
 
-**The working DVFS lever on Modal is the power cap, because the clock-setting tools are refused.** `nvidia-smi -lgc`, `-ac` and `-pl` are refused even as root because there is no `CAP_SYS_ADMIN` [E0547]. A dense bf16 8192² GEMM burst holds NVML reason `0x4`, SwPowerCap at 1000 W on B200, with the SM at 1016-1368 MHz in-kernel on B200 and 1085-1380 MHz on B300, and recovery in about 40-100 ms [E0588, E0589]. NVML follows the power cap and not the tensor clock [E0599]. While a CUDA context lives the driver holds the application clock, SM 1965 MHz on B200 [E0589]. The NCU base lock is a different lever: it holds the B200 SM at 1140.5 MHz and the L2 side at 1155.0 MHz [E0546], so an NCU duration is not at boost.
+**The working DVFS lever on Modal is the power cap, because the clock-setting tools are refused.** `nvidia-smi -lgc`, `-ac` and `-pl` are refused even as root because there is no `CAP_SYS_ADMIN` [E0547]. A dense bf16 8192² GEMM burst on random data holds NVML reason `0x4`, SwPowerCap at 1000 W on B200, and probe kernels during the cap read the SM at 1016-1368 MHz in-kernel on B200 and 1085-1380 MHz on B300, with recovery in about 40-100 ms [E0588, E0589]. NVML follows the power cap and not the tensor clock [E0599]. While a CUDA context lives the driver holds the application clock, SM 1965 MHz on B200 [E0589]. The NCU base lock is a different lever: it holds the B200 SM at 1140.5 MHz and the L2 side at 1155.0 MHz [E0546], so an NCU duration is not at boost.
 
 ## Measuring the clock in a kernel
 
@@ -151,7 +151,7 @@ The register form is not measured.
 | 1 | One warp per SM reads `CS2R.32 SR_CLOCKLO` and then `CS2R.32 SR_GLOBALTIMERLO` at the start and again at the end of the window, and computes (clock1 minus clock0) divided by (timer1 minus timer0) in cycles per ns, times 1000 for MHz | the pair samples the two counters about 3 cycles apart, and the same order at both ends cancels the offset | [E0560] |
 | 2 | A window of at least 1 ms | 5 µs windows show a 38 % excursion that does not exist, 2 ms windows show 0.1 %, and phase-locked exits make 200 ns windows read 2.10 GHz | [E0415, E0560] |
 | 3 | The rate on the SM whose cycles are converted | `clock64` is a per-GPC epoch, and the GPCs differ by 0.02-1.44 % depending on load, so a rate from another SM, GPC or launch can be off by more than 1 % | [E0608, E0615] |
-| 4 | Never NVML, nvidia-smi, the driver's clock attribute or a spec sheet | under tensor load the SM is 6.2-6.3 % below NVML and NVML does not show it, and an idle calibration holds only for FFMA-bound and DRAM-bound kernels on B200 and B300 | [E0599, E0415] |
+| 4 | Never NVML, nvidia-smi, the driver's clock attribute or a spec sheet | under tensor load the SM is 6.2-6.3 % below NVML and NVML does not show it, and an idle calibration holds only for FFMA-bound kernels and, from about 150 ms on, a DRAM-write storm on B200 and B300 | [E0599, E0415] |
 | 5 | The time from `%globaltimer`, the cycles from each SM's `clock64` | for a rate that counts cycles against wall time across SMs | [E0430, E0412] |
 | 6 | A stamp is issued, not completed | a bracket around a body that waits a scoreboard includes the wait, and a bracket whose close does not consume the body's result measures issue distance only | [E0434] |
 
@@ -159,9 +159,9 @@ Count laps at stall 4: at stalls 1-3 the uniform loop tail runs one lap too many
 
 ### Converting cycles to time
 
-A cycle count becomes a time by division, with ns equal to cycles divided by the clock in GHz. One B200 cycle is 0.542 ns at 1.8434 GHz and 0.509 ns at 1965 MHz [E0599], so a 33-cycle stall is 17.9 ns at the tensor-load clock and 16.8 ns at NVML, and an NVML conversion is 6.2 % short. An L2 path quoted in SM cycles divides by the SM clock, one quoted in L2 cycles divides by f_L2, and an interval that crosses two clock domains has no single cycle count, so quote ns with both clocks.
+A cycle count becomes a time by division, with ns equal to cycles divided by the clock in GHz. One B200 cycle is 0.542 ns at 1.8434 GHz and 0.509 ns at 1965 MHz [E0599], so a 33-cycle stall is 17.9 ns at the uniform-fill tensor clock and 16.8 ns at NVML, and an NVML conversion is 6.2 % short. An L2 path quoted in SM cycles divides by the SM clock, one quoted in L2 cycles divides by f_L2, and an interval that crosses two clock domains has no single cycle count, so quote ns with both clocks.
 
-A peak in FLOP/s is a cycle rate times a clock. Computed here from the MAC rates and SM counts on [tensor-cores](tensor-cores.md) and [chips](chips.md).
+A peak in FLOP/s is a cycle rate times a clock. Computed here from the MAC rates and SM counts on [tensor-cores](tensor-cores.md) and [chips](chips.md). These peaks use E0599's clock for uniform 1.0 fills, and a GEMM on random data that reaches the power cap runs slower [E0599, E0588].
 
 | part | path | inputs | peak | source |
 |---|---|---|---|---|

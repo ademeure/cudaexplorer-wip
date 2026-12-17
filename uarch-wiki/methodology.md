@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-25
+updated: 2026-12-17
 ---
 # Methodology
 
@@ -41,9 +41,13 @@ policy. The values that must not be reused are collected on [known-wrong](known-
 A usable number also carries its conditions. The tag is the floor, not the ceiling. Ask what chip,
 board and clock the measurement used, whether the warp was alone or what the occupancy was, whether
 the queues were empty, which operand form and modifiers were used, and whether the caches were warm.
-A rate without its conditions is a wrong rate. The same rule applies to a rule: the pipe-parity
-floor of 4 cycles on the same pipe side and 5 across is safe on every part tested [E0558], while a
-sustained clock or a DRAM ceiling is a target to verify on the board in front of you.
+A rate without its conditions is a wrong rate. The same applies to a rule. The pipe-parity edge of
+4 cycles on the same pipe side and 5 across held for every tested ALU and FMA producer-consumer
+pair, for one warp running alone, on every part tested [E0558]. It is a measured edge under those
+conditions, not a proof of scheduling safety, and on GB202 an IADD3 or SHF result read by an IADD3
+can fail at 4 depending on neighbouring IMAD work, so reserve 5 there when the routes are not
+guaranteed [U: GB202, routes not observed] (see [issue-and-stalls](issue-and-stalls.md)). A sustained clock or a
+DRAM ceiling is a single-board number to verify on the board in front of you.
 
 Solo and empty queue are part of the condition, and a page that omits them has written a false law.
 Most dependency edges in this wiki were measured with one warp running a warm loop and the relevant
@@ -64,7 +68,7 @@ A value check has to differ at every generation, and its failures are quiet:
 
 | blind spot | why the check passes | defense |
 |---|---|---|
-| an involution seed | `MUFU.RCP` (the reciprocal from the multi-function unit, see [pipes-and-rates](pipes-and-rates.md)) on 2.0 and 0.5 maps one stale generation onto the fresh value, and an even number of stale links hides the staleness exactly | a `MUFU.SQRT` chain from 2.0 stays distinct to about 30 links in fp32, compared bitwise against a scoreboard-linked gold arm on the same silicon so the rounding cancels [E0338]; an accumulator that adds one per link works too |
+| an involution seed | `MUFU.RCP` (the reciprocal from the multi-function unit, see [pipes-and-rates](pipes-and-rates.md)) on 2.0 and 0.5 maps one stale generation onto the fresh value, and an even number of stale links hides the staleness exactly | a `MUFU.SQRT` chain from 2.0 stays distinct for about 20 links in fp32, because with exact rounding it reaches 1 + 1 ulp at link 22 and the fixed point 1.0 at link 23, and the hardware's approximate square root can stall a link or two earlier, so keep the chain to 20 links or fewer, compared bitwise against a scoreboard-linked gold arm on the same silicon so the rounding cancels [E0338]; an accumulator that adds one per link works too |
 | a fixed point, short cycle, identity copy or one-value predicate | every spacing looks safe | route the copy through a second register that another operation changes in between, and state what the chain prints if every link reads one, two or three generations back |
 | a seed read early | the head loses exactly one operation whatever the chain length | pad the seed past the producer floor: a MOV-immediate result read at elapsed 2 is stale on B300 in a solo warp [R0033] |
 | a first or last instance spliced into a stall probe | its scoreboard wait covers the load feed or the store drain | keep both chain ends out of the probe |
@@ -110,11 +114,23 @@ over too few cycles. The sign is not worth guessing: take a second ladder with a
 or measure the same quantity through two independent instruments and require them to agree before
 publishing.
 
+### Sample size and state
+
 Sample size is part of the claim. State the runs times the timed samples, warm the instruction cache
-and the TLB before the timed steps, and report the spread as the minimum, median and maximum over
+and, inside the timed launch, L1 (every launch starts with L1 empty [E0656]) before the timed steps, and report the spread as the minimum, median and maximum over
 the timed samples. A seal needs two runs in separate batch submissions, and a disagreement between
 them blocks the seal and becomes its own finding. A signal smaller than about 2000 cycles is not
 worth building on a tiny kernel, because launch overhead and first-load variance swamp it [U].
+
+### Vary the structure you are probing, and nothing else
+
+A sweep that adds pages by adding cache lines measures the caches. Before reading a capacity off a
+curve, name what else grew with the x axis and run the control that holds it fixed. For a TLB that
+means: bypass L1 (an L1 hit does not wait for a translation), keep the number of cache lines fixed and
+small enough to hit in L2, vary only the pages and the distance between them, and go far past the
+reach you expect, which on Blackwell means buffers of more than 64 GiB [E0656]. A rerun of the same
+instrument on another chip is not a confirmation of the instrument. [memory-hierarchy](memory-hierarchy.md#tlb)
+has what such a probe finds.
 
 ## Fits, labels and planes
 
@@ -161,7 +177,7 @@ load. Calibrate as the change in `clock64` divided by the change in `%globaltime
 of at least 1 ms, because at 5 microseconds one kernel reports a 38 percent clock excursion that
 does not exist while at 2 ms it reports 0.1 percent [E0415]. Never use NVML as the calibration: on
 B200 and B300 an idle, FFMA or DRAM-read load stays within 0.3 percent of NVML and the clocks agree
-across idle, half and full occupancy to 0.28 percent [E0415], but a sustained tensor load runs at 1.843 to
+across idle, half and full occupancy to 0.28 percent [E0415], but a sustained tensor load with uniform 1.0 operand fills runs at 1.843 to
 1.844 GHz on B200, after a ramp that settles by about 100 ms, and at 1.9047 GHz on B300, which is 6.2 to 6.3 percent below the NVML reading, and
 NVML does not follow it [E0599]. A 2 ms window of the bf16 load on B200 averages 1.8192 GHz [E0591], so calibrate a short tensor kernel over its own window. An idle calibration therefore holds for FFMA-bound and DRAM-bound
 kernels only.
@@ -183,10 +199,13 @@ Compare within one GPC or one cluster, and use `%globaltimer`, whose tick is 32 
 wider on one die [E0430]. Across the two dies of a B200 and across two GPUs the timers differ by an offset that no measurement can find, so only round trips and sums over both ends are physical [E0608]; [clocks](clocks.md) has the detail.
 
 Cross-container drift is real and it is not architecture. Memory-tier latency varies by about 8
-percent between containers at an identical SM clock, in fixed-length means [E0340], and the 1 to 3
-cycle per operation classes carry a per-container systematic error of up to about 1 cycle per
-operation, while the 8-cycle XU class and fp64 are immune [E0423]. Put the comparison arms in the
-same batch call, interleave them within the call, and never subtract results across two sittings.
+percent between containers at an identical SM clock, in fixed-length means [E0340]. One-shot
+straight-line ladders of 1 to 3 cycle operations (64 and 128 instructions) moved by up to about 1
+cycle per operation from one batch call to the next, while the 8-cycle XU class and fp64 did not
+move [E0423]. The 32-instruction rung was identical in every call, so the likely cause is cold
+instruction fetch rather than the operations, though that was not tested on its own [E0423]. Loop
+or warm such code (see below). Put the comparison arms in the same batch call, interleave them
+within the call, and never subtract results across two sittings.
 
 ## Build the benchmark so it measures the edit
 
@@ -197,16 +216,24 @@ dead code, unrolls and hoists, and `asm volatile` is not a fence. The source-lev
 loads are not a controllable variable in CUDA C either, because ptxas emits four `LDG.E.128` even
 at a memory-level parallelism of one [E0416]. Count the instructions of each arm.
 
-Address arithmetic is part of the body you compare. The same stream, grid, footprint and load form
-ran 1.79 times slower, 81.4 to 45.6 bytes per cycle per SM, when the address arithmetic changed from
-one instruction to three, another six arithmetic operations on top cost nothing, and H100 barely
-moved at 33.7 to 36.5 bytes per cycle per SM [E0514]. That effect forged a published home-partition
-bandwidth law [E0513], and the binding resource is still unknown. Keep the address path
-instruction-identical, and treat a B200 L2 bandwidth figure measured across a different path as
+The compiled address code is part of the body you compare. On B200 an L2-resident stream of 16-byte
+`.cg` loads over a 1 MiB footprint read 81.4 bytes per cycle per SM over 256 contiguous 4 KiB pages
+with about one address instruction per load, and 45.6 over one 4 KiB page from each pair across a
+2 MiB region with about nine, while H100 read 33.7 and 36.4 [E0513, E0514]. Only these two code
+paths ran, because every parity arm, the `lm = 0` control included, executes the same instructions
+with a different runtime mask, and the instruction counts were read from the CUDA source rather
+than the SASS [E0513, E0514]. The instructions and the page set changed together, so the binding
+resource is unknown. An earlier build of the same kernel, whose source was not kept, read the
+contiguous set at 53.1 to 53.7 and two alternate-page sets at 62.4 to 63.3, so with the address set
+fixed the compiled code moved the rate by up to 1.5 times, and the alternate pages were the faster
+ones there [E0513]. The confound forged a home-partition bandwidth law in E0513's first round,
+which its instruction-identical `lm` arms removed [E0513]. Keep the address path
+instruction-identical across arms, put the variable under test in a runtime constant, count each
+arm's SASS, and treat a B200 L2 bandwidth figure measured across a different code path as
 unconfirmed [memory-hierarchy](memory-hierarchy.md).
 
 Warm the code before the timed region, and keep the timed body small. On one B300 board, a cold first pass of a stream that issues faster than about 4 cycles per operation
-pays a startup transient of about 85 to 90 cycles [R0001] and then 2.00 to 2.54 cycles per operation, depending on the fetch demand [R0051]. A warm loop of a 1-cycle stream holds its exact rate through 24 KB of body for a warp running alone and creeps from 32 KB. The creep starts at about 16 KB for two warps on one SMSP (one of an SM's four scheduler partitions) at different program counters, because they double the fetch demand, and the instruction cache sits at about 32 to 48 KB [R0051]. Keep timed bodies at 24 KB or less for a warp alone, and well below 16 KB for two warps on one SMSP (see [issue-and-stalls](issue-and-stalls.md)). Never time one-shot
+pays a startup transient of about 85 to 90 cycles [R0001] and then 2.00 to 2.54 cycles per operation, depending on the fetch demand [R0051]. A warm loop of a 1-cycle stream holds its exact rate through 24 KB of body for a warp running alone and creeps from 32 KB. The creep starts at about 16 KB for two warps on one SMSP (one of an SM's four scheduler partitions) at different program counters, because they double the fetch demand. A 24 KB loop body fits the L1 instruction cache and a 32 KB one misses, as on B200 [R0051, E0634]. Keep timed bodies at 24 KB or less for a warp alone, and well below 16 KB for two warps on one SMSP (see [issue-and-stalls](issue-and-stalls.md)). Never time one-shot
 straight-line code that issues faster than about 4 cycles per operation on B200 or B300, because the first-execution tax is present at every length, so loop or warm it [E0385]. On B300 code at stall 4 or more times exactly even cold, because fetch never binds there [R0001]. Chains whose links take 4 cycles or more should be safe on both chips for the same reason, because their waits give the prefetcher slack, though that was not measured on its own [U]. A B200 fp64 chain that waits on its write scoreboard is not such a chain, because that wait does nothing and the chain runs at 2 cycles per op [E0594]. On GB202 keep a one-shot region to 16 instructions or fewer [E0025].
 
 Include stall 0 in every stall sweep and measure elapsed cycles rather than stall units. Stall 0 is

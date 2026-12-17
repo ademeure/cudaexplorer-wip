@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-14
+updated: 2026-12-17
 sources: uarch-wiki/clusters.md, uarch-wiki/ninja-tricks.md
 ---
 
@@ -35,7 +35,7 @@ More: 12/14-CTA counts, GB202 sizes, launch attribute → [uarch-wiki](../../uar
 
 ## DSMEM latency and bandwidth
 
-- Cluster of 2, one warp: peer load chase 225.6-227.8 cy vs 29 local; independent loads 1.61 cy/op vs 1.38 [E0411] → pipeline remote reads, never chase.
+- Cluster of 2, one warp: peer load chase 225.6-227.8 cy vs 29 local [E0411]. Independent remote loads are latency-bound: one warp of 16-byte loads 8.9 B/cy, four warps 21.3 B/cy [E0606] → pipeline remote reads over several warps, never chase. E0411's 1.61 cy/op peer-load figure is an issue rate, not bandwidth.
 - Peer u32 store 10.58 cy/warp-op, 4.93 local [E0411]; first rungs, saturating at ~25 cy per u32 store, 52.6 per `red` [E0407, E0411, E0606].
 - One SM: 21.33 B/cy out, ~32 in [E0606, E0607].
 - Chase = h(reader) + h(target), h = 90-116 cy, no TPC term for data [E0606, E0607].

@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 ---
 
 # Ordering, fences and atomics
@@ -28,9 +28,12 @@ Workstation Edition, in ptxas code whose load order was set in the SASS, it rele
 as behind another L1 hit [E0655]. In ptxas-scheduled code on B200 and B300, consuming the hit
 first costs 7 cycles against 283-324 for the same loads consumed in issue order [E0410]. Another warp's
 miss does not hold it either: the hit takes 33 cycles on B200, 33 on B300 and 38 on GB202, against
-336-353, 327-366 and 411-424 for an L2-hit load with the neighbour idle [E0410]. The isolated
-reference latencies on the three chips are 20-22 cycles for a hit and 292-402 for an L1 miss that
-hits in L2 [E0410]. On B300 the bypass holds against a cold DRAM+TLB miss: the hit's wait releases
+336-353, 327-366 and 411-424 for an L2-hit load with the neighbour idle [E0410]. An isolated L1
+hit releases in 34.0 cycles on B200 [E0634], and a dependent L1-hit chase costs 39 cycles per link
+on B200 and B300 and 44 on GB202 [E0404]. E0410's arms time consumption from the opening clock
+read, not latency, so its hit anchor, which issues the load before that read, gives 20-22 cycles
+and is not a hit latency, and its L2-hit anchor gives 292-402 cycles across the three chips
+[E0410]. On B300 the bypass holds against a cold DRAM+TLB miss: the hit's wait releases
 at 39 cycles while the earlier miss takes 1433-1457, and a hit issued first releases at 35
 [R0017 B300]. The scope is one hit and one miss in one warp.
 
@@ -122,10 +125,11 @@ executing SM's whole L1, and release-only and CTA-scope operations do not [E0404
 | `.cta` | B200, B300 and GB202; B300 matched B200 | 6-14 | [E0404] |
 | `.gpu` = `.cluster` | B200 and B300; B300 matched B200 | 266-271 | [E0404] |
 | `.gpu` and `.cluster` | GB202 | 260-298 | [E0404] |
-| `.sys`, 1 fencing SM | B200 and B300 | 3.0-3.3 thousand | [E0471] |
-| `.sys`, 8-16 fencing SMs | B200 and B300 | 3.9-4.5 thousand | [E0471] |
-| `.sys`, 24-148 fencing SMs | B200 | 7632-7646 | [E0471] |
-| `.sys`, 24-148 fencing SMs | B300 | 8750-8947 | [E0471] |
+| `.sys`, 1 fencing SM | single-GPU Modal B200 and B300 | 3.0-3.3 thousand | [E0471] |
+| `.sys`, 8-16 fencing SMs | single-GPU Modal B200 and B300 | 3.9-4.5 thousand | [E0471] |
+| `.sys`, 24-148 fencing SMs | single-GPU Modal B200 | 7632-7646 | [E0471] |
+| `.sys`, 24-148 fencing SMs | single-GPU Modal B300 | 8750-8947 | [E0471] |
+| `.sys`, 1 / 8-64 / 148 fencing SMs | B200 in the two-B200 NVSwitch box | 3542-3551 / 7178-7550 / 5869-6125 | [U: re-analysis of E0624] |
 | `.sys` | GB202 | 867-875 from one SM, 913-944 with concurrent SMs | [E0404] |
 
 B300 matched B200 within 1.5 cycles on the first two rows.
@@ -136,8 +140,9 @@ A cluster-scope ordering operation is a GPU-scope one. ptxas 13.4 compiles
 `ld.global.acquire.cluster` to `LDG.E.STRONG.GPU` and `CCTL.IVALL` [E0404]. There is no
 `MEMBAR.*.CGA` opcode, so no cheaper cluster fence exists.
 
-- **Only `.sys` has a contention term**, and it saturates by 24 fencing SMs, so do not extrapolate
-  it. Other SMs' DRAM reads do not count, because 16 fencing SMs among 132 streaming SMs cost the
+- **Only `.sys` has a contention term**, and it saturates, so do not extrapolate it. On
+  single-GPU Modal B200s and B300s it reaches its plateau at 24 fencing SMs [E0471], and on the
+  two-B200 NVSwitch box it already holds at 8 [U: re-analysis of E0624]. Other SMs' DRAM reads do not count, because 16 fencing SMs among 132 streaming SMs cost the
   8-16 SM step, so only other SMs' fences matter. Write traffic and atomic traffic were not tested,
   and the mechanism is unknown [E0471].
 - **The table is an issue cost from a clean state, and the state changes it.** A bare
@@ -166,9 +171,11 @@ A cluster-scope ordering operation is a GPU-scope one. ptxas 13.4 compiles
   invalidates L1 and costs 282.7 cycles on B200, 304.2 on B300 and 294.1 on GB202, against about
   12-21 for a relaxed load, a rough bound [E0408]. `ld.acquire.cta` compiles to `LDG.E.STRONG.SM`,
   which does not invalidate, and costs 33.9, 34.0 and 39.3 cycles [E0408].
-- **A non-returning reduction is the cheapest thing to issue.** `red.global.add` issues in 6.0
-  cycles on B200, 6.4 on B300 and 8.2 on GB202 [E0408]. It returns nothing, so a clock taken after
-  it dates the issue and not the completion [E0482].
+- **A non-returning reduction never waits for a reply.** `red.global.add` issues at 6.0 cycles per
+  warp instruction on B200, 6.4 on B300 and 8.2 on GB202. That is slower to issue than a plain load
+  (1.7-1.9 cycles) or a plain store (below the rig's resolution), but far cheaper than an ordered
+  publish such as a release atomic (214, 225 and 450 cycles) [E0408]. It returns nothing, so a
+  clock taken after it dates the issue and not the completion [E0482].
 - **The proxy fence does not invalidate.** `fence.proxy.async` costs 145 cycles in its GPU form and
   9 in its `shared::cta` form, and it orders async-proxy traffic without a `CCTL.IVALL` [E0404]. Use
   it for TMA traffic, not for a handoff between threads. When multiple warps or projections consume an
@@ -252,7 +259,7 @@ whole-GPU operations per SM-clock cycle on B200 and 622.3 on B300 [E0497].**
 - **A new line per link** costs 536.7 cycles on B200 and 529.5 on B300 when the line is in L2, and
   837.8 and 852.4 from DRAM. On GB202 an L2-resident line costs 380.2 per link against 363.3 for a
   load. The new-line values are consistent with a mix of near and far homes [U], so the gap over
-  a load is an average and not a per-line surcharge, although this was not re-fitted. On the data-center parts the average gap is about 200 cycles and on GB202 17-28 [E0372]. On a DRAM miss the gap is about 0, because the read-modify-write overlaps the fill [E0372].
+  a load is an average and not a per-line surcharge, although this was not re-fitted. On the data-center parts the average gap is about 200 cycles and on GB202 17-28 [E0372]. On a DRAM miss the gap is about 0, 834.3 cycles for the load against 837.8 for the atomic on B200 and 859.4 against 852.4 on B300 [E0372]. Why is not known. The read-modify-write may overlap the DRAM fill, or a load that misses L2 may lose the near-copy advantage it has on an L2 hit and pay the line's home as an atomic does, and no experiment separates the two [U].
 - **Contention is a place, not a queue.** With every CTA on one address the SMs fall into a near
   class at 311-335 cycles per link and a far class at 695-726, a ratio of 2.10-2.26 on B200 and
   B300. Removing the other class, or cutting 148 contenders to about 18, leaves both values in
@@ -264,28 +271,34 @@ whole-GPU operations per SM-clock cycle on B200 and 622.3 on B300 [E0497].**
   make half the SMs far there, and its far fraction ranges from 0.037 to 0.883 with no line at 0.5.
   This comes from one container and one probe, and [memory-hierarchy](memory-hierarchy.md) gives the
   partition status [E0495].
-- **Float reductions cost about 2.2 times integer ones, but only when the whole grid hits one word.**
-  On B200 and B300 the reduction (RED) forms run at 0.37-0.41 whole-GPU operations per SM-clock cycle
-  against 0.80-0.93 for the integer forms. `f16x2` and `bf16x2` run at the f32 request rate on B300,
-  where f32 was measured, and carry two values each. Returning float atomics are about 2.6 times
-  slower than integer ones on B300 (0.35 against 0.92), and uncontended they cost the same [E0375].
+- **A returning float atomic costs about 2.6 times an integer one on B300, but only when the whole
+  grid hits one word.** There f32 runs at 0.35 whole-GPU operations per SM-clock cycle against 0.92
+  for u32, and uncontended they cost the same [E0375]. The reduction (RED) forms read 0.37-0.41 for
+  f32, `f16x2` and `bf16x2` against 0.80-0.93 for integers, but those single-word REDG ladders are
+  non-monotone, so they date issue and not retirement and do not rank the forms [E0375, E0373
+  erratum]. `f16x2` and `bf16x2` carry two values per request [E0375].
 
 ### RED against ATOM
 
 - **A chain of `REDG.E.ADD` to one line runs at 15.8 cycles per link on B200 and B300 and 16.0 on GB202, against about 530 for the returning form, about 33 times less** [E0372]. Read this as an issue chain, because a reduction returns nothing.
-- **RED buys nothing on a single address and wins across separate lines.** Rates are whole-GPU operations per SM-clock cycle:
+- **Only the returning atomic has a measured throughput here.** Rates are whole-GPU operations per SM-clock cycle, and the ATOMG figures are value-anchored:
 
-| chip | whole grid on one word, ATOMG / REDG | 4096 words over 4096 lines, ATOMG / REDG | source |
+| chip | whole grid on one word, ATOMG | 4096 words over 4096 lines, ATOMG | source |
 |---|---:|---:|---|
-| B200 | 0.82 / 0.93 | 127.15 / 299.84 | [E0373, E0374] |
-| B300 | 0.92 / 0.80 | 118.88 / 294.02 | [E0373] |
+| B200 | 0.82 | 127.15 | [E0373, E0374] |
+| B300 | 0.92 | 118.88 | [E0373] |
 
-The single-address ratios are 1.13 and 0.87. The larger RED to ATOM ratios rest on the coalesced cells, which are open, and the same-line REDG ladders are void at 8 or more words per line, because the closing clock dates the issue of a reduction and not its retirement, so REDG is usable at 4 or fewer [E0482]. Quote ATOMG, value-anchored.
+REDG returns nothing, so the closing clock of these ladders dates the issue of the last reduction and not its retirement. The REDG figures for the same cells, 0.93 and 0.80 on one word, 299.84 and 294.02 over 4096 lines and 1925-2611 coalesced, are issue-side numbers, not retirement throughput, and the single-word REDG ladders are non-monotone in every run [E0373 erratum, E0482]. So no ladder here measures a RED-over-ATOM throughput speedup at any geometry, and the only measured RED gains are the whole-kernel layer times under [handing data between CTAs](#handing-data-between-ctas) [E0636, E0648]. E0482's B300 REDG ladders are non-monotone at 1 and 4 words per line too, so no word count makes the REDG ladder safe [E0482]. Quote ATOMG.
 
-- **On B300, a lock-free CAS loop on one word at 2048 threads (8 blocks of 256) is 679 times slower
-  than the hardware atomic at the same grid**, at 0.001 against 0.679 whole-GPU operations per
-  SM-clock cycle, and 1.9 times slower on 4096 separate words at that grid. The full grid was not
-  run, because a same-address CAS storm grows quadratically with the thread count. `ATOMG.E.CAS` itself costs what `ATOMG.E.ADD` costs [E0375].
+- **On B300, a lock-free CAS loop on one word at 2048 threads (8 blocks of 256) is about 570 times
+  slower than the hardware atomic at the same grid**, at 0.0012 against 0.679 whole-GPU operations
+  per SM-clock cycle, and on B200 about 450 times (0.0018 against 0.80) [U: re-analysis of E0375].
+  On 4096 separate words at that grid it is 1.9 times slower on B300 and 2.1 times on B200, but
+  there both arms are latency-bound per thread, at about 930-980 cycles per increment for the
+  load-then-CAS pair against about 465-495 for one ATOMG, so that ratio counts round trips, not
+  throughput [E0375, U: re-analysis of E0375]. The full grid was not run, because a same-address
+  CAS storm grows quadratically with the thread count. `ATOMG.E.CAS` itself costs what
+  `ATOMG.E.ADD` costs [E0375].
 
 ### Throughput: sectors and dispatch indices
 
@@ -323,7 +336,8 @@ positions {0, 2} and {1, 3}, and 128-byte padding helps only if it moves bit 8 [
   rate goes from 13.2 to 514 whole-GPU operations per SM-clock cycle on B200 and from 13.8 to 514 on
   B300, and the wall is the L2 atomic path as a whole [E0497].
 - **Whole-GPU throughput on a single address is about 1 whole-GPU operation per SM-clock cycle**,
-  0.80-0.93 over eight value-anchored cells or 1.6-1.9 billion operations per second [E0373].
+  0.80-0.92 over the four value-anchored ATOMG cells, two runs on each chip, or about 1.6-1.9 billion
+  operations per second [E0373].
 
 ## Handing data between CTAs
 
@@ -472,7 +486,10 @@ drain order for reorders shorter than about 276 ns on one TPC or 534 ns across t
   two-phase PTX version's 1,580.0-1,582.5 ns [E0632]. With 128 elements per SM in four warps
   instead of 32 in one (H = 8,960) it takes 820.5-821.5 ns, about 29 ns more [E0632].
 - **A flag or accumulator on a light L2 slice keeps the tail short under heavy load.** Under about
-  26-29 TB/s of background, an accumulator on a light slice cut the 70-SM hop time by 8-9 % with
+  18-21 TB/s of L2-to-SM reads plus a 2D TMA prefetch stream that fetched about 8 TB/s of DRAM rows
+  but, at 16 B of each 256-B row, delivered only about 0.5 TB/s to shared memory, which E0632 counts
+  together as 26-29 TB/s of background [E0632, E0630], an accumulator on a light slice cut the 70-SM
+  hop time by 8-9 % with
   `REDG.64` and by 13-18 % with `ATOMG.64` [E0632]. Under about 20.0 TB/s, a retry poll on a light
   slice took 308.0, 330.5 and 353.0 ns at p50, p90 and p99, against 342.5, 442.5 and 566.5 ns on a
   line whose slice class was not measured, as means of two repeats whose p99 gaps were 202 and
@@ -485,7 +502,9 @@ drain order for reorders shorter than about 276 ns on one TPC or 534 ns across t
   [E0636]. A port of that reduce, with both arms on one B200 whose dies held 70 and 78 SMs, gave
   `REDG.64` 5.1-7.0 % less time at 70 SMs and 8.1-15.2 % less at 148 [E0648]. Its `ATOMG.64` took
   12-17 % less time than E0636's on that board type, so it measures the port, not E0636's kernel
-  [E0648]. Under about 26-27 TB/s of background, a light-slice ring of accumulators took
+  [E0648]. Under about 26-27 TB/s of background as E0636 counts it, which adds L2 reads to the
+  same kind of TMA stream counted at its full DRAM row span, with the split not recorded, a
+  light-slice ring of accumulators took
   0.33-0.35 µs per layer less than a ring on unclassified lines in `ATOMG` reductions and 0.66-0.70 µs
   less in the AllGather [E0636]. In `REDG` reductions it took only 0.10-0.13 µs less, under the 12 %
   by which the 70-SM `REDG` light-slice time moved between repeats [E0636]. With no background load,
@@ -493,7 +512,7 @@ drain order for reorders shorter than about 276 ns on one TPC or 534 ns across t
   near or far, took 1.46-1.78 µs per layer under the same load, about half the ring rows' time, with
   a different per-layer protocol [E0636].
 
-| E0636 under about 26-27 TB/s, two-repeat means, µs per layer | light-slice ring | ring on unclassified lines at the start of a die-0 page |
+| E0636 under about 26-27 TB/s of background as E0636 counts it, two-repeat means, µs per layer | light-slice ring | ring on unclassified lines at the start of a die-0 page |
 |---|---:|---:|
 | `ATOMG.64` reductions, 70 SMs | 3.32 | 3.65 |
 | `ATOMG.64` reductions, 148 SMs | 3.75 | 4.10 |
@@ -569,6 +588,8 @@ for example `atom.release.gpu.add`, relaxed loads in the spin, and one `ld.acqui
 - How much a release store and a returning release atomic cost per operation. Only the acquire side
   and the non-returning reduction have usable single-operation costs.
 - Which L2 units serve atomics and how many atomic units one partition has.
+- The retirement throughput of `REDG`, and so whether a non-returning reduction beats a returning
+  atomic at any geometry, and why an atomic costs no more than a load on a DRAM miss.
 - Whether a store allocates in L1 on B200, and whether fill order and signal order can differ for a
   miss.
 - L1 invalidation across programmatic dependent launch, CUDA graphs and context switches, and

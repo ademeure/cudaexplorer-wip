@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki/chips.md, uarch-wiki/ninja-tricks.md
 ---
 # Chips (B200, B300, GB202)
@@ -11,7 +11,7 @@ Identity, counts, clocks and design-changing differences. A number from one chip
 - !! Same on all chips: ALU/FMA 4 cy same side, 5 across; ISETP → guard 13 cy; XU always wait on the write scoreboard [E0558, E0437, E0338, E0441]. HMMA accumulator: B200, B300 15-cy gap, unprotected; GB202 exact at every stall tried, mechanism not measured [E0534, E0392, E0653].
 - !! fp64: B200 space by stalls (edge 8 cy, scoreboard does not protect); B300, GB202 always wait on the write scoreboard, B300 edges 36-46 cy [E0594, E0595]. B300: arm a write scoreboard on every fp64 op whose destination is rewritten, else it can land 60 or more cy late over the newer value [E0440].
 - !! TMA 96-B swizzle bit w2[22]: B300 honours it, B200 ignores it [E0587].
-- !! B300: ptxas 13.3 rejects tcgen05 kind::i8; a hand-edited int8 MMA word faults 715 [E0038, E0591], other patched words fail with an unrecorded error [E0638] → int8 hardware unknown; run int8 as widened `kind::f16` at 3,903 MAC/SM/cy [E0638].
+- !! B300: ptxas 13.3 rejects tcgen05 kind::i8; a hand-edited int8 MMA word faults 715 [E0038, E0591], other patched words fail with an unrecorded error [E0638] → int8 hardware unknown; run int8 as widened `kind::f16` at 3,903 MAC/SM/cy, exact only with each FP32 accumulation over K ≤ 1024; sum K = 1024 chunks in int32 after F2I [E0638].
 - !! GB202 encoding rules not swept → run hand-edited encodings on the target chip [E0582, R0032].
 
 ## At a glance
@@ -24,11 +24,11 @@ Board readings, not promises.
 | smem per SM; max dynamic per CTA | 233,472 B; 232,448 B | same | [98,304, 131,072) B; ≥101,376 B | [E0413, E0419, E0452] |
 | dense MAC/SM/cy bf16, fp8 or fp6, fp4 | 4096, 8192 (fp8), 16,384 | 4096, 8192 (fp8), 24,576 (K = 96, A in TMEM; SS 21,845) | 512, 1024 (QMMA e4m3; e5m2, e3m2, e2m3 at the same rate, edition not recorded [E0639]), 2048 block-scaled OMMA.SF (2 warps per SMSP) | [E0590, E0591, E0605, E0639] |
 | registers per SM | 65,536 | 65,536 | 65,536 (occupancy register law not measured) | [E0413, E0452] |
-| fp64 | independent DADDs every 2 cy | DADD/DMUL every 19 cy | DADD every 19 cy | [E0281, E0420, E0126, E0594] |
+| fp64 | independent DADDs every 2 cy | one DADD/DMUL per SM every 19 cy (8 warps: 152 cy each per dependent DADD) | DADD every 19 cy | [E0281, E0420, E0126, E0594, R0026] |
 | DRAM read; write | 7.33-7.38 TB/s (256-bit loads, 1 GiB); 6.20-6.36 | 7.10-7.27 over all cells, 7.15-7.22 with 256-bit loads; 6.41 | 1538 GB/s; 1537 | [E0348, E0354, E0597, E0463] |
-| L2 read, L1 bypassed | 60-64 B/cy | 59-62 | 15 (GPC cap 257-265) | [E0498, E0499, E0513] |
+| L2 read, all hits, L1 bypassed, B/cy per SM at boost | 73-75 (32 warps of `LDG.E.128.STRONG.GPU`, disjoint 128 KiB per SM) [U: re-analysis of E0589]; one 37 MB `.cg` stream 60-64 | 70-72 [U: re-analysis of E0589]; `.cg` 59-62 | 15 `.cg` (GPC cap 257-265) | [E0498, E0499, E0513, E0589] |
 | L2 write | 32 B/cy per SM | same | ~32 per aligned SM pair | [E0462, E0602, E0603] |
-| SM clock, sustained tensor | 1.843-1.844 GHz (NVML 1965 MHz); bf16 GEMM burst → 1000 W cap, 1016-1368 MHz | 1.9047 GHz (NVML 2032) | 2430 MHz | [E0599, E0588, E0605] |
+| SM clock, tensor load, uniform 1.0 fills | 1.843-1.844 GHz (NVML 1965 MHz); random-data bf16 GEMM burst → 1000 W cap, probes 1016-1368 MHz | 1.9047 GHz (NVML 2032); cap 1085-1380 MHz | 2430 MHz | [E0599, E0588, E0589, E0605] |
 | stall 0, no load outstanding | 33 cy/op | 33 | 34 | [E0597, R0010] |
 
 More: registers, L2 clocks → [uarch-wiki](../../uarch-wiki/chips.md#at-a-glance); branch costs → [uarch-wiki](../../uarch-wiki/chips.md#cross-chip-dependency-and-rate-summary)
@@ -40,7 +40,7 @@ Else as B200 on cells tested; L2- and DRAM-bound rates follow clocks [E0340, E04
 - fp64 divide 474 cy vs 125 [E0424, E0427].
 - IMMA int8, one warp, independent: 65.0 cy/op vs 8.0 (16816) [E0034, R0023].
 - MUFU.EX2 4 cy/op vs 8 [E0338, E0421].
-- TMA 1D ring of 32 queued 4-KiB copies per SM: 109-115 B/cy vs 124 [E0587].
+- TMA, 32 queued 1D 4-KiB copies per SM in E0585's bandwidth-grid kernel: 109-115 B/cy vs 124 [E0587].
 - K = 96 FP4 = idesc bit 31 on UTCOMMA(.BLOCK16) [E0590, E0591].
 - 96-B swizzle: rows ≤96 B at a 96-B pitch, `A ^ ((A >> 7 & 1) << 4)`; with it, rows > 96 B, nonzero span or atomicity, interleave fault 715 [E0587].
 - 148 SMs, some catalogs say 160 [U] → read `%nsmid` [E0436]. L2 on its own PLL, 0.971 x SM at boost [E0546]; NCU counts 184 L2 slices, at least one at ~half the mean load, but a light-slice census found none among 32 candidates [E0638].

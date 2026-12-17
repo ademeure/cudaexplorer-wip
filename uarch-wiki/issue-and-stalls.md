@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 ---
 # Issue and stalls
 
@@ -202,7 +202,9 @@ so the rounding at odd n is not settled [E0441, E0421, E0338]. Wait on the write
 tables are on [pipes-and-rates](pipes-and-rates.md).
 
 **fp64 has a write-after-write hazard** on B300 and GB202 when a result has no write scoreboard,
-because the late result overwrites a younger write to the same register, and a pad does not cure it. Arm a write
+because the late result can land after, and overwrite, a younger write to the same register. On
+GB202 it landed more than about 60 cycles after the last of 12 unprotected DADDs issued, and longer
+gaps before the younger write were not tried, so no safe pad is known [E0440]. Arm a write
 scoreboard on every slow-fp64 op whose destination is rewritten. [pipes-and-rates](pipes-and-rates.md)
 has the conditions and the per-form edges.
 
@@ -272,9 +274,13 @@ model. The table gives each class's measured edge and the exceptions to the base
   At 1 to 3 cycles the compare silently reads the old value and a loop runs an extra lap. What
   counts is elapsed cycles, not the stall field, so three NOPs of stall 1 or one NOP of stall 3
   works like a stall of 4 [E0461-warpclock-lap-control; R0013 found a floor of 4 for a dependent UIADD3 chain on B300, from one run].
-- **Contention did not move edges.** That held for IADD3 on L4 [E0024] and on B300 with 7 warps on
-  the pipe [E0031], and for BMSK and FSEL at an edge of 4 on GB202, both quiet and with 7 warps
-  [E0028]. There is no B200 cell.
+- **Load rarely moved fixed-latency edges, but it can.** Contention did not move the IADD3 edge on
+  L4 [E0024] or on B300 with 7 warps on the pipe [E0031], or the BMSK and FSEL edges of 4 on GB202,
+  quiet and with 7 warps [E0028]. Going from one warp per SMSP to 10 left the ISETP-to-guard edge
+  of 13 and the FFMA, F2FP, IADD3 and IMAD.WIDE.U32 edges unchanged on B200, B300 and GB202, with one
+  exception: GB202's IMAD.WIDE.U32 high word to MOV is clean at 4 with one warp per SMSP and needs 5
+  at 10 warps per SMSP [E0592]. XU results have no fixed edge and grow with occupancy and queue
+  depth (see above). Use the edge measured under load.
 - **What ptxas emits is a compiler bound, not a safety bound.** The smallest dependent spacing ptxas
   emitted with no scoreboard wait over about 200 million corpus instructions is 4 cycles for the
   fixed-latency classes on every architecture, 4 for ISETP to predicate on most architectures and 5
@@ -348,7 +354,7 @@ Code that is cold, streaming or very large pays a fetch cost that has nothing to
   not change. GB202's residency edge, [4160, 5184) B of executed footprint, is a different quantity.
   The two ranges overlap, so which part holds more code is not settled. The step above is a
   constant per lap, not a change of per-op slope, so it does not conflict with the issue-exact
-  warm B300 code up to about 32 KB below [E0385, R0051].
+  warm B300 code up to 24 KB below [E0385, R0051].
 - **A first execution costs about 3.0 cycles per op on B200 and about 2.41 on B300,** against 1.05 for a
   repeat of a 16 KB body, and the cost is flat up to at least 16 KB. Never time one-shot code here
   and call it an issue rate.
@@ -371,11 +377,15 @@ Code that is cold, streaming or very large pays a fetch cost that has nothing to
   transient of about 85 to 90 cycles, made of deterministic layout-dependent jumps. Sustained cold
   fetch runs at 2.00 to 2.14 cycles per op at 8 B/cy of demand, flat to 48 KB, and at 2.08 to 2.54 cycles per op at
   16 B/cy, rising with body size.
-- Warm passes are issue-exact up to about 32 KB of body for a warp running alone. R0051 puts the
-  limit near 16 KB for a pair of warps on one SMSP, which doubles the fetch demand, but R0047's UMOV
-  pair already crept from 2.02 to 2.34 cycles per op as its body grew from 4 to 16 KB [R0047]. Creep starts at 32 KB, and
-  by 48 KB every warm stream converges to about 2.42 to 2.43 cycles per op, including a 2-cycle NOP stream.
-  The effective L1 instruction cache (L1I) capacity for straight-line code sits between 32 and 48 KB.
+- Warm 1-cycle streams are issue-exact through 24 KB of body for a warp running alone and run at
+  1.15 to 1.20 cycles per op at 32 KB. By 48 KB every warm stream converges to about 2.42 to 2.43
+  cycles per op, including a 2-cycle NOP stream [R0051]. So a warm loop body of 24 KB fits the L1
+  instruction cache (L1I) and one of 32 KB already misses, the same knee as on B200, where FFMA loops
+  run at 1.004 cycles per op at 24 KiB and 1.194 at 32 KiB [R0051, E0634].
+- For two warps on one SMSP, R0051 guessed a limit near 16 KB, but no warm two-warp run exists [U:
+  inference in R0051]. R0047's UMOV pair crept from 2.02 to 2.34 cycles per op over timed bodies of 2
+  to 8 KB, but that pass had never executed before and matches a lone warp's cold rates of 2.08 to
+  2.33, so it measures cold fetch [R0047, R0051].
 - At 48 to 64 KB a warm lap at 2.43 cycles per op is slower than a cold linear pass at 2.00 to 2.14 cycles per op.
   Wrapping to an evicted loop head streams worse than a first pass. The observation is recorded and
   not explained.
@@ -500,19 +510,31 @@ by its issue period.
 
 **Several warps in greedy mode.**
 
-- **On B300, dense ALU-pipe streams at the no-yield bit set do not share the SMSP.** Unprobed dense ALU pairs either
-  run strictly sequentially, with 0 % overlap at each warp's solo 2.00 cycles per op, or nest, with one warp
-  fully stalled while the other runs its window. The mode is bimodal per launch, and the rates are
-  never unfair [R0046]. A per-op probe pair breaks the exclusivity and makes the traced warps
-  alternate per op; no ownership quanta appear in either mode [R0038, R0046]. These results
-  come from one B300 board. Uniform-datapath streams do share. One UMOV warp per SMSP runs at 1.00
-  cycles per op, so the SM issues at most 4 instructions per cycle, two co-SMSP UMOV warps run at
-  2.00 cycles per op each, and 8-warp UMOV streams ran concurrently [R0040, R0046].
-- **B200 and B300 drain dense warps one at a time.** In a queue of IADD3 warps, 8 per SMSP, the B200
-  warps finish at 23,689, 35,475, 48,001, 51,932, 54,672, 62,080, 65,870 and 69,153 cycles, and B300
-  shows a near-identical staircase [E0387]. GB202 instead drains dense warps a pair at a
-  time, while the rest wait whole kernel lengths, with finish times 16,831, 16,839, 36,003 and
-  38,775 cycles [E0074].
+- **On B300, two dense ALU-pipe streams at the no-yield bit set did not overlap inside a
+  straight-line timed window of 128 to 512 MOVs.** Unprobed pairs either ran one after the other,
+  with 0 % overlap at each warp's solo 2.00 cycles per op, or nested, with one warp fully stalled
+  while the other ran its window. The mode is bimodal per launch, and the rates are never unfair
+  [R0046]. A per-op probe pair breaks the exclusivity and makes the traced warps alternate per op;
+  no ownership quanta appear in either mode [R0038, R0046]. These results come from one B300 board.
+  Over a longer looped run the warps do take turns: two IADD3 warps per SMSP running 64 laps of a
+  64-op body finished 18,695 to 18,708 cycles after a common barrier, within 3 cycles of each other
+  and 1.78 times the 10,511-cycle solo time, on B200 and B300 [U: re-analysis of E0387 raw data].
+  How often ownership changes, and whether the loop tail triggers it, was not measured. A solo warp
+  at 2.0 cycles per op already fills the ALU pipe, so either way a second warp adds no ALU
+  throughput. Uniform-datapath streams do share. One UMOV warp per SMSP runs at 1.00 cycles per op,
+  so the SM issues at most 4 instructions per cycle, two co-SMSP UMOV warps run at 2.00 cycles per
+  op each, and 8-warp UMOV streams ran concurrently [R0040, R0046].
+- **B200 and B300 neither share dense greedy warps fairly nor drain them one at a time.** With 8
+  IADD3 warps per SMSP at the no-yield bit set (64 laps of a 64-op body, all started by one
+  BAR.SYNC), the B200 warps on SMSP 0 finished at 23,689, 35,475, 48,001, 51,932, 54,672, 62,080,
+  65,870 and 69,153 cycles, and B300's staircase is within about 3 percent of it at each step
+  [E0387]. The first warp's 23,689 cycles is 2.25 times the 10,511-cycle solo time, and several gaps
+  are shorter than one warp's 8,192 cycles of ALU-pipe work, so several warps progressed at once. At
+  4 warps per SMSP the finishes are about 3,770 cycles apart (24,222 to 35,516), and at 2 warps both
+  finish together [U: re-analysis of E0387 raw data]. GB202 instead drains dense warps a pair at a
+  time: at 8 warps per SMSP the first two pairs finish at 16,831, 16,839, 36,003 and 38,775 cycles
+  [E0387], and at 4 warps per SMSP the first pair finishes at 16,724 and 16,811 cycles, the same as a
+  lone pair, and the second at 33,486 and 33,608 [U: re-analysis of E0387 raw data].
 - **Dense FP32 at 8 warps per SMSP stays fair on GB202**, with a spread of 1.040, but not on B200
   and B300, where the spread is 1.720 [E0387].
 - **Occupancy hides memory latency but does not time-share dense compute.** At the bit set the cases
@@ -521,7 +543,7 @@ by its issue period.
   in either mode [E0387]. A finishing spread cannot show short-run exclusion, so use saved per-warp
   windows and check that they overlap before quoting a multi-warp rate.
 
-A co-resident measurement at the no-yield bit set therefore measures serialized ownership unless the
+A co-resident measurement at the no-yield bit set therefore measures unfair or serialized ownership unless the
 workload stalls, and a fair-mode measurement gives deterministic combs. The mode is part of the
 measurement.
 
@@ -549,8 +571,10 @@ K-way ladder in [E0386] is non-monotone and its probe is suspect.
 
 **bar.sync** costs exactly 12 + 2W cycles, where W is the number of participating warps. This held
 for W of 1, 2, 3, 4, 6, 8, 12, 16, 24 and 32 on B200, B300 and GB202, with a largest residual of
-0.26 cycles [E0432]. Read it as a release of about 12 cycles plus 2 cycles of arrival serialization
-per warp, which is the single-warp issue floor.
+0.26 cycles [E0432]. Read it as a fixed part of about 12 cycles plus 2 cycles per participating
+warp. Participating warp w sits on SMSP w mod 4, so at W = 4 each SMSP holds one of them, yet the
+cost still rises by 2 cycles per warp. The 2 cycles per warp is therefore serialization across the
+SM, not one warp's issue floor, and where it happens was not measured [E0432, E0592].
 
 - A 1024-thread __syncthreads costs 76 cycles, which is the law at W = 32, and a 256-thread one
   costs 28 cycles, which is the law at W = 8 [E0432].
@@ -607,8 +631,8 @@ per warp, which is the single-warp issue floor.
 - Whether the resident-loop edge on B200 and B300 is set by body size or by executed footprint. The
   measured ranges overlap with GB202's.
 - The exact fetch granularity, the shape of the cold-fetch penalty, the exact L1I size and which
-  cache feeds a loop that overflows the L1I. Only ranges are known for the size, 32 to 48 KB on B300
-  [R0051] and 24 to 32 KiB on B200 [E0634].
+  cache feeds a loop that overflows the L1I. Only a range is known for the size: on both B200 and
+  B300 a 24 KiB loop body fits and a 32 KiB one does not [R0051, E0634].
 - Whether the rotation order in fair mode is fixed or follows arrival, and whether the issue queue
   is CTA-blind across co-resident CTAs.
 - Why a GB202 mixed-pipe duel (CS2UR plus IADD3) in fair mode runs at 5 cycles per pair against 4 solo, and why a trio at

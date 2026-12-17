@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 ---
 # The chips: B200, B300 and RTX PRO 6000
 
@@ -26,12 +26,12 @@ a kernel design. A number measured on one chip is unknown on the others unless a
 | dense fp8 and fp6 tensor peak | 8192 MAC/SM/cy (fp8) | 8192 MAC/SM/cy (fp8) | 1024 MAC/SM/cy (QMMA e4m3 [E0605]; e5m2, e3m2 and e2m3 at the same rate, edition not recorded [E0639]) | [E0590, E0605, E0639] |
 | dense fp4 tensor peak | 16,384 MAC/SM/cy | 24,576 at K = 96 with A in TMEM, 21,845 plain SS (A read from shared memory) | 2048 MAC/SM/cy (block-scaled OMMA.SF) | [E0590, E0591, E0605] |
 | FFMA | 128 FMA/SM/cy | 128 FMA/SM/cy | see [pipes-and-rates](pipes-and-rates.md) | [E0381, E0384] |
-| fp64 | fast; independent DADDs issue every 2 cycles, and a dependent DADD needs 8 cycles of stall spacing because the write scoreboard does not protect it | slow; DADD/DMUL issue every 19 cycles, edges 36-46 cycles | slow; DADD issues every 19 cycles, edges by scoreboard | [E0281, E0420, E0126, E0594] |
+| fp64 | fast; independent DADDs issue every 2 cycles, and a dependent DADD needs 8 cycles of stall spacing because the write scoreboard does not protect it | slow; the whole SM issues one DADD or DMUL every 19 cycles: one warp issues every 19, and 8 warps on one SM each wait exactly 152 cycles (8 x 19) per dependent DADD; edges 36-46 cycles | slow; DADD issues every 19 cycles, edges by scoreboard | [E0281, E0420, E0126, E0594, R0026] |
 | DRAM read | 7.33-7.38 TB/s, 256-bit loads, 1 GiB stream | 7.10-7.27 TB/s over all cells; 7.15-7.22 with 256-bit loads | 1538 GB/s (96.3 % of the pin) | [E0348, E0354, E0597, E0463] |
 | DRAM write | 6.20-6.36 TB/s | 6.41 TB/s | 1537 GB/s | [E0348, E0354, E0597, E0463] |
-| L2 read, L1 bypassed | 60-64 B/cy per SM streaming | 59-62 B/cy per SM | 15 B/cy per SM (one GPC caps at 257-265 B/cy) | [E0498, E0499, E0513] |
+| L2 read, all hits, L1 bypassed, 148 SMs | 73-75 B/cy per SM at boost [U: re-analysis of E0589], 21.3-21.6 TB/s and 10.6-11.1 kB per L2 cycle chip-wide, with 32 warps of `LDG.E.128.STRONG.GPU` per SM each re-reading a disjoint 128 KiB [E0589, E0585]; one 37 MB `.cg` stream reads 60-64 [E0498] | 70-72 B/cy per SM at boost, 21.5-21.6 TB/s [U: re-analysis of E0589]; one 37 MB `.cg` stream 59-62 [E0499] | 15 B/cy per SM with `.cg` (one GPC caps at 257-265 B/cy) | [E0498, E0499, E0513, E0585, E0589] |
 | write to L2 | 32 B/cy per SM; chip ceiling not settled | 32 B/cy per SM; chip ceiling not settled | about 32 B/cy per aligned SM pair; 3.93 TB/s chip | [E0462, E0480, E0602, E0603] |
-| SM clock, sustained tensor load | 1.843-1.844 GHz (NVML, the management clock that nvidia-smi reports, 1965 MHz) | 1.9047 GHz (NVML 2032 MHz) | 2430 MHz (NVML 2430 MHz) | [E0599, E0605] |
+| SM clock, tensor load with uniform 1.0 fills (about 600 W) | 1.843-1.844 GHz (NVML, the management clock that nvidia-smi reports, 1965 MHz); a random-data bf16 GEMM burst reaches the 1000 W cap, where probes read 1016-1368 MHz | 1.9047 GHz (NVML 2032 MHz); 1085-1380 MHz under the cap | 2430 MHz (NVML 2430 MHz) | [E0599, E0605, E0588, E0589] |
 | L2 clock | coincides with the SM clock at boost | own phase-locked loop (PLL), 1972.5 MHz at boost, 0.971 x SM | not measured | [E0546, E0588, E0589] |
 
 The source column names the records behind each row, and the subsystem pages give the conditions
@@ -46,11 +46,12 @@ cycle, and it has 64 warp slots and 32 CTA slots [E0413]. Its fp64 runs at full 
 not protected by the write scoreboard [E0594, E0595]. It carries tcgen05, the asynchronous tensor
 path, and the warp-level mma.sync path [E0590].
 
-- **Clocks.** NVML reports 1965 MHz. Idle, FFMA and DRAM-read loads run within 0.3 % of that with no
-  ramp and no throttle over 10 s. Tensor loads (tcgen05 bf16, MXF4 and HMMA) run at 1.843-1.844 GHz,
-  6.2 % below NVML, which keeps reporting 1965 MHz; the bf16 clock starts lower and settles by about
-  100 ms [E0415, E0599]. A dense bf16 GEMM burst hits the 1000 W software power cap, and kernels
-  under the cap measure 1016-1368 MHz in-kernel; NVML follows the cap [E0588, E0589].
+- **Clocks.** NVML reports 1965 MHz. Idle and FFMA loads run within 0.3 % of that with no ramp and
+  no throttle over 10 s, and the clock under a DRAM read stream is not measured. Tensor loads
+  (tcgen05 bf16, MXF4 and HMMA) with uniform 1.0 operand fills run at 1.843-1.844 GHz, 6.2 % below
+  NVML, which keeps reporting 1965 MHz; the bf16 clock starts lower and settles by about 100 ms
+  [E0415, E0599]. A dense bf16 GEMM burst on random data hits the 1000 W software power cap, and
+  kernels under the cap measure 1016-1368 MHz in-kernel; NVML follows the cap [E0588, E0589].
 - **Memory.** The DRAM read ceiling is 7.38 TB/s (92 % of the pin) with 256-bit loads in a 1 GiB
   stream, and a second matched container read 7.40 TB/s; a 16-byte-load stream reaches
   7.20-7.27 TB/s [E0348, E0354, E0597]. The L2 is 126.5 MiB built (184 slices of 704 KiB), and the
@@ -88,7 +89,7 @@ with the L2-bound and DRAM-bound rates that follow the clocks aside
 | MUFU (multi-function unit) EX2 issue | 4 cycles per op | 8 cycles per op | [E0338, E0421] |
 | TMA 96-B swizzle, descriptor w2[22] | honoured | ignored | [E0587] |
 | SM versus L2 clock at boost | 2032 versus 1972.5 MHz, L2 on its own PLL | the two ceilings coincide | [E0546] |
-| TMA 1D ring of 32 queued 4-KiB copies per SM | partly collapses, 109-115 B/cy on two boards | 124 B/cy on three boards | [E0587] |
+| TMA, 32 queued 1D 4-KiB copies per SM in E0585's bandwidth-grid kernel | partly collapses, 109-115 B/cy on two boards | 124 B/cy on three boards | [E0587] |
 | TMA store, reduction and prefetch rings, 4 producers on 148 SMs | 1.9-3.0 % faster per SM cycle, not a clock effect, mechanism not known | baseline | [E0587] |
 
 The B300 changes that matter most for a kernel designer:
@@ -103,8 +104,10 @@ The B300 changes that matter most for a kernel designer:
   warp-level IMMA is about 8.1 times slower than B200's [E0038, E0034, E0388, R0023]. A hand-edited
   int8 MMA word faults with 715 [E0591], and other patched SS and TS words failed with an error code
   that was not recorded [E0638]; [legality](legality.md) lists the probes. Run int8 GEMMs as widened
-  `kind::f16` instead, at 3,903 MACs per SM per cycle, 15.50 times the rate of a saturated 32-warp IMMA loop
-  [E0638]. The fp32 divide and 32-bit integer divide (62 cycles) match B200 [E0424, E0427]. NCU
+  `kind::f16` instead, at 3,903 MACs per SM per cycle, 15.50 times the rate of a saturated 32-warp IMMA loop.
+  The FP32 accumulator is exact only while each accumulation spans at most K = 1024, because 1024
+  worst-case products of 2^14 reach 2^24; at K = 2048 worst-case inputs mismatch in half the outputs,
+  so accumulate K = 1024 chunks and sum them in int32 after F2I [E0638]. The fp32 divide and 32-bit integer divide (62 cycles) match B200 [E0424, E0427]. NCU
   counts 184 L2 slices, and at least one of them carries about half the mean load, though a
   light-slice census found no light slice among 32 candidates [E0638]; see
   [memory-hierarchy](memory-hierarchy.md).
@@ -118,11 +121,11 @@ The B300 changes that matter most for a kernel designer:
   `16U6_ALIGN16B` or `.im2col::w::128` fault with 715 [E0587].
 - **Identity.** The part is the NVIDIA B300 SXM6 AC with 148 SMs [E0436, E0412, E0587]. Some
   catalogs say 160 [U], so read `%nsmid` from the device.
-- **Clocks.** The SM runs at 2032 MHz at boost and 2023-2033 across containers under idle, FFMA and
-  DRAM loads. The L2 runs at 1972.5 MHz at boost, 0.971 x the SM clock; measured in-kernel it is
+- **Clocks.** The SM runs at 2032 MHz at boost and 2023-2033 across containers under idle and FFMA
+  loads. The L2 runs at 1972.5 MHz at boost, 0.971 x the SM clock; measured in-kernel it is
   1965.0-1983.9 MHz at boost and 1546-1685 MHz under a bf16 GEMM power cap while the SM drops to
-  1085-1380 MHz [E0415, E0436, E0546, E0588, E0589]. Under a sustained tensor load one board's SM
-  held about 1905 MHz, 6.2-6.3 % below NVML [E0599].
+  1085-1380 MHz [E0415, E0436, E0546, E0588, E0589]. Under a sustained tensor load with uniform 1.0
+  fills one board's SM held about 1905 MHz, 6.2-6.3 % below NVML [E0599].
 - **DRAM differs per board.** Across all cells two B300 boards read 7.10-7.27 TB/s. In E0597 run b it
   read 7.17-7.27 TB/s over all cells, 0.5-2.5 % below the B200 of the same run on each 256-bit cell,
   and an earlier B300 run read 7.16 TB/s
@@ -152,8 +155,11 @@ sealed sm_120a record in this wiki ran on that board through the GPU service, ex
   256 B interleave; one GPC caps L2 egress at 257-265 B/cy while its 16 SMs are active, and one SM
   per GPC holds 30.8 B/cy [E0465, E0466, E0499, E0505, E0520]. Reads never merge on GB202
   [E0502, E0520]. A write fits 32 B/cy per aligned SM pair, so two writers in one pair get 16 B/cy
-  each [E0602, E0603]. A GDDR7 refresh-shaped stall recurs every 3148.1 ns and adds about 505
-  cycles to 1.2-1.4 % of cold accesses [E0509, E0510, E0511].
+  each [E0602, E0603]. In a dependent cold chase, 1.2-1.4 % of accesses run at least 400 cycles
+  slow [E0509]. A phase fold puts 0.7-1.0 % of all accesses in a GDDR7 refresh-shaped stall that
+  recurs every 3148.1 ns, shares its phase across SMs and adds a median of about 505 cycles, while
+  the other 0.4-0.6 % are not periodic and have no identified cause [U: re-analysis of E0509]
+  [E0509, E0510, E0511].
 - **TMA is partly emulated.** Global-to-shared copies into `.shared::cluster` destinations compile
   to a runtime rank check and a driver syscall, and a copy into the CTA's own shared memory costs
   about 106 cycles more per copy than the native form; use `.shared::cta` destinations [E0601,
@@ -204,7 +210,12 @@ The instruction-encoding legality per chip is on [legality](legality.md).
   follow B200's rules: none of these is measured on GB202. Its L2 partition count is not
   established, and the atomic and home-law probes show no two-partition signature [E0458, E0495],
   so B200's near and far rules are not known to hold there ([memory-hierarchy](memory-hierarchy.md)).
-- Why GB202's L2 holds more than 128 MB, and whether the built capacity is larger than measured
-  [E0474, E0475].
+- Whether the (160, 192] MB displacement edge that a streaming-read fill gave on the GB202 Server
+  Edition [E0459] means an L2 larger than the 128 MiB the driver reports, or a low-priority insertion
+  of streaming reads. The other probes point to about 128 MiB: a dependent chase stays at L2 latency
+  up to 128 MB on the Server Edition [E0029], a 128 MiB chase misses on part of its hops on the
+  Workstation Edition [E0639], and a 256 MB write leaves about 120 MB readable
+  [E0460-nevertouched-zero-path]. The fills that would settle it were not run [E0474, E0475, E0486,
+  E0487].
 - Whether the per-die SM split on a given B300 or B200 board can be read from software, other than
   by cluster probing.

@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-14
+updated: 2026-12-17
 ---
 # Thread-block clusters, distributed shared memory and grid-wide synchronisation
 
@@ -7,7 +7,11 @@ A cluster buys placement, not bandwidth. A cluster, CGA in hardware terms, is a 
 co-scheduled on one GPC, with shared memory addressable across the group (distributed shared memory,
 DSMEM) and one hardware barrier. Eight cluster CTAs reading one L2-resident 2 MiB buffer match eight
 CTAs pinned by `%smid` to the same SMs within 0.6 % on B200 and B300, 1.3 % on H100 and 3.4 % on RTX
-PRO 6000, and sharing the buffer gains nothing over disjoint buffers [E0506]. The default chip is
+PRO 6000 [E0506]. In that test each SM read only about 43 B/cy [U: re-analysis of E0506], far below
+any L2 limit, and sharing the buffer gained nothing over disjoint buffers [E0506]. Same-GPC readers
+of one buffer send 2-4 times fewer L2 read requests [E0520], so sharing may pay where L2 bandwidth
+binds, but no record has tested that by placement. A whole-chip lockstep merge without placement
+control gained only 3.4 % with a well-shaped 256-thread kernel [E0501]. The default chip is
 B200; B300 matched where both were run and is named where it differs, and the RTX PRO 6000 (sm_120a,
 GB202) is named where it differs. It covers launching and placement, DSMEM costs, cluster barriers,
 handoffs between CTAs and grid-wide synchronisation for persistent kernels.
@@ -34,8 +38,9 @@ All three parts take portable clusters of up to 8 CTAs.
   200 ns at C = 1, 2, 4 or 8. On RTX PRO 6000 that spread falls from 160 to 32 ns, with one wave and
   a 32-ns timer [E0406].
 - To get one CTA per SM, ask for at least 120 KB of dynamic shared memory (96 KB on RTX PRO 6000)
-  and check that the smids are distinct. With no shared memory, two CTAs of a cluster share an SM
-  [E0518]. On 148-SM B200 chips, `preferred_cluster=[4,1,1]` over `cluster=[2,1,1]` with `cluster_policy="load_balancing"` packs 4-SM clusters and fills leftover die SMs with 2-SM clusters across all 148 SMs [U]. In a KernelBox plan a cluster forms only from `__cluster_dims__`: a step's
+  and check that the smids are distinct. With no shared memory, CTAs of different clusters share
+  SMs, so the smids of a launch repeat, but no record has seen two CTAs of one cluster on one SM
+  [E0518, E0606]. On 148-SM B200 chips, `preferred_cluster=[4,1,1]` over `cluster=[2,1,1]` with `cluster_policy="load_balancing"` packs 4-SM clusters and fills leftover die SMs with 2-SM clusters across all 148 SMs [U]. In a KernelBox plan a cluster forms only from `__cluster_dims__`: a step's
   `cluster` key leaves a kernel without it an ordinary grid (`%cluster_nctarank` 1), where a DSMEM
   load from the other CTA or a multicast to it faults with 700 on B200, while a TMA load into the
   CTA's own shared memory runs [E0643].
@@ -61,8 +66,10 @@ hop to the peer. Never use `::cluster` for your own CTA's shared memory.
 
 ## DSMEM latency and bandwidth
 
-A dependent chase through remote DSMEM costs 8-10 times a local one, while independent remote loads
-issue almost as fast as local ones [E0407, E0606]. The first table is for a cluster of 2 and one
+A dependent chase through remote DSMEM costs 8-10 times a local one [E0407, E0606], and independent
+remote loads are latency-bound. One warp of 16-byte remote loads sustains 8.9 B/cy, four warps reach
+the 21.3 B/cy that one SM serves to one reader, and a reader of 2-15 peers takes in about 32 B/cy
+[E0606, E0607]. The first table is for a cluster of 2 and one
 warp [E0411], and in the second the bandwidth row is one SM's cap, reached by one warp for stores
 and four for loads [E0606].
 
@@ -72,9 +79,14 @@ and four for loads [E0606].
 | load chase, RTX PRO 6000 | 34 | 56 (+22) | 270 (+214) |
 | u32 store, cy/warp-op, B200 | 4.93 | 9.50 (+4.6 addressing) | 10.58 (+1.0 hop) |
 | v4 store | 9.70 | 15.83 (+6.1 addressing) | 25.26 (+9.4 hop) |
-| u32 load throughput, cy/op | 1.38 | 1.83 | 1.61 |
 
 [E0411]
+
+E0411 also printed 1.38, 1.83 and 1.61 cycles per warp-op for local, own-window and peer u32 loads
+from short unrolled bursts. These are issue rates, not throughputs: its peer-load loop ran about 38
+cycles per iteration of eight loads against a hop latency of about 170 cycles [U: re-analysis of
+E0411], and the sustained rates are the ones above [E0606]. One warp's conflict-free `LDS` runs at
+2.00 cycles per op, 64 B/cy [E0364].
 
 Most of the +26 generic path of the load row is not the generic load: ptxas puts a `MOV` between
 dependent `ld.shared::cluster` loads, and a chase whose `LD.E` reads its address straight from the
@@ -84,8 +96,8 @@ previous load costs 25.00 cycles per load against 23.00 for `LDS` [E0606].
 |---|---:|---:|---:|
 | `ld.shared` dependent chase, cy/load | 23-29 | 23-29 | 28-34 |
 | `ld.shared::cluster` chase, near peer | 224-231 | 223-230 | 233 in one rig, 270 in the other |
-| `ld.shared::cluster` independent, one warp, cy/op | 1.6-2.1 | 1.6-2.1 | 2.0-3.2 (two rigs) |
-| `ld.shared` independent, one warp | 1.4-2.1 | 1.4-2.1 | 1.9-2.0 |
+| `ld.shared::cluster` independent, one warp, issue rate (not bandwidth), cy/op | 1.6-2.1 | 1.6-2.1 | 2.0-3.2 (two rigs) |
+| `ld.shared` independent, one warp, conflict-free u32, cy/op | 2.00 | 2.00 | 2.00 |
 | `st.shared`, one warp | 4.9 | 4.9 | 5.3 |
 | `st.shared::cluster`, own window and peer | 9.5 own, 10.6 peer | 9.8 own, 10.6 peer | own not run, 54.4 peer |
 | `red.shared::cluster.add` | 17.8 | 17.6 | 53.7 |
@@ -95,7 +107,7 @@ previous load costs 25.00 cycles per load against 23.00 for `LDS` [E0606].
 | relaxed barrier, last arrive to release, and back to back | 73-76 (55-94); 94-109 per barrier | not measured | not measured |
 | DSMEM bandwidth, one SM sends and one receives | 21.33 B/cy out (64 B per 3 cycles), about 32 in | not measured | not measured |
 
-[E0407, E0411, E0606, E0607]
+[E0364, E0407, E0411, E0606, E0607]
 
 The B200 and B300 store and `red` rows are the first two rungs of a ladder that saturates at 32 ops
 per rung, at about 25 cycles per u32 store and 52.6 per `red`, and the RTX PRO 6000 values are
@@ -135,9 +147,11 @@ slopes over three rungs [E0407, E0411, E0606].
    relaxed mbarrier arrive has a -157.5-cycle TPC shortcut [E0607]. A ladder that times each rung on
    a different SM pair reports the far peer as faster [E0407].
 3. **RTX PRO 6000's DSMEM stores cost 2.2-7 times the datacenter parts'** on matched estimators (5-7
-   times in one rig), with the same local store cost, while its remote read stays within 1.6 times
-   local. A push pattern that is merely expensive on B200 is pathological there, so let the consumer
-   pull [E0407, E0411].
+   times in one rig), with the same local store cost. Its remote-load issue rate is 1.6 times local
+   (3.20 against 2.04 cycles per op), which says nothing about bandwidth, but a measured pull with
+   cluster loads moved 3.04-3.06 B/cy against 1.89-1.90 for a `STAS` push from 2 KiB to 64 KiB
+   [E0407, E0411, Workstation Edition, E0639]. A push pattern that is merely expensive on B200 is
+   pathological there, so from 2 KiB up let the consumer pull (item 1).
 
 ## Cluster barriers
 
@@ -406,9 +420,10 @@ Server Edition, and do not transfer to other chips or boards.
 
 ## Not known
 
-- Whether the RTX PRO 6000's remote 32-bit DSMEM load is 2.09 or 3.20 cy/op: two rigs on the same
-  silicon and day disagree, and they differ in arena size (2 KB against 4 KB) and in address wrap.
-  The separating cell was never run [E0407, E0411].
+- What the RTX PRO 6000's sustained remote DSMEM load bandwidth is. Only issue rates and E0639's
+  pull handoff were measured, and the two rigs' 32-bit issue rates disagree (2.09 against 3.20
+  cycles per op) on the same silicon and day. They differ in arena size (2 KB against 4 KB) and in
+  address wrap, and the separating cell was never run [E0407, E0411, E0639].
 - What a DSMEM access to another CTA of the same cluster on the same SM costs: the scheduler never
   put two CTAs of one cluster on one SM in 16 launches [E0606].
 - Whether the TPC-local arrive path exists for 2-CTA tensor-core signalling, and what the `MEMBAR`

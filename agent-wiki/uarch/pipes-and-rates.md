@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki/pipes-and-rates.md, uarch-wiki/ninja-tricks.md
 ---
 # Pipes and rates (B200, B300, GB202)
@@ -14,7 +14,7 @@ SMSP = one of 4 scheduler partitions per SM, ≤1 warp inst/cy each. Rates: warp
 - !! XU: wait the write scoreboard on every consumer. No interlock: a minimum-stall dependent chain applies ~half its generations, sm_89, sm_90a, sm_100a, sm_103a, sm_120a [E0441, E0338, E0421]. Fixed spacing holds only for a solo warp, empty queue [E0592, R0048]. Conversion rates do not predict edges.
 - !! B300, GB202 fp64: always wait the producer's write scoreboard; no stall 1-15 suffices (raw edge ≥36 cy) [E0004, E0440], and padding fails under load [R0048, E0091]. Stall 0 is value-exact but costs 75.0 cy/op on B300 with no load outstanding → never emit [R0004].
 - !! B200 fp64: the write scoreboard protects nothing for a close waiter [E0594]; space by elapsed cycles (fp64); one cy short → F2F, F2I, STG.E.64 see fresh high + stale low word [E0595]. fp64 control words ported between B200 and B300/GB202 are wrong both ways.
-- !! fp64 WAW: an op without write scoreboard can overwrite a younger write to its register, after 12 unprotected ops on GB202, ~36 on B300; drain cures, padding does not [E0440].
+- !! fp64 WAW: an op without write scoreboard can overwrite a younger write to its register, after 12 unprotected ops on GB202, ~36 on B300; drain cures; a ~60 cy gap before the younger write did not (GB202), longer gaps untried [E0440].
 - !! B300 fp64 cover: a wait on an earlier op's scoreboard covers nothing; an op issued just after another fp64 op has a deferred edge [R0048].
 - !! DSETP, slow parts: predicate at 51 cy, stale at 50, one run [R0015]; scoreboard the DSETP, guard waits on it, scoreboard the guarded op's output [E0063]. B200 → @P0 IADD3 14 cy, stale at 13 [E0595].
 - !! Reuse (B200): writes never invalidate an entry, so never flag a slot whose register the same inst writes (`FFMA R28, R28.reuse, R40, R42`) [E0521, E0532]. T11.
@@ -40,7 +40,7 @@ More: fp64 padding-failure and chain counts → [uarch-wiki](../../uarch-wiki/pi
 | alu light: FSEL, FSET, ISETP, FMNMX | 1.97 | 1.97 | 3.87 |
 | MUFU, POPC, FLO, BREV | 0.5, measured for MUFU.RCP [E0634] | 0.5 MUFU.RCP [R0045] [E0652]; MUFU.EX2 0.847 at 1 warp/SMSP, 0.992 at 2 [E0638] | 0.5 [U] |
 | fp64 | ~1.97 [U] | ~0.06 register DFMA [R0047]; ~0.05 DADD, DMUL, immediate DFMA, one warp [R0004] | 2-32 warps, board not recorded: 0.0625 register DFMA; 0.0526 DADD, DMUL, immediate DFMA [E0639] |
-| LDS, STS | ~1.1 [E0365] | ~1.1 [E0365] | 0.2 to 0.5 at one shared address [U] |
+| LDS, STS | 128 B/SM/cy conflict-free = 1.0 for 32-bit, 0.25 for 128-bit; LDS from 2 warps, STS from ~8 [E0365] | same [E0365] | 0.2 to 0.5 at one shared address [U] |
 | UIADD3, ULOP3 | 2.0 [E0384] | 2.0 [E0384] | 4.0 [E0384] |
 | warp HMMA.16816 | 0.5 dense [E0604]; HMMA.SP.16832 0.4389 at 3 warps/SMSP [E0634] | 0.5 dense [E0604]; 2-8 warps/SMSP: 0.4999-0.5001 in E0605's loop [E0605], 0.4923-0.5006 by slope re-run on 148 SMs [E0652]; E0638's one-CTA loop 0.466-0.475 by slowest warp [E0638], not a pipe bound [E0652] | 0.25 [E0604] |
 
@@ -53,10 +53,11 @@ More: uniform mix law → [uarch-wiki](../../uarch-wiki/pipes-and-rates.md#pipe-
 
 ## FMA sub-pipes (B200) and parity
 
-Model fits 40 cells (one warp per SMSP, no-yield set, stall 1, 480 independent inst, 1:1 or 1:1:1) [E0524]; multi-warp not evaluated.
+An in-order occupancy rule, re-fit to E0524's cycle counts, fits its single-warp mixed cells to 1 percent (one warp per SMSP, no-yield set, stall 1, 480 independent inst, 1:1 or 1:1:1) [U: re-analysis of E0524]; multi-warp not evaluated.
 
-- fmaheavy (A), fmalite (B), ALU each 1 per 2 cy; ≤1 issue/cy. **Cell time = max(A, B, ALU demand, issue slots).** Either sub-pipe: FFMA, FADD, FMUL, FHFMA. Both: HFMA2, HFMA2.BF16, HADD2, HMUL2, FFMA2. A only: IMAD, IMAD.SHL, HADD2.F32. ALU: LOP3, IADD3, F2FP.
-- 480-inst 1:1 mixes: packed:LOP3 483 cy; packed:FFMA or packed:IMAD 961; IMAD:FFMA 482 [E0524]. Packed ops save issue slots, not time: HFMA2, FFMA2, FFMA all 128 MAC/SM/cy.
+- fmaheavy (A), fmalite (B), ALU each busy 2 cy after accepting; ≤1 issue/cy in program order; an inst waits until its units are free. Both A and B free: HFMA2, HFMA2.BF16, HADD2, HMUL2, FFMA2. A only: IMAD, IMAD.SHL, HADD2.F32. Whichever sub-pipe is free: FFMA, FADD, FMUL, FHFMA. ALU: LOP3, IADD3, F2FP.
+- Not max(A, B, ALU demand, issue slots) with free steering: it predicts 720 for HFMA2:FFMA and 480 for HFMA2:LOP3:FFMA against 961 and 641 measured [U: re-analysis of E0524].
+- 480-inst 1:1 mixes: packed:LOP3 483 cy; packed:FFMA or packed:IMAD 961 (each waits 2 cy for the other); IMAD:FFMA 482 [E0524]. Packed ops save issue slots, not time: HFMA2, FFMA2, FFMA all 128 MAC/SM/cy.
 - Decode in the gap: F2FP.BF16.E2M1.UNPACK_B is 482 beside an FMA-side op, 962 beside LOP3 [E0524].
 - Packed → f32: bf16x2 by ALU `LOP3.LUT Rd,Rs,0xffff0000,RZ,0xc0`, `SHF.L.U32 Rd,Rs,0x10,RZ` or `PRMT Rd,Rs,0x5410,RZ`; f16 by HADD2.F32 (fmaheavy); not F2F (XU 8.000) [E0524].
 - Parity: FFMA, FMUL, FADD among themselves 4 cy [E0558]; B200, B300 MOV and IADD3 both ALU side, 4; GB202 MOV is FMA side, 5 to IADD3 [E0558, R0033]. IMAD.WIDE.U32 as a consumer read fresh at 4 across sides from LOP3 and IMAD producers only, solo warp, bit clear, B300 [R0033]; other producers not tried → 5. As a producer: low word → MOV at 3, high word 4 for STG data, 5 for IADD3 and MOV [R0033, E0592, E0595].
@@ -66,10 +67,10 @@ More: full mix table, ALU-ratio rule → [uarch-wiki](../../uarch-wiki/pipes-and
 ## XU and conversions
 
 - One XU per SMSP; its 8 cy solo interval is the SMSP's whole acceptance. B300: 4 RCP warps on 4 SMSPs → 0.500 MUFU/SM/cy in per-warp medians; 2 or 4 warps per SMSP add nothing [R0045, R0047]. B300 one-SM loop of 8 chains per warp, an FMUL after each MUFU.RCP, by slope: 0.4295 at 1 warp/SMSP, 0.4964 at 2, 0.4996-0.4999 at 4-8 [E0652]. B300 4-cy MUFU.EX2: 0.847 at 1 warp/SMSP, 4.00x one SMSP; 0.992 at 2 [E0638]. B200: non-ftz PTX rcp.approx.f32 gets FSEL range checks and peaked at 0.4704; .ftz has no FSEL, but ptxas folds .ftz chains [E0634] [E0647].
-- Solo: B200 8.000 all MUFU [E0421]; B300 8.00, but 4.00 for EX2, mixing free [E0337, E0338]; MUFU.EX2.F16x2 8.000 = 4 per element, sm_103a only [E0422].
+- Solo: B200 8.000 all MUFU [E0421]; B300 8.00, but 4.00 for EX2 [E0337, E0338]; a solo-warp RCP, EX2, POPC rotation ran at 6.67 with no switch cost, other MUFU pairs unmeasured [E0338, R0003]; MUFU.EX2.F16x2 8.000 = 4 per element, sm_103a only [E0422].
 - B300 RCP, POPC edge, one warp, empty queue: 16 cy, stale at 15, one run, 17 not excluded; scoreboard resolves at 18.0 [R0003].
 - F2FP.*, I2FP.* (ALU) 2.0 cy/op, edge 4 to ALU, 5 to FMA side; F2F, F2I, I2F ≤32 bits (XU) 8.0, edge 16; 64-bit forms 8 to 10 B200, 16 B300, edge 20 / 40 [E0422, E0592, E0595].
-- No integer divide instruction: u32 62.000 cy/op (~52 net of control), s32 66.000 on B200, B300; u64 310.4 B200, 359.4 B300 [E0427].
+- No integer divide instruction: u32 62.000 cy/op (~57 without its XOR hop [U: re-analysis of E0427]), s32 66.000 on B200, B300; u64 310.4 B200, 359.4 B300 [E0427]. IEEE f32 divide 58.4 B200, 59.4 B300, about the same as u32 [E0427]; a chain taking the dividend from 2^-62 to 2^-126 averaged ~146 cy per divide [E0424, E0427], most likely its FCHK slow path taken on those values [U: inference].
 
 More: B200 MUFU.RCP rates → [uarch-wiki](../../uarch-wiki/pipes-and-rates.md#pipe-classes-and-issue-rates); per-function list, B200 edges → [uarch-wiki](../../uarch-wiki/pipes-and-rates.md#xu-mufu-popc-and-bit-operations); .RS rounding, operand values → [uarch-wiki](../../uarch-wiki/pipes-and-rates.md#conversions-and-integer-divide)
 

@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 ---
 # Legality
 
@@ -88,8 +88,10 @@ the mnemonic shows one destination, so a 64-bit destination at `R(N-2)` puts the
 `R(N-1)` and faults. `CS2R` without the `.32` suffix and `IMAD.WIDE` are pairs of this kind. A
 64-bit destination must also start on an even register where this was tested: an odd `MOV.64`
 destination faulted on GB202 [E0083], and an odd `F2F.F64.F32` destination killed the launch on B300
-[U: R0036, whose fault sweep has no committed raw]. B200 was not tested, and no odd `IMAD.WIDE` or
-`CS2R` pair was tested.
+[U: R0036, whose fault sweep has no committed raw]. On B200 an odd `IMAD.WIDE.U32` destination
+(`R5`) faulted with 715 while the even one (`R4`) ran, in two runs [E0627], but that record did not
+report the kernel's register count, so the fault is not fully separated from the register ceiling
+above, which `R6` would hit if the count were 8. No odd `CS2R` pair was tested.
 
 The failure mode is easy to misread. The cubins differed only in the destination register, the
 encodings were regular, and offline checks were clean, so the 715 looked like a bad instruction
@@ -165,7 +167,7 @@ not comparable [R0032].
 A 64-bit destination is a pair even when the disassembly shows one register. `IMAD.WIDE` writes
 `Rd` and `Rd+1`, `CS2R` without `.32` writes a pair, and an address in the `desc[UR4][R.64]`
 form consumes a pair whose second register must stay free. The pair must start on an even register
-on GB202 for `MOV.64` [E0083], on B300 [U: R0036, no committed raw], and on B200 where `IMAD.WIDE.U32` targeting odd `R5` faults with 715 while even `R4` exits cleanly (`rc=0`) [E0627]. Treat the high half as a destination for the register ceiling: if the
+on GB202 for `MOV.64` [E0083], on B300 [U: R0036, no committed raw], and on B200 where `IMAD.WIDE.U32` targeting odd `R5` faults with 715 while even `R4` exits cleanly (`rc=0`) [E0627]; that record did not report the kernel's register count, so this is not fully separated from the register ceiling. Treat the high half as a destination for the register ceiling: if the
 low half is `R(N-2)`, the high half is out of the declared file and the kernel faults with 715 at
 launch [E0300].
 

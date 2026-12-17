@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-26
+updated: 2026-12-17
 sources: uarch-wiki/methodology.md
 ---
 # Methodology (B200, B300, GB202)
@@ -19,6 +19,8 @@ How to measure without fooling yourself. Timers: [clocks](clocks.md). Default ch
 
 ## Evidence and value checks
 
+- Every launch starts with L1 empty → warm L1 inside the timed launch before the timed steps, or a first lap's L2 hits read as a footprint slope [E0656].
+- Vary only the structure probed: a sweep that adds pages by adding cache lines measures the caches. TLB probe: bypass L1 (an L1 hit does not wait for a translation), hold a small L2-resident line count fixed, vary only the pages and their distance, and go past 64 GiB [E0656] → [TLB](../../uarch-wiki/memory-hierarchy.md#tlb). Rerunning one instrument on another chip does not confirm the instrument.
 - Seal = 2 runs in separate batch submissions. Value check > timing, ladder > one rung; never upgrade a one-rung rate, a mean or a single run. A missing or degenerate cell never confirms.
 - Never seed `MUFU.RCP` on 2.0 (an even number of stale links hides); use a `MUFU.SQRT` chain from 2.0 bitwise vs a scoreboard-linked gold arm [E0338], or a +1 accumulator. Pad the seed: MOV immediate stale at elapsed 2 on B300 [R0033].
 - Count SASS: ptxas folded an integer-divide chain to zero [E0424] → XOR one into the dividend [E0427]. A control must be able to fail [E0310].
@@ -35,17 +37,17 @@ More: bias sign → [uarch-wiki](../../uarch-wiki/methodology.md#ladders-and-the
 
 ## Clocks
 
-- Calibrate Δ`clock64` / Δ`%globaltimer` over ≥1 ms [E0415]; never with NVML. Idle calibration holds for FFMA- and DRAM-bound kernels only. Sustained tensor: B200 1.843 to 1.844 GHz, B300 1.9047 GHz, 6.2 to 6.3 percent below NVML [E0599]; a 2 ms bf16 window on B200 averages 1.8192 GHz [E0591] → calibrate short tensor kernels over their own window.
+- Calibrate Δ`clock64` / Δ`%globaltimer` over ≥1 ms [E0415]; never with NVML. Idle calibration holds for FFMA- and DRAM-bound kernels only. Sustained tensor, uniform 1.0 fills: B200 1.843 to 1.844 GHz, B300 1.9047 GHz, 6.2 to 6.3 percent below NVML [E0599]; a 2 ms bf16 window on B200 averages 1.8192 GHz [E0591] → calibrate short tensor kernels over their own window.
 - `CS2R.32 SR_CLOCKLO` stamps at issue, readable at elapsed 4; `S2R SR_CLOCKLO` fresh at 22 on B200, B300, 26 on GB202 [E0434]. B300 L2 = 0.971 times the SM clock [E0546].
 
 More: short-window error, cross-container latency → [uarch-wiki](../../uarch-wiki/methodology.md#clocks-and-converting-cycles-into-time)
 
 ## Build and run
 
-- One cubin, edit its SASS per arm, count each arm's instructions [E0416]. Keep address arithmetic identical: 1 → 3 address instructions made a stream 1.79 times slower [E0514].
+- One cubin, edit its SASS per arm, count each arm's instructions [E0416]. Keep address code identical across arms and vary a runtime constant: a B200 L2 stream read 81.4 vs 45.6 B/cy/SM when address code and page set changed together, cause unknown [E0513, E0514].
 - One B300 board: timed bodies ≤24 KB for a warp alone, well below 16 KB for 2 warps per SMSP [R0051]. Never time one-shot code faster than ~4 cy/op on B200 or B300 → loop or warm [E0385].
 - Sweep stall 0 too: 33 cy/op for NOP, MOV, IADD3 with no load outstanding on B200 and B300 [R0010, E0597]; B300 fp64 75 [R0004].
-- Comparison arms in one KernelBox batch (cap 64 items [U]), interleaved: containers differ up to ~1 cy/op in 1-3 cy/op classes [E0423]. Each item gets a redrawn page map [E0517].
+- Comparison arms in one KernelBox batch (cap 64 items [U]), interleaved: one-shot straight-line ladders of 1-3 cy/op moved up to ~1 cy/op between calls, likely cold fetch, so loop or warm them [E0423]. Each item gets a redrawn page map [E0517].
 - Record `gpu_type`, `device_name`, `gpu.uuid`; never host paths, user names, IPs or container IDs. NCU locks the B200 SM at 1140.5 MHz → not a latency tool [E0546].
 
 More: fetch costs, stall-0 per pipe → [uarch-wiki](../../uarch-wiki/methodology.md#build-the-benchmark-so-it-measures-the-edit); page-layout proofs → [uarch-wiki](../../uarch-wiki/methodology.md#run-the-measurement)

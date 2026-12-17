@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki/clocks.md, uarch-wiki/ninja-tricks.md
 ---
 # Clocks and timers (B200, B300, GB202)
@@ -8,7 +8,7 @@ Owns clock domains, `clock64` and CS2R stamps, `%globaltimer`, nanosleep, clocks
 
 ## Hazards
 
-- !! Never compare raw `clock64` across GPCs: each GPC has its own epoch (smid 0 vs 2: 470 million cycles on B200 and B300) [E0412]. Use `%globaltimer` across GPCs.
+- !! Never compare raw `clock64` across GPCs: each GPC has its own epoch (smid 0 vs 2: 466 million cycles on B200, 15.7 billion on B300) [U: re-analysis of E0412]. Use `%globaltimer` across GPCs.
 - !! Never convert cycles with NVML, nvidia-smi, the driver attribute, a spec sheet or the NVML video clock [E0588]: under tensor load the SM runs 6.2-6.3 % below NVML, invisibly [E0599]. Never scale L2 hops by 0.947 [E0546, E0588].
 - !! Clock windows under 1 ms lie: 5 µs windows show a 38 % excursion that does not exist [E0415, E0560].
 - !! A stamp is the issue time; a bracket whose close does not consume the body's result times issue only [E0434]. To time a load, consume its register before the closing stamp (`LDG` → `STS` of it → `S2UR SR_CLOCKLO`, or a `red.global`); sm_100a ptxas collapsed a `%clock64` pair around a load → check SASS [E0509, E0511]. Put `#pragma unroll 1` on timed memory loops [E0509].
@@ -22,9 +22,9 @@ Owns clock domains, `clock64` and CS2R stamps, `%globaltimer`, nanosleep, clocks
 ## Clock domains and load
 
 - Boost: SM 1962.0-1963.8 MHz on B200, 2032.3 on B300; the L2 has its own PLL, 1972.5 on B300 (0.971 of SM); DRAM 3996.0 on both [E0546]. A bare cycle count means SM cycles.
-- Tensor load (tcgen05 or HMMA, 10 s): 1843-1844 MHz B200, 1904.7 B300, 6.2-6.3 % below NVML [E0599]. Idle, FFMA and DRAM reads stay within 0.3 % of NVML on B200 and B300 [E0415]. B200 starts at 1.75 GHz, settled by ~100 ms [E0591, E0599].
+- Tensor load (tcgen05 or HMMA, 10 s, uniform 1.0 fills only): 1843-1844 MHz B200, 1904.7 B300, 6.2-6.3 % below NVML [E0599]; a random-data GEMM can hit the power cap (below) → measure the clock in the timed kernel. Idle and FFMA stay within 0.3 % of NVML on B200 and B300 [E0415]; an STG storm runs at NVML from ~150 ms [E0599]; the clock under a DRAM read stream is not measured [E0599]. B200 starts at 1.75 GHz, settled by ~100 ms [E0591, E0599].
 - Mixed persistent TMA and tcgen05 load across 148 B200 SMs settles at 1.78-1.86 GHz by tensor issue duty, with mild `sw_power_cap` throttling near 1,000 W [U].
-- Power cap (bf16 GEMM burst): B200 SM 1016-1368, f_L2 1299-1427 MHz [E0588, E0589]; B300 SM 1085-1380, f_L2 1546-1685 MHz [E0589]. All-hit L2 read bandwidth follows f_L2 [E0589], so per-SM-cycle L2 rates on [memory-hierarchy](memory-hierarchy.md) hold at boost only.
+- Power cap (random-data bf16 GEMM burst; probe kernels during the cap): B200 SM 1016-1368, f_L2 1299-1427 MHz [E0588, E0589]; B300 SM 1085-1380, f_L2 1546-1685 MHz [E0589]. All-hit L2 read bandwidth follows f_L2 [E0589], so per-SM-cycle L2 rates on [memory-hierarchy](memory-hierarchy.md) hold at boost only.
 - Containers span 1955-1965 MHz on B200, 2023-2033 MHz on B300 [E0493, E0500, E0589]; on Modal `nvidia-smi -lgc`, `-ac`, `-pl` are refused [E0547].
 - GB202 Server Edition (NVML max 2430 MHz): sustained loads step up from 2295 and 2330 MHz to 2429.6-2430.0 MHz about 68 and 77 ms in; 5-150 µs launches 2249-2325 MHz [E0436, E0605]; 2281-2430 MHz across boards [E0398, E0412, E0436, E0518, E0605]. Idle 2342.7 MHz matches neither → an idle calibration is unreliable for the loads tested [E0412, E0605].
 - GB202 Workstation Edition: short launches 2730-2815 MHz; HMMA and QMMA hold 2830-2837 MHz over ~93 ms [Workstation Edition, E0639]. Full-chip FFMA (188 CTAs of 1,024 threads, idle board) not sustained: ~2.8 GHz to ~66-90 ms, 1.09-1.21 GHz at 113-133 ms, 2.22-2.34 GHz from ~0.5 s (medians 2,295.6 and 2,292.7 MHz, last 0.5 s of two 1 s runs); nvidia-smi: software power cap, no thermal reason, ≤38.7 °C; power limit not recorded, runs ≤1 s [Workstation Edition, E0654]. E0639's 148-150 ms run (1427-1517 MHz from ~102 ms) ended before the clock settled, most likely the same cap [U: inference] [Workstation Edition, E0639, E0654]. Never mix the editions' clocks.
@@ -75,11 +75,11 @@ Requests of 32-32768 ns deliver the next power of two above the request (immedia
 (B200, B300)
 - Why: B300 cap: SM falls 42-47 %, L2 only 20-22 % [E0588, E0589]; even at boost B300's L2 runs at 0.971 of SM [E0546, E0589].
 - How: measure per SM over ≥ 1 ms; tune after ≥ 100 ms of the same load (cap recovery ~40-100 ms) [E0599, E0588, E0589]; re-run tile sweeps capped if production runs capped.
-- Payoff: 1965 MHz in place of the 1.8434 GHz tensor clock overstates B200 bf16 peak by 6.6 % [E0599]. That capped kernels want other tiles is a hypothesis.
+- Payoff: 1965 MHz in place of the 1.8434 GHz uniform-fill tensor clock overstates B200 bf16 peak by 6.6 % [E0599]; a random-data GEMM at the power cap runs lower [E0588, E0589]. That capped kernels want other tiles is a hypothesis.
 - Limits: boards with no clock lock, only a synthetic GEMM burst capped; DRAM under the cap not measured [E0546].
 
 ## Unknown
 
 - GB202's L2 clock.
-- The SM clock over minutes and under production GEMM and attention kernels.
+- The SM clock over minutes, under a DRAM read stream, and under production GEMM and attention kernels.
 - Whether sleeping warps change the SM clock [E0560].

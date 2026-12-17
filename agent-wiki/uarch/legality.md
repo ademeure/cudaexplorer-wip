@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki/legality.md
 ---
 # Legality (B200, B300, GB202)
@@ -9,7 +9,7 @@ Hand-written or patched SASS words that fault or corrupt. Tensor and copy traps:
 ## Hazards
 
 - !! Register ceiling: with `REG:N` declared, only R0 to R(N-3) are usable; R(N-2), R(N-1) fault 715 at run time even when unused, no 8-register granule [E0300]. Offline checks stay clean → check the register before the encoding.
-- !! A 64-bit destination writes a pair even when one register shows: IMAD.WIDE, CS2R without `.32`, a `desc[UR4][R.64]` address (second register stays free). Low half at R(N-2) → 715 [E0300]. Start pairs on an even register: odd MOV.64 faulted on GB202 [E0083], odd F2F.F64.F32 on B300 [U: R0036, whose fault sweep has no committed raw], and odd IMAD.WIDE.U32 `R5` on B200 [E0627].
+- !! A 64-bit destination writes a pair even when one register shows: IMAD.WIDE, CS2R without `.32`, a `desc[UR4][R.64]` address (second register stays free). Low half at R(N-2) → 715 [E0300]. Start pairs on an even register: odd MOV.64 faulted on GB202 [E0083], odd F2F.F64.F32 on B300 [U: R0036, whose fault sweep has no committed raw], and odd IMAD.WIDE.U32 `R5` on B200 [E0627] (register count unreported, so the ceiling is not excluded).
 - !! An EXIT word with a zero-filled unused predicate slot decodes as `EXIT P0` with an uninitialised predicate → 715 [E0285].
 - !! An illegal word faults at issue even under a false predicate, measured on GB202 only [E0086] → never rely on a false guard.
 - !! The stall field is 4 bits: an authored stall of 18 or 20 spills into bit 109 → stall 2 or 4 with no-yield set; nvdisasm accepts the text [U: E0072 worklog section J, which has no sealed README] → dump the word.
@@ -58,7 +58,7 @@ Donor kernel writes a sentinel, form in the body, control arm without it in the 
 
 ## Wide instructions and register pairs
 
-- Odd 64-bit destination pairs fault 715 on GB202 (`MOV.64` [E0083]), B300 [U: R0036], and B200 (`IMAD.WIDE.U32` odd `R5` faults 715, even `R4` exits cleanly) [E0627].
+- Odd 64-bit destination pairs fault 715 on GB202 (`MOV.64` [E0083]), B300 [U: R0036], and B200 (`IMAD.WIDE.U32` odd `R5` faults 715, even `R4` exits cleanly; register count unreported, so the ceiling is not excluded) [E0627].
 - B200 sm_100a legal forms, each exiting cleanly [E0627]: `IMAD.HI.U32.X` with `PT`, `LEA.X` immediate with `PT`, `F2FP.F16.F32.PACK_AB`, typed `FRND.F16 R5, R4.H1`, `FRND.BF16 R5, R4.H1` and `@!PT FRND.F16`; untyped `FRND Rd, Rs.H1` is rejected by the sm_100a schema.
 - Low half `R(N-2)` pushing the high half past the declared register count faults 715 at launch [E0300].
 

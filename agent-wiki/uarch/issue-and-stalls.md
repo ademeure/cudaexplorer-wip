@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki/issue-and-stalls.md, uarch-wiki/ninja-tricks.md
 ---
 # Issue and stalls (B200, B300, GB202)
@@ -18,7 +18,7 @@ SMSP = one of 4 scheduler partitions per SM. One warp, warm loop, empty queues, 
 - !! Arm-slip: with the bit set an arm is visible ~2 cy after issue [E0026], so a d = 1 wait binds the previous generation → stale read (can fault under deep MIO backlog) [E0022, E0062]. Bit set on the armer and the next instruction waits → armer stall ≥ 2 or one instruction between [E0026, E0438, R0009].
 - !! Store read SB: d = 1 lets the overwrite into the store, d = 2 holds. Under store-queue saturation a read-scoreboarded STG with arming stall ≥ 4 stored another register's value (unexplained) → arming stall ≤ 2 [E0081].
 - !! XU (MUFU, POPC, F2F, I2F) has no interlock; fixed 16 cy holds only for one warp with an empty XU queue [E0338, E0592]. Wait the write SB for every XU consumer.
-- !! fp64 on B300 and GB202: an unscoreboarded result overwrites a younger write to the same register, padding does not cure it → write SB on every slow-fp64 op whose destination is rewritten. B200: the SB did not protect a close waiter → space by elapsed, edge 8 [E0594].
+- !! fp64 on B300 and GB202: an unscoreboarded result can overwrite a younger write to the same register; a ~60 cy gap before that write failed on GB202, longer gaps untried, so no safe pad is known [E0440] → write SB on every slow-fp64 op whose destination is rewritten. B200: the SB did not protect a close waiter → space by elapsed, edge 8 [E0594].
 - !! Cross-side (ALU↔FMA) read at 4 cy returns neither old nor new in most layouts → use 5 [E0558, E0592]. B300: a bit-set MOV producer gave a cross-pipe consumer shifting garbage [R0034].
 - !! 32-bit ISETP → @P guard needs 13 cy elapsed, and a waited SB reads just as stale [E0437]. UISETP after UIADD3 needs 4 cy elapsed, else a loop runs an extra lap [E0461-warpclock-lap-control].
 - !! GB202: reserve gap 5 for IADD3→IADD3 and SHF→IADD3 [U: GB202, routes not observed]; MOV.64 to an odd pair raises ILLEGAL_INSTRUCTION [E0083]; long bit-clear stall rows in a hand-written loop tail can hang the SM, so write loop exits as ptxas does [E0074].
@@ -82,7 +82,7 @@ More: MOV and MOV.64 edges, IMAD.WIDE low-word rows, IADD3 and LOP3 → STG or I
 
 ## Instruction fetch and branches
 
-- B200, B300: resident loop 1.000 cy/op for 512 B to 16 KB bodies; above a body in (5120, 6144] B each lap costs a flat 19 cy more [E0385]. B200 warm L1I: 24-32 KiB, shared by the two SMs of a TPC. At 1 warp/SMSP, 16 and 24 KiB loops run 1.004-1.007 cy/op, 32 KiB 1.194-1.383 by body; a sibling SM running an unshared 96 KiB loop slows a 24 KiB loop to 1.51-1.62 cy/op at 2 warps/SMSP and a 32 KiB loop 2.07-2.28 times at 1 warp/SMSP [E0634]. B300 warm L1I: 32-48 KB [R0051], see T3.
+- B200, B300: resident loop 1.000 cy/op for 512 B to 16 KB bodies; above a body in (5120, 6144] B each lap costs a flat 19 cy more [E0385]. B200 warm L1I: 24-32 KiB, shared by the two SMs of a TPC. At 1 warp/SMSP, 16 and 24 KiB loops run 1.004-1.007 cy/op, 32 KiB 1.194-1.383 by body; a sibling SM running an unshared 96 KiB loop slows a 24 KiB loop to 1.51-1.62 cy/op at 2 warps/SMSP and a 32 KiB loop 2.07-2.28 times at 1 warp/SMSP [E0634]. B300 warm L1I: a 24 KB body fits, 32 KB misses (1.15-1.20 cy/op), the same knee as B200 [R0051, E0634], see T3.
 - One-shot code runs ~3.0 cy/op on B200, ~2.41 on B300 [E0385]; never call it an issue rate.
 - Untaken branch: issue slot only [R0022, R0050]. B300 uniform taken branch to a resident target: 8-cy redirect, 9 when a forward target sits at offset 112 mod 128 [R0050]. Taken BRA to the next instruction: 10.56 cy [E0435].
 
@@ -90,7 +90,7 @@ More: B300 cold fetch and startup, warm creep, GB202 fetch and pairs → [uarch-
 
 ## Warp scheduling and barriers
 
-- Occupancy hides memory latency but does not time-share dense compute: B200 and B300 drain dense IADD3 warps one at a time [E0387], and B300 greedy dense ALU pairs run sequentially or nested [R0046]. Check per-warp windows overlap before quoting a multi-warp rate.
+- Occupancy hides memory latency but does not time-share dense compute fairly. B300 greedy dense ALU pairs run sequentially or nested inside a straight-line window of 128-512 MOVs [R0046]. Looped over 64 laps, 2 IADD3 warps/SMSP on B200 and B300 finish together, but at 8 warps/SMSP the first finishes at 2.25x solo and the rest straggle, several progressing at once, neither fair nor one at a time [E0387] [U: re-analysis of E0387 raw data]. GB202 drains dense warps a pair at a time [E0387]. Check per-warp windows overlap before quoting a multi-warp rate.
 - Fair mode, B300: two ALU-pipe warps on one SMSP at stall 2 total ~0.53 op/cy, the ALU pipe's 1 per 2 cy per SMSP [R0046, R0041].
 - SMSP = SR_VIRTID mod 4, not CTA-local warp index [E0592]. Start order is not warp-id order [R0040, E0071]. Warp slots per SM: 64 on B200 and B300, 48 on GB202 [E0412, E0413, E0452].
 - BSSY + BSYNC around a non-divergent body: 15.1 cy on B200 and B300 [E0386]. B200, warp-uniform `cond` true on 24 of 32 laps before `__shfl_sync`: plain `if (cond)` (BSSY, BSYNC) 107.53-108.01 cy per lap vs `__all_sync(0xffffffffu, cond)` (VOTE.ALL) 120.30-120.49 [E0637]. bar.sync = 12 + 2W cy, W = participating warps, all three chips; named barriers cost the same [E0432].
@@ -100,9 +100,9 @@ More: GB202 greedy starvation and combs, unfair FFMA cases, UMOV sharing, start 
 
 ## Tricks
 
-### T3. Budget ~32 KB of warm SASS on B300, and treat the 5-6 KB edge as a flat 19 cy per lap
+### T3. Budget 24 KB of warm SASS on B200 and B300, and treat the 5-6 KB edge as a flat 19 cy per lap
 (19-cy step B200 and B300; capacity figures B300 [R0051] and B200 [E0634])
-- How: unroll until 19 cy/lap is noise, under 2 % at a 1,000-cycle lap [U: inference]. B300 solo warp < ~32 KB warm; two co-SMSP warps as small as possible (creep had begun by 8 KB [R0047]); never pass 48 KB, where a warm lap at 2.43 cy/op is slower than a cold pass at 2.00 to 2.14 [R0051]. B200 ≤ 24 KiB: full rate up to 24 KiB, 1.194-1.383 cy/op at 32 KiB, 1 warp/SMSP [E0634]; GB202 under [4160, 5184) B of executed loop [E0074].
+- How: unroll until 19 cy/lap is noise, under 2 % at a 1,000-cycle lap [U: inference]. B300 solo warp ≤ 24 KB warm, 32 KB already misses [R0051]; two co-SMSP warps well under that, warm budget unmeasured, maybe ~16 KB [U: inference in R0051] (R0047's pair creep was cold fetch [R0047, R0051]); never pass 48 KB, where a warm lap at 2.43 cy/op is slower than a cold pass at 2.00 to 2.14 [R0051]. B200 ≤ 24 KiB: full rate up to 24 KiB, 1.194-1.383 cy/op at 32 KiB, 1 warp/SMSP [E0634]; GB202 under [4160, 5184) B of executed loop [E0074].
 - Payoff: past the B300 L1I a 1-cy stream slows 2.4x to ~2.42 cy/op [R0051].
 - Limits: one B300 board, straight-line 1-cy streams; warp-specialised roles add their footprints, unmeasured. XU-bound code at ≥ 4 cy/op should be immune, unmeasured [U: inference]. B200 shares the L1I per TPC: a sibling SM running an unshared 96 KiB loop slows a 24 KiB loop to 1.51-1.62 cy/op at 2 warps/SMSP and a 32 KiB loop 2.07-2.28 times at 1 warp/SMSP, while 16 KiB loops are unaffected at 1 warp/SMSP [E0634]. B300 sharing not measured, so the B300 budget assumes the TPC partner SM is not fetching other code [U: KernelBox].
 

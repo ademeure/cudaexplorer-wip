@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki/ninja-tricks.md
 ---
 # Ninja tricks: index, patterns and open hypotheses (B200, B300, GB202)
@@ -10,7 +10,7 @@ The 49 tricks of [uarch-wiki/ninja-tricks](../../uarch-wiki/ninja-tricks.md), nu
 
 - T1 [pipes-and-rates](pipes-and-rates.md) (measured B200, inference B300; needs SASS): Move ptxas's IMAD and VIADD rows back to the ALU port in a packed-FMA loop
 - T2 [pipes-and-rates](pipes-and-rates.md) (XU rates B300 and B200; slot rule B200, B300, GB202): Spread XU work across the four SMSPs by hardware slot, not by adding warps
-- T3 [issue-and-stalls](issue-and-stalls.md) (19-cy step B200 and B300; capacity figures B300 and B200): Budget ~32 KB of warm SASS on B300, and treat the 5-6 KB edge as a flat 19 cy per lap
+- T3 [issue-and-stalls](issue-and-stalls.md) (19-cy step B200 and B300; capacity figures B300 and B200): Budget ~24 KB of warm SASS on B300, and treat the 5-6 KB edge as a flat 19 cy per lap
 - T4 [issue-and-stalls](issue-and-stalls.md) (B300 branch costs; needs SASS): Skip a warp-uniform dead block with BRA.U instead of predicating it off
 - T5 [ordering-and-atomics](ordering-and-atomics.md) (measured on B300, and on B200 and GB202 Workstation Edition for whether a BAR holds the next row; needs SASS): Fill a BAR.SYNC.DEFER_BLOCKING wait at stall ≤ 5 with independent ALU rows, never LDS first (nor STS on B200, B300, GB202 Workstation Edition)
 - T6 [pipes-and-rates](pipes-and-rates.md) (LDG/STG/ATOMG B200, STG B300, USTGR B200; needs SASS): Space a UR address on a vector memory row 8 cy after UIADD3 and 12 after R2UR, not 6
@@ -82,7 +82,7 @@ Six patterns behind the tricks. Each says where to measure, not what you will fi
 
 One cheap experiment each, not recommendations:
 
-1. **Decode from L2, not DRAM.** An L2-resident whole-chip loop read 17.3 TB/s on B200 [E0585] vs 7.33-7.38 TB/s for plain loads of a 1 GiB DRAM stream [E0348]. Home-side reading keeps most of a 118 MiB set in L2 (T33), so an MoE layer whose active experts fit it might run at the L2 rate [U: inference]. E0635 measured only residency and bandwidth for such a set (placed 6,484-6,581 vs die-blind 5,522-5,546 GB/s at 5 CTAs/SM), with no expert routing [E0635]. Time one routed expert set against an unplaced one in one dispatch.
+1. **Decode from L2, not DRAM.** All 148 SMs reading L2-resident data in one synchronised window moved 20.1-21.6 TB/s on B200 [E0589, E0635, E0649] vs 7.33-7.38 TB/s for plain loads of a 1 GiB DRAM stream [E0348]. Home-side reading keeps most of a 118 MiB set in L2 (T33), so an MoE layer whose active experts fit it might run at the L2 rate [U: inference]. E0635 measured only residency and bandwidth for such a set (placed 6,484-6,581 vs die-blind 5,522-5,546 GB/s at 5 CTAs/SM), with no expert routing [E0635]. Time one routed expert set against an unplaced one in one dispatch.
 2. **SHARP crossovers beyond 2 GPUs, collectives beyond S = 32.** On two B200s direct P2P AllReduce beats one-shot NVLS multimem at every size from 4 KiB to 32 MiB [E0623], and T46's Z_HYBRID was compared only with other P2P protocols up to S = 32 [E0629]. NVLS and SHARP fan-in crossovers on 4 or 8 GPUs, T46's P5A read beyond S = 32, multimem beside 256-bit LDG.sys and adaptive backoff across GPUs are unmeasured ([multi-gpu](multi-gpu.md)).
 3. **A whole B300 decode loop.** T22 and T23 (K=96 for int4) were measured alone on B300 [E0638], a 2-way synced TMA prefetch ring (T35) only on B200 [E0635], and a 74/74 B200's supplemental SMs as prefetch helpers saved 0.15-0.88 % in T45's GEMM, counted as about zero [E0644]. No multi-layer decode with weight streaming has been timed end to end.
 4. **Rubin hardware timings.** sm_107a has only compiler and disassembler metadata, so its SASS latencies, tcgen05 rules and L2 topology are unmeasured on silicon ([chips](chips.md)).

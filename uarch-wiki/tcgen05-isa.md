@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 ---
 # tcgen05 at the SASS level: encodings, runtime inputs and semantics
 
@@ -61,7 +61,7 @@ These do not fault, so only a value check finds them.
 - A NaN scale gives NaN even when all the data is zero (3.4).
 - A warp only reaches its own lane quadrant. LDTM and STTM ignore a lane offset of +32 or +64 in the UR and of plus or minus 32 or 0x80000000 in the immediate, while lane +1 faults 716 (1.1, 1.3) [E0590].
 - The shared-memory descriptor fields [46:48), bit 48, lbo_mode (bit 52), [53:61), [14:16) and [30:32) have no effect in the configurations tested [E0591]. They were set jointly on A under 64B K bf16, 32B K bf16, none MN bf16, 128B K tf32 and 64B MN bf16, with lbo_mode at 1. Setting them one at a time and the 8-bit kinds were not tested, and lbo_mode does not prevent the mode-1 LBO=16 trap.
-- MN-major input can give D = 0 with no trap, so an accumulating MMA returns C unchanged and a !UPT MMA writes zeros (2.1) [E0591].
+- MN-major input in some layouts (tf32 in none, 128B, 64B and 32B; every other tested kind in swizzle mode 1) runs with no trap and drops A·B: an accumulating MMA returned C bit-exact and a !UPT MMA wrote zeros. The test images were 62.5% zero, so a read from wrong addresses that landed in zeros is not excluded (a CPU sweep judged it implausible, needing an offset of 2 KiB or more), and with other data around the operands the result might not be C. Tested only at M128 N64, cg1, one LBO/SBO geometry per layout and one operand MN-major at a time (2.1) [E0591].
 - A guard-false MMA, or a plain, .A_KEEP or .A_KEEP-plus-reuse MMA from another warp, silently drops the A collector, and .A_REUSE outside the reuse window re-reads shared memory through its own descriptor (3.9) [E0590][E0591].
 - Overwriting a UR 6 cycles or less after a UTCHMMA issues (D address, idesc), or 4 cycles or less after (B descriptor, UTCCP source descriptor), changes what the op does on an idle pipe (2.12) [E0591].
 - Disabled output lanes keep their old D even under !UPT (2.10), i8 with saturate 0 wraps on int32 overflow (3.3), and the scale_d immediate is ignored on i8 and block-scaled kinds but applied on dense f8f6f4 (3.6) [E0590].
@@ -241,8 +241,8 @@ All 64 combinations over bits {80 to 84, 88} decode [E0590]. The table gives mea
 |---|---|
 | UTCCP to MMA operand (TS-A; SFA of block-scaled Q), also behind 4 to 8 queued copies | yes, because the MMA waits [E0590]. In a pipelined hand-off within one warp (UTCCP 128x256b into 4 rotating A buffers, TS UTCHMMA bf16) the order also held, but only 1 of that test's 90 rows can tell ordered from unordered [E0591] |
 | UTCCP to D of a TS-form MMA (H, Q f8f6f4 and I s8 at M=128 and M=64 [E0590]; block-scaled Q mxf8 and O mxf4 at M=128 [E0591]) | no, a race ordered by lane, in 32 of 36 E0590 cells. At hts N8, lanes 0-7 are correct, lanes 8-23 are stale and lanes 24-127 lose the MMA result, while at N64 and N256 there is no stale class. FENCE.VIEW.ASYNC.T does not fix it, and neither does a fence followed by a dependent LDTM, tested at one distance only. A commit plus an mbarrier wait does fix it [E0591] |
-| UTCCP to D of a TS UTCHMMA.WS at M128 N64 and N128 | yes in 16 of 16 cells with no sync, for an unknown reason, and the .WS MMA completes about 35 cycles later [E0591] |
-| UTCCP to D of an SS-form MMA | yes [E0590]. Behind 4 × 128x256b copies to a disjoint TMEM region the SS MMA completes at the serial time minus 16 cycles (4 of 4) |
+| UTCCP to D of a TS UTCHMMA.WS at M128 N64 and N128 | yes in 16 of 16 cells with no sync, for an unknown reason. The .WS MMA completes about 35 cycles later than the plain TS form, so a timing window is not excluded, and no N8 or N16 cell and no distance ladder were run; use a commit plus an mbarrier wait [E0591] |
+| UTCCP to D of an SS-form MMA | no race seen, but ordering is not shown [E0590][E0591]. Behind 4 queued 128x256b copies the SS MMA waits (done at 357 cycles against 165 alone at N8) [E0590], and it waits the same way for copies to a disjoint TMEM region (serial time minus 16 cycles, 4 of 4), so the wait does not depend on the address and its mechanism is unknown [E0591]. Behind 4 queued 32x128b_x4 copies the SS MMA does not wait (parallel time, 4 of 4) [E0591], and those cells passed because the short copies finished first: the TS N8 MMA, which does not wait for copies into D, passed there too [E0590]. Use a commit plus an mbarrier wait |
 | MMA to UTCCP onto the same D | no for short MMAs (N=8, and N=16 for Q). On the 128x256b and 32x128b_x4 copies the copy must trail an N=8 MMA by 12 to 19 cycles (TS) or 36 to 49 cycles (SS), and a longer N was ordered [E0590] |
 | UTCSHIFT(A) and MMA in either order, UTCSHIFT(D) to MMA, UTCCP and UTCSHIFT in either order | yes |
 | MMA to UTCSHIFT(D) | no at N=8, where all lanes end unshifted, and no at N=64, where columns 2, 3, 6 and 7 hold the shifted old D. Ordered at N=256 |
@@ -286,7 +286,7 @@ All 16 combinations of bits {75, 76, 77, 85} decode. The decoder does not tie MU
 - **Every UTCBAR is exactly one arrival** on its mbarrier, with or without outstanding MMAs. After n commits the pending count is count minus n: count 3 with 1 empty commit leaves 2, 3 with 2 commits leaves 1, 5 with 2 leaves 3, and 5 with 3 leaves 2. On a count-1 barrier the phase parity after n commits is n mod 2, so a count-2 barrier needs two UTCBARs [E0591].
 - **PTX tcgen05.commit** gives one arrival per UTCBAR it executes, on B200 and B300. An elected commit gives 1 arrival, a lane-guarded commit one per active lane (1, 5 and 32 lanes give 1, 5 and 32), and an unguarded whole warp 32. ptxas 13.4 lowers an elected commit to one ELECT and one unpredicated UTCBAR, and a one-warp build to a lone UTCBAR with no ELECT. A commit executed by k lanes becomes an ELECT loop of k UTCBARs, with median issue time about 54 + 36·k cycles. Each executing lane arrives once, so initialize the barrier with a count of 1 per committing thread. tcgen05.commit is not warp-collective; ptxas rejects .sync on it [E0598].
 - **The mbarrier state token.** Bit 63 is the parity of the current phase, bits [43:63) hold (2^20 minus pending) mod 2^20, and the low word is 0. A fresh count-1 barrier gives 0x7ffff800_00000000, a fresh count-3 barrier gives 0x7fffe800_00000000, and a count-1 barrier after one completed phase gives 0xfffff800_00000000 [E0591].
-- **A plain load of the mbarrier word is not a state readout.** After mbarrier.inval and mbarrier.init, an ld.volatile.shared of the 8-byte mbarrier reads lo = ((2^20 minus count) mod 2^20) << 1 and hi = the same value << 11, for counts 1, 2, 3, 5, 42 and 1048575, and never changes on UTCBAR or PTX arrivals. Use the token from mbarrier.arrive or test_wait instead [E0591].
+- **A plain load of the mbarrier word is not a state readout.** The SYNCS unit keeps barrier state in a fully associative, write-back cache of 16 lines of 16 bytes (two adjacent barriers per line), and shared memory receives the word only when the line is evicted, when mbarrier.inval hits a resident line, or at CTA exit [E0584]. So an ld.volatile.shared of a barrier whose line is among the 16 most recently touched returns a stale word that does not change on UTCBAR or PTX arrivals. With a few barriers, after mbarrier.inval and mbarrier.init, it read lo = ((2^20 minus count) mod 2^20) << 1 and hi = the same value << 11 for counts 1, 2, 3, 5, 42 and 1048575, and 0 after a plain init with no write-back [E0591]. A barrier whose line was evicted reads its state as of that write-back; the cache is described on [tma](tma.md). Use the token from mbarrier.arrive or test_wait instead.
 - **TRYWAIT on a completed phase returns at once.** SYNCS.PHASECHK.TRANS64.TRYWAIT with the parity of the preceding, completed phase passes at the first try; on a fresh barrier a parity-1 test passes at once. A per-warp parity variable must flip only after a wait that followed that warp's own commit [E0591].
 - **Multicast.** UTCBAR.2CTA.MULTICAST with mask 3 runs, and both CTAs' barriers complete (12 of 12 per cluster, over 74 clusters). For a cg1 MULTICAST inside a 2-CTA cluster, the local arrival lands 122 cycles after the commit for mask 1 and mask 3 [E0591]. Mask and cluster faults are in the trap table; WAKEUP and A0TX were never executed.
 
@@ -309,7 +309,7 @@ The FIND_AND_SET result latency is 39 cycles for 32 to 512 columns whether it su
 
 **UVIRTCOUNT.DEALLOC.SMPOOL 0x80.** [12:16) is the guard UP and [32:64) is an imm32. [16:32) and [64:91) are ignored, there is no .2CTA bit, and bit 91 must be 0.
 
-**FENCE.VIEW.ASYNC.T or .S.** The guard is a regular P predicate, [72:74) is the scope (b73 = 1 gives .T, 00 gives .S, 11 is illegal), [16:72), [74:91) and [92:105) are ignored, bit 91 must be 0, and a read scoreboard makes the word illegal. ptxas lowers fence.proxy.async.shared::cta to MEMBAR.ALL.CTA plus FENCE.VIEW.ASYNC.S; a hand-written FENCE.VIEW.ASYNC.S without the MEMBAR ordered an STS before a following MMA's shared-memory read in every positive control [E0591]. .T after an STTM issues without blocking (2 cycles), and an STTM.x1 then .T then an LDTM.x1 at the same address about 3 cycles apart reads the stored value. .T waited on by the MMA orders an STTM before the TS-A read behind 4 queued STTMs, but not a UTCCP before the D of a TS MMA [E0591].
+**FENCE.VIEW.ASYNC.T or .S.** The guard is a regular P predicate, [72:74) is the scope (b73 = 1 gives .T, 00 gives .S, 11 is illegal), [16:72), [74:91) and [92:105) are ignored, bit 91 must be 0, and a read scoreboard makes the word illegal. ptxas lowers fence.proxy.async.shared::cta to MEMBAR.ALL.CTA plus FENCE.VIEW.ASYNC.S. In E0591's collector tests a hand-written FENCE.VIEW.ASYNC.S without the MEMBAR was followed by a correct MMA read of the rewritten shared memory, but every rewrite paired the STS with the fence, no arm left the fence out, and the next MMA issued only after a stall of 31 to 161 cycles on queued MMAs, so the test shows neither that the bare fence orders anything nor that any fence is needed there [E0591]. For a different async-proxy consumer, a TMA store after bar.sync, E0584 saw no stale data even with no fence [E0584]. Keep the full lowering between generic shared-memory writes and an MMA that reads them. .T after an STTM issues without blocking (2 cycles), and an STTM.x1 then .T then an LDTM.x1 at the same address about 3 cycles apart reads the stored value. .T waited on by the MMA orders an STTM before the TS-A read behind 4 queued STTMs, but not a UTCCP before the D of a TS MMA [E0591].
 
 ### 1.8 Control word [105:128)
 
@@ -396,7 +396,7 @@ For bf16 (K=16 per block) the start advances 32 B per K-block at 128 B with bo 0
 
 Containers. 16-bit, tf32 at 4 B and 8-bit data use element bytes along K or MN. fp6 and fp4 under f8f6f4 and mxf8f6f4 use chunk16, which puts 16 elements LSB first in each 16-B chunk's first 8 bytes for fp4 and first 12 for fp6, padding the rest, so K=32 is 32 B per row. mxf4 and nvf4 pack two fp4 per byte with element 2j low and 64 elements in 32 B per row, and the absolute nibble order is untested.
 
-MN-major support (idesc bits 15, 16). D=0 means A·B contributes exactly 0 with no trap, so the accumulating form returns C and a !UPT MMA writes zeros [E0591].
+MN-major support (idesc bits 15, 16). D=0 marks cells where the MMA ran with no trap and the result showed no A·B contribution: the accumulating form returned C and a !UPT MMA wrote zeros. Whether the operand reads as zero, the product is dropped, or the read lands in zero-filled shared memory is untested, because 62.5% of each test image was zero [E0591].
 
 | kind | none | 128 B | 64 B | 32 B | mode 1 |
 |---|---|---|---|---|---|
@@ -463,7 +463,7 @@ A trap is 715. Legality is a property of the whole shape, so a kind may run at o
 | dense SS e4m3, s8, u8 | 64 | {8, 16, 24, 32, 48, 64, 96, 128, 192, 256}, e4m3 also every N%16 = 8 and u8 every N%16 = 0 plus 8 and 24 [E0591] |
 | the same kinds | 128 | {16, 32, 48, 64, 96, 128, 192, 256}, e4m3, mxf8 and nvf4 also every N%16 = 8 and u8 every N%16 = 0 plus 8 and 24 [E0591] |
 | dense N%16 = 8, all 16 values 8 to 248 | 128 for all 11 non-i8 kinds, 64 for the 8 non-block-scaled | SS and TS run [E0591] |
-| dense i8 (s8, u8), SS and TS | 64, 128 | the N%16 = 0 sets plus 8 and 24; N%16 = 8 with N at least 40 traps |
+| dense i8 (s8, u8), SS and TS | 64, 128 | the sets above (u8 also every N%16 = 0) plus 8 and 24; N%16 = 8 with N at least 40 trapped 715 in every cell tried (24 of 56 dense s8 cells and 6 of 56 dense u8 cells), and the other 32 s8 and 50 u8 cells are untested [E0591] |
 | dense e5m2, e2m3, e3m2, e2m1 | 64, 128 | 8 to 256 step 8 [E0591] |
 | dense TS bf16, e4m3, s8, tf32 | 64, 128 | the SS sets; mxf8 and tf32 TS also 56 and 248, and block-scaled TS M=64 traps at 16, 64 and 256 |
 | block-scaled SS (mxf8, mxf4, nvf4, mx4x8) | 128 | {8, 16, 24, 32, 40, 48, 56, 72, 104, 120, 136, 200, 248, 256} and {64, 96, 128, 192} |
@@ -604,12 +604,13 @@ The table gives the first distance in cycles at which a consumer reads the new U
 
 | consumer | R2UR | UIADD3 | UMOV |
 |---|---|---|---|
-| UTCHMMA, UTCIMMA, UTCQMMA | 6 for the D TMEM address [E0590] [E0640]; 7 for the B descriptor's high word, measured before UTCQMMA and UTCOMMA.4X on B200 and B300 [E0640] | 2 | at most 1 (smallest tested) |
+| UTCHMMA, UTCIMMA, UTCQMMA | 6 for the D TMEM address [E0590] [E0640]; 7 for the B descriptor's high word, measured before UTCQMMA and UTCOMMA.4X on B200 and B300 [E0640] | 2 (D TMEM address only) | at most 1 (smallest tested; D TMEM address only) |
 | STTM | 12 | 8 | 2 |
 | UTCCP (4dp256bit) | 12 | 8 | 2 |
 | LDTM | 12 | 8 | 2 (inferred) |
 | UTCBAR [E0591] | at most 13 (only 13 run) | — | — |
 
+- Every UIADD3 and UMOV distance, and every distance in the STTM, UTCCP and LDTM rows, was timed with the producer writing the consumer's TMEM address, while the descriptors and the idesc were written long before [E0590]. The only descriptor operand ever timed is the B descriptor's high word, and only with an R2UR producer, where it needs one cycle more than the D address [E0640]. The A descriptor, the B descriptor's low word, the idesc, the scale-factor addresses and the UTCCP source descriptor have no measured RAW distance from any producer, so a UIADD3 or UMOV that writes one of them is untested at 2 or 1 cycles. Leaving at least one cycle more than the table value is a margin, not a measurement.
 - B300 reproduces the distances from a plain R2UR, UIADD3 and UMOV to UTCHMMA, 6, 2 and 1 cycles [E0590 B300].
 - UTCBAR: the scheduler places R2UR 13 cycles before it, with the stall on the R2UR, on padding NOPs or on the t0 CS2R; R2UR sets no write scoreboard and UTCBAR waits on none, so the silicon threshold is at most 13 cycles and shorter distances were never executed [E0591]. UTCOMMA and UTCSHIFT consumers were not tested apart from the R2UR runs before UTCOMMA.4X above, and how URs feed consumers outside tcgen05 is on [pipes-and-rates](pipes-and-rates.md).
 
@@ -701,7 +702,7 @@ BUFFER0 to BUFFER3 are four independent buffers [E0590][E0591]. Buffers survive 
 
 ## 4. sm_103a (B300) deltas
 
-Apart from the items below, the laws of sections 2 and 3 rest on B200 unless a line is tagged B300; a same-day B300 sample reproduced the R2UR, UIADD3 and UMOV forwarding distances to UTCHMMA (66 of 66 cells), sparse FP4 K=64 M128 N64 (4 of 4), 303 one-CTA cells of legality and cost (dense and sparse, SS, TS and .ws, 11 kinds, M32, M64 and M128, N8 to 256, with 3 traps; the value gate covers columns 0 and N-1 only), the cg2 M128 D footprint, the SF column granularity, the kind I and bit 11 traps, the K=96 extensions below, and the PTX commit arrival counts [E0590 B300][E0591 B300][E0598 B300]. A cost cell or a trap reproduces on B300, but a value law tested on B200 stays unverified there unless this section names it.
+Apart from the items below, the laws of sections 2 and 3 rest on B200 unless a line is tagged B300; a same-day B300 sample reproduced the R2UR, UIADD3 and UMOV forwarding distances to UTCHMMA (66 of 66 cells), sparse FP4 K=64 M128 N64 (4 of 4), 303 one-CTA cells of legality and cost (dense and sparse, SS, TS and .ws, 11 kinds, M32, M64 and M128, N8 to 256, with 3 traps; the value gate covers columns 0 and N-1 only), the cg2 M128 D footprint, the SF column granularity, the kind I and bit 11 traps, the K=96 extensions below, and the PTX commit arrival counts [E0590 B300][E0591 B300][E0598 B300]. The sampled cost cells and traps reproduce on B300, with three exceptions in the table below: kind I (UTCIMMA) and sparse block-scaled MMAs with idesc bit 31 set run on B200 but trap 715 on B300, and three TMEM 32x32b store timings differ by up to 2.5 cycles. Forms outside the sample were not run on B300, among them .ws TS (hws_ts), the Q and I .ws forms (qws_ss, iws_ss) and block-scaled mxf8 TS (qs_ts), so their B300 cost and legality are untested [E0591 B300]. A value law tested on B200 stays unverified on B300 unless this section names it.
 
 | item | sm_100a | sm_103a |
 |---|---|---|
@@ -741,12 +742,12 @@ Whether the sm_103a assembler accepts the .4X text was not tested.
 - The opcodes 0x1e4 and 0x1e5, and how .ASHIFT and scale_d render when assembled into TS I and TS Q [E0590].
 - The meaning of UTCBAR [32:40), .FLUSH on sm_100a, the WAKEUP and A0TX encodings on silicon, and UTCBAR.MULTICAST masks other than 1 and 0x80000000 [E0590][E0591].
 - The UTCCP tokens INVALID1, INVALID7, INVALID3 and ??? on silicon, and the UTCSHIFT immediate [E0590].
-- FENCE with b72 = 1 and b73 = 0, whether its MEMBAR is ever needed, and a positive control that shows a stale LDTM [E0591].
+- FENCE with b72 = 1 and b73 = 0, whether its MEMBAR or the bare FENCE.VIEW.ASYNC.S is needed between an STS and an MMA that reads it, and a positive control that shows a stale LDTM [E0591].
 - Other UVIRTCOUNT ops and UTCATOMSWS.CAS [E0590].
 - Which fields LDTM and STTM ignore beyond all-ones patterns and the 32x32b.x1 template [E0590].
 - idesc: c_format 2 or 3 on the other f8f6f4 formats, bits 6, 23 and 29 beyond M128 N64 SS, the second negate bit on f16 and the 8-bit kinds, and selectors 1 to 3 on e5m2, s8, e2m3 and the sub-byte kinds [E0590][E0591].
 - .ws legality at the 20 N that bf16 SS settled for the other forms (4 of 300 cells run, all traps), and N greater than 256 for every form [E0591].
 - Scale-factor alignment beyond the tested cells and the SF lane map [E0591].
-- The cause of the 700 at LBO field 0x3fff and of the SBO wrap, and why the D = 0 MN-major cases contribute 0 [E0591].
+- The cause of the 700 at LBO field 0x3fff and of the SBO wrap, and whether the D = 0 MN-major cases drop the product or read wrong addresses [E0591].
 - On sm_103a: every law outside the validation sample, flips of LDTM, STTM, UTCCP and UTCBAR, K = 96 with .ws, scale_d, the lane mask or the collectors, cg2 K = 96 semantics on random data, and sparse with K = 96 beyond one configuration [E0590 B300][E0591 B300].
 

@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-14
+updated: 2026-12-17
 sources: uarch-wiki/tma.md, uarch-wiki/ninja-tricks.md
 ---
 # TMA: the asynchronous copy engine (B200, B300, GB202)
@@ -11,7 +11,7 @@ Owns TMA, bulk copies and the mbarrier. Neighbours: [clusters](clusters.md), [me
 ## Hazards
 
 Faults kill the context, checked as 715 (illegal instruction), then 716 (misaligned), then 700 (illegal address) or 719 (launch failed); B300 same [E0583, E0587 B300].
-- !! Full warp issuing UBLKCP.S.S or UBLKRED.S.S (DSMEM): ptxas's ELECT loop compares no operands → one copy per active thread (a warp issued 32). Guard inside the asm block (elect.sync or lane-0 test); a C-level if keeps the loop. Other forms not re-checked [E0606].
+- !! Full warp issuing a TMA load or reduction (UTMALDG, UBLKCP.S.G, UBLKCP.S.S, UTMAREDG, UBLKRED.G.S, UBLKRED.S.S): ptxas's ELECT loop compares no operands → one copy per active lane [E0582]. A warp's UBLKCP.S.S issued 32 [E0606]; the other forms are inferred from the same loop [U: inference]. Stores and prefetches compile to one instruction, no loop [E0582]. Guard inside the asm block (elect.sync or lane-0 test); a C-level if keeps the loop [E0606].
 - !! expect_tx from map w16 (floor(box/estride), hardware moves ceil: 64-B row, box 7, estride 2 → w16 192 B, copy 256 B, never completes) [E0581]. expect_tx below the copy size can complete early [E0583]. Use T29.
 - !! 1D bulk size: low 4 bits dropped from copy and credit → expect_tx(size) hangs unless size is a multiple of 16; bits ≥ 20 ignored [E0583].
 - !! Tensor-mode shared address not 128-B aligned → 716 (extern __shared__ after static __shared__: align to 1024 B). c0 × element size not a multiple of 16 → 715. Accessed byte ≥ ceil128(dynamic base + dynamic size) → 700 (loads count fill); shared address 0 is not protected [E0581, E0583].
@@ -76,15 +76,15 @@ Word: 63 PHASE; 62..43 PEND = (2^20 minus pending) mod 2^20; 42 ERR; 41..21 TX (
 - Load bytes visible to shared loads right after a successful try_wait, no fence [E0584]; also for two concurrent 1D bulk copies on one shared mbarrier or one each: 0 bad words in 2,400 trials at 1024, 4096 and 16384 B vs 1,920 to 17,912 without the wait [E0627]. Across GPUs → [multi-gpu](multi-gpu.md): on NVSwitch4 a TMA load from a multicast address faults 700, stores and reductions succeed, and in every type tested reductions round to nearest even without flushing subnormals, unlike SHARP's truncation, though 2D ones were read back on GPU 0's copy only [E0623, E0628]; over NVLink5 a 64 KiB P2P TMA store needs wait_group 0 and fence.release.sys or red.release.sys before its signal [E0624, E0629]; atomicity of stores above 128 B is open [E0624]. Modifying a global tensor map without fence.proxy.tensormap::generic.release.gpu and .acquire.gpu serves stale descriptor data [E0627]. s→g source released at wait_group.read 0, 43 + bytes/32 cy after the last store's issue. Completion ≠ issue order; a descriptor miss blocks copies behind it [E0585].
 - B200 TMA store read by another CTA: wait for the store (wait_group.read 0 or wait_group 0) before the signal. Under 20.7 to 24.0 TB/s TMA + L2 load, waited arms, fence or not, tore 0 of 768,000 forward-scan [E0633] and 768,000 tail-first trials at 128 B, 16 KiB and 64 KiB in 4 placements [E0645]. Unwaited, tail-first reads tore 98 to 100 % at 64 KiB (all 4) and 25 to 49 % at 16 KiB (3), there only in the tail read → wait needed [E0645]; E0633's own tail-first probe tore 0 of 12,000 at 16 KiB, cause of the gap unknown [E0633, E0645]; no control tore at 128 B or at 16 KiB cross-die with the destination on the producer's die → not shown [E0645]. Cross-die 64 KiB one-way median, incl. the consumer's 64 KiB read: 8,080 to 8,160 ns with the destination on the consumer's die vs 11,408 to 11,472 on the producer's [E0633].
 - Issue cy (steady) and latency: arrive 5.5 (6.0), read 7, result write 26; arrive.expect_tx, expect_tx 7.31 (8.0), read 8; init 5.75, write 29, read 10; try_wait (complete) 7.31 (8.0), predicate 34.
-- Arrives cap near 0.5/cy per SM. Wake 57 cy after the completing arrive. Failing try_wait: 42 cy if another lane of the calling warp can run, else ~7,764 cy (~4 µs); a hint is not a reliable bound.
-- Speculative `2,048`-byte multicast TMA polling: route retries to a separate `trash_mbar` with `1+8` strided `LDS.32` hit checks (`9.5` to `16.0` µs/token faster than `4xLDS.128`) plus one `mbarrier.arrive.relaxed.cluster` (`237.8` µs `L2`-hot chain latency vs `287.3` µs `LDG+STAS`, `0` / `64` ns skew), or use signed 21-bit `TX` (`192`-probe cap + one `expect_tx(n_sent * 2048)` on hit); on full-chip HBM decode with `148`-SM `2D TMA` prefetch, TMA engine sharing costs `10` µs/token (`353.6` vs `343.1` µs/token), and `4` concurrent multicast pollers per `cl4` cluster corrupt without retry pacing (`cl2` / single-poller `cl4` bit-exact) [U].
+- Arrives cap near 0.5/cy per SM. Wake 57 cy after the completing arrive. Failing try_wait: 42 cy if another lane of the calling warp can run, else ~7,764 cy (~4 µs). A hint is not a reliable bound: with the other lanes blocked at BSYNC, CUTLASS's 10^7 ns hint stalled up to 2.06 million cy (~1 ms) [E0607].
+- Speculative `2,048`-byte multicast TMA polling: route retries to a separate `trash_mbar` with `1+8` strided `LDS.32` hit checks (`9.5` to `16.0` µs/token faster than `4xLDS.128`) plus one `mbarrier.arrive.relaxed.cluster` (`237.8` µs `L2`-hot chain latency vs `287.3` µs `LDG+STAS`, `0` / `64` ns skew), or use signed 21-bit `TX` (`192`-probe cap + one `expect_tx(n_sent * 2048)` on hit); on full-chip HBM decode with `148`-SM `2D TMA` prefetch, TMA engine sharing costs `10` µs/token (`353.6` vs `343.1` µs/token), and `4` concurrent multicast pollers per `cl4` cluster corrupt without retry pacing (`cl2` / single-poller `cl4` bit-exact) [U]. !! The `trash_mbar` form is an untested race: 9 of 512 words do not show the issuer's copy landed [E0583], and at 2 KB receivers completed after the issuer in 14 of 30 idle reps [E0585]. Let the partner wait on transaction credit in its own mbarrier.
 - Drop `, 0x100000` hints and blocking `SYNCS.PHASECHK.TRANS64` sleeps on hot persistent rings (`65`+ barriers/step) in favour of `TRYWAIT` spin (`0.8` to `2.5` µs/token saved) [U].
-- Fences, isolated: proxy.async.shared::cta 7 cy; cluster form 145 (MEMBAR.ALL.GPU 144); .global 4; tensormap release 263, acquire 9 (replace cost: T26).
+- Fences, isolated: proxy.async.shared::cta 7 cy; cluster form 145 (MEMBAR.ALL.GPU 144 there, but 179 to 206 bare in a release, unexplained: budget the higher); .global 4; tensormap release 263, acquire 9 (replace cost: T26).
 More: init words, SASS spellings, hinted waits, ping-pong, inter-CTA store trials → [uarch-wiki](../../uarch-wiki/tma.md#the-mbarrier), [costs](../../uarch-wiki/tma.md#mbarrier-costs-waits-and-fences), [visibility](../../uarch-wiki/tma.md#completion-bulk-groups-and-visibility)
 
 ## Operand reads and the scoreboard law [E0584]
 
-- Idle unit: operands read at issue. Under back-pressure TMA-unit rows read [URa..] and URc at acceptance, [URb..] at issue; an overwrite changes the op iff writer_issue + 13 < release. ptxas's read SB is necessary and sufficient. SYNCS.ARRIVE, PHASECHK read at issue (d = 1 safe). ptxas keeps ≥ 2 stall cycles after the last fixed-latency UR writer.
+- Idle unit: every tested TMA-unit operand read at issue; 3D to 5D, im2col, gather4, .2CTA, shared-to-shared and UBLKPF untested [E0584]. Under back-pressure TMA-unit rows read [URa..] and URc at acceptance, [URb..] at issue; an overwrite changes the op iff writer_issue + 13 < release. ptxas's read SB is necessary and sufficient. SYNCS.ARRIVE, PHASECHK read at issue (d = 1 safe). ptxas keeps ≥ 2 stall cycles after the last fixed-latency UR writer.
 - Read-SB release cy, idle; 4, 8, 15 loading warps: UTMALDG.nD 9; 141, 257, 382. UTMASTG 9; 143, 266, 394. UBLKCP.S.G 10; 57-171, 185-295, 313-426.
 More: per-form deferred operands, other forms → [uarch-wiki](../../uarch-wiki/tma.md#operand-reads-and-the-scoreboard-law)
 
@@ -96,7 +96,7 @@ Single op, idle SM, warm L2, issue to SM-side completion.
 |---|---|
 | g→s 1D bulk | 339 + b/123.0, floor 319; 4 KB 366, 64 KB 883 (413 at 4 KB if global and shared starts differ by 16 mod 32 B) |
 | tile load | 271 + 1.009 E + 2.68 min(rows, 17), E engine cost |
-| g→s from DRAM | min 601 (16 to 512 B), 742 (4 KB); median 1066 + b/117 for b ≥ 6 KB |
+| g→s from DRAM | min 601 (16 to 512 B), 742 (4 KB); median 1066 + b/117 for b ≥ 6 KB; translation-warm (touched 2 MiB pages of a 1 GiB buffer) |
 | s→g 1D; tensor store | 41 to 43 + b/32; 40 + min(4, w0) + sum of rows' w (w = bytes/32, aligned rows ≥ 32 B), first in a launch +226 to 266 |
 | reductions | 1D 47 + b/25.6, tensor 54 + b/25.6 |
 | s→s own CTA | max(178, 164 + b/21.39); DSMEM peer + 2 to 35 |
@@ -116,7 +116,7 @@ More: op rate, queue depth, DRAM ring latency, gather4 and peer ceilings, flag-p
 | path | per SM | chip span |
 |---|---|---|
 | L2 → shared | 74.3 to 75.4 B/cy, knee 88 to 96 SMs | 18.1 to 19.9 TB/s |
-| DRAM → shared | 24.6 to 27.4 B/cy | 6.2 to 7.4 TB/s |
+| DRAM → shared, sequential, translations warm | 24.6 to 27.4 B/cy | 6.2 to 7.4 TB/s |
 | L2-resident stores; reductions | 29.7 to 30.0; 23.2 to 23.7 B/cy | 7.3 to 7.8; 5.9 to 6.0 TB/s |
 
 - A per-SM sum is not the chip ceiling [E0589]. One 32 B/cy write port per SM, shared with plain stores [E0462]. evict-first g→s demotes at put (38 % of a 37 MiB put stays resident; L2-resident chip loop 17.3 → 11.0 TB/s): keep it off reused data and TMA weight prefetches meant to stay in L2 [E0585]. L2 promotion 64 B cuts 32-B-row DRAM streaming 5.18 → 3.17 TB/s.
@@ -129,7 +129,7 @@ More: DRAM-sized writes, DSMEM, prefetch, evict-last, the prefetch's byte counts
 
 - Level 1 exactly 8 entries, LRU-8: ≥ 9 rotating maps miss every access, +43 cy for global maps. Level 2 ≥ 62 maps keyed by 128-B address. Nothing survives a kernel boundary.
 - Fresh global map's first use per launch +215 or +258 near L2, +516 to 946 from DRAM; prefetch.tensormap (13 cy) makes it a 353-cy hit. In-order front end: a miss in front delays every later queued copy.
-- B200: first access to a 32 MiB-aligned granule of a host-uploaded buffer +730 to 1290 cy, once.
+- The first access to a 32 MiB region that is not in the die's last-level TLB pays a page walk, once per die: +730 to 1290 cy on B200 for a buffer just uploaded from the host [E0585]. It is not special to uploads: with no host action it returns once other traffic evicts the entries, on B200, B300 and RTX PRO 6000; a buffer a kernel has just written does not pay [E0656]. Random reads over more than 64 GiB miss the L2 TLB → [TLB levels](../../uarch-wiki/memory-hierarchy.md#tlb) [E0656].
 More: B300 +86 misses, lenient SMs, granule warm-up → [uarch-wiki](../../uarch-wiki/tma.md#descriptor-cache-and-cold-state)
 
 ## Multicast performance
@@ -141,7 +141,7 @@ More: 4 to 16 receivers, slices, DBUF, LDG polling → [uarch-wiki](../../uarch-
 
 ## B300 and GB202 [E0587 B300]
 
-- B300: only functional difference w2[22], the 96-B swizzle → T32: exact, 0 of 6,144 bytes wrong vs 3,072 of 6,144 for the unswizzled control; no added time per copy, cost at full TMA bandwidth not measured [E0638]. L2-bound chip rates equal in bytes/s (0.947 to 0.980 × per SM cycle). 1D collapse onset ≤ 32 queued 4-KiB copies.
+- B300: only functional difference w2[22], the 96-B swizzle → T32: exact, 0 of 6,144 bytes wrong vs 3,072 of 6,144 for the unswizzled control; no added time per copy, cost at full TMA bandwidth not measured [E0638]. L2-bound chip rates equal in bytes/s (0.947 to 0.980 × per SM cycle). 1D collapse onset depends on the kernel: 32 queued 4-KiB copies collapse on B200 in E0585's 1D ring (69 to 88 B/cy), and in its bandwidth-grid kernel on B300 only (109 to 115 vs 124 B/cy) [E0585, E0587].
 - GB202: use .shared::cta destinations: .shared::cluster adds a rank check, a syscall for other ranks, and ~106 cy per copy even for the own CTA [E0601, E0602]. No multicast (syscall, 252,963 to 266,290 cy, ~600× B200) [E0401, E0601]. E0639, board edition not recorded: from L2, 2 to 4 issuing warps with 32 to 64 KiB in flight reach 31.77 to 32.04 B/cy, 1 warp with 4 or 8 copies of 4 KiB 19.67 to 19.69 (1D) or 20.14 to 20.18 (2D); less in flight from ≥ 2 warps not run [E0639]. Own-CTA 1D and 2D loads of 1 to 64 KiB had 0 bad words [E0639]; a .shared::cluster probe without cluster dimensions failed with CUDA_ERROR_OUT_OF_MEMORY, not shown to be a Workstation Edition property [E0639].
 More: B300 deltas, GB202 faults, swizzles checked, row law → [uarch-wiki](../../uarch-wiki/tma.md#b300-sm_103a-differences), [GB202](../../uarch-wiki/tma.md#rtx-pro-6000-sm_120a)
 
@@ -162,7 +162,7 @@ More: B300 deltas, GB202 faults, swizzles checked, row law → [uarch-wiki](../.
 ### T26. Keep ≤ 8 live tensor maps per SM, prefetch the next tile's maps, issue a missing map last
 (B200, B300)
 - How: grouped GEMM: one precomputed map per group in a 128-B-aligned global slot, written by host or an earlier kernel, so no in-kernel fence (replace + fences 497 to 853 cy) [E0584, E0585]. prefetch.tensormap the next tile's maps one tile ahead. ≤ 8 live maps per SM, about three groups × two maps + epilogue [U: inference]. Issue the copy whose map may miss last in its stage. Point identical maps at one address.
-- Payoff: a prefetched first load is a 353-cy hit at gaps of 0 to 3200 cy vs 611 or 955 without [E0585]. In E0637's 16-map grouped-GEMM TMA frontend without MMA, T24 alone cut producer issue 3.84 to 4.24× and the kernel to 36,712 to 37,062 cy; adding UTMACCTL.PF with its wait slowed the kernel to 39,250 to 39,430 cy, above ptxas's 38,143 to 38,463 [E0637]. NCU, one run per arm: the three kernels within 2.8 % of each other → neither change shown [E0637].
+- Payoff: a prefetched first load is a 353-cy hit at gaps of 0 to 3200 cy vs 611 or 955 without [E0585]. In E0637's 16-map grouped-GEMM TMA frontend without MMA, T24 alone cut producer issue 3.84 to 4.24× and the kernel to 36,712 to 37,062 cy, but ptxas's loop also did a global group-index load and a clock read per copy, so the rotation is not isolated; adding UTMACCTL.PF with its wait slowed the kernel to 39,250 to 39,430 cy, above ptxas's 38,143 to 38,463 [E0637]. NCU, one run per arm: the three kernels within 2.8 % of each other → neither change shown [E0637].
 - Limits: B300: 14.6 % of descriptor-cache level-1 misses cost +86 cy instead of +43, and 12 to 14 SMs per board depart from LRU-8 [E0587]. Grouped-GEMM gains not measured end to end.
 
 ### T27. Hold 48 to 64 KiB of TMA weight stream in flight per SM when the same SM polls a flag
@@ -176,7 +176,7 @@ More: B300 deltas, GB202 faults, swizzles checked, row law → [uarch-wiki](../.
 | 4 x 16 KiB | 20.81-20.83 TB/s | 45-48 ns |
 | 8 x 16 KiB | 20.94-20.95 TB/s | 123-177 ns |
 
-- Limits: size, count and threads changed together, so what sets the delay is open [E0615]. B300: keep 1-D rings below 32 copies [E0587]. Many threads with many small stages collapse, like launch noise.
+- Limits: size, count and threads changed together, so what sets the delay is open [E0615]. Keep 1-D rings of 4-KiB copies below 32 queued per SM on B200 and B300 [E0585, E0587]. Many threads with many small stages collapse, like launch noise.
 
 ### T28. In TMA store epilogues use a full cp_mask, keep one store in flight, widen reduction rows
 (B200, B300)

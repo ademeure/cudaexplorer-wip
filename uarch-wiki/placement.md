@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-14
+updated: 2026-12-17
 ---
 # CTA placement, occupancy and the SM map
 
@@ -115,8 +115,10 @@ sits at +2 on every smid and cluster 2 at +4, at C = 8 on B200 and B300 [E0406, 
   on B200 and 224 ns on B300. Holding each CTA for 2 µs grows the span of B200's start times by
   1.6 % at grid 131,072 and 3.5 % at 32,768, so at those sizes the limit is placement, not
   retirement. At grid 8,192 the span grows by 54 %, from 3,296 to 5,088 ns [E0414].
-- **At 2 CTAs per SM dispatch slows to 1.05-1.07 ns/CTA**, whether a 1,024-thread block or a 96 KB
-  shared-memory request sets the limit. At 6-32 CTAs per SM it is 0.46-0.52 ns/CTA on B200, with
+- **At 2 CTAs per SM null CTAs start only every 1.05-1.07 ns**, whether a 1,024-thread block or a
+  96 KB shared-memory request sets the limit. With 296 slots that is about 310 ns per slot from one
+  CTA's start to the next [U: re-analysis of E0414], so the limit may be how fast a slot frees and
+  refills rather than the front end, and no hold control was run at this occupancy [E0414]. At 6-32 CTAs per SM it is 0.46-0.52 ns/CTA on B200, with
   B300 within 4 %. 1 and 4 CTAs per SM were not measured, so the shape of the slowdown is open
   [E0414].
 - **The GPU's own launch overhead has not been measured.** Back-to-back null launches through the
@@ -213,7 +215,11 @@ work by side, it launches one block per SM, with the grid equal to the SM count 
 reports and enough shared memory per block that no SM takes two, and looks up a side byte measured
 on that board by smid, rather than computing the side from smid. The gate was measured on an idle
 B300 with 148 blocks and no shared memory [R0042 B300]; a 70-SM board or partition was not tested.
-On B200, a 148-block grid without 132 KiB of shared memory per block put two CTAs on one SM [E0633].
+E0633 states, without a recorded run, that its 148-block B200 kernels put two CTAs on one SM unless
+each block asked for a large shared-memory allocation, while E0412's plain 148-block grids of
+one-warp CTAs landed on 148 distinct SMs in all three repeats on B200 and B300 [E0412, E0633]. To
+force one CTA per SM, request more than 115,712 B of dynamic shared memory (for example 120 KB) and
+check that the smids are distinct.
 In symmetric `50`/`50` dual-die `N=2` Megatron-TP decode (`7.2` to `7.5` TB/s), the smaller die (`70` against `74` SMs) paces both dies at every layer barrier (`5.7` %, or `16` to `20` µs/token across boards, alongside board-to-board DRAM bin variance even at equal `74`/`74` or `76`/`72` SM splits) [U].
 The side map itself is on [memory-hierarchy](memory-hierarchy.md), which owns the L2 partitions and
 the home law.
@@ -226,7 +232,9 @@ work per task, die-aware dual queues, which let both dies read each shared tile 
 die, they took 10.75-10.92 % less with 148 workers and 11.07-11.62 % with the 140 base SMs
 [E0644]. They work through L2 reuse: NCU on another B200 counted DRAM reads of 2.0 times the
 280 MiB of weights under one queue and 1.0 under dual queues, and with no tile read twice they
-changed the time by at most 0.13 % [E0644]. The supplemental SMs saved a further 0.69-1.09 % as
+changed the time by at most 0.13 % [E0644]. No record tested a die-blind single queue that hands
+out a tile's two tasks back to back (0, 560, 1, 561, ...), so whether the die split matters, or only
+the pairing in time, is not known. The supplemental SMs saved a further 0.69-1.09 % as
 workers and 0.15-0.88 % as L2 prefetch helpers, inside the 3 % the run's rules count as about zero,
 and all eight on one die was not measured [E0644]. With twice the K in the first 560 tasks, which
 index order spreads over both dies, static assignment over all 148 SMs took 1.9 % and 3.5 % more
@@ -267,10 +275,11 @@ homed on the consumer's die [E0636].
 
 Each GPC as a whole faces one L2 side, so all its SMs share the same faster home side, and the
 labelled GPCs split 4 + 3 between the sides on B200, B300 and H100 [E0518, E0504]. Which side a
-given cluster id faces changes from container to container: cluster 1's home side read P = 0
-on six containers and P = 1 on seven, with the atomic probe costing 313-334 cycles to the near side
-and 710-737 to the far one [E0537]. A cluster id is therefore not a side label across containers,
-and [memory-hierarchy](memory-hierarchy.md) owns the side map and the home law.
+given cluster id faces differs between boards. On 13 B200 GPUs, cluster 1's home side read P = 0 on
+six and P = 1 on seven, the split of the seven cluster ids into two sides took five different
+forms, and two items on one GPU agreed; the atomic probe cost 313-334 cycles to the near side and
+710-737 to the far one [E0537]. A cluster id is therefore not a side label across boards, no record
+tested whether it is stable across containers on one board, and [memory-hierarchy](memory-hierarchy.md) owns the side map and the home law.
 
 A latency pattern can tell which side an SM faces but not which GPC it is in. Two SMs of one GPC
 differ by a fixed offset in warm `.cg` chase latency to 96 units of one 2 MiB region (sd 4.6 cycles
@@ -283,8 +292,10 @@ label a GPC.
 ## What placement buys
 
 Same-sector reads merge only inside one GPC, so a group of readers that share sectors should stay in
-one GPC, and a cluster or one contiguous blockIdx range gives that. On B200 and B300 placement moves
-aggregate bandwidth by at most 3 % [E0520]. On GB202 nothing merges and one GPC caps L2 egress, so
+one GPC, and a cluster or one contiguous blockIdx range gives that. With up to 16 latency-bound
+readers at about 24 B/cy per SM on B200 and B300, placement moved aggregate bandwidth by at most 3 %,
+the same-GPC arms being 2-3 % slower [E0520]. Whether keeping sharers in one GPC pays when L2
+bandwidth binds is not measured. On GB202 nothing merges and one GPC caps L2 egress, so
 spreading SMs one per GPC is how to reach the chip's rate. A cluster adds no bandwidth over CTAs
 pinned by `%smid` to the same SMs ([clusters](clusters.md)) [E0506].
 [memory-hierarchy](memory-hierarchy.md) owns the merge table and the per-GPC ceiling.

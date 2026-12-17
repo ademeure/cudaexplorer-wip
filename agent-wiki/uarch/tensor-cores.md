@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 sources: uarch-wiki/tensor-cores.md, uarch-wiki/ninja-tricks.md
 ---
 
@@ -15,7 +15,7 @@ Conventions: cy/op = issue interval of one warp alone on its SMSP unless "per SM
 - !! No scoreboard protects an HMMA result on any chip [E0033]. Non-tensor read of D is fresh: B200 (12, 15] cy (MOV), B300 at encoded stall 14, stale <=13 (FADD, ±1), GB202 (19, 23] cy (MOV) [E0033][R0023]; Workstation Edition: an FADD saw the first result register from 20 cy, a LOP3 (timed by stall counts) the second from 19 and the fourth only from 28 [E0653] -> count elapsed cycles (T16).
 - !! B200: HMMA.1684.F32.BF16, HMMA.16816.F16.BF16 and a 4-register A or C not on a multiple of 4 raise 715 [E0534].
 - !! tcgen05.ld does not wait for MMAs in flight (SS M128 N256: column 0 visible within 44 cy, commit at 222 cy) -> wait for the commit, then read [E0038][E0590].
-- !! A TS MMA right after >=3 queued STTM.x8 reads the old A in 15 of 16 cells -> FENCE.VIEW.ASYNC.T the MMA waits on, commit + wait, or an 8-cy gap [E0591].
+- !! A TS MMA right after >=3 queued STTM.x8 reads the old A in 15 of 16 cells; a fence the MMA waits on, commit + wait, or an 8-cy gap (tested at 4 queued only) ordered them. 0-2 queued read the new A only with warp 0 alone and TMEM otherwise idle, a timing margin -> always tcgen05.wait::st and a fence (or commit + wait) before the MMA [E0591].
 - !! mbarrier arrivals = UTCBARs executed: init count 1 per committing thread (elected 1, whole warp 32); an elected commit on a count-32 barrier never completes. Two commits to a count-1 barrier before its wait: the first phase's parity wait hangs [E0598][E0591].
 - !! Concurrent cg1 and cg2 MMA streams on the same SMs hang in every shape tried (WorkerTimeout, no CUDA error) [E0590][E0591].
 - !! alloc, dealloc, relinquish_alloc_permit are warp-collective -> whole converged warp [E0598]. A second alloc in the same CTA that cannot fit spins forever [E0590]. Keep co-resident CTAs within 512 columns.
@@ -99,7 +99,7 @@ More: K=96 per-N table, A_KEEP floors, cg2 K=96, latencies → [uarch-wiki](../.
 (B200)
 - How: producer warps 0-3 wait on a refill mbarrier (all threads probe), LDG T tiles, one 32x32b.x8 tcgen05.st burst per group, tcgen05.wait::st, bar.sync to a named barrier. A separate MMA warp (a commit retires all its tcgen05 work) issues T TS MMAs under one elect.sync and one commit that flips the refill mbarrier. Two buffers, largest T (~28 bf16, ~20 NVFP4) [E0549][E0553][E0554]. Keep the read-scoreboard wait before an LDG overwrites STTM sources.
 - Payoff: bf16 N16 1884 vs 840 SS, NVFP4 N32 11287 vs 6554 MAC/SM/cy [E0553][E0554].
-- Limits: one CTA, weights in L1 and L2, so per-SM ceilings; DRAM decode is memory-bound. Cross-warp STTM to TS ordering not value-checked [E0553].
+- Limits: one CTA, a 16 KiB weight set resident in L1, and most in-loop LDGs probably removed by ptxas, so these are TMEM-staging and MMA ceilings with A already on chip; one real 4 KiB load per tile at ≤ ~126 B/cy per SM caps bf16 N16 at ~1024 MAC/SM/cy [U: re-analysis of E0553]. Feeding TS from L1, L2 or DRAM at these rates not measured; DRAM decode is memory-bound. Cross-warp STTM to TS ordering not value-checked [E0553].
 
 ### T13. On B300 FP4, set idesc bit 31 for K=96 and hold A in TMEM
 (B300 only)

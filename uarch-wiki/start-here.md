@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-11
+updated: 2026-12-17
 ---
 # Start here
 
@@ -32,7 +32,8 @@ kernel, and where to read next. Read it in full before you design a kernel.
    grid sized for 160 leaves a straggler second wave that cost 10-15 % of DRAM bandwidth in one
    stream [E0436, E0348]. Equal CTAs finish in wave-sized steps: on B200 a 297-CTA grid of 20 us
    CTAs at 2 CTAs per SM takes 40.22 us against 20.16 us for 296 CTAs [E0418].
-2. **Find the binding limit before optimising.** At E0599's tensor-load clock, B200's dense bf16
+2. **Find the binding limit before optimising.** At E0599's tensor-load clock with uniform 1.0
+   operand fills, B200's dense bf16
    tcgen05 peak is about 300 floating-point operations (FLOP) for every byte DRAM can deliver,
    computed here from 2.23 PFLOP/s (4096 MACs per SM per cycle [E0590] on 148 SMs at 1.843 GHz
    [E0599]) against 7.38 TB/s, the top of B200's 7.33-7.38 TB/s read rate with 256-bit loads
@@ -65,7 +66,10 @@ kernel, and where to read next. Read it in full before you design a kernel.
    6.20-6.36 TB/s and copies 6.06-6.11 TB/s [E0348, E0354]. B300 reads at 7.10-7.27 TB/s over all
    cells on its two boards (7.15-7.22 with 256-bit loads), and 7.17-7.27 in the matched pair whose
    B200 control passed, 0.5-2.5 % below its partner [E0348, E0597]. The RTX PRO 6000 reads at
-   1538 GB/s [E0463]. Under 10 s synthetic tcgen05 and HMMA loads on uniform data, B200 ran at
+   1538 GB/s [E0463]. Random loads spread over more than 64 GiB are limited by L2 TLB misses: on
+   B200, whole-chip random 8-byte loads ran at 36.4 G loads/s over 64 GiB and 7.9 over 170 GiB,
+   while sequential reads were unaffected ([memory-hierarchy](memory-hierarchy.md#tlb)) [E0656].
+   Under 10 s synthetic tcgen05 and HMMA loads on uniform data, B200 ran at
    1.843-1.844 GHz on one board and B300 at 1.9047 GHz, 6.2-6.3 % below their NVML clocks [E0599],
    and B300's bf16 level matched on two more boards [E0591]. A dense bf16 GEMM burst drove B200 into
    its 1000 W power cap, and kernels under the cap measured 1016-1368 MHz in-kernel [E0588, E0589].
@@ -83,8 +87,10 @@ kernel, and where to read next. Read it in full before you design a kernel.
    124.8-126.8 bytes per cycle into shared memory through TMA, but only when each box row is a whole number of
    128-byte lines starting on a 128-byte line in global memory, the shared row start agrees with
    the global one modulo 32 B, and, as a guideline for 2D rings, no more than about 24 ops are
-   queued per SM [E0585]. On B200, 32 queued 1D 4-KiB copies still ran at the engine ceiling; on
-   B300 the same cell partly collapsed to 109-115 bytes per cycle [E0587]. Rows that are not a whole
+   queued per SM [E0585]. In E0585's bandwidth-grid kernel, whose producer loop takes 228 cycles per
+   copy, 32 queued 1D 4-KiB copies still ran at the engine ceiling on B200, and on B300 the same cell
+   partly collapsed to 109-115 bytes per cycle [E0587]. In E0585's 1D ring kernel the same 32
+   copies already collapsed on B200 [E0585], so the onset depends on the kernel. Rows that are not a whole
    number of 128-byte lines are cut at 128-byte lines, and each piece costs one cycle for each part it
    has, where the parts are an unaligned head up to the next 32-byte boundary, a 32-byte-aligned body
    and an unaligned tail. So an aligned 160-byte row takes 2 cycles, and an aligned 48-byte row also
@@ -103,8 +109,10 @@ kernel, and where to read next. Read it in full before you design a kernel.
    or full fence invalidates the whole L1. Timed back to back, a `fence.sc` or `fence.acq_rel` at
    `.gpu` or `.cluster` scope costs about 266-271 cycles on B200 and B300 and 260-298 on RTX PRO
    6000, with or without a shared-memory store before each fence, against 6-14 cycles at `.cta`
-   scope [E0404]. A `.sys` fence costs about 3.0-3.3 thousand cycles from one SM, and once 24 or
-   more SMs fence it costs 7632-7646 cycles on B200 and 8750-8947 on B300 [E0471]. A release's
+   scope [E0404]. On single-GPU Modal B200s and B300s a `.sys` fence costs about 3.0-3.3 thousand
+   cycles from one SM, and once 24 or more SMs fence it costs 7632-7646 cycles on B200 and 8750-8947
+   on B300 [E0471]. On the two-B200 NVSwitch box the plateau already holds at 8 SMs, 7178-7550
+   cycles at 8 to 64 SMs and 5869-6125 at 148 [U: re-analysis of E0624]. A release's
    `MEMBAR.ALL.GPU` reads 179-206 cycles from a clean state, and its `ERRBAR` and `CGAERRBAR` retire
    about 86 cycles later, which a following `BSSY` or arrive waits for but a clock read does not.
    After an `STG`, an `ld.global` with L1 cold, an `ld.global.cg` or a bulk copy since the last
@@ -197,9 +205,13 @@ These are alphabetical by area; each page has the full list with conditions.
   says so.
 - The chip-wide DRAM write ceiling on B200, where the instruments disagree [E0462].
 - The bytes in flight near B200's DRAM ceiling, which were not measured [E0349].
-- Which resource binds the address-arithmetic slowdown: going from one address instruction per load to three
-  took a B200 L2-resident stream (1 MiB footprint, 16-byte `.cg` loads) from 81.4 to 45.6 bytes per
-  cycle per SM, and six more instructions cost nothing further [E0514].
+- What made E0513's contiguous-page arm faster than its alternate-page arms on a B200 L2-resident
+  1 MiB stream of 16-byte `.cg` loads, 81.4 against 45.6 bytes per cycle per SM. The arms differed
+  in both their address code and their address set, and the arms said to add six more instructions
+  ran the same instructions with a different runtime mask, so no arm isolated address arithmetic.
+  In an earlier build of the same kernel the contiguous set read 53.1 to 53.7 and two alternate-page
+  sets 62.4 to 63.3, so the compiled code moves the rate by up to 1.5 times with the address set
+  fixed [E0513, E0514].
 - How the SM clock and the L2 clock behave over minutes and under a power cap, what selects the
   L2 clock's mode [E0588, E0599], and why B300's HMMA rate dipped chip-wide by 8.6 % and 10.5 % for
   about 100 ms while its SM clock rose from 1905 to about 1920 MHz, in both runs of a 500 ms arm
