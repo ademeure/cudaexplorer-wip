@@ -81,6 +81,43 @@ def _decode_back_ok(rs, new_bytes: bytes, kernel, intended) -> bool:
     return all(norm(got.get(i, "")) == norm(w) for i, w in intended)
 
 
+def _nothing_gained(rep: dict) -> Optional[str]:
+    """Why a reordering plan whose bytes changed is still worth no new state, or None. It moved, renamed, folded
+    and removed nothing, and its model predicts no fewer cycles, with fast or slow memory loads, so a new state
+    would only invite a paid hardware verdict on a change predicted to be worth nothing (a megakernel's
+    whole-kernel plan added two .reuse flags and moved nothing). The model does not price .reuse flags, so a
+    plan of those alone is said in the reason and saved only by force. A local "obvious" plan and a load
+    coalescing change bytes on purpose, so they count."""
+    plan = rep.get("plan") or {}
+    cycles = plan.get("predicted_cycles")
+    changed = ("folded_retries", "hoisted", "uniform_uses_renamed", "removed_uniform")
+    # Only a plan the model priced (its reorder search ran) can be said to gain nothing. A region the scheduler
+    # could not reorder switches reorder off itself, and its identity refill may repair NVIDIA's broken control
+    # words at a cost in cycles (reschedule.py, baseline_invalid), which prices nothing.
+    # In an explicit region a fill rung on rows that did not move is that repair too, priced or not: there the
+    # planner fills an unmoved order only when preserving NVIDIA's own words failed their check, or when the fill
+    # is faster (sched.py plan_kernel_schedule). A whole-kernel plan (its facts count its
+    # `runs`) always asks for the fill rung (reschedule.py _move_runs), so its tier says nothing: the megakernel's idle plan is one.
+    filled = "runs" not in plan and str((rep.get("sched") or {}).get("tier") or "").startswith("fill")
+    if (not isinstance(cycles, dict) or filled or rep.get("n_moved") or rep.get("n_renamed")
+            or plan.get("coalesced") or plan.get("effort") == "obvious" or any(plan.get(k) for k in changed)):
+        return None
+    after, before = rep.get("model_makespan"), rep.get("static_stall_sum_before")
+    fewer = lambda a, b: isinstance(a, int) and isinstance(b, int) and a < b  # noqa: E731
+    if (fewer(after, before) or fewer(rep.get("stall_cycle_delta"), 0)
+            or fewer(cycles.get("after"), cycles.get("before"))
+            or fewer(cycles.get("after_miss"), cycles.get("before_miss"))):
+        return None
+    reuse = (f"; it would change .reuse flags {plan['reuse_before']} → {plan['reuse_after']}"
+             if isinstance(plan.get("reuse_after"), int) and plan.get("reuse_after") != plan.get("reuse_before")
+             else "; it would move .reuse flags, as many as before" if plan.get("reuse_added") else "")
+    # Force asks the scheduler again with its gain checks off, so it may reorder rows the model calls no faster
+    # rather than save this plan as it is
+    return (f"it moved and renamed nothing, and its model predicts no gain (makespan {before} → {after})"
+            f"{reuse}, so it saved no new state. Force schedules again without the gain checks, which may "
+            f"reorder rows the model calls no faster")
+
+
 def _kbox_sha256(data: bytes) -> str:
     import hashlib
     return hashlib.sha256(data).hexdigest()
@@ -322,6 +359,12 @@ def _op_kbox_reschedule(cfg: _OpConfig, body: dict) -> Tuple[int, dict]:
                                                  "saved no patch and did not move the active patch",
                      "based_on": base_id, **summary,
                      "elapsed_ms": _ms(t0)}
+    idle = None if force or hardware or not feats["reorder"] else _nothing_gained(rep)
+    if idle:
+        # force saves the candidate anyway; the hardware preset's refill is the change it was asked for, and a
+        # refill with reorder off may repair NVIDIA's broken words at a cost (reschedule.py, baseline_invalid)
+        return 200, {"ok": True, "stage": "done", "name": name, "applied": False, "reason": idle,
+                     "based_on": base_id, **summary, "elapsed_ms": _ms(t0)}
 
     from ..sasspatch import sha256_bytes
     # a reused working name: _record_prebuilt_patch allocates the id and copies

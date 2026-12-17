@@ -1,0 +1,66 @@
+# rmsnorm_fp8_quant: a kbox climb task written as a KernelScope launch plan
+# (studio/kernelbox/docs/CLIMB.md, studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# x[T, D] bf16, w[D] bf16 -> q[T, D] e4m3 codes, scale[T] f32
+
+grid = "T"
+block = 256
+outputs = ["q", "scale"]
+tol = { q = { atol = 0, rtol = 0 }, scale = { atol = 0, rtol = 1e-4 } }
+default_shape = "check_t5"
+
+[dims]
+D = 7168
+
+[args]
+x = { fill = "randn", n = "T * D", seed = 11 }
+w = { fill = "randn", n = "D", seed = 12 }
+q = { fill = "zero", n = "T * D" }
+scale = { fill = "zero", n = "T" }
+T = "T"
+D = "D"
+eps = 1e-6
+
+[shapes.check_t5]
+T = 5
+
+[shapes.t1]
+target = true
+check = "args"
+T = 1
+
+[shapes.t64]
+target = true
+check = "args"
+T = 64
+
+[shapes.t4096]
+target = true
+check = "args"
+T = 4096
+
+[shapes.t32768]
+target = true
+check = "args"
+T = 32768
+
+[task]
+name = "rmsnorm_fp8_quant"
+summary = "Fused RMSNorm then per-token dynamic FP8 e4m3 quantization, bf16 in (DeepSeek-V3 hidden size 7168)"
+arch = "sm_120a"
+entry = "rmsnorm_fp8_quant"
+
+[task.check]
+reference = "ref.py:rmsnorm_fp8_quant"
+# q: exact e4m3 codes, but up to 0.1% may sit one code off (an exact tie,
+# or a product the kernel's fp32 rounds across a code boundary)
+max_bad_frac = { q = 0.001, scale = 0 }
+input_variants = ["randn*1000", "randn*0.001", "neg", "zeros", "zeros+eps", "abs"]
+
+[task.sol]
+bytes = "2 * T * D + T * D + 4 * T + 2 * D"
+flops = "6 * T * D"
+peak_bw = "gddr7"
+
+[task.timing]
+benchtime = 0.2

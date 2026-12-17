@@ -96,7 +96,7 @@ static int wait_stream_poll(CUstream st, uint32_t timeout_ms, CUdevice dev,
         }
         if (elapsed_ns >= budget_ns
             /* once more: a worker descheduled after a NOT_READY wakes past the
-               deadline, and a fault meanwhile must not read as a timeout (#1802) */
+               deadline, and a fault meanwhile must not read as a timeout */
             && (qr = cuStreamQuery(st)) == CUDA_ERROR_NOT_READY) {
             fprintf(stderr,
                     "[worker] Stream sync timeout after %u ms\n",

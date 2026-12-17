@@ -1,0 +1,32 @@
+# Launch plan for vec_rms (docs/PLAN_SWEEPS.md): rms = sqrt(mean(x * x)), one vector.
+grid = "min(ceil_div(n, 1024), 1024)"   # 4 elements a thread, at most 1024 blocks
+block = 256
+atol = 0
+rtol = 1e-6
+outputs = ["rms"]                       # partial and done are work space
+default_shape = "check"                 # what a verb with no `shape` runs
+
+[dims]
+n = 1048576
+
+[args]
+x = { fill = "const", n = "n", value = 2.0 }   # every x is 2.0: the RMS is 2.0 at any n
+partial = { fill = "zero", n = 1024 }           # one partial sum per block (grid <= 1024)
+done = { fill = "zero", n = 1 }                 # blocks finished; the last block resets it
+rms = { fill = "zero", n = 1 }
+n = "n"
+
+[expected]
+rms = [2.0]                             # one value, so it judges every size
+
+[shapes.check]                          # one block, a partial one: the edge cases
+n = 1000
+
+[shapes.big]                            # 256 MB of x: the size that is timed
+n = 67108864
+
+[sweep]
+points = []                             # no declared shape: only the generated points
+product = { n = [1024, 4096, 16384, 65536, 262144, 1048576, 4194304, 16777216, 67108864] }
+draw = { seed = "lesson", n = { range = [1000, 50000000], count = 3 } }   # held-out odd sizes
+max_points = 16

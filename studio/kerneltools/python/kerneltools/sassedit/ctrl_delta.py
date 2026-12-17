@@ -28,6 +28,7 @@ byte for byte against nvdisasm's own listings."""
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import struct
 import threading
@@ -280,16 +281,16 @@ def _reads_alike(pairs, arch: str, named=frozenset(), binary=None) -> bool | Non
     return None if called and texts is None else False
 
 
-def _words_once(ics, arch):
+def _words_once(ics, arch, raw=False):
     """rsi_core.nvdisasm.words_once under _WORDS_TIMEOUT_S, or None with no call while a call that
-    ran out its time in this session is less than _STUCK_S old."""
+    ran out its time in this session is less than _STUCK_S old. ``raw`` is words_once's."""
     session = _session()
     if time.monotonic() < session.words_stuck_until:
         return None
     began = time.monotonic()
     texts = None
     try:
-        texts = nvd.words_once(ics, arch, timeout=_WORDS_TIMEOUT_S)
+        texts = nvd.words_once(ics, arch, timeout=_WORDS_TIMEOUT_S, raw=raw)
         return texts
     finally:
         if texts is None and time.monotonic() - began >= _WORDS_TIMEOUT_S * 0.9:
@@ -424,6 +425,149 @@ def swap_high_halves(text: str, pairs) -> str | None:
         lines[i + 1] = lines[i + 1].replace(hi, "/* 0x%016x */" % (new >> 64))
         done.add(at)
     return "\n".join(lines) if len(done) == len(want) else None
+
+
+def render_variant(data: bytes, ruler: str | None, listing) -> str | None:
+    """A -hex listing of ``data`` made from the same pass's listing of bytes this session's gate kept
+    under the nvdisasm whose tag is ``ruler``, when ``data`` is an instruction variant of them that the
+    gate accepts by its words (:func:`accepts`' rule): the same frame (:func:`_same_frame`), only .text
+    words changed, none of them named (:func:`_named`), PC-relative or with stall 0 before or after (as
+    :func:`_sibling`), and one word-mode call reading every old and new word as legal and each word
+    that changed in scheduling bits alone as the instruction it was. Each changed row then holds its
+    new word's halves, and a word whose instruction changed holds the text word mode printed for it,
+    placed where nvdisasm's own formatter put the old word's (:func:`_place`). ``listing(other)`` is
+    that cubin's listing as held for that binary, or None. None when nothing renders, which costs one
+    word-mode call at most. KernelScope's oracle gate only compares a rendering with nvdisasm's own pass
+    over the same bytes, which decides (nvtools_disasm._render_variant), so a rendering is never kept
+    anywhere. It writes nothing."""
+    data = bytes(data)
+    if not _keeps(data, ruler):
+        return None
+    gated = _gated()
+    with _LOCK:             # newest first, as accepts tries them
+        rows = [(b, arch) for rs in reversed(gated.values()) for b, arch, r in rs
+                if r == ruler and len(b) == len(data) and b != data]
+    got = _sections(data) if rows else None
+    if not got or not got[0]:
+        return None
+    texts, ranges = got
+    tried, named = 0, None
+    for old, arch in rows:
+        if tried == _TRIES:
+            break
+        if not _same_frame(old, data, texts):
+            continue
+        pairs = _changed(old, data, texts, ranges, sched_only=False)
+        if not pairs:
+            continue
+        tried += 1
+        moved = [p for p in pairs if (p[2] ^ p[3]) & ~_ctrl.SCHED_MASK]
+        if not moved:
+            return None                         # a stall-only variant: render's own
+        if any(_ctrl.get(w, "stall") == 0 for p in pairs for w in p[2:]):
+            return None
+        named = _named(data) if named is None else named
+        if named is None or any((p[0], p[1]) in named for p in moved):
+            return None
+        text = listing(old)
+        if text is None:
+            continue
+        try:
+            got = _words_once([p[2] for p in pairs] + [p[3] for p in pairs], arch, raw=True)
+        except (nvd.Error, nvd.Unavailable, OSError):
+            got = None
+        if got is None:
+            return None                         # a word refused or no answer: no second call
+        readings = list(zip(got, got[len(pairs):]))
+        for (_sec, _off, ow, nw), (old_row, new_row) in zip(pairs, readings):
+            if nvd.is_pc_relative(old_row[1]) or nvd.is_pc_relative(new_row[1]):
+                return None
+            if not (ow ^ nw) & ~_ctrl.SCHED_MASK and old_row[1] != new_row[1]:
+                return None
+        return _place(text, pairs, readings)
+    return None
+
+
+# A -hex listing's instruction row: its address, the text up to its ";" and the low half's comment,
+# which stands in one column for the whole listing (the high half's comment is the next line).
+_ROW_RE = re.compile(r"^(\s*/\*([0-9a-f]+)\*/)(\s+)(.*?;)(\s+)(/\* 0x([0-9a-f]{16}) \*/)$")
+_LOW = (1 << 64) - 1
+
+
+def _place(text: str, pairs, readings) -> str | None:
+    """``text``, a -hex listing of the old words of ``pairs`` ([(section, offset, old, new)]), with each
+    pair's row holding its new word: the new text where nvdisasm's formatter put the old one, shifted
+    by however far word mode moved the new text from the old (``readings``, each pair's old and new
+    ``(column, row)`` from one word-mode call), and both new halves. None unless every pair's row is
+    found once with its old word's halves and word mode's old row as its text, every row's hex comment
+    stands in one column, and no changed row, old or new, is as wide as the widest other row, since
+    nvdisasm moves that column with the widest row (:func:`_width`)."""
+    lines = text.split("\n")
+    want = {(sec, off): i for i, (sec, off, _old, _new) in enumerate(pairs)}
+    sec, found, longest, col = None, {}, 0, None
+    for i, ln in enumerate(lines):
+        m = _SECTION_RE.match(ln)
+        if m:
+            sec = m.group(1) if m.group(1).startswith(".text.") else None
+            continue
+        m = _ROW_RE.match(ln)
+        if m is None:
+            continue
+        at_col = len(ln) - len(m.group(6))
+        if col is None:
+            col = at_col
+        elif at_col != col:
+            return None
+        at = (sec, int(m.group(2), 16))
+        if sec is not None and at in want:
+            if at in found:
+                return None
+            found[at] = (i, m)
+        else:
+            longest = max(longest, _width(len(m.group(1)) + len(m.group(3)), m.group(4)))
+    if len(found) != len(want):
+        return None
+    for at, (i, m) in found.items():
+        _sec, _off, ow, nw = pairs[want[at]]
+        (old_col, old_row), (new_col, new_row) = readings[want[at]]
+        high = "/* 0x%016x */" % (ow >> 64)
+        if int(m.group(7), 16) != ow & _LOW or i + 1 >= len(lines) or lines[i + 1].strip() != high \
+                or old_row != m.group(4):
+            return None
+        lead = len(m.group(1))
+        start = lead + len(m.group(3)) - old_col + new_col
+        head = m.group(1) + " " * (start - lead) + new_row
+        if start <= lead or _width(start, new_row) >= longest or _width(lead + len(m.group(3)), m.group(4)) >= longest:
+            return None
+        lines[i] = head + " " * (col - len(head)) + "/* 0x%016x */" % (nw & _LOW)
+        lines[i + 1] = lines[i + 1].replace(high, "/* 0x%016x */" % (nw >> 64))
+    return "\n".join(lines)
+
+
+def warm_words(data: bytes, listing: str) -> None:
+    """Start the fork-server decoder that :func:`render_variant`'s word call needs up, for the arch
+    ``listing`` names, with one uncached word-mode call over ``data``'s first instruction word: a decoder
+    that is up answers it in a few ms, and one that is not starts now, so the next variant renders instead
+    of waiting for its whole pass. Nothing runs where no fork server is built (a Mac, whose nvdisasm runs
+    remotely) or where the door keeps nothing (a guest's request), whose variants never render. The
+    caller runs it off its own path."""
+    folder = nvd.forkserver_dir()
+    arch, got = _target(listing), _sections(bytes(data))
+    if (arch is None or not got or not got[0] or not nvd.cache_on() or folder is None
+            or not os.path.isfile(os.path.join(folder, "nvfs.so"))):
+        return
+    off = got[0][0][1]
+    try:
+        nvd.words([bytes(data[off:off + 16])], arch, cache=False, timeout=30)
+    except (nvd.Error, nvd.Unavailable, OSError):
+        pass
+
+
+def _width(start: int, text: str) -> int:
+    """How wide nvdisasm counts a row whose ``text`` starts at column ``start`` when it places the hex
+    column: its length plus its predicate's again. A sm_89 row of 78 characters whose predicate is
+    "@!P1 " moved the column past one of 80 (variant_sweep.py), so a predicate counts twice."""
+    return start + len(text) + (len(text.split(" ", 1)[0]) + 1 if text.startswith("@") else 0)
 
 
 def _find(gated, data: bytes):
@@ -649,4 +793,5 @@ def judge(data: bytes, ruler: str | None):
     return make, keep
 
 
-__all__ = ["fence", "replaced", "render", "swap_high_halves", "accepts", "judge", "keep_listed"]
+__all__ = ["fence", "replaced", "render", "render_variant", "warm_words", "swap_high_halves",
+           "accepts", "judge", "keep_listed"]

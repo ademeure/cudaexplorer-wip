@@ -2,7 +2,7 @@
 witness index (witnesses.json from viewer/build.py) and its live overlay, /api/variant_sample,
 /api/witness search and certification, modifier witnesses, the sampleable list and certified
 defaults. State lives on `app.witness`. Offline tools use tool_app, base_witness_ic, search,
-oracle_batch, load_ctx, and pin_modifier_order (end of file).
+oracle_batch, load_ctx, modifier_witness_one and pin_modifier_order (end of file).
 """
 from __future__ import annotations
 
@@ -19,11 +19,12 @@ import time
 
 import schema_decode as SD
 import witness_contract as WC
+import witness_search as WS
 from rsi_core.sass_text import squash_ws
 from viewer.server import config as VC
 from viewer.server import corpus as C, decode as DEC, disasm as D, evidence as EV
 from viewer.server import memory as MEM, search as S
-from viewer.server.cache import LRU, PER_ARCH
+from viewer.server.cache import LRU, PER_ARCH, FileMemo
 from viewer.server.http import _json_object, _qs, carry_context
 
 
@@ -393,7 +394,7 @@ def _witnesses(app, arch: str | None = None) -> dict:
                         print(f"Witness index: corpus index changed since the "
                               f"build — dropped kernel-linked witnesses for "
                               f"{n} vks (rowcache encodings kept); rerun "
-                              f"--build-witnesses", file=sys.stderr)
+                              f"serve.py --build-witnesses", file=sys.stderr)
                 print(f"Witness index loaded: {len(vks)} variant keys "
                       f"({path}, {arch})", file=sys.stderr)
             except (OSError, UnicodeError, ValueError) as exc:
@@ -976,6 +977,14 @@ def _api_witness_search(app, schema, asm, arch, vk, v, ck) -> dict:
         except Exception:
             pass
     add(base, "schema-default", 40)
+    # Where none of those lands, a bounded deterministic search of the schema proposes more words;
+    # nvdisasm certifies them like the rest.
+    seed_ics = [row["ic"] for row in candidates]
+    search = WS.search_witness_candidates(schema, vk, seeds=seed_ics)
+    known = {row["ic"] for row in candidates}
+    for ic in search.witnesses:
+        if ic not in known:
+            add(ic, "schema-search", 50)
     try:
         selected, receipts = certify_witness_candidates(app,
             schema, arch, vk, candidates)
@@ -989,9 +998,9 @@ def _api_witness_search(app, schema, asm, arch, vk, v, ck) -> dict:
             rejected[reason] = rejected.get(reason, 0) + 1
     res = {
         "ok": True, "matched": selected is not None, "vk": vk,
-        "search": {"status": "shipped", "probes": 0,
-                   "budget": 0,
-                   "route_matches": sum(row.get("landed_vk") == vk for row in receipts),
+        "search": {"status": search.status, "probes": search.probes,
+                   "budget": search.budget,
+                   "route_matches": len(search.witnesses),
                    "certified": sum(row.get("certified") is True
                                     for row in receipts),
                    "rejected": rejected},
@@ -1010,6 +1019,343 @@ def _api_witness_search(app, schema, asm, arch, vk, v, ck) -> dict:
         if ck[-1] is not None:
             app.witness.variant_witness[ck] = dict(res)
     return res
+
+
+def _sass_head(text: str | None) -> str:
+    """The upper-cased head token of one SASS line, guard predicate stripped ("" for none)."""
+    body = re.sub(r"^@!?U?P(?:T|\d+)\s+", "", (text or "").strip(), flags=re.I)
+    return body.split(None, 1)[0].upper() if body else ""
+
+
+def sass_mnemonic(text: str | None) -> str:
+    """The bare opcode mnemonic of one SASS line (predicate stripped)."""
+    return _sass_head(text).split(".")[0]
+
+
+def sass_has_head_token(text: str | None, token: str) -> bool:
+    """True when `token` is a contiguous modifier chain in the SASS head."""
+    parts = _sass_head(text).split(".")[1:]
+    needle = str(token or "").upper().split(".")
+    return bool(needle) and any(parts[i:i + len(needle)] == needle for i in range(len(parts) - len(needle) + 1))
+
+
+def _modifier_source_ic(app, schema: dict, asm, source: dict,
+                        base_ic: int | None = None) -> tuple[int, dict] | None:
+    """One schema-declared modifier value as an exact routed IC, by dictionary key (SYNTH aliases
+    expose only source_key); `base_ic` starts from a known-good encoding (_witness_seeds)."""
+    key = str(source.get("schema_key") or "")
+    v = (schema.get("variants") or {}).get(key)
+    if not isinstance(v, dict):
+        return None
+    kind = source.get("kind")
+    if kind == "group":
+        try:
+            index = int(source.get("group_index"))
+            raw = int(source.get("value"))
+            group = (v.get("modifier_groups") or [])[index]
+        except (IndexError, TypeError, ValueError):
+            return None
+        values = group.get("values") or {}
+        if str(raw) not in values and raw not in values:
+            return None
+        ic = base_ic if base_ic is not None else base_witness_ic(v)
+        wins = (group.get("bits")
+                or ([[group["start"], group["len"]]]
+                    if "start" in group and "len" in group else []))
+        if not wins:
+            return None
+        shift = 0
+        for start, length in wins:
+            ic = DEC._set_field(ic, int(start), int(length),
+                            (raw >> shift) & ((1 << int(length)) - 1))
+            shift += int(length)
+        for rec in _route_parts(v):
+            if "value" in rec:
+                ic = DEC._set_field(ic, rec["start"], rec["len"], rec["value"])
+    elif kind == "constant":
+        token = str(source.get("token") or "")
+        if token not in {str(value) for value in
+                         (v.get("constant_modifiers") or [])}:
+            return None
+        ic = base_ic if base_ic is not None else base_witness_ic(v)
+    elif kind == "flag":
+        try:
+            bit = int(source.get("bit"))
+        except (TypeError, ValueError):
+            return None
+        if not any(isinstance(f, dict) and f.get("bit") == bit
+                   for f in (v.get("flags") or [])):
+            return None
+        seed = DEC._flag_witness(app, schema, asm, key, v, bit)
+        if seed is None:
+            return None
+        ic = seed | (1 << bit)
+    else:
+        return None
+    try:
+        if SD.find_variant_key(schema, ic) != key:
+            return None
+    except Exception:
+        return None
+    return ic, v
+
+
+def _expand_group_sources(schema: dict, sources: list, *,
+                          per_source: int = 4, cap: int = 512) -> list:
+    """Re-expand group sources to equal-string sibling keys (one string, several keys, some legal):
+    the client's key first, then up to per_source-1 siblings."""
+    out: list = []
+    for source in sources:
+        if len(out) >= cap:
+            break
+        out.append(source)
+        if not isinstance(source, dict) or source.get("kind") != "group":
+            continue
+        try:
+            v = (schema.get("variants") or {})[
+                str(source.get("schema_key") or "")]
+            group = (v.get("modifier_groups") or [])[
+                int(source.get("group_index"))]
+            values = group.get("values") or {}
+            raw = int(source.get("value"))
+            want = values.get(str(raw), values.get(raw))
+        except (IndexError, KeyError, TypeError, ValueError):
+            continue
+        if want is None:
+            continue
+        added = 0
+        for k in sorted(values, key=lambda kk: int(kk)):
+            if added >= per_source - 1 or len(out) >= cap:
+                break
+            if int(k) == raw or values[k] != want:
+                continue
+            out.append({**source, "value": int(k)})
+            added += 1
+    return out
+
+
+def _witness_seeds(app, arch: str, key: str) -> list[int]:
+    """Up to four known-good encodings of variant `key`: its certified default, then its generated
+    examples, from the arch's witness file, which _witnesses serves only while it binds the arch's
+    schema."""
+    ent = _witnesses(app, arch).get(key) or {}
+    default = ent.get("default")
+    words = [default.get("ic_hex")] if isinstance(default, dict) and default.get("certified") else []
+    seeds: list[int] = []
+    for word in words + list(ent.get("generated") or ()):
+        try:
+            ic = int(str(word), 16)
+        except (TypeError, ValueError):
+            continue
+        if ic not in seeds:
+            seeds.append(ic)
+    return seeds[:4]
+
+
+def _modifier_witness_one(app, claim: dict) -> dict:
+    arch = str(claim.get("arch") or "").strip().lower()
+    token = str(claim.get("token") or "").strip()
+    op = str(claim.get("op") or "").strip()
+    absent = [str(a).strip().lower() for a in (claim.get("absent_archs") or [])]
+    sources = claim.get("sources")
+    base = {"arch": arch, "token": token, "op": op}
+    if (not arch or not token or not op or not isinstance(sources, list)
+            or len(sources) > 256 or len(absent) > 16):
+        return {**base, "status": "inconclusive", "error": "bad modifier claim"}
+    try:
+        ctx = app.arch_ctx(arch)
+    except (KeyError, OSError, RuntimeError, ValueError) as exc:
+        return {**base, "status": "inconclusive",
+                "error": f"arch context unavailable ({type(exc).__name__})"}
+    schema = ctx["schema"] if ctx else app.schema
+    asm = ctx["asm"] if ctx else app.asm
+    sources = _expand_group_sources(schema, sources)
+    reasons: list[str] = []
+    diagnostic: dict = {}
+    # Each source starts from its variant's known-good encodings, then from the schema's base word.
+    attempts: list[tuple[dict, int | None]] = []
+    for source in sources:
+        if isinstance(source, dict):
+            seeds = _witness_seeds(app, arch, str(source.get("schema_key") or ""))
+            attempts += [(source, ic) for ic in seeds] + [(source, None)]
+    for source, seed in attempts:
+        built = _modifier_source_ic(app, schema, asm, source, base_ic=seed)
+        if built is None:
+            reasons.append("source does not route to its declaring variant")
+            continue
+        ic, v = built
+        try:
+            ours = SD.decode_ic(v, ic)
+        except Exception as exc:
+            reasons.append(f"schema decode failed: {type(exc).__name__}")
+            continue
+        owner_oracle = D._cross_disasm_one(app, ic, VC.nvdisasm_arch(arch))
+        if "error" in owner_oracle:
+            # No nvdisasm here: no source can be checked, and an unchecked claim is not a rejected one.
+            return {**base, "status": "inconclusive", "off": True,
+                    "error": "nvdisasm is not available on this server, so the claim was not checked"}
+        oracle_sass = owner_oracle.get("sass")
+        if oracle_sass and sass_mnemonic(oracle_sass) != op.split(".")[0].upper():
+            reasons.append("owning-SM oracle prints another mnemonic")
+            continue
+        if not oracle_sass:
+            reasons.append("owning-SM oracle rejects bits")
+            diagnostic = {"ic_hex": f"{ic:032x}",
+                          "vk": source.get("variant"),
+                          "schema_sass": ours, "oracle_sass": None}
+            continue
+        if squash_ws(ours) != squash_ws(oracle_sass):
+            reasons.append("schema decode disagrees with owning-SM oracle")
+            diagnostic = {"ic_hex": f"{ic:032x}",
+                          "vk": source.get("variant"),
+                          "schema_sass": ours, "oracle_sass": oracle_sass}
+            continue
+        if not sass_has_head_token(oracle_sass, token):
+            reasons.append("owning-SM oracle output lacks token")
+            diagnostic = {"ic_hex": f"{ic:032x}",
+                          "vk": source.get("variant"),
+                          "schema_sass": ours, "oracle_sass": oracle_sass}
+            continue
+        absent_rows = []
+        contradicted = False
+        operational = False
+        for other in absent:
+            if other == arch or other not in app.known_archs():
+                operational = True
+                reasons.append(f"invalid absent architecture {other!r}")
+                break
+            verdict = D._cross_disasm_one(app, ic, VC.nvdisasm_arch(other))
+            row = {"arch": other, **verdict}
+            absent_rows.append(row)
+            if "error" in verdict:
+                operational = True
+                reasons.append(f"{other} oracle unavailable")
+                break
+            other_sass = verdict.get("sass")
+            if (other_sass and
+                    squash_ws(other_sass) == squash_ws(oracle_sass)):
+                contradicted = True
+                reasons.append(f"{other} decodes the same bits identically")
+                diagnostic = {"ic_hex": f"{ic:032x}",
+                              "vk": source.get("variant"),
+                              "schema_sass": ours, "oracle_sass": oracle_sass,
+                              "absent": absent_rows}
+                break
+            if other_sass and sass_has_head_token(other_sass, token):
+                if (app.cfg.op_identity_probe
+                        and sass_mnemonic(other_sass)
+                        != sass_mnemonic(oracle_sass)):
+                    row["renders_as"] = sass_mnemonic(other_sass)
+                    continue
+                contradicted = True
+                reasons.append(f"{other} still decodes the claimed-absent token")
+                diagnostic = {"ic_hex": f"{ic:032x}",
+                              "vk": source.get("variant"),
+                              "schema_sass": ours, "oracle_sass": oracle_sass,
+                              "absent": absent_rows}
+                break
+        if operational or contradicted:
+            continue
+        public_vk = str(source.get("variant") or source.get("schema_key") or "")
+        return {
+            **base, "status": "verified", "ic_hex": f"{ic:032x}",
+            "vk": public_vk, "schema_key": source.get("schema_key"),
+            "source": source,
+            "schema_sass": ours, "oracle_sass": oracle_sass,
+            "absent": absent_rows,
+        }
+    # Unwitnessed claims stay diagnostic and cannot publish.
+    return {**base, "status": "rejected" if diagnostic else "inconclusive",
+            **diagnostic,
+            "error": "; ".join(dict.fromkeys(reasons))[:1024]
+                     or "no usable schema source"}
+
+
+
+
+def _modifier_xarch_index(app) -> dict:
+    """The verified claims of the published modifier witness file, by (arch, op, token); an unreadable
+    file is not cached."""
+    def load(path):
+        with open(path) as stream:
+            payload = json.load(stream)
+        rows = payload.get("claims") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            raise ValueError("no claims list")
+        meta = payload.get("_meta") if isinstance(payload.get("_meta"), dict) else {}
+        shas = meta.get("schema_sha256") if isinstance(meta.get("schema_sha256"), dict) else {}
+        index: dict = {"schema_sha256": shas}
+        for row in rows:
+            if not isinstance(row, dict) or row.get("status") != "verified":
+                continue
+            key = (
+                str(row.get("arch") or "").lower(),
+                str(row.get("op") or ""),
+                str(row.get("token") or ""),
+            )
+            index.setdefault(key, []).append(row)
+        return index
+    with app.witness.modifier_xarch_lock:
+        try:
+            return app.witness.modifier_xarch.get(os.path.join(app.schemas_dir, "modifier_xarch_evidence.json"), load) or {}
+        except (OSError, ValueError):
+            return {}
+
+
+def _published_modifier_witness(app, claim: dict) -> dict | None:
+    arch = str(claim.get("arch") or "").strip().lower()
+    op = str(claim.get("op") or "").strip()
+    token = str(claim.get("token") or "").strip()
+    absent = {
+        str(value).strip().lower()
+        for value in (claim.get("absent_archs") or [])
+    }
+    index = _modifier_xarch_index(app)
+    # The file's claims hold for the schemas it was published with: every arch the claim names must
+    # still be served with those bytes.
+    shas = index.get("schema_sha256") or {}
+    if any(EV._served_sha(app, a) != shas.get(a) for a in absent | {arch}):
+        return None
+    for row in index.get((arch, op, token), ()):
+        if absent <= set(row.get("absent_archs") or ()):
+            return dict(row)
+    return None
+
+
+def api_modifier_witness(app, body: bytes) -> dict:
+    """Certify vocabulary differences with cross-SM oracle witnesses: our decode equals nvdisasm on
+    the owning SM, carries the token, and the same bits lose it on every arch claimed absent."""
+    req, error = _json_object(body)
+    if error:
+        return error
+    claims = req.get("claims")
+    if not isinstance(claims, list) or len(claims) > 256:
+        return {"ok": False,
+                "error": "claims must be a list of at most 256 entries"}
+    def check(claim):
+        if not isinstance(claim, dict):
+            return {"status": "inconclusive", "error": "bad claim"}
+        # each claim holds its own arch, for its own check only
+        with MEM.request(app):
+            published = _published_modifier_witness(app, claim)
+            if published is not None:
+                published["evidence"] = "published-exhaustive-artifact"
+                return published
+            # A new witness needs nvdisasm on each arch, which a shared studio keeps off.
+            if app.cfg.shared:
+                return {"status": "inconclusive", **D.off(D.NVDISASM_OFF)}
+            return _modifier_witness_one(app, claim)
+
+    # A fixed parallel frontier keeps large vocabularies from blocking other claims.
+    if len(claims) < 2:
+        results = [check(c) for c in claims]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(
+                max_workers=min(16, len(claims)),
+                thread_name_prefix="modifier-witness") as executor:
+            results = list(executor.map(carry_context(check), claims))
+    return {"ok": True, "results": results}
+
 
 
 def api_sampleable(app, query_string: str = "") -> dict:
@@ -1074,10 +1420,13 @@ class State:
         self.flag_witness = LRU(8192)
         self.variant_witness = LRU(4096)
         self.orphan_seq = itertools.count()
+        self.modifier_xarch = FileMemo(PER_ARCH)
+        self.modifier_xarch_lock = threading.Lock()
 
 
 oracle_batch = _witness_oracle_batch
 search = _api_witness_search
+modifier_witness_one = _modifier_witness_one
 
 
 def tool_app(environ=None):

@@ -2,6 +2,7 @@
 import { escapeHtml, isPlaceholderToken, lifecycle, lsGet, lsSet, offSentence, state } from './core.js';
 import { buildOpHash, copyWithFlash, currentNavHash } from './nav.js';
 import { displayArch } from './arch.js';
+import { _isaFormsBandEl } from './isa.js';
 import { loadIcIntoBitEditor } from './decode.js';
 
 // Engine and contract: tools/modcombo.py; the carrier walk mirrors decoder.rs. The support search runs
@@ -755,11 +756,11 @@ function modcomboOpNameForVk(vk) {
 function _isaComboBandEl() {
   let band = document.getElementById('isaComboBand');
   if (!band) {
-    const results = document.getElementById('isaResults');
-    if (!results || !results.parentNode) return null;
+    const forms = _isaFormsBandEl();
+    if (!forms || !forms.parentNode) return null;
     band = document.createElement('div');
     band.id = 'isaComboBand';
-    results.parentNode.insertBefore(band, results.nextSibling);
+    forms.parentNode.insertBefore(band, forms);
   }
   return band;
 }

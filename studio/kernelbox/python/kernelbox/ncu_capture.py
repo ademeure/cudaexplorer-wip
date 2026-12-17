@@ -74,7 +74,7 @@ def _keep_failed(scratch: str) -> None:
 
 
 # The default fits an ordinary artifact (base64 inflates by 4/3; the store's cap is 32 MiB). The most a caller may
-# ask for is 50 MiB (ruling, 2026-11-17, after a full set's 289 MB report was refused at 24 MiB): its 67 MiB of base64
+# ask for is 50 MiB (after a full set's 289 MB report was refused at 24 MiB): its 67 MiB of base64
 # is filed under the store's larger cap for reports (mcp/tools/profile.py, _MAX_NCU_ARTIFACT_BYTES), and the
 # KernelScope serve pages it home 4 MiB at a time. Keep in lockstep with mcp/profile_items._MAX_NCU_REPORT_BYTES.
 DEFAULT_REPORT_MAX_BYTES = 16 * 1024 * 1024

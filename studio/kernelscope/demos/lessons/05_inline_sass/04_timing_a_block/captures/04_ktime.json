@@ -1,0 +1,396 @@
+{
+ "call": {
+  "args": {
+   "function": "spline_eval",
+   "gpu_type": "RTX-PRO-6000",
+   "points": {
+    "marks": true
+   },
+   "quick": true,
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/points": [
+   {
+    "fired": 8192,
+    "id": 0,
+    "kind": "mark",
+    "note": "mark 'read inputs': one clock read at 0x80",
+    "pc": "0x80",
+    "row": 8,
+    "text": "LDC.64 R2, c[0x0][0x380]",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 1,
+    "kind": "bracket",
+    "note": "bracket 'load': #18 (1 rows, 0x110\u20130x110), timed from its first row to the slot after its last; it starts on the sb_wait at 0x110: its entry stamp is that wait's arrival (pre) stamp, one clock read, and the wait stays a wait point; shared capture: the pre stamp rides a neighbour's (one CS2R, one word)",
+    "pc": "0x110",
+    "row": 17,
+    "span": {
+     "max": 4730,
+     "mean": 717.1,
+     "med": 281,
+     "min": 4,
+     "n": 8192,
+     "p5": 4,
+     "p95": 2798
+    },
+    "text": "LDG.E.128.CONSTANT R12, desc[UR6][R6.64]",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 2,
+    "kind": "bracket",
+    "note": "bracket 'horner': #19\u2013#21 (3 rows, 0x120\u20130x140), timed from its first row to the slot after its last; it starts on the sb_wait at 0x120: its entry stamp is that wait's arrival (pre) stamp, one clock read, and the wait stays a wait point; shared capture: the pre stamp rides a neighbour's (one CS2R, one word)",
+    "pc": "0x120",
+    "row": 18,
+    "span": {
+     "max": 7423,
+     "mean": 5238.6,
+     "med": 5373,
+     "min": 2022,
+     "n": 8192,
+     "p5": 3787,
+     "p95": 6364
+    },
+    "text": "FFMA R3, R15, R4, R14",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 3,
+    "kind": "mark",
+    "note": "mark 'store': one clock read at 0x150",
+    "pc": "0x150",
+    "row": 21,
+    "text": "LDC.64 R2, c[0x0][0x398]",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 4,
+    "kind": "mark",
+    "note": "mark 'stg issued': one clock read at 0x170",
+    "pc": "0x170",
+    "row": 23,
+    "text": "STG.E desc[UR6][R2.64], R5",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 5,
+    "kind": "entry",
+    "pc": "0x0",
+    "row": 0,
+    "text": "LDC R1, c[0x0][0x37c]",
+    "warps": 8192
+   },
+   {
+    "fired": 0,
+    "id": 6,
+    "kind": "exit",
+    "note": "guarded EXIT: it falls through when the guard is false, so the epilogue must carry the same guard",
+    "pc": "0x70",
+    "row": 7,
+    "text": "@P0 EXIT",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 7,
+    "kind": "exit",
+    "pc": "0x180",
+    "row": 24,
+    "text": "EXIT",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "constant-load",
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 2,
+    "id": 8,
+    "kind": "sb_wait",
+    "max": 7320,
+    "med": 3439.5,
+    "n": 8192,
+    "p95": 5726,
+    "pc": "0x100",
+    "producer": "LDC.64 R6, c[0x0][0x390]",
+    "producer_class": "const",
+    "producer_line": 72,
+    "producer_pc": "0xb0",
+    "producer_texts": [
+     "LDC.64 R6, c[0x0][0x390]",
+     "LDG.E.CONSTANT R3, desc[UR6][R2.64]",
+     "LDG.E.CONSTANT R4, desc[UR6][R4.64]"
+    ],
+    "producers": 3,
+    "row": 16,
+    "share": 0.333,
+    "text": "IMAD.WIDE R6, R3, 0x10, R6",
+    "total": 3441.5,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 3448.5,
+    "id": 9,
+    "kind": "sb_wait",
+    "max": 4728,
+    "med": 279,
+    "n": 8192,
+    "p95": 2796,
+    "pc": "0x110",
+    "producer": "LDG.E.CONSTANT R4, desc[UR6][R4.64]",
+    "producer_class": "vmem",
+    "producer_line": 70,
+    "producer_pc": "0xf0",
+    "row": 17,
+    "share": 0.027,
+    "text": "LDG.E.128.CONSTANT R12, desc[UR6][R6.64]",
+    "total": 4266,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 4,
+    "id": 10,
+    "kind": "sb_wait",
+    "max": 7408,
+    "med": 5362,
+    "n": 8192,
+    "p95": 6352,
+    "pc": "0x120",
+    "producer": "LDG.E.128.CONSTANT R12, desc[UR6][R6.64]",
+    "producer_class": "vmem",
+    "producer_line": 77,
+    "producer_pc": "0x110",
+    "row": 18,
+    "share": 0.5191,
+    "text": "FFMA R3, R15, R4, R14",
+    "total": 5366,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "other",
+     "constant-load"
+    ],
+    "fired": 8192,
+    "id": 11,
+    "kind": "sb_wait",
+    "max": 358,
+    "med": 61,
+    "n": 8192,
+    "p95": 304,
+    "pc": "0x50",
+    "producer": "S2R R0, SR_TID.X",
+    "producer_class": "sreg",
+    "producer_line": 62,
+    "producer_pc": "0x10",
+    "producer_texts": [
+     "S2R R0, SR_TID.X",
+     "S2UR UR4, SR_CTAID.X",
+     "LDC R9, c[0x0][0x360]"
+    ],
+    "producers": 3,
+    "row": 5,
+    "share": 0.0059,
+    "text": "IMAD R9, R9, UR4, R0",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "constant-load"
+    ],
+    "fired": 8192,
+    "id": 12,
+    "kind": "sb_wait",
+    "max": 14,
+    "med": 0,
+    "n": 8192,
+    "p95": 4,
+    "pc": "0x60",
+    "producer": "LDCU UR5, c[0x0][0x3a0]",
+    "producer_class": "const",
+    "producer_line": 65,
+    "producer_pc": "0x30",
+    "row": 6,
+    "share": 0.0,
+    "text": "ISETP.GE.AND P0, PT, R9, UR5, PT",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "constant-load"
+    ],
+    "fired": 8192,
+    "id": 13,
+    "kind": "sb_wait",
+    "max": 192,
+    "med": 26,
+    "n": 8192,
+    "p95": 127,
+    "pc": "0xc0",
+    "producer": "LDC.64 R2, c[0x0][0x380]",
+    "producer_class": "const",
+    "producer_line": 68,
+    "producer_pc": "0x80",
+    "row": 12,
+    "share": 0.0025,
+    "text": "IMAD.WIDE R2, R9, 0x4, R2",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "constant-load"
+    ],
+    "fired": 8192,
+    "id": 14,
+    "kind": "sb_wait",
+    "max": 23,
+    "med": 3,
+    "n": 8192,
+    "p95": 6,
+    "pc": "0xd0",
+    "producer": "LDCU.64 UR6, c[0x0][0x358]",
+    "producer_class": "const",
+    "producer_line": 68,
+    "producer_pc": "0x90",
+    "row": 13,
+    "share": 0.0003,
+    "text": "LDG.E.CONSTANT R3, desc[UR6][R2.64]",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "constant-load"
+    ],
+    "fired": 8192,
+    "id": 15,
+    "kind": "sb_wait",
+    "max": 94,
+    "med": 5,
+    "n": 8192,
+    "p95": 34,
+    "pc": "0xe0",
+    "producer": "LDC.64 R4, c[0x0][0x388]",
+    "producer_class": "const",
+    "producer_line": 68,
+    "producer_pc": "0xa0",
+    "row": 14,
+    "share": 0.0005,
+    "text": "IMAD.WIDE R4, R9, 0x4, R4",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "constant-load"
+    ],
+    "fired": 8192,
+    "id": 16,
+    "kind": "sb_wait",
+    "max": 67,
+    "med": 24,
+    "n": 8192,
+    "p95": 30,
+    "pc": "0x160",
+    "producer": "LDC.64 R2, c[0x0][0x398]",
+    "producer_class": "const",
+    "producer_line": 90,
+    "producer_pc": "0x150",
+    "row": 22,
+    "share": 0.0023,
+    "text": "IMAD.WIDE R2, R9, 0x4, R2",
+    "warps": 8192
+   }
+  ],
+  "/summary/headline": "wait at FFMA (0x120) for LDG.E.128.CONSTANT (0x110) \u2014 median 5362 cy exposed, 51.9% of median kernel time; 5366 cy total from the producer's issue, 4 cy hidden under other work (9 of 9 wait points measured) [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>]",
+  "/summary/key_metrics/coverage": {
+   "by": "every warp",
+   "captured": 8192,
+   "pct": 100.0,
+   "total": 8192
+  },
+  "/summary/key_metrics/kernel_cycles_median": 10329,
+  "/summary/key_metrics/mark_intervals": [
+   {
+    "from": "read inputs",
+    "med": 4395,
+    "n": 8192,
+    "to": "coefficients requested"
+   },
+   {
+    "from": "coefficients requested",
+    "med": 5375,
+    "n": 8192,
+    "to": "store"
+   },
+   {
+    "from": "store",
+    "med": 28,
+    "n": 8192,
+    "to": "stg issued"
+   }
+  ],
+  "/summary/key_metrics/marks": [
+   {
+    "kind": "mark",
+    "med": 10280,
+    "n": 8192,
+    "name": "stg issued"
+   },
+   {
+    "kind": "mark",
+    "med": 551,
+    "n": 8192,
+    "name": "read inputs"
+   },
+   {
+    "kind": "mark",
+    "med": 10250,
+    "n": 8192,
+    "name": "store"
+   },
+   {
+    "kind": "mark",
+    "med": 4897.5,
+    "n": 8192,
+    "name": "coefficients requested"
+   },
+   {
+    "kind": "bracket",
+    "med": 281,
+    "n": 8192,
+    "name": "load"
+   },
+   {
+    "kind": "bracket",
+    "med": 5373,
+    "n": 8192,
+    "name": "horner"
+   }
+  ],
+  "/summary/key_metrics/marks_named": 6,
+  "/summary/key_metrics/marks_timed": 6
+ },
+ "step": "ktime",
+ "what": "ktime with points.marks: true: every mark's arrival and every bracket's cycles, over every warp"
+}

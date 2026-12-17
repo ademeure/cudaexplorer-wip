@@ -1,5 +1,5 @@
 """ptxas's word for an inserted global-memory row on sm_80/86/87/89 (a recipe
-``insert`` op's ``ptxas_desc``, docs/SASS_EDITING.md).
+``insert`` op's ``ptxas_desc``, studio/kernelbox/docs/SASS_EDITING.md).
 
 On those arches every global-memory op reads a uniform register pair as its
 memory descriptor, and only its 128-bit word names it: nvdisasm prints

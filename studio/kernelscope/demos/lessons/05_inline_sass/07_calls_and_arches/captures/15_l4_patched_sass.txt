@@ -1,0 +1,54 @@
+# B as patched: ptxas's ULDC.64 UR4, then the block's LDG and STG, printed with no descriptor
+# sass_textedit {"ctrl": {"spans": true}, "dump_only": true, "function": "dequant_i8_sass"}
+# recorded 2026-11-28 (sm_89 build)
+
+[0x0] {S2 W- R- B-} IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28];
+[0x10] {S4 W0 R- B-} S2R R6, SR_CTAID.X;
+[0x20] {S2 W0 R- B-} S2R R3, SR_TID.X;
+[0x30] {S5 Y W- R- B0} IMAD R6, R6, c[0x0][0x0], R3;
+[0x40] {S13 Y W- R- B-} ISETP.GE.AND P0, PT, R6, c[0x0][0x178], PT;
+[0x50] {S5 W- R- B-} @P0 EXIT;
+[0x60] {S1 W- R- B-} SHF.R.S32.HI R3, RZ, 0x1f, R6;
+[0x70] {S1 W- R- B-} ULDC.64 UR4, c[0x0][0x118];
+[0x80] {S2 W- R- B-} MOV R4, 0x4;
+[0x90] {S4 Y W- R- B-} LEA.HI R3, R3, R6, RZ, 0x5;
+[0xa0] {S5 Y W- R- B-} SHF.R.S32.HI R3, RZ, 0x5, R3;
+[0xb0] {S6 Y W- R- B-} IMAD.WIDE R2, R3, R4, c[0x0][0x168];
+[0xc0] {S1 W5 R0 B-} LDG.E.CONSTANT R2, [R2.64];
+[0xd0] {S2 W- R- B-} IMAD.MOV.U32 R7, RZ, RZ, 0x10;
+[0xe0] {S4 Y W- R- B-} IMAD.WIDE R4, R6, R4, c[0x0][0x160];
+[0xf0] {S4 Y W- R- B-} IMAD.WIDE R6, R6, R7, c[0x0][0x170];
+[0x100] {S2 W1 R- B-} LDG.E.CONSTANT R0, [R4.64];
+[0x110] {S2 W- R- B1} LOP3.LUT R0, R0, 0x80808080, RZ, 0x3c, !PT;
+[0x120] {S6 Y W- R- B0,5} MOV R3, 0x4b000000;
+[0x130] {S2 W- R- B-} PRMT R8, R0, 0x7650, R3;
+[0x140] {S2 W- R- B-} PRMT R9, R0, 0x7651, R3;
+[0x150] {S2 W- R- B-} PRMT R10, R0, 0x7652, R3;
+[0x160] {S1 W- R- B-} PRMT R11, R0, 0x7653, R3;
+[0x170] {S1 W- R- B-} FADD R8, R8, -8388736;
+[0x180] {S1 W- R- B-} FADD R9, R9, -8388736;
+[0x190] {S2 W- R- B-} FADD R10, R10, -8388736;
+[0x1a0] {S1 W- R- B-} FADD R11, R11, -8388736;
+[0x1b0] {S1 W- R- B-} FMUL R8, R8, R2;
+[0x1c0] {S1 W- R- B-} FMUL R9, R9, R2;
+[0x1d0] {S1 W- R- B-} FMUL R10, R10, R2;
+[0x1e0] {S6 Y W- R- B-} FMUL R11, R11, R2;
+[0x1f0] {S1 W- R0 B-} STG.E.128 [R6.64], R8;
+[0x200] {S5 W- R- B-} EXIT;
+L_0210:
+[0x210] {S0 Y W- R- B-} BRA L_0210;
+[0x220] {S0 Y W- R- B-} NOP;
+[0x230] {S0 Y W- R- B-} NOP;
+[0x240] {S0 Y W- R- B-} NOP;
+[0x250] {S0 Y W- R- B-} NOP;
+[0x260] {S0 Y W- R- B-} NOP;
+[0x270] {S0 Y W- R- B-} NOP;
+[0x280] {S0 Y W- R- B-} NOP;
+[0x290] {S0 Y W- R- B-} NOP;
+[0x2a0] {S0 Y W- R- B-} NOP;
+[0x2b0] {S0 Y W- R- B-} NOP;
+[0x2c0] {S0 Y W- R- B-} NOP;
+[0x2d0] {S0 Y W- R- B-} NOP;
+[0x2e0] {S0 Y W- R- B-} NOP;
+[0x2f0] {S0 Y W- R- B-} NOP;
+[0x300] {S0 Y W- R- B-} NOP;

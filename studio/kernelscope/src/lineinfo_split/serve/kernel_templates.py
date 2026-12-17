@@ -481,6 +481,8 @@ def _tutorials():
          "Capture decode attention and find the wait between a load and its use."),
         ("tutorial/cuda_sass_trace", "CUDA and SASS traces",
          "Find why a cross-entropy loss returns inf with a CUDA trace and a SASS trace."),
+        ("tutorial/bug_hunt", "Find a bug",
+         "Find the warp behind an illegal address and the wait a hung warp never left."),
         ("tutorial/crash_hang_debug", "Crashes and hangs",
          "Capture a histogram that faults and a grid-wide reduction that hangs."),
         ("starting/llama1b_b200_ref", "Llama 3.2 1B decode in CUDA",

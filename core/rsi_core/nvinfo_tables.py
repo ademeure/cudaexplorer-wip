@@ -337,10 +337,9 @@ def check_function(function: str, before_text: bytes, after_text: bytes, before_
     every table is still true. ``rows[i]`` is the input offset the output's row ``i`` came from
     (None for a new row), and ``kinds(words)`` gives each word's :func:`kind` (``EXIT``,
     ``SHFL.BFLY``, ``S2R SR_CTAID.X``), None for a word it cannot read. Every EXIT must be
-    listed, an inline-SASS raw word's too (owner ruling 2026-11-19, INLINE_SASS_RAW.md section 0a
-    item 2). ``copies`` maps a new row to the input offset it copies verbatim (``COPYOF=`` in the
-    .map): such a row must hold its
-    original's instruction and be listed exactly where the original is, with its words.
+    listed, an inline-SASS raw word's too. ``copies`` maps a new row to the input offset it copies
+    verbatim (``COPYOF=`` in the .map): such a row must hold its original's instruction and be listed
+    exactly where the original is, with its words.
     ``texts(words)`` gives nvdisasm's whole text of each word read at offset 0
     (:func:`nvdisasm_texts`), by which a kept row whose entry carries words may have its
     PC-relative target re-aimed (:func:`_re_aimed_word`); without it no such row may change at

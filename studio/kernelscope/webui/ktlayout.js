@@ -658,25 +658,30 @@ Object.assign(KtModel, (function () {
   // start clock; a clocked loop's every-iteration stamps all vary by lane in regular registers (the
   // report leaves those out of `every`, report.py in_doc); else a loop's clock was refused (its
   // loop_clock_off sentence's cause: the loop is not countable, its registers would cost a point, ...);
-  // else a hang capture, a firing log or the mbarrier waits alone count no loop passes by design, and
-  // a capture with coded warnings had no stamp in a loop it could count; else the capture is older
-  // than the loop clock, or than its every-iteration points (no `every` key). A clocked loop's reason
-  // comes first, since that loop is the one a reader looks at.
+  // else a hang, counters, probe or lifetime capture, a firing log or the mbarrier waits alone count
+  // no loop passes by design, a ring request that fell back to "last" planned no clock, and a capture
+  // whose plan lists its clock registers (registers.loop_clocks, written since the loop clock) had no
+  // stamp in a loop it could count; else the capture is older than the loop clock, or than its
+  // every-iteration points (no `every` key). A clocked loop's reason comes first, since that loop is
+  // the one a reader looks at.
   function loopBoxWhy(K) { return memoOn("loopBoxWhy", K, () => loopBoxWhyOf(K)); }
   function loopBoxWhyOf(K) {
     const mode = loopMode(K);
     if (!mode) return null;
     if (domains(K).groups.some((g) => g.rows.some((r) => r.loops && r.loops.length))) return null;
     // The mbarrier waits alone (the serve's default where a kernel has any, D23, or Stamps "mbarrier waits"): each
-    // wait's bracket sits outside its own spin loop (D9), which no clock counts, so "last iteration" alone gives no box,
-    // and "capture it again" would send a person to a press that cannot give it.
+    // wait's bracket sits outside its own spin loop, which no clock counts, even in Direct, so "last iteration"
+    // alone gives no box, and "capture it again" would send a person to a press that cannot give it. Stamps "loop
+    // passes" stamps block heads too (region points) and so can count the kernel's other loops, where it has any; a
+    // capture that is Direct already is told of no press.
     const timed = pointsOf(K).filter((p) => p && p.kind !== "entry" && p.kind !== "exit");
     const mbarOnly = timed.length > 0 && timed.every((p) => p.kind === "mbar_wait");
-    const passes = "Stamps \"loop passes\" counts them";
+    const direct = K && K.capture_mode === "direct";
+    const spin = "no clock counts a wait's own spin loop";
+    const passes = direct ? "" : "; Stamps \"loop passes\" can count any other loop";
     if (mode !== "last")
       return mode === "stats" ? "an older first + last capture; the box needs loops \"last iteration\""
-        : mbarOnly ? "loops \"" + mode + "\" keeps every firing, and the mbarrier waits alone count no loop passes; "
-          + passes
+        : mbarOnly ? "loops \"" + mode + "\" keeps every firing and counts no loop pass, and " + spin + passes
         : "loops \"" + mode + "\" keeps every firing; the box is drawn under loops \"last iteration\"";
     const clocked = (K && Array.isArray(K.loops) ? K.loops : []).filter((lp) => lp && Number.isInteger(lp.start));
     const lps = loopsOf(K), off = loopClocksOf(K).off;
@@ -721,13 +726,24 @@ Object.assign(KtModel, (function () {
       return "this capture was made before the box's every-iteration points were recorded; capture it again to get the box";
     // A hang capture and a firing log keep no loop clock by design, however new they are.
     const counts = "a Direct capture with loops \"last iteration\" counts the loops";
-    if (K && K.capture_mode === "hang") return "a hang capture keeps where each warp was, not its loop clocks; " + counts;
+    const cmode = K && K.capture_mode;
+    if (cmode === "hang") return "a hang capture keeps where each warp was, not its loop clocks; " + counts;
+    if (cmode && cmode !== "detailed" && !direct) return "a " + cmode + " capture keeps no loop clock; " + counts;
     if (pointsOf(K).some((p) => logOf(p))) return "this capture logs each warp's firings, which keeps no loop clock; " + counts;
-    if (mbarOnly) return "this capture stamps the mbarrier waits alone and counted no loop passes; " + passes;
-    // Coded warnings came after the loop clock, which a capture since then keeps, or says why it has none
-    // (loop_clock_off), for every loop a stamp of its own sits in: with neither, no stamp sat in a loop it could count.
-    if (K && Array.isArray(K.warnings_coded))
-      return "this capture counted no loop passes: none of its stamps sits in a loop it could count; " + passes;
+    if (mbarOnly) return "this capture stamps the mbarrier waits alone, and " + spin + passes;
+    // The planner clocks loops only for a "last" request (trial.py): a ring whose every point fell back to "last"
+    // planned none, however countable its loops.
+    const asked = K && K.summary && K.summary.selection && K.summary.selection.loops;
+    if (asked && asked.requested && asked.requested !== "last" && asked.effective === "last")
+      return "loops \"" + asked.requested + "\" fell back to \"last iteration\", which planned no loop clock; a capture "
+        + "that asks for loops \"last iteration\" counts the loops";
+    // A capture since the loop clock lists its clock registers in its plan (records.py), and keeps a
+    // clock, or says why it has none (loop_clock_off), for every loop a stamp of its own sits in: with neither, no
+    // stamp sat in a loop it could count. (Coded warnings are no such mark: the serve codes an older document's on read.)
+    const regs = K && K.instrumentation_plan && K.instrumentation_plan.registers;
+    if (regs && Array.isArray(regs.loop_clocks))
+      return "this capture counted no loop passes, because none of its stamps sits in a loop a clock can count"
+        + (direct ? "" : "; Stamps \"loop passes\" can count any loop but a wait's own spin loop");
     return "this capture was made before loop clocks were recorded; capture it again to get the box";
   }
 

@@ -1,0 +1,33 @@
+{
+ "call": {
+  "args": {
+   "function": "nvfp4_gemv_mma",
+   "gpu_type": "RTX-PRO-6000",
+   "quick": true,
+   "shape": "big",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "every warp",
+   "captured": 2048,
+   "pct": 100.0,
+   "total": 2048
+  },
+  "/brief/headline": "scoreboard join at 0x470 (8 candidate producers) \u2014 median 3170 cy, last firing (18 of 25 wait points measured) \u2014 loops \"last\": 100.0% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediat\u2026",
+  "/brief/top_waits": [
+   "OMMA.SF.16864.F32.E2M1.E2M1.UE4M3.4X R8, R8, R14, R16, R32, R33, URZ (0x470) <- join of 8 producers: LDG.E.CONSTANT at 0x360, 0x380, 0x3a0, +5 more (lines 440, 441 of nvfp4.cu): median 3170 cy",
+   "OMMA.SF.16864.F32.E2M1.E2M1.UE4M3.4X R8, R12, R16, R8, R30, R31, URZ (0x560) <- join of 8 producers: LDG.E.CONSTANT at 0x440, 0x480, 0x490, +5 more (lines 440, 441 of nvfp4.cu): median 2929 cy",
+   "OMMA.SF.16864.F32.E2M1.E2M1.UE4M3.4X R8, R12, R30, R8, R34, R35, URZ (0x680) <- join of 8 producers: LDG.E.CONSTANT at 0x520, 0x540, 0x570, +5 more (lines 440, 441 of nvfp4.cu): median 2598.5 cy"
+  ],
+  "/brief/warp_lifetime_median_cy": 1016187
+ },
+ "step": "gemv_mma_ktime",
+ "what": "the Warp Timeline of the MMA GEMV at the big shape: what each OMMA waits for"
+}

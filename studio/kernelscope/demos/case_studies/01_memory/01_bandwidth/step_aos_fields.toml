@@ -1,0 +1,18 @@
+# Launch plan for step_aos_fields: one integration step, in place, over n = 8M
+# particles of 32 bytes each (256 MB, far past the L4's 48 MB L2). Random
+# numbers stand in for a real particle state. pf is the particle array as
+# floats, and the kernel casts it to Particle*. step_aos_fields and
+# step_aos_vec4 have the same plan, so a run {same_as} judges the whole of
+# pf by its digest. Useful bytes per particle: 7 floats read and 6 written,
+# 52 B, so 436,207,616 B for the whole step.
+grid = "ceil_div(n, 256)"
+block = 256
+readback = { pf = 1024 }
+bench = { benchtime = 0.3 }
+
+[dims]
+n = 8388608
+
+[args]
+pf = { fill = "randn", n = "n * 8", seed = 2 }
+n = "n"

@@ -1,5 +1,5 @@
 """The floating-point math of a CUDA build. ``with_default_math`` is the one
-default for compiles of user kernels on every surface (owner ruling 10-14: fast
+default for compiles of user kernels on every surface (fast
 math unless the user or agent turns it off); ``math_mode`` is the ``math``
 record every build reply carries; ``flushes_denormals`` says whether its FP32
 math flushes denormals and ``flush_switch`` which switch decides it;

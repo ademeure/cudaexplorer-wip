@@ -1,0 +1,38 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "swiglu_gemv",
+    "shape": "decode"
+   },
+   "b": {
+    "function": "swiglu_gemv_early",
+    "shape": "decode"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 361.4720106124878,
+  "/b/median_us": 361.2240105867386,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": "PARITY",
+  "/timing/delta_pct": 0.0492704185819267,
+  "/timing/noise_pct": 0.08057140188503802
+ },
+ "step": "early_pair",
+ "what": "the early scale loads against the original at decode in one dispatch on one board, the early kernel's h held to the original's"
+}

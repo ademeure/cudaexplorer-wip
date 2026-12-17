@@ -1,5 +1,5 @@
 """Acceptance predicates and the one compare-verdict evaluator: the server evaluates, every
-client renders, none re-derives a verdict (rsi-records:studio/kernelscope/docs/WAVE2_DECISIONS.md item 2).
+client renders, none re-derives a verdict.
 
 * The default is each row's ``within_tol`` (serve/run.py ``compare_outputs`` owns atol/rtol
   precedence); a row without it needs bit-identity. ``identical`` is reported separately.

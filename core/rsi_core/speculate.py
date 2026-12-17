@@ -640,8 +640,9 @@ class Speculation:
         answered and still runs is reaped by a thread of its own (_kill_and_reap), so the caller does
         not wait for its exit."""
         import select
+        from .pidfd import pidfd_open
         try:
-            pidfd = os.pidfd_open(self.pid)
+            pidfd = pidfd_open(self.pid)
         except (AttributeError, OSError):
             pidfd = None
         done = self.done.fileno()

@@ -808,7 +808,7 @@ def _warm_refusal(z) -> str:
     A failed parent, or a box whose warm parent is off, forks none for the life of the serve, since a person's parent
     is inherited and never replaced (zygote.take_idle), so either is a fault, answered 500 internal with the count
     spent, as before the busy answer: never "press it again" for good."""
-    if z is None and not (_zygote.enabled() and hasattr(os, "pidfd_open")):
+    if z is None and not (_zygote.enabled() and _zygote._pidfd.available()):
         return "personal_warm_parent_off"
     if z is not None and z.state == "failed":
         return "personal_warm_parent_failed"

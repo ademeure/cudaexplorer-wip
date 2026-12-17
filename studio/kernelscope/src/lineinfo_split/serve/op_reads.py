@@ -62,6 +62,40 @@ def handed_back(payload) -> bool:
     return isinstance(payload, _HandedBack)
 
 
+# The keys of the SASS pane's own sass_pipe ask by name (webui/sasspipe_api.js requestOf, sassbank.js head). Any other
+# key is an agent's form (a window, a section, a scope, several warps, overrides, a saved TSV) and keeps the lane.
+_PIPE_PAGE_KEYS = frozenset({"format", "name", "function", "patch_id", "generation", "mem_cycles", "head",
+                             "bank_stall_hides"})
+
+
+def pipe_page_read(cfg_of, body) -> bool:
+    """Is this sass_pipe request the SASS pane's own ask of the base listing it shows, in the JSON form with only
+    the pane's keys, patch 0 and the generation of the build the kernel holds now (webui/app_sass.js storedListing)?
+    A patch's rows are worked out on the lane, and the page posts them anyway; a stale page's ask goes to the lane.
+    A cold parse of a big artifact follows the serve's rule for every page read (op_table parses_artifact,
+    dispatch.py:_parse_on_warm_lane), and a listing longer than the prime takes is handed back once it is read.
+    An artifact whose parse the serve would not keep (artifact_parse._KEEP_MAX_BYTES) goes to the lane, since the
+    pane's own sass_pane read could not share that parse."""
+    if not (isinstance(body, dict) and set(body) <= _PIPE_PAGE_KEYS and body.get("format") == "json"
+            and type(body.get("patch_id")) is int and body["patch_id"] == 0
+            and isinstance(body.get("generation"), str) and body["generation"]):
+        return False
+    from . import listing_src
+    from .validate import _req_name
+    name, bad = _req_name(body)
+    if bad is not None or not name:
+        return False
+    cfg = cfg_of()
+    path = listing_src.current_file(getattr(cfg, "data_dir", None), name)
+    if not listing_src.holds(cfg, path, body["generation"]):
+        return False
+    # the size the file claims, as artifact_parse.parses_big reads it: one that understates costs no more than
+    # the pane's own sass_pane read of it, which parses it here whatever its size
+    from .. import items
+    from .artifact_parse import _KEEP_MAX_BYTES
+    return items.payload_claimed_size(path) <= _KEEP_MAX_BYTES
+
+
 def stored_read(name, body):
     predicate = READ_REQUESTS.get(name)
     return predicate is not None and isinstance(body, dict) and bool(predicate(body))
@@ -92,8 +126,18 @@ def as_read(name, body, cfg_of):
     patch then never queue behind a GPU run on the kernel's lane. So is a plan read of a kernel's
     saved TOML plan (serve/plan_ops.py:serve_read_subject), so opening a kernel never waits for its
     lane, which a preview queued for a capacity slot may hold; the read checks again once
-    it runs, and hands the request back to its lane when anything moved (:func:`hand_back`).
+    it runs, and hands the request back to its lane when anything moved (:func:`hand_back`). So is the
+    SASS pane's own ask of a stored listing's pipeline columns (:func:`pipe_page_read`), so a page's first
+    rows never wait for a plan or a build on the kernel's lane: on a 9,636-row kernel the bank column's
+    first ask waited 60 s behind a plan read and was refused. It is the base listing of the
+    build the kernel holds now, and the op hands it back to its lane when the listing is longer than the
+    prime takes or the serve's one model slot stays busy.
     ``cfg_of`` makes the request's config, which only these reads need."""
+    if name == "sass_pipe":
+        try:
+            return _CheckedRead(body) if pipe_page_read(cfg_of, body) else body
+        except Exception:                   # noqa: BLE001 — what the check cannot read, the lane reads
+            return body
     if name == "plan":
         from .plan_ops import serve_read_subject
         try:

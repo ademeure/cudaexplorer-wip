@@ -779,8 +779,10 @@ def main(argv=None) -> None:
     ap.add_argument("--arches", help="sched/deploy: comma-separated (default: the package's)")
     ap.add_argument("--region", default="us-east",
                     help="deploy: the container's Modal region ('' = anywhere); us-east is "
-                         "nearest Modal's web ingress. Nothing compares it with the live studio's "
-                         "region, so choose it at the first deploy")
+                         "where Modal takes in every request, so a container elsewhere makes each "
+                         "request travel on to it (in eu-west, about 70 ms more per small request and 270 ms "
+                         "more per CUDA edit). Nothing compares it with the live studio's region, so choose "
+                         "it at the first deploy")
     ap.add_argument("--no-snapshot", action="store_true",
                     help="deploy: without memory snapshots (a workspace whose runtime lacks them)")
     ap.add_argument("--set", action="append", metavar="KEY=VALUE",

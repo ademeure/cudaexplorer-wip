@@ -731,6 +731,16 @@ WARNING_CODES: tuple = (
      "so a hang among them is not seen. The warning's Fix says what captures every warp: "
      "readback_bytes on the request, or fewer points or a smaller grid where that is past its "
      "cap."),
+    # driver/planner.py _note_left_out: every warp kept, with fewer points
+    ("warp_points_budget",
+     r"warps would be cut to \d+ by the read-back budget, so the record keeps every warp with",
+     SEVERITY_INFO,
+     "The ktime buffer was over the read-back budget: every warp is recorded with fewer points",
+     "Every warp is recorded, and a few points are not stamped: leaving them out lost a smaller "
+     "share of the points than cutting CTAs would have lost of the warps. Points are left out in "
+     "Hang's order backwards: the plain points first, then the other waits, then the mbarrier "
+     "waits and barriers, never one the request named. Each is listed as omitted. The warning's "
+     "Fix says what stamps every point."),
     ("warp_buffer_budget",
      r"is over the .* read-back budget: the build captures CTAs",
      SEVERITY_INFO,

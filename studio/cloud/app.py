@@ -59,11 +59,13 @@ if PACKAGE not in PACKAGE_ARCHES:
     raise SystemExit(f"KG_STUDIO_PACKAGE={PACKAGE!r}: one of {', '.join(PACKAGE_ARCHES)}")
 DEFAULT_ARCHES = PACKAGE_ARCHES[PACKAGE]
 ARCHES = os.environ.get("KG_STUDIO_ARCHES", DEFAULT_ARCHES)
-BASE_IMAGE = os.environ.get("KG_STUDIO_BASE_IMAGE", "nvidia/cuda:13.3.0-devel-ubuntu24.04")
 # The studio image's base: plain Ubuntu, to which the image adds NVIDIA's CUDA 13.5 wheels and Nsight Compute.
 SLIM_BASE_IMAGE = "ubuntu:24.04"
 PORT = 8000
 REGION = os.environ.get("KG_STUDIO_REGION", "") or None
+# Where Modal takes in every request to the web functions: they set no routing_region, so Modal's default. A
+# container placed far from it pays the distance on every request (docs/perf/EDIT_LOOP.md section 16).
+ROUTING_REGION = "us-east"
 # cpu-only (KG_CPU_ONLY=1, bootstrap --cpu-only, deploy.py deploy --cpu-only): the studio has no
 # KernelBox, so nothing here calls one or manages its apps, and the serve refuses GPU work
 # (rsi_core.serve_mode, read the same way here: an image build step has no rsi_core on its path).
@@ -174,7 +176,7 @@ MEMORY_REQUEST_ENV = "KG_STUDIO_MEMORY_REQUEST_GIB"
 # Image build can import this module before sibling modules are available.
 DEFAULTS = {"warm_minutes": 3, "nonpreemptible": False,
             "persist_mode": "essentials", "persist_cap_mb": 4096,
-            "kbox_router": "scale-to-zero", "kbox_router_idle_min": 1,
+            "kbox_router": "scale-to-zero", "kbox_router_idle_min": 3,
             "memory_request_gib": MEMORY_REQUEST_DEFAULT_GIB}
 MAX_WARM_MIN = 360
 MAX_KBOX_IDLE_MIN = 60
@@ -408,7 +410,12 @@ _ENV = {
                             f"{R}/torchgraph", f"{R}/studio/cloud"]),
     "PYTHONDONTWRITEBYTECODE": "1",
     "SASS_SCHED_FASTLOAD_KEEP_DAYS": "0",
-    "VIEWER_WARM_AT_BOOT": "0", "VIEWER_SIBLING_CTX_MAX": "1",
+    # The warm process that compile workers fork from loads these engines beside the default GPU's, so the first
+    # inline-SASS patch for a B200 or an RTX PRO 6000 need not (about 850 MiB each, shared by the workers).
+    "KSCOPE_ZYGOTE_EXTRA_ARCHS": "sm_100a sm_120a",
+    # What the warm workers and that process may hold together. The default for a container, 3 GiB here, is about what
+    # the process holds alone, so workers were retired and warm-ups skipped with most of the 32 GiB limit free.
+    "KSCOPE_WORKER_MEM_BUDGET_GB": "12",
     "SASS_SERVE_BIN": f"{BIN}/sass", "CUDA_EDIT": f"{BIN}/cuda-edit",
     "SASS_SCHED_DATA": STALL, "SASS_RW_LEARNED": f"{STALL}/learned_rw_v3.json",
     "KG_STUDIO_ARCHES": ARCHES, "KG_STUDIO_APP": APP_NAME,

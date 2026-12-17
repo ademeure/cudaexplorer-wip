@@ -230,7 +230,7 @@
     const t = triggerRow();
     return { autoBuild: !!setting("edit.autoRecompile"),
              immediate: setting("watch.immediate") !== false,
-             idleSeconds: Number(setting("edit.idleSeconds")) || 0.5,
+             idleSeconds: Number(setting("edit.idleSeconds")) || 0.2,
              then: String((LE() && LiveEdit.stepNow ? LiveEdit.stepNow() : setting("edit.then")) || ""),
              steps: LE() && LiveEdit.queue ? LiveEdit.queue.steps() : [],
              trigger: t ? t.name : null,

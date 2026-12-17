@@ -1,0 +1,9 @@
+# FFMA [38]: fed by FFMA [34] four rows earlier, no scoreboard: a fixed latency the stalls cover
+# sass_deps {"function": "poly_eval", "idx": 38}
+# recorded 2026-12-14 (sm_120a build)
+
+sass_deps lessons__02-02_why_rows_wait_b0849650 poly_eval p0: [38] FFMA R19, R4, R19, R12.reuse (the UI's #39); [idx] is 0-based
+reads R4 <- [15] LDG.E.128.CONSTANT R4, desc[UR4][R4.64]
+reads R12 <- [18] LDG.E.CONSTANT R12, desc[UR4][R10.64+0x8]
+reads R19 <- [34] FFMA R19, R4, R19, R13.reuse
+writes R19 -> [42] FFMA R19, R4, R19, R0.reuse

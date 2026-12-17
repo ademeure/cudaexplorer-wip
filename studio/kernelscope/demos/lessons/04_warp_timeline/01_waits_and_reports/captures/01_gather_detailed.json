@@ -1,0 +1,246 @@
+{
+ "call": {
+  "args": {
+   "function": "embed_gather",
+   "gpu_type": "L4",
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/counts": "11 of 11 points fired; 9 of 9 wait points measured",
+  "/brief/headline": "wait at FMUL (0x250) for LDG.E.CONSTANT (0x170) \u2014 median 3476.5 cy exposed, 40.6% of median kernel time; 3615.5 cy total from the producer's issue, 120 cy hidden under other work (9 of 9 wait points measured) [NVIDIA L4 <board>]",
+  "/brief/overhead": "overhead x0.94 (-568 cy) worst shard 0; exit block 46 rows, 228 cy measured (median, block_end - block_start)",
+  "/brief/top_waits": [
+   "FMUL R13, R14, c[0x0][0x178] (0x250) <- LDG.E.CONSTANT R14, [R14.64] (line 72): median 3476.5 cy, 40.6% of the median warp",
+   "BAR.SYNC.DEFER_BLOCKING 0x0 (0xd0) <- the CTA's other warps (barrier BAR.SYNC.DEFER_BLOCKING (0xd0)): median 1682 cy, 19.6% of the median warp",
+   "FMUL R15, R10, c[0x0][0x178] (0x260) <- LDG.E.CONSTANT R10, [R10.64] (line 72): median 396.5 cy, 4.6% of the median warp"
+  ],
+  "/points": [
+   {
+    "fired": 8192,
+    "id": 0,
+    "kind": "entry",
+    "pc": "0x0",
+    "row": 0,
+    "text": "MOV R1, c[0x0][0x28]",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 1,
+    "kind": "exit",
+    "pc": "0x2d0",
+    "row": 45,
+    "text": "EXIT",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 6,
+    "id": 2,
+    "kind": "sb_wait",
+    "max": 10104,
+    "med": 22,
+    "n": 8192,
+    "p95": 2412,
+    "pc": "0xc0",
+    "producer": "@!P0 LDG.E.CONSTANT R2, [R2.64]",
+    "producer_class": "vmem",
+    "producer_line": 59,
+    "producer_pc": "0x90",
+    "row": 12,
+    "share": 0.0026,
+    "text": "@!P0 STS [R17.X4], R2",
+    "total": 29,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "shared-load"
+    ],
+    "fired": 8192,
+    "id": 3,
+    "kind": "sb_wait",
+    "max": 307,
+    "med": 44,
+    "n": 8192,
+    "p95": 96,
+    "pc": "0xf0",
+    "producer": "LDS.128 R4, [RZ]",
+    "producer_class": "smem",
+    "producer_line": 68,
+    "producer_pc": "0xe0",
+    "row": 15,
+    "share": 0.0051,
+    "text": "IMAD.WIDE R10, R4, c[0x0][0x0], R8",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 120,
+    "id": 4,
+    "kind": "sb_wait",
+    "max": 12006,
+    "med": 3476.5,
+    "n": 8192,
+    "p95": 7086,
+    "pc": "0x250",
+    "producer": "LDG.E.CONSTANT R14, [R14.64]",
+    "producer_class": "vmem",
+    "producer_line": 72,
+    "producer_pc": "0x170",
+    "row": 37,
+    "share": 0.4055,
+    "text": "FMUL R13, R14, c[0x0][0x178]",
+    "total": 3615.5,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 3578.5,
+    "id": 5,
+    "kind": "sb_wait",
+    "max": 12314,
+    "med": 396.5,
+    "n": 8192,
+    "p95": 4683,
+    "pc": "0x260",
+    "producer": "LDG.E.CONSTANT R10, [R10.64]",
+    "producer_class": "vmem",
+    "producer_line": 72,
+    "producer_pc": "0x1b0",
+    "row": 38,
+    "share": 0.0462,
+    "text": "FMUL R15, R10, c[0x0][0x178]",
+    "total": 4447,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "id": 6,
+    "kind": "sb_wait",
+    "max": 10593,
+    "med": 4,
+    "n": 8192,
+    "p95": 2558,
+    "pc": "0x280",
+    "producer": "LDG.E.CONSTANT R16, [R16.64]",
+    "producer_class": "vmem",
+    "producer_line": 72,
+    "producer_pc": "0x1d0",
+    "row": 40,
+    "share": 0.0005,
+    "text": "FMUL R11, R16, c[0x0][0x178]",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "id": 7,
+    "kind": "sb_wait",
+    "max": 5435,
+    "med": 1,
+    "n": 8192,
+    "p95": 1730,
+    "pc": "0x2a0",
+    "producer": "LDG.E.CONSTANT R18, [R18.64]",
+    "producer_class": "vmem",
+    "producer_line": 72,
+    "producer_pc": "0x1e0",
+    "row": 42,
+    "share": 0.0001,
+    "text": "FMUL R17, R18, c[0x0][0x178]",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 8192,
+    "id": 8,
+    "kind": "sb_wait",
+    "max": 783,
+    "med": 23,
+    "n": 8192,
+    "p95": 80,
+    "pc": "0x50",
+    "producer": "S2R R17, SR_TID.X",
+    "producer_class": "sreg",
+    "producer_line": 55,
+    "producer_pc": "0x10",
+    "row": 5,
+    "share": 0.0027,
+    "text": "ISETP.GT.AND P0, PT, R17, 0x3, PT",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 8192,
+    "id": 9,
+    "kind": "sb_wait",
+    "max": 154,
+    "med": 3,
+    "n": 8192,
+    "p95": 97,
+    "pc": "0x60",
+    "producer": "S2R R21, SR_CTAID.X",
+    "producer_class": "sreg",
+    "producer_line": 55,
+    "producer_pc": "0x40",
+    "row": 6,
+    "share": 0.0003,
+    "text": "SHF.L.U32 R21, R21, 0x2, RZ",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "barsync"
+    ],
+    "fired": 8192,
+    "id": 10,
+    "kind": "bar",
+    "max": 10107,
+    "med": 1682,
+    "n": 8192,
+    "p95": 5856,
+    "pc": "0xd0",
+    "row": 13,
+    "share": 0.1962,
+    "text": "BAR.SYNC.DEFER_BLOCKING 0x0",
+    "warps": 8192
+   }
+  ],
+  "/run_id": "rn_003f2b4f318b26b367a7b8cd",
+  "/summary/evidence_note": "producer_line: your source's line, the one sass_provenance shows (a capture the serve cannot place there has none). producer_class tma: any async copy, LDGSTS too.",
+  "/summary/key_metrics/inserted_rows": 69,
+  "/summary/key_metrics/kernel_cycles_median": 8573.5,
+  "/summary/key_metrics/overhead_ratio": 0.9379,
+  "/summary/key_metrics/points_fired": 11,
+  "/summary/key_metrics/points_measured": 9,
+  "/summary/key_metrics/points_planned": 11,
+  "/summary/key_metrics/shards": 1,
+  "/summary/key_metrics/waits_planned": 9
+ },
+ "step": "gather_detailed",
+ "what": "the default capture: every wait of every warp, summary and per-point table only"
+}

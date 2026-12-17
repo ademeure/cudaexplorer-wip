@@ -1,0 +1,113 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "L4",
+   "id": "case_studies",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "03-01_tails"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-18",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "pool_chunked",
+    "live_peak": 37,
+    "live_top": [
+     {
+      "file": "tails.cu",
+      "line": 337,
+      "live": 37,
+      "text": "for (int t = t0; t < t1; ++t) add4(s, col[(si..."
+     },
+     {
+      "file": "tails.cu",
+      "line": 41,
+      "live": 35,
+      "text": "s.x += v.x; s.y += v.y; s.z += v.z; s.w += v.w;"
+     },
+     {
+      "file": "tails.cu",
+      "line": 342,
+      "live": 30,
+      "text": "}"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 40,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "pool_chunked"
+   },
+   {
+    "function": "pool_per_sequence",
+    "live_peak": 37,
+    "live_top": [
+     {
+      "file": "tails.cu",
+      "line": 246,
+      "live": 37,
+      "text": "for (int t = 0; t < len; ++t) add4(s, col[(si..."
+     },
+     {
+      "file": "tails.cu",
+      "line": 41,
+      "live": 36,
+      "text": "s.x += v.x; s.y += v.y; s.z += v.z; s.w += v.w;"
+     },
+     {
+      "file": "tails.cu",
+      "line": 248,
+      "live": 29,
+      "text": "}"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 40,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "pool_per_sequence"
+   },
+   {
+    "function": "wave_tail",
+    "live_peak": 13,
+    "live_top": [
+     {
+      "file": "tails.cu",
+      "line": 81,
+      "live": 13,
+      "text": "h ^= h << 13; h ^= h >> 17; h ^= h << 5; // x..."
+     },
+     {
+      "file": "tails.cu",
+      "line": 76,
+      "live": 12,
+      "text": "for (int k = 0; k < per; ++k) {"
+     },
+     {
+      "file": "tails.cu",
+      "line": 78,
+      "live": 12,
+      "text": "unsigned h = (item * PATHS + path + 1u) * 0x9..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "reg_cap": 64,
+    "registers": 27,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "wave_tail"
+   }
+  ]
+ },
+ "step": "wave_build",
+ "what": "the build reply: registers and the register cap __launch_bounds__(1024, 1) allows, which with the 1024-thread block set how many CTAs fit an SM"
+}

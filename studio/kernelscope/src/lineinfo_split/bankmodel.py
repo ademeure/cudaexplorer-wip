@@ -8,7 +8,7 @@ only: other warps evicting entries or sharing bank ports are not modelled.
 Start at ``analyze``: ``_walk_rows`` runs each row's facts (``_row_facts``) through the reuse
 entries (``_Reuse``), then ``_time_regions`` times each straight-line region with
 bank_timing.py. ``law_for`` loads and validates bank_law.json: an arch's own entry, else the
-shared law every other SM arch follows by the owner's ruling (``Law.law_from`` names its entry).
+shared law every other SM arch follows by design (``Law.law_from`` names its entry).
 An own entry with ``"rules": "shared"`` (sm_100a) keeps its silicon and evidence and takes every
 rule from the shared law."""
 from __future__ import annotations
@@ -139,7 +139,7 @@ class Law:
     floor_source: str = "bank_law.json"
     #: the entry whose rules this arch follows when it has none of its own (the shared law)
     law_from: Optional[str] = None
-    #: why it follows them: the owner's ruling, in words
+    #: why it follows them, in words
     ruling: Optional[str] = None
     #: the arch has an entry of its own (its own silicon measured)
     own_entry: bool = True

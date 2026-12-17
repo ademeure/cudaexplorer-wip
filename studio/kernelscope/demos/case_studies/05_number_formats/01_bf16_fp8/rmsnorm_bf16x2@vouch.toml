@@ -1,0 +1,22 @@
+# Named plan "vouch" for rmsnorm_bf16x2: the check shape of rmsnorm_bf16x2.toml
+# (256 tokens, the same fills, y read back whole) with a tolerance on y, so
+# that rms_pair's vouch can hold this kernel's y to rmsnorm_bf16_f32w's. The
+# bf16x2 kernel rounds its products to bf16 where the f32w kernel keeps f32,
+# so the two outputs differ in the last bit of many values, and rtol 0.0079 is
+# the bound this lesson's own h5_diff holds them to (a bf16 value carries 8
+# significant bits, so one unit in its last place is at most 2^-7 = 0.0078 of
+# it). The main plan keeps the tolerance the lesson teaches.
+grid = "rows"
+block = 256
+readback = { y = "judged" }
+tol = { y = { atol = 0, rtol = 0.0079 } }
+
+[dims]
+rows = 256
+judged = 1048576                               # every element of y
+
+[args]
+x = { fill = "randn", n = "rows * 4096", dtype = "bfloat16" }
+w = { fill = "randn", n = 4096, dtype = "bfloat16", mean = 1.0, std = 0.1 }
+y = { fill = "zero", n = "rows * 4096", dtype = "bfloat16" }
+eps = 1e-5

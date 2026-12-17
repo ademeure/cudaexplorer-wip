@@ -1,0 +1,46 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "compact_per_warp",
+    "shape": "big"
+   },
+   "b": {
+    "function": "compact_naive",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "each",
+   "vouch": {
+    "shape": "check"
+   }
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 403.984010219574,
+  "/b/median_us": 403.4560024738312,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 10,
+   "same_gpu": true
+  },
+  "/outputs/state": "ran",
+  "/timing/call": "PARITY",
+  "/timing/delta_pct": -0.166168859069674,
+  "/timing/noise_pct": 0.5316796560648107,
+  "/timing/vouch_caveat": "a's and b's outputs were checked at shape check (out_idx: 1,048,576 elements, count: 1 elements) by the same cubins, untimed, in this dispatch, not at the timed shape big (out_idx: 16,777,216 elements, count: 1 elements)",
+  "/timing/vouched": [
+   "a",
+   "b"
+  ]
+ },
+ "step": "naive_warp_pair",
+ "what": "ptxas's aggregation against the hand-written one, half kept"
+}

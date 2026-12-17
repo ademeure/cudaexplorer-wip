@@ -366,7 +366,7 @@
   function listingKeep(pane) {
     // The first LIST_ROWS rows with a box, in listing order: their real extent, from the first one's top to the last
     // one's bottom, so a block header and the gap between two blocks count (a first block of one instruction), and
-    // a folded block, whose rows stay in the DOM with no box, counts nothing (8e9364726f).
+    // a folded block, whose rows stay in the DOM with no box, counts nothing.
     const rows = [];
     for (const r of document.querySelectorAll("#sass .row[data-i]")) {
       const b = r.getBoundingClientRect();

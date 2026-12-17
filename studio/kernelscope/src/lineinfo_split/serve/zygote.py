@@ -9,6 +9,14 @@ that warm, single-threaded state. It forks through multiprocessing's fork contex
 runs the bootstrap a forked Process runs. A forked worker is running in under 0.1 s, its warm
 pages are shared copy-on-write, and its own prewarm finds the loads done.
 
+Where the serve warms more than its own arch (extra_archs), the first parent it starts loads one arch
+alone, the arch of the workspace's newest inline-SASS kernel (partial_arch), so it is ready sooner. Once
+the serve is quiet it starts a successor that loads every arch, and forks from that one once it is ready;
+the first leaves once no worker it forked is alive (replace_partial). A parent never forks while it warms,
+and once ready it loads no engine: the one thing it still reads is the fleet's row evidence its warm-up
+skipped while the front baked it, once, on its one thread, before the first fork after that bake
+(_read_skipped_rows, about 0.5 s), so a fork is answered at once and never from a half-loaded engine.
+
 The zygote is the worker's parent, so it reaps the worker and writes its exit status on a pipe
 that the serve reads. The serve holds a pidfd of each worker, so it signals the process itself and
 never a pid the system reused. A worker is forked only while the serve's environment, sys.path and
@@ -27,6 +35,7 @@ import hashlib
 import json
 import multiprocessing
 import os
+import re
 import resource
 import select
 import signal
@@ -75,21 +84,45 @@ def send_frame(conn, data, timeout=None) -> None:
     """Write ``data`` as one multiprocessing.Connection frame (a 4-byte big-endian length, then
     the bytes) to ``conn``, whole within ``timeout`` seconds (None waits), else raise
     :class:`WireBlocked` by name: a parent's send to a child that stops reading must not block
-    the parent. The writes do not block, so a deadline holds however large ``data`` is."""
+    the parent. The writes do not block, so a deadline holds however large ``data`` is: the descriptor is
+    non-blocking for the send, and blocking again after it if it was, since macOS blocks a send on a blocking
+    socket whose peer reads nothing, MSG_DONTWAIT or not."""
     frame = memoryview(struct.pack("!i", len(data)) + bytes(data))
     deadline = None if timeout is None else time.monotonic() + timeout
     sent = 0
-    with socket.fromfd(conn.fileno(), socket.AF_UNIX, socket.SOCK_STREAM) as stream:
-        while sent < len(frame):
-            try:
-                sent += stream.send(frame[sent:], socket.MSG_DONTWAIT)
-                continue
-            except BlockingIOError:
-                pass
-            left = None if deadline is None else max(0.0, deadline - time.monotonic())
-            if not _ready(stream.fileno(), select.POLLOUT, left):
-                raise WireBlocked(f"wire_send_timeout: the other end took no {len(frame)}-byte "
-                                  f"message within {timeout:g} s", started=sent > 0)
+    blocking = os.get_blocking(conn.fileno())
+    os.set_blocking(conn.fileno(), False)
+    try:
+        with socket.fromfd(conn.fileno(), socket.AF_UNIX, socket.SOCK_STREAM) as stream:
+            while sent < len(frame):
+                try:
+                    sent += stream.send(frame[sent:], socket.MSG_DONTWAIT)
+                    continue
+                except BlockingIOError:
+                    pass
+                left = None if deadline is None else max(0.0, deadline - time.monotonic())
+                if not _ready(stream.fileno(), select.POLLOUT, left):
+                    raise WireBlocked(f"wire_send_timeout: the other end took no {len(frame)}-byte "
+                                      f"message within {timeout:g} s", started=sent > 0)
+    finally:
+        os.set_blocking(conn.fileno(), blocking)
+
+
+def _send_fds(stream, fds: list, timeout: float) -> None:
+    """multiprocessing.reduction.sendfds within ``timeout`` s, else WireBlocked: the socket must take the message,
+    and the receiver's acknowledgement must come where multiprocessing waits for one (reduction.ACKNOWLEDGE, which
+    later Pythons set on Linux too; a Python without the name acknowledges, as _recv_fds reads it), which
+    reduction.sendfds waits for without a limit."""
+    import array
+    deadline = time.monotonic() + timeout
+    if not _ready(stream.fileno(), select.POLLOUT, timeout):
+        raise WireBlocked(f"wire_send_timeout: the other end took no descriptors within {timeout:g} s", started=False)
+    stream.sendmsg([bytes([len(fds) % 256])], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array("i", fds))])
+    if getattr(reduction, "ACKNOWLEDGE", True):
+        left = max(0.0, deadline - time.monotonic())
+        if not _ready(stream.fileno(), select.POLLIN, left) or stream.recv(1) != b"A":
+            raise WireBlocked(f"wire_send_timeout: no acknowledgement of the descriptors within {timeout:g} s",
+                              started=True)
 
 
 def _ready_report(msg) -> bool:
@@ -230,25 +263,54 @@ class ForkedWorker:
         self._exited = False
         self._lock = threading.Lock()
 
+    def _own_pidfd(self) -> Optional[_pidfd.PidFd]:
+        """A copy of the pidfd (os.dup, taken under _lock) for one wait, which the caller closes; None once close()
+        let it go. A wait can block, so it never holds _lock, and the copy keeps another thread's close() from
+        letting the number be reused under it."""
+        with self._lock:
+            return None if self._pidfd < 0 else _pidfd.PidFd.from_fd(os.dup(self._pidfd), self.pid)
+
+    def _poll_held(self, timeout: Optional[float]) -> bool:
+        """_wait's way when the pidfd cannot be copied: poll the handle's own pidfd under _lock, 50 ms at a time so a
+        close() on another thread never waits long, until it shows an exit (True) or ``timeout`` runs out (False).
+        A worker is never taken for exited only because no descriptor was free."""
+        end = None if timeout is None else time.monotonic() + timeout
+        while True:
+            with self._lock:
+                if self._pidfd < 0:
+                    return True
+                if _pidfd.PidFd.from_fd(self._pidfd, self.pid, own=False).poll_exit(0):
+                    return True
+            if end is not None and time.monotonic() >= end:
+                return False
+            time.sleep(0.05 if end is None else max(0.0, min(0.05, end - time.monotonic())))
+
     def _wait(self, timeout: Optional[float]) -> bool:
         """Has the worker exited, waiting at most ``timeout`` s (None: until it does)?"""
         if self._exited:
             return True
-        if self._pidfd < 0:                    # closed: retired already
-            return True
-        if not _pidfd.PidFd.from_fd(self._pidfd, self.pid, own=False).poll_exit(timeout):
-            return False
+        try:
+            pidfd = self._own_pidfd()
+        except OSError:                        # no descriptor free for the copy (EMFILE, ENFILE)
+            if not self._poll_held(timeout):
+                return False
+        else:
+            if pidfd is None:                  # closed: retired already
+                return True
+            with pidfd:
+                if not pidfd.poll_exit(timeout):
+                    return False
         with self._lock:
             if not self._exited:
                 self._exitcode = self._read_status()
                 self._exited = True
         return True
 
-    def _read_status(self) -> Optional[int]:
-        """The exit status the zygote writes once it reaps the worker; None when the zygote
-        is gone, so nobody can tell."""
+    def _read_status(self, wait_s: float = 2.0) -> Optional[int]:
+        """The exit status the zygote writes once it reaps the worker, waiting ``wait_s`` for it; None when the
+        zygote is gone, so nobody can tell, or has not written it yet (exitcode reads again)."""
         try:
-            data = os.read(self._status, _STATUS.size) if _readable(self._status, 2.0) else b""
+            data = os.read(self._status, _STATUS.size) if _readable(self._status, wait_s) else b""
         except (OSError, ValueError):
             data = b""
         return _STATUS.unpack(data)[0] if len(data) == _STATUS.size else None
@@ -256,6 +318,11 @@ class ForkedWorker:
     @property
     def exitcode(self) -> Optional[int]:
         self._wait(0)
+        if self._exited and self._exitcode is None and self._status >= 0:
+            # its parent was busy (a fork) past _read_status's 2 s: the status may have come since
+            with self._lock:
+                if self._exitcode is None and self._status >= 0:
+                    self._exitcode = self._read_status(0.0)
         return self._exitcode
 
     def is_alive(self) -> bool:
@@ -265,10 +332,13 @@ class ForkedWorker:
         self._wait(timeout)
 
     def _signal(self, sig: int) -> None:
-        try:
-            _pidfd.PidFd.from_fd(self._pidfd, self.pid, own=False).send_signal(sig)
-        except (ProcessLookupError, OSError, ValueError):
-            pass                                  # exited (and maybe reaped) already
+        # under _lock, which close() takes to let the pidfd go, so the number signalled is still this worker's;
+        # a pidfd signal never blocks
+        with self._lock:
+            try:
+                _pidfd.PidFd.from_fd(self._pidfd, self.pid, own=False).send_signal(sig)
+            except (ProcessLookupError, OSError, ValueError):
+                pass                              # exited (and maybe reaped) already, or closed
 
     def terminate(self) -> None:
         self._signal(signal.SIGTERM)
@@ -277,12 +347,17 @@ class ForkedWorker:
         self._signal(signal.SIGKILL)
 
     def close(self) -> None:
-        for fd in (self._pidfd, self._status):
+        # under _lock, and the descriptors cleared before they are closed, so exitcode's read of _status under the
+        # same lock never reads a number that another thread's open has reused meanwhile
+        with self._lock:
+            fds, self._pidfd, self._status = (self._pidfd, self._status), -1, -1
+        for fd in fds:
+            if fd < 0:
+                continue
             try:
                 os.close(fd)
             except OSError:
                 pass
-        self._pidfd = self._status = -1
 
     def __del__(self):
         if getattr(self, "_pidfd", -1) >= 0:
@@ -513,10 +588,11 @@ class Zygote:
     _pull = False
 
     def __init__(self, arch: Optional[str], data_dir: Optional[str], lanes_lock=None, *, personal=False,
-                 inherited=False, close=(), optional_warm=True, skip_cold_rows=False):
+                 inherited=False, close=(), optional_warm=True, skip_cold_rows=False, only=None):
         """``skip_cold_rows``: the serve's front bakes the fleet's row evidence (start_row_evidence_bake), so this
         zygote's warm-up reads no rows while that bake is pending (_warm). Only zygote_for passes it, with the
-        front's own answer; every other zygote reads its rows at warm-up."""
+        front's own answer; every other zygote reads its rows at warm-up. ``only``: the one arch this zygote
+        loads, where it warms no other (partial_arch), so a successor replaces it (replace_partial)."""
         self.personal, self.inherited = personal, inherited
         self.arch = arch                        # what it warms; a forked worker warms the same (worker_pool)
         # a person's serve and the zygote it forks hand descriptors over without a socket send
@@ -531,11 +607,12 @@ class Zygote:
         # a duplex Pipe is a socketpair on POSIX: it carries descriptors too
         self._conn, child = ctx.Pipe()
         args = (child, arch, None, True) if personal else (child, arch, data_dir)
-        if not optional_warm or skip_cold_rows:
+        self.only = only
+        if not optional_warm or skip_cold_rows or only:
             # the long form only where a setting differs from _zygote_main's default, so a test's stand-in for
             # _zygote_main with the short signature still starts
             args = (child, arch, None if personal else data_dir, personal, optional_warm) + (
-                (True,) if skip_cold_rows else ())
+                (skip_cold_rows, only) if only else (True,) if skip_cold_rows else ())
         target = _inherited_main if inherited else _zygote_main
         if personal and not inherited:
             # every person's backend is forked from this parent, so it starts with an environment
@@ -552,7 +629,8 @@ class Zygote:
         self.state = "warming"                   # -> ready | failed
         self.why: Optional[str] = None
         self.pid = self._proc.pid
-        self.used = time.monotonic()             # its start or last fork: an idle one retires
+        self.used = self.started = time.monotonic()  # its start, then its last fork: an idle one retires
+        self.ready_at = None                     # when its ready report was read (_settle)
         self._path: frozenset = frozenset()      # its sys.path once warm
         self._said: set = set()                  # why a worker was spawned, each said once
         # the workers it forked that a caller still holds (_retire_arch_left), never keeping one open itself
@@ -607,8 +685,11 @@ class Zygote:
             try:
                 if self._conn.poll(0):
                     msg = wire_recv(self._conn, timeout=_FORK_REPLY_S)
-                    if _ready_report(msg):
-                        self.state = "ready"
+                    if _ready_report(msg) and not self._proc.is_alive():
+                        # a report sent just before the process died: such a parent is never ready
+                        self._fail(f"it exited after its ready report (exitcode={self._proc.exitcode})")
+                    elif _ready_report(msg):
+                        self.state, self.ready_at = "ready", time.monotonic()
                         self._path = frozenset(msg[2] if len(msg) > 2 else ())
                         self.public_files = tuple(msg[3] if len(msg) > 3 else ())
                         self.peak_rss_bytes = msg[4] if len(msg) > 4 else 0
@@ -621,6 +702,15 @@ class Zygote:
             except (OSError, EOFError, ValueError) as e:
                 self._fail(f"its pipe failed while warming ({type(e).__name__}: {e})")
         return self.state == "ready"
+
+    def warming_s(self) -> float:
+        """Seconds since this zygote started (a successor's deadline, replace_partial)."""
+        return time.monotonic() - self.started
+
+    def alive(self) -> bool:
+        """Whether it is ready and its process runs, read now (a successor before it takes over)."""
+        with self._lock:
+            return self._settle() and self._proc.is_alive()
 
     def fork(self, target: Callable, args: Sequence[Any], kwargs: dict,
              fds: Sequence[int], *, workflow=False) -> Optional[ForkedWorker]:
@@ -648,15 +738,21 @@ class Zygote:
                 return None
             self.used = time.monotonic()
             try:
-                self._conn.send(("fork", target, tuple(args), dict(kwargs), len(fds), workflow))
+                # every send has a deadline, so a parent that stops reading cannot hold this lock, which stop()
+                # takes too: the request goes out whole within _FORK_REPLY_S (send_frame), and so do the
+                # descriptors and their acknowledgement where multiprocessing asks for one (_send_fds)
+                send_frame(self._conn, reduction.ForkingPickler.dumps(
+                    ("fork", target, tuple(args), dict(kwargs), len(fds), workflow)), _FORK_REPLY_S)
                 with socket.fromfd(self._conn.fileno(), socket.AF_UNIX,
                                    socket.SOCK_STREAM) as s:
                     try:
                         if self._pull:
+                            if not _ready(s.fileno(), select.POLLOUT, _FORK_REPLY_S):
+                                raise WireBlocked("its socket took no descriptors in time", started=False)
                             fdpull.send(s, fds)
                         else:
                             with room_to_pass():
-                                reduction.sendfds(s, list(fds))
+                                _send_fds(s, list(fds), _FORK_REPLY_S)
                     except OSError as exc:
                         if exc.errno != errno.ETOOMANYREFS:
                             raise
@@ -698,7 +794,7 @@ class Zygote:
                     raise
                 finally:
                     # the zygote reaps no worker before this: the pidfd is of the process it forked
-                    self._conn.send(("ack",))
+                    send_frame(self._conn, reduction.ForkingPickler.dumps(("ack",)), _FORK_REPLY_S)
                 self._forked.add(w)
                 return w
             except (OSError, EOFError, ValueError, TypeError, AttributeError, RuntimeError) as e:
@@ -828,7 +924,7 @@ def zygote_for(srv) -> Optional[Zygote]:
     """``srv``'s zygote, started on the first call (again after an idle one retired): a worker spawn with
     no run or on a person's lane, an op's workflow helpers, or the serve once an op's spawn asked for it
     (worker_pool._start_zygote_when_quiet); None when it is turned off, or while another thread starts it."""
-    if not enabled() or not hasattr(os, "pidfd_open") or not hasattr(socket, "AF_UNIX"):
+    if not enabled() or not _pidfd.available() or not hasattr(socket, "AF_UNIX"):
         return None
     _retire_arch_left(srv)
     attr = "_zygote"
@@ -848,7 +944,8 @@ def zygote_for(srv) -> Optional[Zygote]:
         # the fleet's row evidence bakes beside the zygote, which skips its rows only if this front bakes them
         front_bakes = start_row_evidence_bake(srv)
         z = Zygote(getattr(srv, "arch", None), getattr(srv, "data_dir", None),
-                   lanes_lock=getattr(srv, "_lanes_lock", None), skip_cold_rows=front_bakes)
+                   lanes_lock=getattr(srv, "_lanes_lock", None), skip_cold_rows=front_bakes,
+                   only=partial_arch(srv))
     finally:
         with srv._lanes_lock:
             setattr(srv, starting, False)
@@ -859,6 +956,194 @@ def zygote_for(srv) -> Optional[Zygote]:
         z.stop()
         return None
     return z
+
+
+#: a name first_arch takes from a manifest, as rsi_core.arches spells an arch
+_ARCH_NAME = re.compile(r"sm_[0-9]{2,3}[a-z]?")
+
+
+def first_arch(srv) -> Optional[str]:
+    """The arch of the kernel the person most likely patches first: the one whose stored build with __sass__
+    blocks is the newest in ``srv``'s workspace (inline_sass_warm.latest_open), which a restored workspace holds
+    before the serve starts. None when there is none or its name is no arch's; never raises."""
+    try:
+        from .inline_sass_warm import latest_open, open_arch
+        workdir = getattr(srv, "workdir", None)
+        name = latest_open(workdir) if workdir else None
+        arch = open_arch(workdir, name) if name else None
+        return arch if arch and _ARCH_NAME.fullmatch(arch) else None
+    except Exception:                           # noqa: BLE001 - the serve's own arch goes first
+        return None
+
+
+def partial_arch(srv) -> Optional[str]:
+    """The one arch a serve's first zygote loads, where the serve warms more than its own (extra_archs): the
+    workspace's newest inline-SASS kernel's (first_arch) where it is one of them, else the serve's own. Loading
+    one arch makes it ready sooner (9.5 to 11 s against 21.6 s for three on a 2-CPU Modal container, measured
+    2026-12-17), and a successor that loads them all replaces it once the serve is quiet (replace_partial).
+    None where the serve warms its own arch alone; never raises."""
+    try:
+        arch = getattr(srv, "arch", None)
+        if not extra_archs(arch):
+            return None
+        return warm_order(arch, first=first_arch(srv))[0]
+    except Exception:                           # noqa: BLE001 - a zygote that warms them all
+        return None
+
+
+#: how long a successor may warm, in wall time from its start (Zygote.warming_s), before it is killed as a failed
+#: try. Nothing pauses a successor: a forced one warms beside the ops, and a slow warm-up there counts as a try
+_SUCCESSOR_WARM_S = 180.0
+#: failed successors a one-arch parent tries before it stays as it is, and the pause after the first, doubling
+_SUCCESSOR_TRIES, _SUCCESSOR_RETRY_S = 3, 60.0
+#: a successor starts only once no op of any lane ended in this long, as well as when the serve is quiet: a person's
+#: or an agent's calls come 2 to 8 s apart (measured on cold runs on Modal), so 20 s ends a burst
+_SUCCESSOR_AFTER_OP_S = 20.0
+#: a one-arch parent this long ready gets its successor on a busy serve too, which then warms beside the ops, as
+#: worker_lifecycle._ZYGOTE_ASK_WAIT_S lets a busy serve start its parent at all
+_SUCCESSOR_FORCE_S = 300.0
+#: what each arch's engine adds to a parent (extra_archs), for the room a successor needs
+_ENGINE_BYTES = 850 << 20
+
+
+def replace_partial(srv, quiet: Callable[[], bool], room: Callable[[int], bool],
+                    idle_s: Callable[[], float]) -> None:
+    """At a turn of the serve's maintenance loop: replace a ready zygote that loaded one arch (partial_arch) by
+    one that loads them all. The successor starts once no release drains the serve, ``room(bytes)`` says the box,
+    the cgroup and the worker budget have room for it, and ``idle_s()`` (seconds since any lane's last op ended)
+    and ``quiet()`` (worker_lifecycle._quiet_for_zygote) say nothing would run beside it; or, once the parent has
+    been ready for _SUCCESSOR_FORCE_S, whether or not the serve is quiet. Until then an op that starts kills it
+    (back_off), and it starts again later. A successor that fails, dies, or is not warm in _SUCCESSOR_WARM_S
+    counts as a failed try: the parent tries _SUCCESSOR_TRIES times, after a pause that doubles from
+    _SUCCESSOR_RETRY_S. A ready, live successor becomes ``srv``'s zygote, whatever became of the parent meanwhile.
+    A replaced zygote forks no more workers and leaves once none it forked is alive (_retire_left)."""
+    from . import drain
+    _retire_left(srv)
+    with srv._lanes_lock:
+        z, nxt = getattr(srv, "_zygote", None), getattr(srv, "_zygote_next", None)
+        closing = getattr(srv, "_closing", False)
+    if nxt is not None:
+        _tend_successor(srv, z, nxt, closing)
+        return
+    now = time.monotonic()
+    if (closing or z is None or not getattr(z, "only", None) or not z.wait_ready(0.0)
+            or getattr(z, "successor_fails", 0) >= _SUCCESSOR_TRIES or now < getattr(z, "successor_retry_at", 0.0)
+            or drain.draining(getattr(srv, "workdir", None))):
+        return
+    forced = now - getattr(z, "ready_at", now) >= _SUCCESSOR_FORCE_S
+    if not forced and (idle_s() < _SUCCESSOR_AFTER_OP_S or not quiet()):
+        return
+    if not room(rss_bytes_of(z) + len(extra_archs(z.arch)) * _ENGINE_BYTES):
+        return                                  # no try spent: asked again at the next turn
+    try:
+        nxt = Zygote(getattr(srv, "arch", None), getattr(srv, "data_dir", None),
+                     lanes_lock=getattr(srv, "_lanes_lock", None), skip_cold_rows=start_row_evidence_bake(srv))
+    except Exception as e:                      # noqa: BLE001 - a failed try, retried after its pause
+        _successor_failed(z, f"it did not start ({type(e).__name__}: {e})")
+        return
+    nxt.forced = forced
+    with srv._lanes_lock:
+        keep = not getattr(srv, "_closing", False) and getattr(srv, "_zygote", None) is z
+        if keep:
+            srv._zygote_next = nxt
+    if not keep:
+        nxt.stop()
+    else:
+        print(f"[serve] worker zygote pid={nxt.pid} warms every arch to replace pid={z.pid}"
+              + (", forced on a busy serve" if forced else ""), file=sys.stderr, flush=True)
+
+
+def _tend_successor(srv, z, nxt, closing: bool) -> None:
+    """replace_partial's turn for the successor ``nxt`` of ``z`` (None once the idle sweep took it): drop it when
+    it failed, died, outlived _SUCCESSOR_WARM_S or warmed an arch the serve has left, counting a failed try unless
+    an op backed it off; promote it once it is ready and alive."""
+    ready = nxt.wait_ready(0.0)
+    why = None
+    if closing:
+        why = "the serve is shutting down"
+    elif _arch_left(srv, nxt):
+        why = f"it warmed {nxt.arch}, and the serve's arch is now {srv.arch}"
+    elif not ready and nxt.state != "failed":
+        if nxt.warming_s() <= _SUCCESSOR_WARM_S:
+            return                              # still warming
+        why = f"it was not warm in {_SUCCESSOR_WARM_S:.0f} s"
+    elif not nxt.alive():
+        why = nxt.why or "it exited"
+    if why is None:
+        with srv._lanes_lock:
+            cur = getattr(srv, "_zygote", None)
+            promoted = getattr(srv, "_zygote_next", None) is nxt
+            if promoted:
+                srv._zygote, srv._zygote_next = nxt, None
+                if cur is not None and cur is not nxt:
+                    srv.__dict__.setdefault("_zygotes_left", []).append(cur)
+        if promoted:
+            print(f"[serve] worker zygote pid={nxt.pid} takes over from "
+                  f"{f'pid={cur.pid}, which leaves once no worker it forked is alive' if cur else 'none'}",
+                  file=sys.stderr, flush=True)
+        return
+    with srv._lanes_lock:
+        if getattr(srv, "_zygote_next", None) is nxt:
+            srv._zygote_next = None
+    nxt.stop(f"dropped as successor: {why}")
+    if not closing and z is not None and not getattr(nxt, "backed_off", False):
+        _successor_failed(z, why)
+
+
+def _successor_failed(z, why: str) -> None:
+    """Count a failed successor of ``z`` and set the pause before the next try (replace_partial)."""
+    z.successor_fails = getattr(z, "successor_fails", 0) + 1
+    z.successor_retry_at = time.monotonic() + _SUCCESSOR_RETRY_S * 2 ** (z.successor_fails - 1)
+    left = _SUCCESSOR_TRIES - z.successor_fails
+    print(f"[serve] worker zygote pid={getattr(z, 'pid', None)}'s successor failed: {why}; "
+          + (f"{left} more tries, the next in {_SUCCESSOR_RETRY_S * 2 ** (z.successor_fails - 1):.0f} s" if left
+             else "it stays on its one arch"), file=sys.stderr, flush=True)
+
+
+def back_off(srv) -> None:
+    """On a dispatch's start (drain.InFlight.on_enter): kill a successor that is still warming, unless it was
+    forced (_SUCCESSOR_FORCE_S) or its ready report is already in, so the op does not share the CPUs with its
+    warm-up; replace_partial starts another once the serve is quiet again. A signal and no wait, on the request's
+    thread; replace_partial reaps it.
+
+    The decision holds the successor's _lock, under which _settle reads the ready report, so an empty pipe with the
+    state still "warming" means no report came, rather than one that maintenance has read but not yet recorded. It
+    holds _lanes_lock too, under which _tend_successor promotes, and checks there that ``srv._zygote_next`` is still
+    this successor, so a successor that is ready or promoted is never killed. A successor whose _lock is busy is
+    left alone: whoever holds it may be reading its ready report, and the request thread never waits for it."""
+    nxt = getattr(srv, "_zygote_next", None)
+    if nxt is None or nxt.state != "warming" or getattr(nxt, "forced", False):
+        return
+    if not nxt._lock.acquire(blocking=False):
+        return
+    try:
+        with srv._lanes_lock:
+            if getattr(srv, "_zygote_next", None) is not nxt or nxt.state != "warming":
+                return
+            with contextlib.suppress(OSError, ValueError):
+                if not _readable(nxt._conn.fileno(), 0):
+                    nxt.backed_off = True
+                    os.kill(nxt.pid, signal.SIGKILL)
+    finally:
+        nxt._lock.release()
+
+
+def _retire_left(srv) -> None:
+    """Stop each zygote a successor replaced (replace_partial) once no worker it forked is alive. A fork under
+    way holds the zygote's lock until its worker is in ``_forked``, so one that is forking is passed."""
+    with srv._lanes_lock:
+        left = list(srv.__dict__.get("_zygotes_left") or ())
+    for z in left:
+        if not z._lock.acquire(blocking=False):
+            continue
+        try:
+            if any(_alive(w) for w in list(z._forked)):
+                continue
+            with srv._lanes_lock:
+                srv._zygotes_left.remove(z)
+            z._fail("replaced, and no worker it forked is alive")
+        finally:
+            z._lock.release()
 
 
 def started(srv) -> Optional[Zygote]:
@@ -879,13 +1164,14 @@ def retire_idle(srv, idle_s: float) -> None:
     """Stop ``srv``'s zygote when :func:`take_idle` says it is idle."""
     with srv._lanes_lock:
         z = take_idle(srv, idle_s)
-    stop_taken(z, idle_s)
+    stop_taken(z, idle_s, srv)
 
 
 def _pools(srv):
     pools = []
     front = getattr(srv, 'people', None)
-    for z in (getattr(srv, '_zygote', None), getattr(front, 'warm', None), getattr(front, 'cold', None)):
+    for z in (getattr(srv, '_zygote', None), getattr(srv, '_zygote_next', None),
+              *(srv.__dict__.get('_zygotes_left') or ()), getattr(front, 'warm', None), getattr(front, 'cold', None)):
         if z is not None and z not in pools:
             pools.append(z)
     return pools
@@ -959,15 +1245,36 @@ def take_idle(srv, idle_s: float):
     return None if not retired else retired[0] if len(retired) == 1 else tuple(retired)
 
 
-def stop_taken(z, idle_s: float) -> None:
-    """Stop detached parents outside the lane lock, preserving each live worker's parent."""
+def stop_taken(z, idle_s: float, srv=None) -> None:
+    """Stop detached parents outside the lane lock, preserving each live worker's parent. A request that read the
+    parent before take_idle detached it may still have forked from it; such a parent, with a live worker it forked,
+    goes to ``srv``'s replaced parents instead, which leave once no worker they forked is alive (_retire_left), so
+    the worker keeps the parent that reaps it and reports its exit status."""
     for parent in z if isinstance(z, tuple) else (() if z is None else (z,)):
         with parent._lock:
+            if srv is not None and parent.state != "failed" and any(_alive(w) for w in list(parent._forked)):
+                with srv._lanes_lock:
+                    srv.__dict__.setdefault("_zygotes_left", []).append(parent)
+                continue
             parent._fail(f"idle: unused for {idle_s:.0f} s")
 
 
+def rss_bytes_of(z) -> int:
+    """One warm parent's resident bytes (VmRSS), 0 when it cannot be read."""
+    try:
+        with open("/proc/%d/status" % z.pid) as stream:
+            for line in stream:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError, TypeError):
+        pass
+    return 0
+
+
 def rss_bytes(srv) -> int:
-    """Shared parent resident bytes, or private backend/fork-server peak RSS."""
+    """Shared parent resident bytes, or private backend/fork-server peak RSS. Where the workers' and parents'
+    bytes pass the budget the reap judges every parent by its PSS instead (worker_memory._exact_sizes, shared_mem):
+    a replaced parent's pages are mostly shared with the workers it forked, which PSS splits between them."""
     total = 0
     for z in _pools(srv):
         if z.state == "failed":
@@ -975,14 +1282,7 @@ def rss_bytes(srv) -> int:
         if getattr(z, "inherited", False):
             total += z.peak_rss_bytes
             continue
-        try:
-            with open("/proc/%d/status" % z.pid) as stream:
-                for line in stream:
-                    if line.startswith("VmRSS:"):
-                        total += int(line.split()[1]) * 1024
-                        break
-        except (OSError, ValueError):
-            pass
+        total += rss_bytes_of(z)
     if getattr(srv, "person", None):
         total += peak_rss_bytes()
     return total
@@ -1084,6 +1384,18 @@ def extra_archs(arch: Optional[str], personal=False) -> tuple:
     return tuple(dict.fromkeys(a for a in archs if a != own))
 
 
+def warm_order(arch: Optional[str], personal=False, first: Optional[str] = None) -> tuple:
+    """The archs a zygote warms (extra_archs and the serve's own): ``first`` where it is one of them, else the
+    serve's own, then the rest in extra_archs' order with the serve's own last."""
+    from rsi_core.arches import canonical_arch
+    archs = (*extra_archs(arch, personal), arch)
+
+    def canon(a):
+        return canonical_arch(a, alias=True) or a
+    lead = next((a for a in archs if first and canon(a) == canon(first)), arch)
+    return (lead, *(a for a in archs if a != lead))
+
+
 def _warm_code_identity() -> None:
     """The code identity the disk tiers record (code_identity): a forked worker inherits the module digests,
     which its first read would otherwise take (25-30 ms of a kernel open)."""
@@ -1132,15 +1444,17 @@ def _warm_first_fill(arch: str, data_dir: Optional[str], required: bool) -> None
             raise
 
 
-def warm_memos(archs: tuple, data_dir: Optional[str]) -> None:
+def warm_memos(archs: tuple, data_dir: Optional[str], required: Optional[str] = None) -> None:
     """The memos a worker's first ops read, built in the template once it has warmed (_warm), so every worker it
     forks inherits them: the module digests, latency_recompute's code digest, each arch's build-memo static
     fields, then each arch's first fill. ``archs`` (each of extra_archs, then the serve's own) ends with the
     serve's own arch, whose first fill comes last, since sass_rw keeps the R/W tiers of the last arch loaded, and
     whose refusal fails the warm-up, as it always did. Every other step is best effort: a memo this cannot build,
     the op that reads it builds itself. A full worker spawned cold builds its share of them itself
-    (warm_worker_memos)."""
+    (warm_worker_memos). ``required`` names the serve's own arch where ``archs`` may not end with it, as in a
+    zygote that loads one arch alone (partial_arch): only that arch's refusal fails the warm-up."""
     own = archs[-1] if archs else None
+    required = required or own
     _warm_code_identity()
     _mark("code identity")
     _warm_code_digest()
@@ -1150,7 +1464,7 @@ def warm_memos(archs: tuple, data_dir: Optional[str]) -> None:
         _mark(f"static:{a}")
     if own:
         for a in archs:
-            _warm_first_fill(a, data_dir, required=a == own)
+            _warm_first_fill(a, data_dir, required=a == required)
             _mark(f"first fill:{a}")
 
 
@@ -1196,9 +1510,10 @@ def _warm_pipes(arch: Optional[str]) -> None:
 
 
 def _warm(arch: Optional[str], data_dir: Optional[str], *, personal=False, optional_warm=True,
-          skip_cold_rows=False) -> Optional[str]:
+          skip_cold_rows=False, archs: Optional[tuple] = None) -> Optional[str]:
     """Warm as a lane worker does, without its network half; why it cannot fork, or None. ``skip_cold_rows``:
-    Zygote's, whether the serve's front bakes the fleet's row evidence."""
+    Zygote's, whether the serve's front bakes the fleet's row evidence. ``archs``: the inline-SASS engines it
+    loads, by default each extra arch and then the serve's own ``arch``."""
     from . import load_server
     from .startup import tune_gc
     load_server()
@@ -1235,7 +1550,8 @@ def _warm(arch: Optional[str], data_dir: Optional[str], *, personal=False, optio
     # The serve's own arch warms last, here and in its first fill (warm_memos): sass_rw keeps the R/W tiers of
     # one arch live, the last one loaded, and a worker on another arch loads its own again (about
     # 200 MiB and 0.5 s of its first inline-SASS op, measured).
-    archs = (*extra_archs(arch, personal), arch)
+    if archs is None:
+        archs = (*extra_archs(arch, personal), arch)
     _mark("sandbox and tools")
     if optional_warm and not os.environ.get("KERNELSCOPE_NO_PREWARM"):
         op_worker._FIRST_OP_DONE.set()          # no op will come: the warm-up waits for none
@@ -1267,7 +1583,7 @@ def _warm(arch: Optional[str], data_dir: Optional[str], *, personal=False, optio
             op_worker._FIRST_OP_DONE.clear()
         # the digests, the build memo's static fields and the first fills; a full worker spawned cold builds
         # its share of them itself, by the same steps (warm_worker_memos)
-        warm_memos(archs, data_dir)
+        warm_memos(archs, data_dir, required=arch)
         if personal:
             _warm_pipes(arch)
             _mark("pipes")
@@ -1290,7 +1606,8 @@ def _warm(arch: Optional[str], data_dir: Optional[str], *, personal=False, optio
         from .. import clang_setup
         from ..tutorial_bundle import arch_number
         from .guest_build import GUEST_ARCHES
-        for a in dict.fromkeys((arch, *(GUEST_ARCHES if personal else ()))):
+        # and the PCH of the arch it loads first, which a person's next build most likely targets (partial_arch)
+        for a in dict.fromkeys((archs[0] if archs else arch, arch, *(GUEST_ARCHES if personal else ()))):
             number = arch_number(a)
             if number is not None:
                 clang_setup.warm_public_pch(number * 10)
@@ -1322,11 +1639,14 @@ def _warm(arch: Optional[str], data_dir: Optional[str], *, personal=False, optio
 
 
 def _zygote_main(conn, arch: Optional[str], data_dir: Optional[str], personal=False, optional_warm=True,
-                 skip_cold_rows=False) -> None:
+                 skip_cold_rows=False, only=None) -> None:
+    """The zygote: warm (``only`` that arch, where it is given: partial_arch), report ready, then fork workers
+    until the serve's end of ``conn`` closes."""
     t0 = time.monotonic()
     _WARM_MARKS.clear()
     try:
-        why = _warm(arch, data_dir, personal=personal, optional_warm=optional_warm, skip_cold_rows=skip_cold_rows)
+        why = _warm(arch, data_dir, personal=personal, optional_warm=optional_warm, skip_cold_rows=skip_cold_rows,
+                    archs=(only,) if only else None)
     except BaseException as e:                  # noqa: BLE001 - reported, then spawned instead
         why = f"{type(e).__name__}: {e}"
     with contextlib.suppress(OSError):          # a closed stderr must not cost the report below

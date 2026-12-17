@@ -13,7 +13,7 @@ from rsi_core.arches import device_sm_arch
 _HINT = (
     "The GPU driver is older than the toolkit that made this PTX and cannot "
     "JIT it: build SASS for the GPU's own arch ({arch}), not compute_XX-only "
-    "PTX. (Modal's driver today is CUDA 13.0)")
+    "PTX.")
 _ARCH_EXAMPLES = ("nvcc -arch=sm_XX for this GPU, e.g. sm_90a on H100, "
                   "sm_89 on L4, sm_100a on B200")
 

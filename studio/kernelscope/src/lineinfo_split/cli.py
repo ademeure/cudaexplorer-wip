@@ -697,13 +697,17 @@ def cmd_inline_sass(args) -> int:
         from .inline_sass.syntax import DEFAULT_SCHED_MODE
         src = safe_twin(src, file_label=os.path.basename(args.source))
         mode, mode_level = DEFAULT_SCHED_MODE, None
+    # the C++ defines are the #NAME rows' values too, as a serve's build gives them (plan_build_defines.build_cpp_values)
+    from .plan_defines import token_pairs
+    sass_values = {None: token_pairs(args.define)} if getattr(args, "define", None) else None
     workdir, keep = args.keep_work or tempfile.mkdtemp(prefix="inline_sass_"), bool(args.keep_work)
     try:
         with _inline_sass_fork_policy(getattr(args, "serial_on_single_cpu", False)):
             r = driver.compile_and_patch(src, arch=args.arch, workdir=workdir, mode=mode, mode_level=mode_level,
                                          functions=args.function or None, keep=keep,
                                          file_label=os.path.basename(args.source),
-                                         force=bool(getattr(args, "force", False)), extra=extra or None)
+                                         force=bool(getattr(args, "force", False)), extra=extra or None,
+                                         sass_values=sass_values)
         from .json_indent import dump_json
         print(r.summary())
         for line in r.refusal_lines():

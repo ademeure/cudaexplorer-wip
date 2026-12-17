@@ -1,0 +1,9 @@
+# Launch plan for throughput: one block of 16 warps (4 per scheduler) on one
+# SM. cycles[0..4] are the sections in source order: FFMA, MUFU.EX2, LDS,
+# LDS.128, DFMA; each the slowest warp's cycles for 64 passes of 16 rows.
+grid = 1
+block = 512
+outputs = ["cycles"]
+
+[args]
+cycles = { fill = "zero", n = 5 }

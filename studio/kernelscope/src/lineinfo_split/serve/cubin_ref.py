@@ -322,10 +322,11 @@ _STORE_REASON_RE = re.compile(r"; (kinds|why)=")
 
 
 def _store_holds_nothing(verdict: dict) -> bool:
-    """The store's own words are a plain "unverified". A full or unreadable store (``kinds=unreadable``)
-    and a record verified under other tools put their reason in ``line`` and ``header``, while the
-    apply's ``why`` hides it, so neither is the normal floor-checked state."""
-    return verdict.get("line") in (None, "unverified") \
+    """The store's own words are a plain "unverified" (verdict.plain_unverified_line). A full or unreadable
+    store (``kinds=unreadable``) and a record verified under other tools put their reason in ``line`` and
+    ``header``, while the apply's ``why`` hides it, so neither is the normal floor-checked state."""
+    from .verdict import plain_unverified_line
+    return plain_unverified_line(verdict.get("line")) \
         and not _STORE_REASON_RE.search(str(verdict.get("header") or ""))
 
 

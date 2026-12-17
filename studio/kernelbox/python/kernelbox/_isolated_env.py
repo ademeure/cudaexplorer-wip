@@ -6,11 +6,9 @@ from the hardened child. Submission-local imports remain available.
 from __future__ import annotations
 
 import os
-import shutil
 import sys
 from pathlib import Path
 
-from ._runtime_paths import _find_worker_daemon
 
 # Values reaching the child env (HOME, TMPDIR, PYTHONPATH) are checked for nulls, control chars and
 # length: a null breaks execve's C string, a control char confuses logs and startup.
@@ -43,27 +41,10 @@ def _sanitize_pythonpath(val):
                            and not any(_is_control_char(ch) for ch in entry))
 
 
-def _planner_script_path():
-    here = Path(__file__).resolve()
-    candidates = [
-        here.parents[2] / "tools" / "kbox_isolated_kernel_mode.py",
-        here.parents[3] / "libexec" / "kbox" / "kbox_isolated_kernel_mode.py",
-    ]
-    # The worker-sibling candidate needs the worker, which CUDA-less hosts lack
-    # (FileNotFoundError): still try tools/, and stay lazy.
-    try:
-        candidates.append(
-            Path(_find_worker_daemon()).resolve().with_name(
-                "kbox_isolated_kernel_mode.py"))
-    except FileNotFoundError:
-        pass
-    found = shutil.which("kbox_isolated_kernel_mode.py")
-    if found:
-        candidates.append(Path(found).resolve())
-    for path in candidates:
-        if path.is_file():
-            return path
-    raise FileNotFoundError("kbox_isolated_kernel_mode.py not found")
+def _planner_command():
+    """The planner's command line: this interpreter runs kernelbox.isolated_kernel_mode, which
+    _planner_env() makes importable. -P keeps the working directory off sys.path."""
+    return [sys.executable, "-P", "-m", "kernelbox.isolated_kernel_mode"]
 
 
 def _planner_env():

@@ -21,7 +21,7 @@ key rule to it (``GET_OPS``). A personal serve confines its clients' host paths 
 (``personal_paths_refusal``, dispatch.py), without limiting their other keys.
 
 Where the lists come from: ``PAGE_OPS``, ``PAGE_KEYS``, ``GLOBAL_KEYS`` and ``PATH_KEYS`` are the audits
-of 2026-10-23 of the page's code (``webui/index.html`` and the scripts it loads, at e69dc02699): every
+of the page's code (``webui/index.html`` and the scripts it loads): every
 literal ``"api/<op>"``, every helper that builds ``"api/" + op`` (app_state.js ``wfhPost``, catalog.js
 ``post``, compileiq.js, launchpane.js ``postJson``, project.js ``api``, refcompare.js ``leg``,
 outputpane.js ``post``, pairloop.js ``FETCH`` and the rest), and every body those helpers build
@@ -175,7 +175,7 @@ PAGE_KEYS = {
     "project_trace": frozenset({"args", "block", "function", "gpu_type", "grid", "id", "input",
         "shmem", "target", "verify", "warp", "warps"}),
     "projects": frozenset({"loading_ok"}),
-    "recompile": frozenset({"arch", "early_run", "expect_version", "fast_function", "fast_sections",
+    "recompile": frozenset({"arch", "columns", "early_run", "expect_version", "fast_function", "fast_sections",
         "files", "gpu_type", "inline_artifact", "inline_slice", "main", "name", "need_ptx", "phased",
         "preempt", "run_follows", "source", "split", "verify", "_fallback_of"}),
     "recompile_upgrade": frozenset({"inline_artifact", "inline_slice", "name", "panes_if_changed",
@@ -223,7 +223,7 @@ PAGE_KEYS = {
         "expected", "input_checks",
         "expect_version", "function", "gpu_type", "grid", "input", "name", "patch_id", "phase_a",
         "phased_timing", "plan", "readback", "readback_elements", "readback_storage", "ref",
-        "remember", "sanitize", "shmem", "stored_launch", "version_id", "wait_s"}),
+        "remember", "same_as", "sanitize", "shmem", "stored_launch", "version_id", "wait_s"}),
     # the save line's answer for the run body sassedit.js:runRequestBody builds
     # (outputpane_insass.js:previewBody keeps these keys of it), and own_gpu (true) under Your Modal
     # GPU (outputpane_insass.js previewAsk), which only sizes the answer to Modal's budget
@@ -428,8 +428,9 @@ _READBACK = obj("inputs", "outputs")                # launchrules.js:842
 # a run sub-body: sassedit.js pendingRunParams (inline_sass, sass_textedit) or runRequestBody (early_run)
 # over paramsOf("run"). Both would copy a grid, block or smem from the launch bag, and launchrules.js
 # paramsFor puts none there, so the page sends none and a public serve takes none. expected: false is
-# the launch pane's unchecked [expected] (launchrules.js paramsFor, sassedit_press.js runRequestBody)
-_RUN = obj("readback_storage", "gpu_type", "expected", readback_elements=_READBACK, bench=_BENCH0,
+# the launch pane's unchecked [expected] (launchrules.js paramsFor, sassedit_press.js runRequestBody);
+# same_as: "auto" holds a single run to the last one (sassedit_press.js runRequestBody, pendingRunParams)
+_RUN = obj("readback_storage", "gpu_type", "expected", "same_as", readback_elements=_READBACK, bench=_BENCH0,
            phased_timing=_PHASES, input_checks=obj("seeds", "nonfinite", "seed", only=obj("seed", "nonfinite")))
 # a bench_pair side: benchpair.js pairRequest (b names a saved state too when a go times against one:
 # timeAgainstState from pairloop.js pairTime), or the ledger's same-board pair
@@ -526,6 +527,9 @@ PAGE_NESTED = {
     ("launch_spec", "build"): obj("compiler", "cuda", "nvcc_policy", "unroll", defines=Map(None),
                                   extra_flags=FLAGS),
     ("recompile", "split"): obj("verify_kernels"),              # livebuild.js:808
+    # app_sass.js sassColumnsAsk, sassbank.js askNext (serve/reply_columns.py)
+    ("recompile", "columns"): obj("function", "sass_pane", "profile_source",
+                                  sass_pipe=obj("head", "mem_cycles", "bank_stall_hides")),
     ("recompile", "inline_slice"): _INLINE_SLICE,
     ("recompile_upgrade", "inline_slice"): _INLINE_SLICE,
     ("project_build", "inline_slice"): _INLINE_SLICE,
@@ -564,7 +568,7 @@ PAGE_NESTED = {
     ("bench_pair", "bench"): _BENCH0,                           # benchpair.js:347, 760-782
     ("bench_pair", "phased_timing"): _PHASES,                   # benchpair.js:348
     # liveinline.js:317 sends the bag inlineSassRunBag builds (:526); a reference-checked Run that rides the
-    # patch keeps compare and ref (:561, the reported case ed663baf23: the reference's frozen cubin is side 0)
+    # patch keeps compare and ref (:561, a reported case: the reference's frozen cubin is side 0)
     ("inline_sass", "run"): Obj(_RUN.keys | {"compare", "ref"}, _RUN.children),
     ("sass_textedit", "run"): Obj(_RUN.keys | {"compare"}, _RUN.children),   # sasseditor.js:816-824
     ("sass_textedit", "edits"): Each(obj("row", "replace", "ctrl", "after", "insert", "delete")),

@@ -1,0 +1,47 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "bn_per_channel",
+    "shape": "big"
+   },
+   "b": {
+    "function": "bn_grid_sync",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "each"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 923.3919978141785,
+  "/b/median_us": 143.35999637842178,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "ran",
+  "/timing/call": "INCONCLUSIVE",
+  "/timing/delta_pct": -84.51475922603844,
+  "/timing/launch_differs": [
+   "grid"
+  ],
+  "/timing/noise_pct": 1.0032874275225936,
+  "/timing/why": "side a and b had nothing to check (no expected outputs in its plan): a time only counts when the result behind it was checked; give the plan [expected], or use outputs: \"same\" when both kernels share their buffers",
+  "/timing/why_code": "pair_outputs_unchecked",
+  "/timing/why_codes": [
+   "pair_outputs_unchecked",
+   "pair_work_differs"
+  ]
+ },
+ "step": "bn_big_pair",
+ "what": "the same pair at the big shape (P 100,352), timed as the plans time it; no call, for the same reasons"
+}

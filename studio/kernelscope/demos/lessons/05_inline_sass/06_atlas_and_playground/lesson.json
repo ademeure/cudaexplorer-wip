@@ -1,0 +1,892 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Spell SASS the way the assembler reads it, then ask the hardware: the ISA atlas and the playground",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "inline_sass dry run: atlas (exact, reordered, close, guess; use, differs)",
+    "immediates in any spelling",
+    "A/B kernels in one file + run {same_as}",
+    "refusal anatomy {ok, stage, code, error, detail}",
+    "REFUSED_BIND codes: vsass, assemble, write_to_in, scratch_read_before_write, width_mismatch",
+    "build-time syntax refusal",
+    "REFUSED_PATCH (spelling read back differently)",
+    "project_build {files}: an edited copy of this file, then the file as written",
+    "kernel_new {template: sass_playground} (+ New, Alt+N), dry run",
+    "inline_sass {function} dry run: one kernel's block, unpatched_functions",
+    "template_unavailable refusal",
+    "the playground's binders and result slots",
+    "run: Execution > Overview values",
+    "a named plan: new inputs without a rebuild",
+    "block trace and its verdict (trace_list)"
+  ],
+  "hardware": [
+    "bf16 round-to-nearest-even by integer add",
+    "FMNMX min/max by predicate, and with NaN",
+    "SHF, LOP3.LUT, IADD3 forms",
+    "MUFU.RCP / MUFU.RSQ on 0, -0, inf, NaN and denormals",
+    "F2I rounding and saturation",
+    "the canonical NaN 0x7fffffff"
+  ],
+  "steps": [
+    {
+      "id": "bf16_atlas_warm",
+      "what": "a first dry run, which warms the ISA atlas so the next one reads every row in time (a cold atlas can run out of time on a loaded serve)",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/function",
+          "equals": "fake_bf16_sass"
+        }
+      ]
+    },
+    {
+      "id": "bf16_atlas",
+      "what": "B's dry run: the rows as bound, and the atlas's reading (it lists only the rows it does not read exactly)",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/atlas/rows",
+          "equals": 27
+        },
+        {
+          "at": "/atlas/exact",
+          "equals": 26
+        },
+        {
+          "at": "/atlas/lines/0/head",
+          "equals": "IADD3"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/atlas",
+          "/instances/0/mapping",
+          "/instances/0/rows"
+        ]
+      }
+    },
+    {
+      "id": "bf16_patched",
+      "what": "B as patched, as nvdisasm prints it: every immediate in its canonical spelling, IADD3's carry-outs filled in",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dump_only": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bf16_cuda",
+      "what": "A, the CUDA kernel: its outputs' digests",
+      "tool": "run",
+      "args": {
+        "function": "fake_bf16_cuda",
+        "detail": "brief"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "bf16_same_as",
+      "what": "B, the SASS kernel, held to A's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "fake_bf16_sass",
+        "detail": "brief",
+        "same_as": {
+          "$from": "bf16_cuda",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "mistake_typo_build",
+      "what": "edit B: a misspelt opcode, FMULL (posted to the project as this file with one row changed)",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "\n        FMUL V_u, $v, $scale",
+                "new": "\n        FMULL V_u, $v, $scale"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu"
+        },
+        {
+          "at": "/memo",
+          "equals": "hit"
+        }
+      ]
+    },
+    {
+      "id": "mistake_typo",
+      "what": "FMULL: no read/write rule, so the free registers cannot be proved",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_BIND"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "vsass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code",
+          "/atlas/lines"
+        ]
+      }
+    },
+    {
+      "id": "mistake_lowercase",
+      "what": "a lower-case opcode never reaches the compiler: the build refuses it (a throwaway build under a fresh name: refused, so nothing is saved)",
+      "tool": "propose_version",
+      "args": {
+        "name": "lesson_0506_lowercase",
+        "source": {
+          "$source": [
+            {
+              "old": "\n        FMUL V_u, $v, $scale",
+              "new": "\n        fmul V_u, $v, $scale"
+            }
+          ]
+        },
+        "arch": "sm_120a",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "detail": "brief"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "syntax"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/line"
+        ]
+      }
+    },
+    {
+      "id": "mistake_elided_build",
+      "what": "edit B: a source operand left out, FMUL V_u, $v",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "\n        FMUL V_u, $v, $scale",
+                "new": "\n        FMUL V_u, $v"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu"
+        }
+      ]
+    },
+    {
+      "id": "mistake_elided",
+      "what": "the assembler would read FMUL R0, R2, RZ: refused",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_BIND"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "assemble"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code",
+          "/detail/detail",
+          "/atlas/lines"
+        ]
+      }
+    },
+    {
+      "id": "mistake_write_in_build",
+      "what": "edit B: a row that writes an in binder",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "\n        FMNMX V_u, V_u, 3.3895313892515355e38, PT",
+                "new": "\n        FMNMX $v, V_u, 3.3895313892515355e38, PT"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu"
+        }
+      ]
+    },
+    {
+      "id": "mistake_write_in",
+      "what": "write_to_in: v is read-only",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_BIND"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "write_to_in"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code",
+          "/detail/detail",
+          "/atlas/lines"
+        ]
+      }
+    },
+    {
+      "id": "mistake_read_before_write_build",
+      "what": "edit B: a scratch register read before anything writes it",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "\n        FMUL V_u, $v, $scale",
+                "new": "\n        FMUL V_u, V2, $scale"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu"
+        }
+      ]
+    },
+    {
+      "id": "mistake_read_before_write",
+      "what": "scratch_read_before_write: V2 would hold whatever the kernel left there",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_BIND"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "scratch_read_before_write"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code",
+          "/detail/detail",
+          "/atlas/lines"
+        ]
+      }
+    },
+    {
+      "id": "mistake_misaligned_build",
+      "what": "edit B: a 64-bit write that starts on the second member of a pair",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "\n        SHF.R.U32.HI V_lsb, RZ, 16, V_u",
+                "new": "\n        IMAD.WIDE.U32 DV0.y, V_u, 0x2, RZ\n        SHF.R.U32.HI V_lsb, RZ, 16, V_u"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu"
+        }
+      ]
+    },
+    {
+      "id": "mistake_misaligned",
+      "what": "width_mismatch: DV0.y is 32 bits, but IMAD.WIDE.U32 writes 64",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_BIND"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "width_mismatch"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code",
+          "/atlas/lines"
+        ]
+      }
+    },
+    {
+      "id": "mistake_float_int_build",
+      "what": "edit B: a float immediate where the operand is an integer",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "\n        LOP3.LUT V_lsb, V_lsb, 1, RZ",
+                "new": "\n        LOP3.LUT V_lsb, V_lsb, 1.0, RZ"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu"
+        }
+      ]
+    },
+    {
+      "id": "mistake_float_int",
+      "what": "1.0 in an integer slot: the refusal names the bits to write",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_BIND"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "assemble"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code",
+          "/detail/detail",
+          "/atlas/lines"
+        ]
+      }
+    },
+    {
+      "id": "mistake_reordered_build",
+      "what": "edit B: modifiers out of nvdisasm's order, SHF.R.HI.U32",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "\n        SHF.R.U32.HI V_lsb",
+                "new": "\n        SHF.R.HI.U32 V_lsb"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu"
+        }
+      ]
+    },
+    {
+      "id": "mistake_reordered",
+      "what": "the dry run refuses it at bind: nvdisasm would read the emitted word back as another spelling, and the atlas says reordered, use SHF.R.U32.HI",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fake_bf16_sass",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_BIND"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "assemble"
+        },
+        {
+          "at": "/atlas/lines/0/verdict",
+          "equals": "reordered"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code",
+          "/atlas/lines"
+        ]
+      }
+    },
+    {
+      "id": "mistake_rebuild",
+      "what": "back to the lesson as written: this file posted back to the project, built again",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu"
+        }
+      ]
+    },
+    {
+      "id": "mistake_repatch",
+      "what": "and patch its block again",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ]
+    },
+    {
+      "id": "play_new_dry",
+      "what": "kernel_new's dry run: the template, its plan, a free name (nothing is built)",
+      "tool": "kernel_new",
+      "args": {
+        "name": "my_sass_playground",
+        "template": "sass_playground",
+        "gpu_type": "RTX-PRO-6000",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/free",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/dry_run",
+          "/free",
+          "/start"
+        ]
+      }
+    },
+    {
+      "id": "play_new_l4",
+      "what": "the same request for the L4 refuses: the template's lines are sm_100+ SASS",
+      "tool": "kernel_new",
+      "args": {
+        "name": "my_sass_playground",
+        "template": "sass_playground",
+        "gpu_type": "L4",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "template_unavailable"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/hint",
+          "/detail"
+        ]
+      }
+    },
+    {
+      "id": "play_bind",
+      "what": "the dry run of sass_playground alone: every binder's register, every playground line as it will be assembled, the atlas's reading",
+      "tool": "inline_sass",
+      "args": {
+        "function": "sass_playground",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/atlas/rows",
+          "equals": 27
+        },
+        {
+          "at": "/atlas/exact",
+          "equals": 26
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances",
+          "/regcount",
+          "/atlas",
+          "/unpatched_functions"
+        ]
+      }
+    },
+    {
+      "id": "play_patch",
+      "what": "the patch of the whole file: each playground line's control span (MUFU and F2I set scoreboards) and the proof",
+      "tool": "inline_sass",
+      "args": {
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/spans",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "play_run",
+      "what": "B's run: lane 0's ten f slots and ten u slots (what Execution > Overview shows)",
+      "tool": "run",
+      "args": {
+        "function": "sass_playground",
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/outputs/3/values/0",
+          "equals": 2147483650
+        },
+        {
+          "at": "/outputs/2/values/0",
+          "equals": -0.75
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outputs/0/values",
+          "/outputs/2/values",
+          "/outputs/3/values",
+          "/launch_plan/name"
+        ]
+      }
+    },
+    {
+      "id": "play_run_more",
+      "what": "the same build under the plan sass_playground@more.toml: other inputs, no rebuild",
+      "tool": "run",
+      "args": {
+        "function": "sass_playground",
+        "detail": "full",
+        "plan": "more",
+        "remember": false
+      },
+      "expect": [
+        {
+          "at": "/launch_plan/name",
+          "equals": "more"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outputs/0/values",
+          "/outputs/2/values",
+          "/outputs/3/values",
+          "/launch_plan/name"
+        ]
+      }
+    },
+    {
+      "id": "ask_cuda",
+      "what": "A: CUDA's answers in the same slots, and same_as against B's run",
+      "tool": "run",
+      "args": {
+        "function": "sass_playground_cuda",
+        "detail": "full",
+        "same_as": {
+          "$from": "play_run",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "differ"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outputs/2/values",
+          "/outputs/3/values",
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "ask_cuda_sass",
+      "what": "what A compiled to: rsqrtf's denormal fix-up around MUFU.RSQ, and no FMNMX for fminf(qnan, qnan)",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "sass_playground_cuda",
+        "dump_only": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "ask_vs_cuda",
+      "what": "the block trace: every slot from B's SASS and from its else, same inputs (sb_scope program+stalls, so the traced build can be scheduled)",
+      "tool": "trace",
+      "args": {
+        "function": "sass_playground",
+        "scope": "block",
+        "sb_scope": "program+stalls",
+        "max_bytes": 8000
+      },
+      "expect": [
+        {
+          "at": "/stage",
+          "equals": "done"
+        }
+      ]
+    },
+    {
+      "id": "ask_vs_cuda_verdict",
+      "what": "the block trace's verdict: the first binder line where SASS and CUDA differ",
+      "tool": "trace_list",
+      "args": {
+        "kind": "diff",
+        "format": "json",
+        "limit": 1
+      },
+      "expect": [
+        {
+          "at": "/rows/0/diff_kind",
+          "equals": "block_trace"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/rows/0/diff_kind",
+          "/rows/0/verdict"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+# A's SASS rows with their source lines: the racing LDS sits among the loads' FADDs, above the STS
+# sass_provenance {"format": "text", "function": "block_sum_racy", "rows": [26, 48]}
+# recorded 2026-10-16 (sm_89 build)
+
+SASS provenance of block_sum_racy: 87 instructions, grouped by sub-expression (by part); rows idx 26..47
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+9 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 29, the 20 largest:
+      39  p:204  sanitizers.cu:285  direct 0, via inlining 39  | thread_sum(loss)
+      39  p:207  sanitizers.cu:288  direct 0, via inlining 39  | tree_then_tail(s)
+      21  p:167  sanitizers.cu:256  direct 21, via inlining 0  | row[k * THREADS + threadIdx.x]
+      16  p:168  sanitizers.cu:256  direct 16, via inlining 0  | acc
+       5  p:180  sanitizers.cu:267  direct 5, via inlining 0  | s[t]
+       4  p:202  sanitizers.cu:277  direct 4, via inlining 0  | v[t]
+       3  p:181  sanitizers.cu:268  direct 3, via inlining 0  | __syncthreads()
+       3  p:187  sanitizers.cu:272  direct 3, via inlining 0  | v[t]
+       3  p:190  sanitizers.cu:273  direct 3, via inlining 0  | v[t]
+       3  p:193  sanitizers.cu:274  direct 3, via inlining 0  | v[t]
+       3  p:196  sanitizers.cu:275  direct 3, via inlining 0  | v[t]
+       3  p:199  sanitizers.cu:276  direct 3, via inlining 0  | v[t]
+       3  p:213  sanitizers.cu:289  direct 3, via inlining 0  | partial[blockIdx.x]
+       2  p:176  sanitizers.cu:267  direct 2, via inlining 0  | t < st
+       2  p:179  sanitizers.cu:267  direct 2, via inlining 0  | s[t + st]
+       2  p:182  sanitizers.cu:270  direct 2, via inlining 0  | t < 32
+       2  p:209  sanitizers.cu:289  direct 2, via inlining 0  | threadIdx.x == 0
+       1  l:01_running/04_sanitizers/sanitizers.cu:283  sanitizers.cu:283  direct 1, via inlining 0  | block_sum_racy(const float* __restrict__ loss, float* __restrict__ part…
+       1  l:01_running/04_sanitizers/sanitizers.cu:290  sanitizers.cu:290  direct 1, via inlining 0  | }
+       1  p:155  sanitizers.cu:253  direct 1, via inlining 0  | blockIdx.x
+
+instructions:
+  [26] 0x01a0  ISETP.GT.AND P0, PT, R2, 0x3f, PT
+      sanitizers.cu:288[3/39] › sanitizers.cu:267[2/2]*
+      = t < st
+  [27] 0x01b0  ISETP.NE.AND P2, PT, R2, RZ, PT
+      sanitizers.cu:289[1/2]*
+      = threadIdx.x == 0
+  [28] 0x01c0  FADD R3, RZ, R3
+      sanitizers.cu:285[24/39] › sanitizers.cu:256[1/16]*
+      = acc
+  [29] 0x01d0  FADD R3, R3, R6
+      sanitizers.cu:285[25/39] › sanitizers.cu:256[2/16]*
+      = acc
+  [30] 0x01e0  @!P1 LDS R6, [R2.X4+0x200]
+      sanitizers.cu:288[4/39] › sanitizers.cu:267[1/2]*
+      = s[t + st]
+  [31] 0x01f0  FADD R3, R3, R8
+      sanitizers.cu:285[26/39] › sanitizers.cu:256[3/16]*
+      = acc
+  [32] 0x0200  FADD R3, R3, R10
+      sanitizers.cu:285[27/39] › sanitizers.cu:256[4/16]*
+      = acc
+  [33] 0x0210  FADD R3, R3, R12
+      sanitizers.cu:285[28/39] › sanitizers.cu:256[5/16]*
+      = acc
+  [34] 0x0220  FADD R3, R3, R14
+      sanitizers.cu:285[29/39] › sanitizers.cu:256[6/16]*
+      = acc
+  [35] 0x0230  FADD R3, R3, R16
+      sanitizers.cu:285[30/39] › sanitizers.cu:256[7/16]*
+      = acc
+  [36] 0x0240  FADD R3, R3, R18
+      sanitizers.cu:285[31/39] › sanitizers.cu:256[8/16]*
+      = acc
+  [37] 0x0250  FADD R3, R3, R20
+      sanitizers.cu:285[32/39] › sanitizers.cu:256[9/16]*
+      = acc
+  [38] 0x0260  FADD R3, R3, R22
+      sanitizers.cu:285[33/39] › sanitizers.cu:256[10/16]*
+      = acc
+  [39] 0x0270  FADD R3, R3, R24
+      sanitizers.cu:285[34/39] › sanitizers.cu:256[11/16]*
+      = acc
+  [40] 0x0280  FADD R3, R3, R26
+      sanitizers.cu:285[35/39] › sanitizers.cu:256[12/16]*
+      = acc
+  [41] 0x0290  FADD R3, R3, R28
+      sanitizers.cu:285[36/39] › sanitizers.cu:256[13/16]*
+      = acc
+  [42] 0x02a0  FADD R3, R3, R30
+      sanitizers.cu:285[37/39] › sanitizers.cu:256[14/16]*
+      = acc
+  [43] 0x02b0  FADD R3, R3, R32
+      sanitizers.cu:285[38/39] › sanitizers.cu:256[15/16]*
+      = acc
+  [44] 0x02c0  FADD R3, R3, R34
+      sanitizers.cu:285[39/39] › sanitizers.cu:256[16/16]*
+      = acc
+  [45] 0x02d0  @!P1 FADD R5, R3, R6
+      sanitizers.cu:288[5/39] › sanitizers.cu:267[1/5]*
+      = s[t]
+  [46] 0x02e0  STS [R2.X4], R3
+      sanitizers.cu:285[1/1]*
+      = s[threadIdx.x]
+  [47] 0x02f0  @!P1 STS [R2.X4], R5
+      sanitizers.cu:288[6/39] › sanitizers.cu:267[2/5]*
+      = s[t]

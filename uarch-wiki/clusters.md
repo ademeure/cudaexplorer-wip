@@ -398,7 +398,7 @@ Server Edition, and do not transfer to other chips or boards.
   barrier soundly, read back to the previous barrier, list every write that crosses blocks, mark
   each edge fundamental or incidental, move incidental writers whose inputs were ready earlier,
   re-run the correctness check on every input, and time the rewrite. A failure on only a subset of
-  inputs often names the forgotten edge [U, analysis/dsv4_flash/PROFILE.md on GB202].
+  inputs often names the forgotten edge [U: unpublished GB202 measurement].
 - **Downgrade probes are bounds and do not add.** Racy downgrades of single sites rank them, but
   removing all sites saves more than the sum of the single rows, because consecutive barriers hide
   behind each other and removing one moves the waiting to the next [E0336].
@@ -406,11 +406,11 @@ Server Edition, and do not transfer to other chips or boards.
   contains it: an epilogue, an argmax or a normalisation constant computed on one lane or one warp
   while every block waits. Parallelise it with warp shuffles at a fixed gather order so the result
   stays bit-exact, dissolve it by computing the tiny result redundantly in every block's shared
-  memory, or overlap it with work that does not need it [U, analysis/dsv4_flash/PROFILE.md on GB202].
+  memory, or overlap it with work that does not need it [U: unpublished GB202 measurement].
 - **One block per SM leaves a lone warp nothing to hide latency behind.** Dependent chains then cost
   far more than their issue rate, and independent misses overlap only up to a floor: the per-chain
   cost of scattered L2 gathers is 334, 179, 98 and 89 cycles for 1, 2, 4 and 8 chains in flight, so eight chains from one warp take about 713 cycles per hop, which is about 2.1 times the 334 cycles of one chain and 3.8 times faster than running the eight chains one after another [R0034 B300]. Six fp32 divides on one lane took
-  5,873 cycles, and on six lanes they cost about one divide latency [U, analysis/dsv4_flash/PROFILE.md on GB202]. The 8-chain floor is
+  5,873 cycles, and on six lanes they cost about one divide latency [U: unpublished GB202 measurement]. The 8-chain floor is
   slightly pessimistic because chains share scoreboards in pairs [R0034 B300].
 - **Geometry.** On the 188-SM part the full-kernel sweep is flat past 128 blocks, and even without
   barriers 188 blocks took 48.56 µs per layer against 45.9 at 128 [E0336 GB202]. The claim that 128

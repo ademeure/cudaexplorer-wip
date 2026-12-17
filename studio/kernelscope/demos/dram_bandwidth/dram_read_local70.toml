@@ -1,0 +1,20 @@
+# B300: 131072 > 233472/2 bytes shared memory forces one resident block/SM.
+# Cooperative grid barrier makes every physical SM participate once.
+grid = "num_sms"
+block = [1024, 1, 1]
+smem = 131072
+cooperative = true
+bench = { benchtime = 0.25, warmup = 5 }
+readback = { a0 = 0, a1 = 0, out = 0, sm_side = 256, audit = 256 }
+[dims]
+n = 134217728
+[args]
+a0 = { fill = "randn", n = "n", fast = true, seed = 42 }
+a1 = { fill = "randn", n = "n", fast = true, seed = 43 }
+sm_side = { fill = "sm_side" }
+out = "float32;n=143360"
+audit = "uint32;n=256"
+n = "n"
+[places]
+a0 = "side0"
+a1 = "side1"

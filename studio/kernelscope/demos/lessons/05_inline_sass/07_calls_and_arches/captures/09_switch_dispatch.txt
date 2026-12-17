@@ -1,0 +1,48 @@
+# the edited switch as ptxas built it: on uniform registers, UISETP.GT, BRA.U, UVIMNMX.U32 ... BRXU
+# sass_provenance {"format": "text", "function": "bias_act_sass", "rows": [52, 64], "top": 1}
+# recorded 2026-11-28 (sm_120a build)
+
+SASS provenance of bias_act_sass: 242 instructions, grouped by sub-expression (by part); rows idx 52..63
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+14 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 28, the 1 largest:
+     108  l:05_inline_sass/07_calls_and_arches/calls_and_arches.cu:101  calls_and_arches.cu:101  direct 108, via inlining 0  | }
+
+instructions:
+  [52] 0x0340  STS [UR4+0x15], R0
+      calls_and_arches.cu:94[6/6] › calls_and_arches.cu:94[3/3]*
+      = auto __is0_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [53] 0x0350  CS2UR.32 UR5, SR_CLOCKLO
+      calls_and_arches.cu:95[5/7]*
+      | FADD V_sum, $v, $b
+  [54] 0x0360  ULOP3.LUT UP0, URZ, UR5, 0x3, URZ, 0xc0, !UPT
+      calls_and_arches.cu:95[6/7]*
+      | FADD V_sum, $v, $b
+  [55] 0x0370  BRA.U UP0, `(.L_x_8)
+      calls_and_arches.cu:95[7/7]*
+      | FADD V_sum, $v, $b
+  [56] 0x0380  LDCU UR4, c[0x0][0x380]
+      calls_and_arches.cu:100[1/75] › calls_and_arches.cu:64[1/14]*
+      = code
+  [57] 0x0390  UISETP.GT.AND UP0, UPT, UR4, 0x1, UPT
+      calls_and_arches.cu:100[2/75] › calls_and_arches.cu:64[2/14]*
+      = code
+  [58] 0x03a0  BRA.U UP0, `(.L_x_9)
+      calls_and_arches.cu:100[3/75] › calls_and_arches.cu:64[3/14]*
+      = code
+  [59] 0x03b0  UVIMNMX.U32 UR4, UR4, 0x2, UPT
+      calls_and_arches.cu:100[4/75] › calls_and_arches.cu:64[4/14]*
+      = code
+  [60] 0x03c0  USHF.L.U32 UR4, UR4, 0x2, URZ
+      calls_and_arches.cu:100[5/75] › calls_and_arches.cu:64[5/14]*
+      = code
+  [61] 0x03d0  LDCU UR4, c[0x2][UR4]
+      calls_and_arches.cu:100[6/75] › calls_and_arches.cu:64[6/14]*
+      = code
+  [62] 0x03e0  USHF.R.S32.HI UR5, URZ, 0x1f, UR4
+      calls_and_arches.cu:100[7/75] › calls_and_arches.cu:64[7/14]*
+      = code
+  [63] 0x03f0  BRXU UR4 -0x400
+      calls_and_arches.cu:100[8/75] › calls_and_arches.cu:64[8/14]*
+      = code

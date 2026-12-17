@@ -1,0 +1,34 @@
+{
+ "call": {
+  "args": {
+   "function": "fp8_tile_qmma",
+   "gpu_type": "L4",
+   "quick": true,
+   "register_mode": "lower-occupancy",
+   "shape": "big",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "every warp",
+   "captured": 8192,
+   "pct": 100.0,
+   "total": 8192
+  },
+  "/brief/headline": "scoreboard join at 0x5b0 (6 candidate producers) \u2014 median 907 cy exposed, last firing; 947 cy total from the producer's issue, 29 cy hidden under other work (15 of 20 wait points measured) \u2014 loops \"last\": 99.5% of warp life is in loop iterations this capture did not record (each loop point kept its\u2026",
+  "/brief/top_waits": [
+   "QMMA.16832.F32.E4M3.E4M3 R24, R4.ROW, R14.COL, R24 (0x5b0) <- join of 6 producers: LDG.E.CONSTANT at 0x4a0, 0x4b0, 0x4c0, +3 more (lines 217, 218, 221 of fp8_mma.cu): median 907 cy",
+   "QMMA.16832.F32.E4M3.E4M3 R8, R4.ROW, R40.COL, R8 (0x710) <- join of 2 producers: LDG.E.CONSTANT at 0x6d0, 0x6e0 (line 221 of fp8_mma.cu): median 449 cy",
+   "QMMA.16832.F32.E4M3.E4M3 R16, R12.reuse.ROW, R6.COL, R16 (0x790) <- join of 2 producers: LDG.E.CONSTANT at 0x720, 0x730 (line 221 of fp8_mma.cu): median 298.5 cy"
+  ],
+  "/brief/warp_lifetime_median_cy": 197767.5
+ },
+ "step": "qmma_ktime",
+ "what": "the Warp Timeline of the big shape, with register_mode lower-occupancy: what the QMMAs wait for"
+}

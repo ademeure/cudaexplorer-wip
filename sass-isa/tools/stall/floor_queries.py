@@ -108,7 +108,7 @@ def prepare_fixed_write(arch, pooled, pooled_query, position_rules, waw_regs, sc
             return scoreboard_waw(arch, pfs, cfs, kind)
         # a predicate the reader reads as guard and operand (P.GD / UP.GD): the operand read's
         # WAR with the reader's whole role, so a fall signed for an exclusive operand role never
-        # applies (40866fe5cc), raised by the guard read's WAR
+        # applies, raised by the guard read's WAR
         dual = cls == "war" and kind is not None and kind.endswith(".GD")
         if dual:
             kind = kind[:-3]

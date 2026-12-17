@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The full package's GPU image diet: toolkit files no KernelBox feature reads.
 
-FULL's GPU image (the devel base with the 13.4 wheels and full torch) was 6.77 GB gzipped, all
+FULL's GPU image (the CUDA devel base with full torch) was 6.77 GB gzipped, all
 imported before an install's first result; about 3.35 GB raw goes without losing a feature:
 every static archive but :data:`KEEP_STATIC` (2.40 GB; later archives go too), Nsight Compute's
 GUI, Tegra target, docs and ``ncu-ui`` (the CLI, injection libraries, sections and rules stay),
@@ -44,7 +44,6 @@ def script(cuda_home="/usr/local/cuda", ncu_root="/opt/nvidia/nsight-compute", r
     lib = shlex.quote(f"{pre}{cuda_home}/{STATIC_DIR}")
     ncu = shlex.quote(f"{pre}{ncu_root}")
     bin_ = shlex.quote(f"{pre}{cuda_home}/bin")
-    home = shlex.quote(f"{pre}{cuda_home}")
     keep = " ".join(f"! -name {n}" for n in KEEP_STATIC)
     return "; ".join([
         "set -eu",
@@ -53,10 +52,6 @@ def script(cuda_home="/usr/local/cuda", ncu_root="/opt/nvidia/nsight-compute", r
         f"for d in {ncu}/*/; do if [ -d \"$d\" ]; then "
         + " ".join(f"rm -rf \"$d\"{p};" for p in NCU_REMOVE) + " fi; done",
         "rm -rf " + " ".join(f"{bin_}/{n}" for n in CUDA_BIN_REMOVE),
-        # Not a removal: the 13.4 overlay's nvcc.profile links from $(TOP)/lib, which
-        # devel lacks, so ``nvcc -o exe`` failed in every published FULL image (the
-        # slim image makes the same link).
-        f"if [ -d {home}/lib64 ]; then if [ ! -e {home}/lib ]; then ln -s lib64 {home}/lib; fi; fi",
     ])
 
 

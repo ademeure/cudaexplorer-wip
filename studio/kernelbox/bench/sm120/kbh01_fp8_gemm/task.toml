@@ -1,0 +1,123 @@
+# kbh01_fp8_gemm: KernelBench-Hard 01_fp8_gemm as a kbox climb task (a
+# KernelScope launch plan; studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# x[M, K] e4m3 codes, w[N, K] e4m3 codes (K contiguous), w_scale[N] f32
+# -> y[M, N] bf16 = (x @ w^T) * w_scale[n]
+# x is raw e4m3 values (no scale), N(0, 2.3): the spread of KernelBench-
+# Hard's uniform [-4, 4), with tails past 4 (~8% of codes); w is an N(0, 0.02) weight normalized per output row,
+# w_scale = rowmax / 448 (seed_patterns e4m3_f32_randn with group = K).
+# K = 4127 is prime: a row of codes is not 16-byte aligned.
+
+grid = "(cdiv(N, 128), cdiv(M, 128), 1)"
+block = 256
+outputs = ["y"]
+atol = 0.2
+rtol = 0.2
+default_shape = "check_m40_n136_k300"
+
+[args]
+x = { fill = "e4m3_randn", n = "M * K", seed = 101, std = 2.3, cols = "K", block = 128, lo = 127, hi = 127 }
+w = { fill = "e4m3_f32_randn", n = "N * K", seed = 102, std = 0.02, cols = "K", group = "K", pair = 11 }
+w_scale = { fill = "e4m3_f32_randn_scales", n = "N", seed = 102, std = 0.02, cols = "K", group = "K", pair = 11 }
+y = { fill = "zero", n = "M * N" }
+M = "M"
+N = "N"
+K = "K"
+
+# check shapes, on every variant: tails in M, N and K (K % 16 = 12), the
+# prime K, a whole aligned tile, the decode M = 32 with K % 128 = 16 and N
+# odd, and 8 x 8 tiles at the targets' K (its 2 MB output is compared in
+# full, where a target's is sampled)
+[shapes.check_m40_n136_k300]
+M = 40
+N = 136
+K = 300
+
+[shapes.check_m128_n256_k4127]
+M = 128
+N = 256
+K = 4127
+
+[shapes.check_m256_n128_k1024]
+M = 256
+N = 128
+K = 1024
+
+[shapes.check_m32_n250_k1040]
+M = 32
+N = 250
+K = 1040
+
+[shapes.check_m1024_n1024_k4096]
+M = 1024
+N = 1024
+K = 4096
+
+# KernelBench-Hard's four shapes (shapes.py)
+[shapes.m4096_n4096_k4096]
+target = true
+check = "args"
+M = 4096
+N = 4096
+K = 4096
+note = "square"
+
+[shapes.m4096_n4096_k4127]
+target = true
+check = "args"
+M = 4096
+N = 4096
+K = 4127
+note = "prime K: unaligned rows"
+
+[shapes.m32_n8192_k8192]
+target = true
+check = "args"
+M = 32
+N = 8192
+K = 8192
+note = "skinny: bytes-bound"
+
+[shapes.m4096_n14336_k4096]
+target = true
+check = "args"
+M = 4096
+N = 14336
+K = 4096
+note = "Llama-3 up projection"
+
+[task]
+name = "kbh01_fp8_gemm"
+summary = "KernelBench-Hard 01: FP8 e4m3 GEMM with a per-output-channel f32 weight scale, bf16 out, odd K"
+arch = "sm_120a"
+entry = "kbh01_fp8_gemm"
+
+[task.check]
+reference = "ref.py:kbh01_fp8_gemm"
+# KernelBench-Hard's numeric stress, as fills of their own: x x1e-3 (e4m3
+# subnormals), x x64 (N(0, 147): ~0.3% of codes saturate at 448, which
+# upstream's x64 of [-4, 4) never reaches), and the weight codes x1e-2
+# (N(0, 1) codes, ~1% of them subnormal, under the same scales), each at
+# its tolerance
+input_variants = [
+  { name = "small_x", args = { x = { fill = "e4m3_randn", n = "M * K", seed = 101, std = 0.0023, cols = "K", block = 128, lo = 127, hi = 127 } } },
+  { name = "large_x", args = { x = { fill = "e4m3_randn", n = "M * K", seed = 101, std = 147.0, cols = "K", block = 128, lo = 127, hi = 127 } } },
+  { name = "small_w", args = { w = { fill = "e4m3_randn", n = "N * K", seed = 102, std = 1.0, cols = "K", block = 128, lo = 127, hi = 127 } } },
+]
+variant_tol = { small_x = { atol = 5e-4, rtol = 0.05 }, large_x = { atol = 12.0, rtol = 0.05 }, small_w = { atol = 3e-3, rtol = 0.05 } }
+
+[task.sol]
+bytes = "M * K + K * N + 2 * M * N + 4 * N"
+flops = "2 * M * N * K"
+peak_bw = "gddr7"
+peak_flops = "fp8_tc"
+
+[task.timing]
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/hard/problems-rtxpro6000/01_fp8_gemm"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

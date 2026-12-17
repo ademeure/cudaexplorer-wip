@@ -1,0 +1,50 @@
+{
+ "call": {
+  "args": {
+   "function": "mc_pi",
+   "gpu_type": "L4",
+   "quick": true,
+   "summary_only": true,
+   "warps": {
+    "early": 2,
+    "late": 2,
+    "unit": "cta"
+   }
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/counts": "13 of 14 points fired; 9 of 10 wait points measured; 5 selected point(s) left out of the build",
+  "/brief/loops_warning": "loops \"last\": 99.7% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\" or \"ring\" every firing",
+  "/brief/warp_lifetime_median_cy": 412613.5,
+  "/run_id": "rn_7de53ecc2479a3236b2b6959",
+  "/summary/caveats": [
+   "NOT directly comparable with rn_85056848b66e5c6d9c5e2796, the previous ktime of this kernel: capture_mode lifetime -> detailed; compare the versions' run {bench: true} times.",
+   "13 row(s) are unreachable from #1 (trailing padding or dead code) and got no point: a capture there cannot fire",
+   "register ceiling 40: selected declaration 40 from 5 evaluated home-order candidates; 1 planned measurement shard(s). Register-limited warps per SM: 48 -> 48.",
+   "no entry timer (D5 THE ENTRY TIMER): the unit it needs (R35, no row touches it) would leave 1 point(s) unmeasured, so the capture is planned without it",
+   "memory headroom is 1.5 GiB (0.0 GiB for builds after 3 GiB kept for the driver), below one shard build's estimate of 2.8 GiB (120 rows): building one shard at a time, which may still be killed. Raise the container's memory, or build fewer shards (max_shards, quick)",
+   "1 point(s) never fired on any warp (ids [11]): a branch never taken, or a sentinel-init point on a path no warp reached",
+   "5 note(s) name only points this run did not capture (not_measured x5): the left-out points are counted above, and ktime_get's ktime.warnings has every note",
+   "planner predicts 14 capture(s) cost issue slots (+1..+13 cy each); 0 were placed in an existing stall shadow",
+   "quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+   "a warp filter kept 1888 of 1888 warps: the medians are over those",
+   "warp groups: 2 early and 2 late ctas by entry order grid-wide, ordered on SR_GLOBALTIMERLO at the exit block with the summary.clock_ghz.body (measured; summary.clock_ghz.body_source says from which pairs) 2.0399 GHz clock (observed 2.041 GHz over 1036 same-SM pairs)",
+   "5 point(s) were left out of this build: 0x600 (no room in quick mode), 0x540 (no room in quick mode), 0x90 (no room in quick mode), 0x120 (no room in quick mode)"
+  ],
+  "/summary/key_metrics/inserted_rows": 79,
+  "/summary/key_metrics/points_left_out": 5,
+  "/summary/key_metrics/points_planned": 14,
+  "/summary/selection/warps": {
+   "by": "entry",
+   "early": 2,
+   "late": 2,
+   "unit": "cta"
+  }
+ },
+ "step": "pi_detailed",
+ "what": "the same kernel, detailed (quick), with early/late CTA groups: what the waits cost"
+}

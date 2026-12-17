@@ -1,0 +1,70 @@
+# moe_router_topk: a kbox climb task written as a KernelScope launch plan
+# (studio/kernelbox/docs/CLIMB.md, studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# logits[T, 256] f32, bias[256] f32 -> ids[T, 8] i32, wts[T, 8] f32
+# 8 groups of 32 experts, the best 4 groups kept (group score = sum of its
+# top-2 biased scores), top-8 experts among them in descending order.
+
+grid = "(cdiv(T, 4), 1, 1)"
+block = 128
+outputs = ["ids", "wts"]
+# ids exact and in order: descending biased score, ties to the lower index
+tol = { ids = { atol = 0, rtol = 0 }, wts = { atol = 1e-7, rtol = 1e-5 } }
+default_shape = "check_t37"
+
+[args]
+logits = { fill = "randn", n = "T * 256", seed = 51 }
+bias = { fill = "rand", n = 256, seed = 52 }
+ids = { fill = "zero", n = "T * 8" }
+wts = { fill = "zero", n = "T * 8" }
+T = "T"
+rsf = 2.5
+
+[shapes.check_t37]
+T = 37
+
+[shapes.t1]
+target = true
+check = "args"
+T = 1
+
+[shapes.t128]
+target = true
+check = "args"
+T = 128
+
+[shapes.t4096]
+target = true
+check = "args"
+T = 4096
+
+[shapes.t65536]
+target = true
+check = "args"
+T = 65536
+
+[task]
+name = "moe_router_topk"
+summary = "DeepSeek-V3 MoE router: sigmoid scores, bias-corrected group-limited top-8 of 256 experts, normalized weights"
+arch = "sm_120a"
+entry = "moe_router_topk"
+
+[task.check]
+reference = "ref.py:moe_router_topk"
+# fixed: a bias spread over [0, 1) keeps near-ties between experts far
+# above the kernel's sigmoid rounding under every variant
+fixed = ["bias"]
+# Every run draws fresh inputs. A kernel's expf and numpy's exp can differ
+# by an ulp, and at T = 65536 two experts land that close about once a run,
+# so a near-tie may swap them (ids and weights of that token differ). Allow
+# 0.01% of elements: 52 at T = 65536, 3 at T = 4096, none at T <= 1024.
+max_bad_frac = 1e-4
+input_variants = ["randn*1000", "randn*0.001", "neg", "zeros", "randn*4"]
+
+[task.sol]
+bytes = "4 * 256 * T + 4 * 256 + 64 * T"
+flops = "256 * 8 * T"
+peak_bw = "gddr7"
+
+[task.timing]
+benchtime = 0.2

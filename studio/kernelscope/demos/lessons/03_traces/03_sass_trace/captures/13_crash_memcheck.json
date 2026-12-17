@@ -1,0 +1,140 @@
+{
+ "call": {
+  "args": {
+   "detail": "standard",
+   "function": "blur5",
+   "gpu_type": "L4",
+   "sanitize": true,
+   "shape": "small",
+   "wait_s": 120
+  },
+  "tool": "run"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "sanitizer_found",
+  "/error": "memcheck found the cause: Invalid __global__ read of size 4 bytes at LDG.E.CONSTANT R0, [R2.64] (sass_trace.cu:243) (+1 more)",
+  "/sanitizer/error_count": 2,
+  "/sanitizer/faults/0": {
+   "access": "read",
+   "address": "0x5007fffffff8",
+   "block": [
+    0,
+    0,
+    0
+   ],
+   "detail": "is out of bounds and is 16760438777 bytes after the nearest allocation at 0x500408000000 of size 285212672 bytes",
+   "function": "blur5",
+   "kind": "Invalid __global__ read of size 4 bytes",
+   "lines": [
+    "at blur5+0xd0 in sass_trace.cu:268",
+    "by thread (0,0,0) in block (0,0,0)",
+    "Access to 0x5007fffffff8 is out of bounds",
+    "and is 16760438777 bytes after the nearest allocation at 0x500408000000 of size 285212672 bytes"
+   ],
+   "pc_offset": 208,
+   "sass": {
+    "addr": 208,
+    "context": [
+     {
+      "addr": 160,
+      "fault": false,
+      "file": "sass_trace.cu",
+      "idx": 10,
+      "line": 243,
+      "split_line": 268,
+      "text": "IMAD.WIDE.U32 R2, R2, R13, c[0x0][0x160]"
+     },
+     {
+      "addr": 176,
+      "fault": false,
+      "file": "sass_trace.cu",
+      "idx": 11,
+      "line": 243,
+      "split_line": 267,
+      "text": "IADD3 R8, R12, 0x1, RZ"
+     },
+     {
+      "addr": 192,
+      "fault": false,
+      "file": "sass_trace.cu",
+      "idx": 12,
+      "line": 243,
+      "split_line": 268,
+      "text": "IMAD.WIDE.U32 R4, R4, R13.reuse, c[0x0][0x160]"
+     },
+     {
+      "addr": 208,
+      "fault": true,
+      "file": "sass_trace.cu",
+      "idx": 13,
+      "line": 243,
+      "split_line": 268,
+      "text": "LDG.E.CONSTANT R0, [R2.64]"
+     },
+     {
+      "addr": 224,
+      "fault": false,
+      "file": "sass_trace.cu",
+      "idx": 14,
+      "line": 243,
+      "split_line": 268,
+      "text": "IMAD.WIDE.U32 R6, R12.reuse, R13.reuse, c[0x0][0x160]"
+     },
+     {
+      "addr": 240,
+      "fault": false,
+      "file": "sass_trace.cu",
+      "idx": 15,
+      "line": 243,
+      "split_line": 267,
+      "text": "IADD3 R10, R12, 0x2, RZ"
+     },
+     {
+      "addr": 256,
+      "fault": false,
+      "file": "sass_trace.cu",
+      "idx": 16,
+      "line": 243,
+      "split_line": 268,
+      "text": "LDG.E.CONSTANT R5, [R4.64]"
+     }
+    ],
+    "file": "sass_trace.cu",
+    "func": "blur5",
+    "idx": 13,
+    "line": 243,
+    "split_line": 268,
+    "text": "LDG.E.CONSTANT R0, [R2.64]"
+   },
+   "size_bytes": 4,
+   "source": {
+    "file": "sass_trace.cu",
+    "line": 243,
+    "split_line": 268
+   },
+   "space": "global",
+   "thread": [
+    0,
+    0,
+    0
+   ]
+  },
+  "/sanitizer/faults/1/address": "0x5007fffffffc",
+  "/sanitizer/faults/1/detail": "is out of bounds and is 16760438781 bytes after the nearest allocation at 0x500408000000 of size 285212672 bytes",
+  "/sanitizer/faults/1/thread": [
+   1,
+   0,
+   0
+  ],
+  "/sanitizer/line_note": "file:line here is your source's line; split_line is the line of the build's split copy, which the tool's own text (kind, lines, raw_tail) still prints",
+  "/sanitizer/sanitizer_tool": "memcheck",
+  "/sanitizer/status": "errors",
+  "/sanitizer_headline": "Invalid __global__ read of size 4 bytes at LDG.E.CONSTANT R0, [R2.64] (sass_trace.cu:243) (+1 more)",
+  "/stage": "sanitizer"
+ },
+ "step": "crash_memcheck",
+ "what": "run with sanitize true: memcheck names the access, the threads and the addresses, with the SASS row and the source line"
+}

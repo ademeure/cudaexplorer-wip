@@ -68,8 +68,8 @@ def profile_admin_only_here() -> bool:
     """Whether profiling needs an admin token here: only on a local-GPU server whose ncu runs as
     root through sudo (KBOX_NCU_SUDO=1, ``_ncu_profile.ncu_sudo_on_this_host``), where the worker
     that reads the caller's cubin runs as root too. Elsewhere any tier profiles: on Modal since
-    2026-10-07 and on a local-GPU server since 2026-10-29 (ruling: admin-only NCU was an outdated
-    rule). A local server's ncu runs under the profiler supervisor, which honours cancellation and
+    2026-10-07 and on a local-GPU server since 2026-10-29.
+    A local server's ncu runs under the profiler supervisor, which honours cancellation and
     the dispatch cap, and a standard caller's dispatch budget and limits stay bounded as
     run_cubin's (``_dispatch_profile_cubin``; raising them stays admin-only). The capabilities,
     kbox_orient's profiling note and the refusal below all read this one switch."""

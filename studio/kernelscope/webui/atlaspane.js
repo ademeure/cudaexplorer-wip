@@ -259,9 +259,19 @@
     if (!r) return { down: true, words: "did not answer" };
     if (r.type === "opaque" || r.status === 0) return { down: null };
     if (r.ok) return { down: false };
+    // A viewer that says it is busy (a 429, or a 503 that says when to come again, such as the door's "busy with other
+    // visitors", studio/cloud _frontdoor_preview.py _visitor_isa_busy) is there: the pane keeps waiting and offers Try
+    // again, since not every such answer comes again by itself.
+    if (r.status === 429 || (r.status === 503 && r.headers && typeof r.headers.get === "function" &&
+                             r.headers.get("Retry-After"))) return { down: false, busy: true };
     return { down: true, words: (r.status >= 500 ? "did not answer" : "did not serve its atlas page") +
                                 ` (HTTP ${r.status})` };
   }
+  // What the atlas page as served says of itself, for a page the pane can read: "bridge" (it names atlas_embed.js, so it
+  // is still loading), "old" (it mounts the atlas with no bridge, as older viewers did: the one way the
+  // pane calls a viewer old) or "other" (not the atlas page at all, such as a sign-in page).
+  const pageVerdict = (text) => typeof text !== "string" ? "other"
+    : /atlas_embed|atlas-embed@/.test(text) ? "bridge" : /mountAtlas/.test(text) ? "old" : "other";
   // The viewer answers /api/atlas_index to any origin; a proxy's error page does not.
   function apiVerdict(r) {
     if (!r) return { down: true, words: "did not answer" };
@@ -276,7 +286,7 @@
   const PURE = { TIERS, tierOf, formLabel, norm, originLabel, acceptMessage,
                  cleanState, checking, baseStep, placeholderNames, verdictModel, verdictTip,
                  alternativesOf, differsText, barModel, requestKey, answersRequest, answerFor,
-                 readAnswer, RESOLVE_FORMAT, probeVerdict, apiVerdict, CHECK_WAIT_MS, RESET_WAIT_MS };
+                 readAnswer, RESOLVE_FORMAT, probeVerdict, apiVerdict, pageVerdict, CHECK_WAIT_MS, RESET_WAIT_MS };
   if (typeof document === "undefined" || typeof window === "undefined") {
     if (typeof module === "object" && module.exports) module.exports = PURE;
     return;
@@ -285,8 +295,8 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => (window.Panes && Panes.esc ? Panes.esc(s)
     : String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
-  const READY_MS = 5000;          // an embed that has not said `ready` by then: an old viewer, or none
-  const PROBE_MS = 4000;          // then a GET of the page says which, within this
+  const READY_MS = 5000;          // an embed that has not said `ready` by then is still loading, and the pane says so
+  const PROBE_MS = 4000;          // then a GET of the page says, within this, whether the viewer is down or old
   const STATE_MS = 6000;          // `resolved` but no `state` by then: the page did not show the target
   const GONE_GRACE_MS = 400;      // an edited line a following pane did not re-read by then says so (the source follows at 250 ms)
   const LINT_MS = 400;            // the check runs this long after the last change
@@ -610,8 +620,11 @@
   // cur.moved: the reader moved off the atlas's first reading (Reset takes it back); cur.hold pauses following
   // until Apply, Copy or Replace uses the picks.
   let cur = null;          // {req, resolved, own, state, base, moved, hold, lint, msg, err, reopened}
-  let frame = null, frameOrigin = null, frameState = "none";   // none | loading | ready | old | down
+  let frame = null, frameOrigin = null, frameState = "none";   // none | loading | slow | ready | old | down
   let downWords = "";      // down: how the viewer failed ("did not answer (HTTP 502)")
+  let slowBusy = false;    // slow (no ready by READY_MS): the viewer said it is busy with other visitors
+  let frameStartedAt = 0;  // when the frame was made, for the clock of "still loading"
+  const frameWaiting = () => frameState === "loading" || frameState === "slow";
   let readyTimer = null, openPending = false;
   // With nothing opened the frame shows the atlas's instruction page for the kernel's SM, loaded only while the pane is on screen.
   let browseKey = null;
@@ -688,12 +701,17 @@
     if (document.featurePolicy?.features().includes("clipboard-write")) frame.setAttribute("allow", "clipboard-write");
     frame.dataset.src = want;
     frameOrigin = new URL(want).origin;
-    frameState = "loading";
+    frameState = "loading"; slowBusy = false; frameStartedAt = performance.now();
     const mine = frame;
-    // A failed load still fires load, so the frame cannot say old or absent; a GET can. A late ready still wins.
+    // No ready by READY_MS: the pane says the atlas is still loading and keeps waiting, and a GET of the page says
+    // whether the viewer is down or too old for the bridge (a failed load still fires load, so only a GET can). A late
+    // ready still wins.
     const settle = (v) => {
-      if (frame !== mine || frameState !== "loading") return;
-      frameState = v.down ? "down" : "old"; downWords = v.words || ""; paint();
+      if (frame !== mine || !frameWaiting()) return;
+      if (v.down) { frameState = "down"; downWords = v.words || ""; }
+      else if (v.old) frameState = "old";
+      else { frameState = "slow"; slowBusy = !!v.busy; }
+      paint();
     };
     frame.addEventListener("error", () => settle(probeVerdict(null)));
     frame.src = want;
@@ -701,13 +719,28 @@
     readyTimer = setTimeout(() => {
       readyTimer = null;
       if (frame !== mine || frameState !== "loading") return;
+      settle({});
       const api = IsaLinks.apiUrl(currentBase(), "atlas_index", location.href);
+      // a read of this origin's viewer that the door holds in its line past PROBE_MS (it waits up to 20 s for a turn)
+      // is a viewer that is there and busy, never one that is down: "late". Another origin's that does not answer in
+      // time, like no connection at all, is null: down.
+      const ours = frameOrigin === location.origin;
       const ask = (url, mode) => fetch(url, { mode, cache: "no-store", signal: AbortSignal.timeout(PROBE_MS) })
-        .then(r => r, () => null);
-      ask(want, "no-cors").then(r => {
+        .then(r => r, (e) => (ours && e && e.name === "TimeoutError" ? "late" : null));
+      ask(want, "no-cors").then(async r => {
+        if (r === "late") { settle({ busy: true }); return; }
         const v = probeVerdict(r);
-        if (v.down !== null || !api) { settle(v.down === null ? { down: false } : v); return; }
-        ask(api, "cors").then(a => settle(apiVerdict(a)));
+        // a page of this origin can be read for its bridge; another origin's answer is opaque
+        if (v.down === false && !v.busy && r.type === "basic") {
+          const text = await r.text().catch((e) => (e && e.name === "TimeoutError" ? "late" : null));
+          if (text === "late") { settle({ busy: true }); return; }      // its body came past PROBE_MS
+          const says = pageVerdict(text);
+          settle(says === "bridge" ? v : says === "old" ? { old: true }
+            : { down: true, words: "did not serve its atlas page" });
+          return;
+        }
+        if (v.down !== null || !api) { settle(v.down === null ? {} : v); return; }
+        ask(api, "cors").then(a => settle(a === "late" ? { busy: true } : apiVerdict(a)));
       });
     }, READY_MS);
     return true;
@@ -849,7 +882,7 @@
   // frame-src counts: a connect-src refusal names the URL a fetch asked for before any redirect, so a permitted
   // viewer's (or another pane's) fetch redirected to a sign-in origin would read as this viewer refused.
   document.addEventListener("securitypolicyviolation", (e) => {
-    if (!frame || frameState !== "loading" || e.effectiveDirective !== "frame-src") return;
+    if (!frame || !frameWaiting() || e.effectiveDirective !== "frame-src") return;
     let origin = null;
     try { origin = new URL(e.blockedURI).origin; } catch (err) { return; }
     if (origin !== frameOrigin) return;
@@ -1665,15 +1698,14 @@
         `` +
         `<p><button type="button" class="atl-btn" data-act="retry">Try again</button> ` +
         `<button type="button" class="atl-btn" data-act="settings">Open settings</button></p></div>`;
-    if (kind === "old") {
-      const r = cur && cur.req, res = reading(), base = currentBase();
-      const op = r ? opcodeOf(r.text) : null;
-      const lab = r && r.ic ? IsaLinks.exactHref(base, r.arch, r.ic, { opcode: op }) : null;
-      const at = r ? IsaLinks.atlasHref(base, (res && res.route) || ("#arch:" + r.arch + (op ? "/" + op : "")), { from: location.href }) : null;
-      const href = lab || at;
+    if (kind === "slow")
+      return `<div class="atl-empty"><p>${KElapsed.wait("<b>The ISA Atlas is still loading…</b>", frameStartedAt)}</p>` +
+        `<p>${slowBusy ? "The SASS ISA Viewer is busy right now. If this lasts, press Try again in a moment. " : ""}` +
+        `The pane keeps waiting and shows the instruction as soon as the atlas is ready.</p>` +
+        `<p><button type="button" class="atl-btn" data-act="retry">Try again</button> ${viewerLinkHtml()}</p></div>`;
+    if (kind === "old")
       return `<div class="atl-empty"><p><b>This SASS ISA Viewer has no embedded atlas yet</b> (an older build).</p>` +
-        (href ? `<p><a class="atl-btn" href="${esc(href)}" target="_blank" rel="noopener">Open in viewer ${icon("external", 12)}</a></p>` : "") + "</div>";
-    }
+        `<p>${viewerLinkHtml()}</p></div>`;
     return `<div class="atl-empty atl-start"><p><b>Explore an instruction in the ISA Atlas.</b></p>` +
       `<ul><li>Click a SASS opcode, or an instruction inside a <code>__sass__</code> block.</li>` +
       `<li>${kbd("Alt")}+${kbd("I")} on a selected SASS row, or with the source cursor on an inline SASS line.</li>` +
@@ -1682,15 +1714,26 @@
       `</ul>` +
       `<p class="atl-muted">${kbd(window.KChrome && KChrome.isMac ? "⌘" : "Ctrl")}+${kbd("K")} “ISA Atlas” finds both from the palette.</p></div>`;
   }
+  // The open line in the viewer's own page, in a new tab, or "" when nothing is open.
+  function viewerLinkHtml() {
+    const r = cur && cur.req, res = reading(), base = currentBase();
+    const op = r ? opcodeOf(r.text) : null;
+    const lab = r && r.ic ? IsaLinks.exactHref(base, r.arch, r.ic, { opcode: op }) : null;
+    const at = r ? IsaLinks.atlasHref(base, (res && res.route) || ("#arch:" + r.arch + (op ? "/" + op : "")), { from: location.href }) : null;
+    const href = lab || at;
+    return href ? `<a class="atl-btn" href="${esc(href)}" target="_blank" rel="noopener">Open in viewer ${icon("external", 12)}</a>` : "";
+  }
   let emptyEl = null;
   function paintBody() {
     const browse = browsing();
     if (browse) { if (!frame) ensureFrame(); postBrowse(); }
     const kind = !cur && cudaOnly(browseArch()) ? "cuda-only"
       : !available() ? "noviewer"
-      : frameState === "old" || frameState === "down" ? (cur || browse ? frameState : "start")
+      : frameState === "old" || frameState === "down" || frameState === "slow" ? (cur || browse ? frameState : "start")
       : !cur && !browse ? "start" : null;
     if (frame) frame.hidden = kind === "noviewer" || kind === "old" || kind === "down" || (!cur && !browse);
+    // a slow frame keeps loading under the words, laid out (display: none would load it at no size)
+    if (frame) frame.classList.toggle("atl-waiting", kind === "slow");
     // with no viewer there is nothing to pin, follow, reset or apply (atlaspane.css)
     pane.classList.toggle("atl-noviewer", kind === "noviewer");
     // the every-instruction page: nothing opened to reset or apply (atlaspane.css)
@@ -1789,7 +1832,7 @@
     }
     if (barHeld) { barDirty = true; return; }
     const m = barModel(cur);
-    bar.hidden = m.mode === "empty" || !available() || frameState === "loading";
+    bar.hidden = m.mode === "empty" || !available() || frameWaiting();
     if (bar.hidden) { bar.innerHTML = ""; return; }
     const res = reading(), st = cur.state;
     const parts = [];

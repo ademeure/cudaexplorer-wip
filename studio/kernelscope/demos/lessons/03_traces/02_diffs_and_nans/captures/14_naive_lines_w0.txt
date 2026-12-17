@@ -1,0 +1,13 @@
+# warp 0 from the warp sum to the loss: finite / inf = 0, and -log 0 = +inf
+# trace_get {"id": "tr_a232b2d4203be8237c61", "lanes": "0-3", "lines": "227-230"}
+# recorded 2026-10-16 (sm_89 build)
+
+# idx line label iter | lanes 0-3 ('.' inactive, '!' NaN/Inf, '=' one value on every active lane)
+   0 L227 s [float] it0 | = +inf (4 lanes)  !  `warp_sum(s)`
+   1 L228 t49 [int] it0 | = 1558 (4 lanes)  `labels[r]`
+   2 L228 t50 [float] it0 | = 86.860595703125 (4 lanes)  `x[labels[r]]`
+   3 L228 t51 it0 | = 5.285394639796309e+37 (4 lanes)  `expf(x[labels[r]])`
+   4 L228 p [float] it0 | = 0.0 (4 lanes)  `expf(x[labels[r]]) / s`
+   5 L229 t53 [bool] it0 | True False False False  `lane == 0`
+   6 L230 t54 it0 | = -inf (1 lanes)  !  `logf(p)`
+   7 L230 loss[r] [float] it0 | = +inf (1 lanes)  !  `-logf(p)`

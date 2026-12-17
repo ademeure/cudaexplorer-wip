@@ -1,0 +1,34 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "fadd_chain2_text"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/code": "REFUSED_BIND",
+  "/detail/code": "raw_register_not_free",
+  "/detail/detail": {
+   "block": 3,
+   "free_r": [
+    0,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10
+   ],
+   "register": "R11"
+  },
+  "/error": "Inline SASS in 05_inline_sass/05_scheduling_and_force/scheduling_and_force.cu on line 370: The inline SASS operands could not be matched to the compiled registers. fadd_chain2_text block 3 instance 0: raw register R11 is not free at the region: it is live into the region. The fix: write a scratch V0 instead, or pick a register from the free set. Check the block and build again.",
+  "/ok": false,
+  "/stage": "bind"
+ },
+ "step": "force_notfree",
+ "what": "raw_register_not_free, with the registers that are free"
+}

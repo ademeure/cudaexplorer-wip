@@ -1,4 +1,4 @@
-//! Compact binary loader and lookup tables for `pred_floors` Layer-1 quantile lift (`#6047 the reported case`).
+//! Compact binary loader and lookup tables for `pred_floors` Layer-1 quantile lift.
 //!
 //! Mirrors Python `predict_stall.py::_quantile_lift` (`predq`, `cellq`, `pred11q`, `cell11q`,
 //! `midq`, `coarseq`, `winmidq`, `wincoarseq`) over a zero-allocation `PFBIN002` binary file

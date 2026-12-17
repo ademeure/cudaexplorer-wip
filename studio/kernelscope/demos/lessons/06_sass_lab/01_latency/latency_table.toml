@@ -1,0 +1,9 @@
+# Launch plan for latency_table: one warp. cycles[0] is the harness alone,
+# cycles[1..9] the sections in source order: FFMA, IMAD, IADD3, HFMA2,
+# MUFU.EX2, MUFU.RSQ, SHFL.BFLY, LDS, DFMA, each 8 dependent copies.
+grid = 1
+block = 32
+outputs = ["cycles"]
+
+[args]
+cycles = { fill = "zero", n = 10 }

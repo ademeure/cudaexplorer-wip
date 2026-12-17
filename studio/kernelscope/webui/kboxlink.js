@@ -14,7 +14,7 @@
 //   /page/v1/status, and its other tabs hear of a new link over a BroadcastChannel.
 // - Signed calls. Every other KernelBox request is signed over (method, origin, path, key id, time, nonce, body
 //   digest), and for the router process that last answered (its boot id) once one has said it; a `stale` refusal carries
-//   KernelBox's clock and boot id, which fix this tab's offset and boot id for one more try (docs/PAGE_LINK.md in
+//   KernelBox's clock and boot id, which fix this tab's offset and boot id for one more try (studio/kernelbox/docs/PAGE_LINK.md in
 //   KernelBox). An installed router from before boot ids says none, so this tab signs for it as before.
 // - GPU ops. With Your Modal GPU on, kssession.js hands each op the serve relays to runStamped: a fresh job id rides
 //   the request, the reply is NDJSON, and each kbox_call line whose job id is that request's own runs through
@@ -58,7 +58,7 @@
   // other tool is refused here and never signed, whatever the serve streamed.
   const RELAYED_TOOLS = Object.freeze(["run_cubin_batch", "submit_cubin_batch", "batch_status", "batch_result",
     "batch_cancel", "profile_cubin", "server_status", "gpu_queue", "gpu_catalog", "gpu_warm"]);
-  // The GPU route's waits (docs/PAGE_LINK.md "The GPU route"): a status reads every pool, a stop answers within about
+  // The GPU route's waits (studio/kernelbox/docs/PAGE_LINK.md "The GPU route"): a status reads every pool, a stop answers within about
   // 45 s, and the route ends any action at 90 s. The queue read is the gpu_queue page tool, which reads only memory.
   const GPU_STATUS_MS = 30000, GPU_ACT_MS = 60000, GPU_STOP_MS = 95000, QUEUE_TIMEOUT_S = 15;
   const UPDATE_TEXT = "Your KernelBox needs an update to change this.";
@@ -1124,7 +1124,7 @@
       setTimeout(() => { if (dlg && dlg.open && S.warm && !S.warm.err) dlg.close(); }, 1600);
     }
 
-    // -- Your Modal GPU's own controls (docs/PAGE_LINK.md "The GPU route"): the warm pools, every page's queued work,
+    // -- Your Modal GPU's own controls (studio/kernelbox/docs/PAGE_LINK.md "The GPU route"): the warm pools, every page's queued work,
     // keep-warm, the daily limit and a stop, signed by this page's own UI and never by a relayed call (callOnce).
     // boundary.js asks while the GPU popover is open, at this server's own pace (its liveTick and warmTick): the queue
     // every 3 s through the gpu_queue page tool, which reads only the router's memory, and the route's whole status

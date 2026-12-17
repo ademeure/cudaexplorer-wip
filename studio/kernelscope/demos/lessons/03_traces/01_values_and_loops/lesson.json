@@ -1,0 +1,455 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Every value of every sub-expression, from one line to a loop",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "CUDA trace (trace) of one warp",
+    "parts: the splitter's sub-expressions, and the build's identity proof",
+    "trace_get as a matrix, as JSON and lane by lane",
+    "trace_get filters: lanes, lines, parts, iter",
+    "trace_get paging: offset and limit",
+    "trace_list and its flags",
+    "sass_provenance by part id",
+    "a loop in a trace: one row per iteration",
+    "device_iter_cap and the partial summary",
+    "__trace_diff__ blocks and __trace__ points",
+    "the block trace (trace scope block): iters, truncated, first_diff",
+    "trace_get side: sass or ref"
+  ],
+  "hardware": [
+    "softplus turns linear above a threshold, and log1pf keeps the digits log(1 + e) loses",
+    "the online softmax: a running max and a sum rescaled when the max grows",
+    "__expf (fast) against expf (accurate): one ulp apart"
+  ],
+  "steps": [
+    {
+      "id": "softplus_build",
+      "what": "the build splits the file into one operation per statement and proves the machine code identical",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4"
+      },
+      "expect": [
+        {
+          "at": "/verified",
+          "equals": true
+        },
+        {
+          "at": "/identical",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/verified",
+          "/identical",
+          "/stmts_transformed",
+          "/notes/0",
+          "/kernels"
+        ]
+      }
+    },
+    {
+      "id": "softplus_trace",
+      "what": "the CUDA trace of softplus, warp 0, stored under a trace id",
+      "tool": "trace",
+      "args": {
+        "function": "softplus",
+        "warp": 0
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/threads",
+          "equals": 32
+        },
+        {
+          "at": "/kernels/0/overflow",
+          "equals": false
+        },
+        {
+          "at": "/kernels/0/records",
+          "min": 300
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/kernel",
+          "/kernels/0/records",
+          "/kernels/0/total",
+          "/kernels/0/threads",
+          "/kernels/0/warp",
+          "/kernels/0/overflow",
+          "/kernels/0/cap_reached",
+          "/kernels/0/launch",
+          "/launch_plan"
+        ]
+      }
+    },
+    {
+      "id": "softplus_matrix",
+      "what": "the whole warp as a matrix, one row per firing of a part and one column per lane",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "softplus_trace",
+          "at": "/kernels/0/id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/instances/matched",
+          "equals": 14
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softplus_lanes_lines",
+      "what": "lanes 8 to 15 and the lines from the test to the store",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "softplus_trace",
+          "at": "/kernels/0/id"
+        },
+        "lanes": "8-15",
+        "lines": "52-55"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softplus_parts",
+      "what": "parts 16 to 18 (expf, log1pf and the division) on lanes 0 to 7",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "softplus_trace",
+          "at": "/kernels/0/id"
+        },
+        "parts": "16-18",
+        "lanes": "0-7"
+      },
+      "expect": [
+        {
+          "at": "/instances/matched",
+          "equals": 3
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softplus_provenance",
+      "what": "the kernel's SASS grouped by part, with the same part ids as the trace",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "softplus",
+        "format": "text",
+        "rows": false,
+        "top": 14
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softplus_json",
+      "what": "the test and the softplus line as JSON objects, for lanes 9 to 11",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "softplus_trace",
+          "at": "/kernels/0/id"
+        },
+        "format": "json",
+        "lanes": "9-11",
+        "lines": "52-53"
+      },
+      "expect": [
+        {
+          "at": "/instances/matched",
+          "equals": 4
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances",
+          "/lanes",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "softplus_threads",
+      "what": "lane 9 (linear) and lane 10 (softplus), each lane's records in its own order",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "softplus_trace",
+          "at": "/kernels/0/id"
+        },
+        "format": "threads",
+        "lanes": "9,10"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softplus_page",
+      "what": "a page of 3 instances from offset 8, and where the next page starts",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "softplus_trace",
+          "at": "/kernels/0/id"
+        },
+        "offset": 8,
+        "limit": 3,
+        "lanes": "8-15"
+      },
+      "expect": [
+        {
+          "at": "/next_offset",
+          "equals": 11
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances",
+          "/next_offset",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "softplus_list",
+      "what": "the stored traces of softplus, newest first",
+      "tool": "trace_list",
+      "args": {
+        "function": "softplus",
+        "limit": 3
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "loop_trace",
+      "what": "the CUDA trace of row_lse, warp 0 (row 0), with every iteration of every part",
+      "tool": "trace",
+      "args": {
+        "function": "row_lse",
+        "warp": 0
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/overflow",
+          "equals": false
+        },
+        {
+          "at": "/kernels/0/records",
+          "min": 10000
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/records",
+          "/kernels/0/total",
+          "/kernels/0/threads",
+          "/kernels/0/overflow",
+          "/kernels/0/cap_reached",
+          "/kernels/0/warp"
+        ]
+      }
+    },
+    {
+      "id": "loop_iterations",
+      "what": "the loop body in iterations 0, 1 and 30, on lanes 0 to 3",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "loop_trace",
+          "at": "/kernels/0/id"
+        },
+        "lines": "222-223,225",
+        "lanes": "0-3",
+        "iter": "0,1,30"
+      },
+      "expect": [
+        {
+          "at": "/instances/matched",
+          "equals": 24
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "loop_capped",
+      "what": "device_iter_cap 4 keeps each part's first 4 firings per warp and counts the rest",
+      "tool": "trace",
+      "args": {
+        "function": "row_lse",
+        "warp": 0,
+        "device_iter_cap": 4
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/device_cap/truncated",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/records",
+          "/kernels/0/total",
+          "/kernels/0/device_cap"
+        ]
+      }
+    },
+    {
+      "id": "loop_capped_get",
+      "what": "the capped trace says what it dropped, and the merge loop is cut at 4 too",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "loop_capped",
+          "at": "/kernels/0/id"
+        },
+        "lines": "222,232",
+        "lanes": "0-3"
+      },
+      "capture": {
+        "keep": [
+          "/summary/partial",
+          "/instances",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "loop_list",
+      "what": "trace_list flags the capped trace device_cap",
+      "tool": "trace_list",
+      "args": {
+        "function": "row_lse",
+        "kind": "trace",
+        "limit": 2
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "block_last",
+      "what": "the block trace with iters 1 keeps each thread's last firing of every point, on both sides",
+      "tool": "trace",
+      "args": {
+        "function": "row_lse",
+        "scope": "block"
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/reference/built",
+          "equals": true
+        },
+        {
+          "at": "/kernels/0/diff/identical",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/points",
+          "/kernels/0/capture",
+          "/kernels/0/point_values",
+          "/kernels/0/truncated",
+          "/kernels/0/diff/complete",
+          "/kernels/0/diff/partial",
+          "/kernels/0/diff/inputs",
+          "/kernels/0/diff/threads_diverged",
+          "/kernels/0/diff/n_compared",
+          "/kernels/0/diff/n_equal",
+          "/kernels/0/diff/first_diff"
+        ]
+      }
+    },
+    {
+      "id": "block_all",
+      "what": "the block trace with iters 31 keeps every firing and finds the first difference and its iteration",
+      "tool": "trace",
+      "args": {
+        "function": "row_lse",
+        "scope": "block",
+        "iters": 31
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/diff/complete",
+          "equals": true
+        },
+        {
+          "at": "/kernels/0/diff/first_diff/text",
+          "equals": "diff 0 inout(s) out"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/capture",
+          "/kernels/0/sides/sass/id",
+          "/kernels/0/sides/ref/id",
+          "/kernels/0/sides/sass/records",
+          "/kernels/0/point_values",
+          "/kernels/0/diff/complete",
+          "/kernels/0/diff/threads_diverged",
+          "/kernels/0/diff/n_compared",
+          "/kernels/0/diff/n_equal",
+          "/kernels/0/diff/first_diff"
+        ]
+      }
+    },
+    {
+      "id": "block_sass_side",
+      "what": "the first side (the __expf body) on lanes 5 to 8, iterations 0 and 1",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "block_all",
+          "at": "/kernels/0/sides/sass/id"
+        },
+        "lanes": "5-8",
+        "iter": "0-1"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "block_ref_side",
+      "what": "the else side (expf) on the same lanes and iterations",
+      "tool": "trace_get",
+      "args": {
+        "function": "row_lse",
+        "side": "ref",
+        "lanes": "5-8",
+        "iter": "0-1"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    }
+  ]
+}

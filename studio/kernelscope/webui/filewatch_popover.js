@@ -216,7 +216,7 @@
       const note = q("fwPairModeNote");
       const hint = !agentOn ? "Requests are off. Source edits still sync."
         : cpu ? "CPU builds only. Keep this tab open to receive requests."
-        : "Builds are on. Choose which GPU actions to allow. Time also allows output checks.";
+        : "Builds are on. Lit GPU actions are allowed; on Modal each is a paid GPU job. Time also allows output checks.";
       if (note && note.textContent !== hint) note.textContent = hint;
       if (kinds) kinds.dataset.off = agentOn ? "0" : "1";
       const modeSel = q("fwAgentMode");

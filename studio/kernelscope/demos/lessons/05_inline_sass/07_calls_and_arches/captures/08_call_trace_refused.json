@@ -1,0 +1,24 @@
+{
+ "call": {
+  "args": {
+   "function": "bias_act_sass",
+   "gpu_type": "RTX-PRO-6000",
+   "warps": {
+    "cta": 512,
+    "warp": 0
+   }
+  },
+  "tool": "sass_trace"
+ },
+ "device": null,
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-17",
+ "reply": {
+  "/code": "sasstrace_sched_verify",
+  "/error": "the scheduler-of-record cannot place the trace's rows without changing a control word of the kernel as compiled: 4 dependencies stay uncovered (FCHK P0, R0, R9 -> FFMA R5, -R9, R2, 1; MUFU.RSQ R5, -QNAN -> BRA 0x1050; BRX R2 -0x3f0 (rule X3: BRX); BRX R2 -0x600 (rule X3: BRX)). The scheduler said: uncovered scoreboard dep (verify_barriers S7): FCHK",
+  "/ok": false,
+  "/stage": "sass_trace"
+ },
+ "step": "call_trace_refused",
+ "what": "a limit: the SASS trace cannot instrument this function"
+}

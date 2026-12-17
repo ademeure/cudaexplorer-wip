@@ -354,7 +354,9 @@
     paintSassTraceSize();
     if (Array.isArray(payload.runs)) {
       const mine = ofFunction(payload.runs, c.fn || d.function || "");   // as showKtime's
-      if (!runId || mine.some((x) => x && x.run_id === runId)) setSassTraceRuns(mine, { current: runId });
+      // the list is this artifact's (as showKtime's), so the automatic read never takes the capture for a missing one
+      if (!runId || mine.some((x) => x && x.run_id === runId))
+        setSassTraceRuns(mine, { current: runId, name: c.name || payload.name || null });
       else if (window.SassEdit && SassEdit.refreshSassTraceRuns && (VIEW.STRUNID = runId))
         Promise.resolve().then(() => SassEdit.refreshSassTraceRuns()).catch(() => null);
       VIEW.STRUNS_FRESH = true;
@@ -695,6 +697,8 @@
              key: c.key || String(c.name || "") + " \u00b7 " + String(c.fn || e.function || ""),
              function: e.function || c.fn || null, run_id: e.run_id || (side === "a" || side === "b" ? e.pair_id : null) || null,
              patch_id: e.patch_id || 0, version_id: e.version_id || null, launch,
+             // the cubin it timed, which Timing's speed of light matches a profile against (timingpane.js buildOf)
+             ...(typeof e.cubin_sha256 === "string" && e.cubin_sha256 ? { cubin_sha256: e.cubin_sha256 } : {}),
              // UTC with its Z, so every reader converts it (a bare UTC stamp read as local time)
              created_at: n(e.t) ? new Date(e.t * 1000).toISOString().replace(/\.\d+Z$/, "Z") : null,
              // a requested pool is no evidence of the GPU that ran this row
@@ -1062,7 +1066,12 @@
       VIEW.STORED.lookTop = {};
       for (const k of kinds) {
         const rows = got && listing.rows && Array.isArray(listing.rows[k]) ? listing.rows[k] : [];
-        VIEW.STORED.lookRows[k] = rows.filter(stored);
+        // A capture of yours that landed while this listing was out (listFresh) is newer than all of it, unless the
+        // listing knows the run: its rows or its history then say which version's it is.
+        const hist = got && listing.history && Array.isArray(listing.history[k]) ? listing.history[k] : [];
+        const known = new Set(rows.concat(hist).map((r) => r && r.run_id));
+        const fresh = ((VIEW.STORED.freshRows || {})[k] || []).filter((f) => !known.has(f.run_id));
+        VIEW.STORED.lookRows[k] = fresh.concat(rows.filter(stored));
         // The working state with nothing of its own keeps a tutorial recording visible, labelled as another
         // build's; a run of another state of yours never stands in for this one.
         if (!live.LOOKV && !VIEW.STORED.lookRows[k].length) {

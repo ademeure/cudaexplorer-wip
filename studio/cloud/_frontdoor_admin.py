@@ -96,6 +96,8 @@ class _DoorAdminMixin:
                 if work.get("ok"):
                     out["retention"] = {k: work[k] for k in ("ttl_hours", "max_mib")}
                     out["likely_groups"] = work.get("likely_groups") or []
+                    if work.get("person_isolation") in ("required", "off"):
+                        out["person_isolation"] = work["person_isolation"]
                 elif work.get("code") != "retention_not_personal":
                     out["workspace_error"] = {"code": work.get("code"),
                                               "error": work.get("error") or "workspaces are unavailable"}
@@ -177,10 +179,10 @@ class _DoorAdminMixin:
                 if signs_in_owner and not by_token:
                     # An owner sign-in link outlives the page that asks for it, so only the owner token makes one, and
                     # a page of this origin acts with the owner's browser session only while it is open.
-                    # The console never asks for one; uv run deploy.py open does.
+                    # The console never asks for one; the installation's open command does (open_command).
                     raise door_people.PeopleRefusal(
                         "owner_link_by_token", "An owner sign-in link is made only with the owner token: run "
-                        "uv run deploy.py open on the studio's machine, or sign in with the owner token in the "
+                        f"{self.open_command} on the studio's machine, or sign in with the owner token in the "
                         "browser you want to sign in.", 403)
                 code = self.tokens.mint_code(ttl, OWNER_SUBJECT if owner else person.id if person else None,
                                              login_since)

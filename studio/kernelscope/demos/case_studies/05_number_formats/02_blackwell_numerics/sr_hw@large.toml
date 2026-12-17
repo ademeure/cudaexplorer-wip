@@ -1,0 +1,19 @@
+# The named plan "large" of sr_hw: the main plan with lr = 1e-2, so a
+# typical update (0.01) is above a bf16 ulp at 1.0 (2^-7 = 0.0078). Run it
+# with plan: "large".
+grid = "ceil_div(pairs, 256)"
+block = 256
+readback = { err_rn = "2 * pairs", err_sr = "2 * pairs" }
+saved = { err_rn = "2 * pairs", err_sr = "2 * pairs" }   # the .h5 keeps them whole for h5_stats
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+pairs = 131072
+
+[args]
+grad = { fill = "randn", n = "2 * pairs", mean = 1.0, std = 1.0 }
+err_rn = { fill = "zero", n = "2 * pairs" }
+err_sr = { fill = "zero", n = "2 * pairs" }
+pairs = "pairs"
+lr = 0.01

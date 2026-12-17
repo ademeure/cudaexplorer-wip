@@ -1,0 +1,663 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "bias_act_sass",
+     "rows": [
+      43,
+      66
+     ],
+     "top": 8
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "01_call_marker_loop.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "call_marker_loop",
+   "what": "B's marker build around the block and the switch: the marker loop, then acts[g] loaded and dispatched through LDC c[0x2] + BRX"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "bias_act_sass",
+     "rows": [
+      108,
+      138
+     ],
+     "top": 3
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "02_call_call_site.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "call_call_site",
+   "what": "B's marker build around the divide: FCHK, the return-address bake (MOV R2), the CALL.REL.NOINC, EXIT and the subroutine after it"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "bias_act_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "03_call_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "call_bind",
+   "what": "the dry run: the function shape is accepted; each binder's register and V_sum's"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bias_act_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "04_call_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "call_patch",
+   "what": "the patch: the control words the scheduler of record gave the two rows, and the verdict"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "bias_act_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "05_call_patched_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "call_patched_sass",
+   "what": "B as patched: the BRX words are the same, the bake now says 0x710"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "bias_act_cuda",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "06_call_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "call_cuda",
+   "what": "A, the CUDA kernel: its outputs' digests and its time"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "bias_act_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_07aecda41478501782dca20d"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "07_call_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "call_same_as",
+   "what": "B held to A's outputs bit for bit: all six groups, every case, silu's slow path included"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bias_act_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "warps": {
+      "cta": 512,
+      "warp": 0
+     }
+    },
+    "tool": "sass_trace"
+   },
+   "device": null,
+   "file": "08_call_trace_refused.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "call_trace_refused",
+   "what": "a limit: the SASS trace cannot instrument this function"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "bias_act_sass",
+     "rows": [
+      52,
+      64
+     ],
+     "top": 1
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "09_switch_dispatch.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "switch_dispatch",
+   "what": "the edited switch as ptxas built it: on uniform registers, UISETP.GT, BRA.U, UVIMNMX.U32 ... BRXU"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bias_act_sass",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "10_switch_refused.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "switch_refused",
+   "what": "its patch refuses: REFUSED_SCHED on ptxas's own switch rows, explained"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bias_act_sass",
+     "sb_scope": "program+stalls",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "11_switch_fixed.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "switch_fixed",
+   "what": "the fix the refusal names: sb_scope program+stalls re-stalls the compiler's rows"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "dequant_i8_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "12_l4_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_bind",
+   "what": "B's dry run: its registers, and the descriptor pair its LDG and STG read (the function's own)"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "dequant_i8_all"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "13_l4_bind_all.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_bind_all",
+   "what": "C's dry run: no global op outside its block, so the block loads the descriptor itself"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "dequant_i8_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "14_l4_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_patch",
+   "what": "dequant_i8_sass patched: its control spans, the descriptor field encoded in its LDG and STG words, the byte proof"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "dequant_i8_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "15_l4_patched_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_patched_sass",
+   "what": "B as patched: ptxas's ULDC.64 UR4, then the block's LDG and STG, printed with no descriptor"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "dequant_i8_cuda",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "16_l4_cuda_opcodes.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_cuda_opcodes",
+   "what": "what A, the CUDA kernel, compiles to: I2F conversions"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "dequant_i8_cuda",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_l4_cuda.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "l4_cuda",
+   "what": "A on the L4: its outputs' digests and its time"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "dequant_i8_sass",
+     "gpu_type": "L4",
+     "same_as": "rn_80f88b267ae082668421737b"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "18_l4_same_as.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "l4_same_as",
+   "what": "B on the L4, held to A's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "dequant_i8_all",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "19_l4_patch_all.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_patch_all",
+   "what": "dequant_i8_all patched: the descriptor load it adds is pinned, and every gap from a write of the pair to a read of it is checked"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "dequant_i8_all",
+     "gpu_type": "L4",
+     "same_as": "rn_80f88b267ae082668421737b"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "20_l4_same_as_all.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "l4_same_as_all",
+   "what": "C on the L4, held to A's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "dequant_i8_sass",
+     "mode": "exact"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "21_l4_refuse_exact.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_refuse_exact",
+   "what": "exact mode refuses on sm_89 (no measured laws); asked on the request, no edit needed"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "dequant_i8_all"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "22_l4_refuse_store_out.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_refuse_store_out",
+   "what": "no global op before C's block, and ptxas loads the descriptor after it: descriptor_not_dominating"
+  },
+  {
+   "call": {
+    "args": {
+     "dump_only": true,
+     "function": "dequant_i8_all",
+     "read_only": true
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "23_l4_store_out_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_store_out_sass",
+   "what": "that build's listing (the marker build, read only): ptxas's ULDC.64 UR4 comes after the block's marker loop"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "dequant_i8_all"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "24_l4_fixed.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_fixed",
+   "what": "a CUDA load before the block: ptxas loads the descriptor before it, and the block reads that pair"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "dequant_i8_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "25_l4_refuse_ur.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "l4_refuse_ur",
+   "what": "a row that writes the descriptor pair refuses (hidden_desc_ur)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "softmax_div_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "26_patch_sm89.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "patch_sm89",
+   "what": "sm_89: the binders' registers, the four rows and their control spans"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "softmax_div_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "27_sass_sm89.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sass_sm89",
+   "what": "sm_89: B as patched, every row with its control span"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "function": "softmax_div_sass",
+     "gpu_type": "L4",
+     "same_as": "rn_0c4bce814b326e351b5d09fe"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "28_same_sm89.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "same_sm89",
+   "what": "on the L4: B held to A's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "softmax_div_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "29_patch_sm90a.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "patch_sm90a",
+   "what": "sm_90a: the binders' registers, the four rows and their control spans"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "softmax_div_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "30_sass_sm90a.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sass_sm90a",
+   "what": "sm_90a: B as patched, every row with its control span"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "softmax_div_sass",
+     "idx": 18
+    },
+    "tool": "sass_deps"
+   },
+   "device": null,
+   "file": "31_deps_sm90a.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "deps_sm90a",
+   "what": "sm_90a: what the MUFU.RCP waits for, and what waits for it"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "function": "softmax_div_sass",
+     "gpu_type": "H100",
+     "same_as": "rn_a9e67978ccb9725cf7f84b60"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA H100 80GB HBM3",
+   "file": "32_same_sm90a.json",
+   "gpu_type": "H100",
+   "recorded": "2026-10-17",
+   "step": "same_sm90a",
+   "what": "on the H100: B held to A's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "softmax_div_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "33_patch_sm103a.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "patch_sm103a",
+   "what": "sm_103a: the binders' registers, the four rows and their control spans"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "softmax_div_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "34_sass_sm103a.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sass_sm103a",
+   "what": "sm_103a: B as patched, every row with its control span"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "function": "softmax_div_sass",
+     "gpu_type": "B300",
+     "same_as": "rn_3cdac0dde4ce1582b37d8322"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "35_same_sm103a.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-17",
+   "step": "same_sm103a",
+   "what": "on the B300: B held to A's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "softmax_div_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "36_patch_sm120a.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "patch_sm120a",
+   "what": "sm_120a: the binders' registers, the four rows and their control spans"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "softmax_div_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "37_sass_sm120a.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sass_sm120a",
+   "what": "sm_120a: B as patched, every row with its control span"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "softmax_div_sass",
+     "idx": 17
+    },
+    "tool": "sass_deps"
+   },
+   "device": null,
+   "file": "38_deps_sm120a.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "deps_sm120a",
+   "what": "sm_120a: what the MUFU.RCP waits for, and what waits for it"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "function": "softmax_div_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_a3ab8bf639db6f922efe9baf"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "39_same_sm120a.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "same_sm120a",
+   "what": "on the RTX PRO 6000: B held to A's outputs bit for bit"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "05-07_calls_and_arches",
+ "recorded": "2026-10-17",
+ "schema": "kscope-lesson-captures@1"
+}

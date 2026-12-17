@@ -1,0 +1,7 @@
+# the scalar loop by opcode: FFMA, FMUL and FADD, 4 trips unrolled
+# sass_range {"function": "sine_scalar", "opcodes": true}
+# recorded 2026-10-18 (sm_103a build)
+
+idx 0 -> 146, both included (the UI's #1 -> #147) · 147 insns + 1 labels · 228 stall cy · SB waits 0 global load · 4 other · bank +4 cy on 4 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FFMA 56 · FADD 25 · FMUL 23 · LOP3.LUT 8 · SHF.L.U32 8 · I2FP.F32.U32 4 · UIADD3 4 · MOV 3 · LDC 2 · BRA.U 1 · EXIT 1 · HFMA2 1 · I2FP.F32.S32 1 · IMAD 1 · IMAD.WIDE 1 · LDC.64 1 · LDCU 1 · LDCU.64 1 · S2R 1 · S2UR 1 · STG.E 1 · UISETP.GE.U32.AND 1 · UMOV 1

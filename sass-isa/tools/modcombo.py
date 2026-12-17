@@ -51,7 +51,9 @@ SUPPORTED(v, T) is a hypothesis that `confirm()` upgrades:
 `synthesize(..., oracle=True)` adds nvdisasm through `rsi_core.nvdisasm`.
 
 Corpus evidence is head-granular: `corpus_attest.head_combos` counts rows per
-(vk, head), so "off-corpus" means "no witnessed head covers it".
+(vk, head), so "off-corpus" means "no witnessed head covers it". `corpus_scan`
+re-derives that from the raw row cache: a second computation over the same
+corpus, not an independent authority.
 """
 from __future__ import annotations
 
@@ -72,6 +74,7 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 from rsi_core import forksafe  # noqa: E402
 from rsi_core import io as rio  # noqa: E402
+import variant_walk as VW  # noqa: E402  -- the carrier walk the synthesis seeds share with isa_forms
 import viewerstore as VS  # noqa: E402  -- the viewer's schema store (a native schema's index)
 
 # Semantics version: counts from different versions are not comparable. Bump
@@ -193,7 +196,7 @@ def _value_tokens(name: str, *, faithful: bool, compound: bool,
 
 
 def _windows(rec: dict) -> tuple[tuple[int, int], ...]:
-    """`bits: [[s,l],…]` wins, else `start`/`len`."""
+    """`bits: [[s,l],…]` wins, else `start`/`len` (variant_walk.group_windows, tupled)."""
     bits = rec.get("bits")
     if bits:
         return tuple((int(s), int(l)) for s, l in bits)
@@ -676,9 +679,33 @@ def _reuse_carrier(v: dict, o: dict, where: str):
 
 # ---- support index (token -> variants), lazy per schema identity ---------------
 
+def _two_valued(x):
+    """A slim variant with a table of two values in the place of each Table, for variant_pins.
+    variant_walk.variant_fixed_groups asks of a group's values only whether there is exactly one,
+    and a Table has viewerstore.TABLE_MIN or more (at least two), each key its int's own text
+    (viewerstore.slim)."""
+    if isinstance(x, VS.Table):
+        return {"0": "", "1": ""}
+    if isinstance(x, dict):
+        return {k: _two_valued(y) for k, y in x.items()}
+    if isinstance(x, list):
+        return [_two_valued(y) for y in x]
+    return x
+
+
+def _witness_search():
+    """witness_search, or None where it does not import: the lab's witness search is optional
+    (seed_ics)."""
+    try:
+        import witness_search as WS
+    except Exception:
+        return None
+    return WS
+
+
 class SupportIndex:
     """Prefilter + carrier cache for one schema object: a few thousand
-    (token, vk) pairs and every variant's carriers, pins and ins_key, so no
+    (token, vk) pairs and every variant's carriers, pins, fixed groups and ins_key, so no
     sidecar to go stale. A native schema's variants (viewerstore) are read slim,
     one at a time: a large value table stays in the file (TableCarrier), and
     the index holds a Choice only for the small ones."""
@@ -689,20 +716,34 @@ class SupportIndex:
         self.by_token: dict[str, set[str]] = {}
         self.carriers: dict[str, list[Carrier]] = {}
         self.pins: dict[str, tuple] = {}
+        self.fixed: dict[str, "tuple | None"] = {}
         self.ins_key: dict[str, str] = {}
         self.base: dict[str, str] = {}
         variants = schema.get("variants") or {}
         self.native = native = VS.is_native(variants)    # memory.py keeps room for its pages
+        # A native schema's first witness search would parse every variant again for its routing
+        # table (0.4 s on sm_89), so this pass builds it. Where it cannot, the search still does.
+        WS = _witness_search() if native else None
+        routing = {} if WS is not None else None
         for vk in variants:
             v = VS.slim(variants, vk) if native else variants[vk]
+            if routing is not None:
+                try:
+                    routing = WS.routing_seen(routing, v)
+                except Exception:
+                    routing = None
             cs = carriers(v)
             self.carriers[vk] = cs
-            self.pins[vk] = variant_pins(v)
+            light = _two_valued(v) if native else v
+            self.fixed[vk] = _fixed_groups(light)
+            self.pins[vk] = variant_pins(light, self.fixed[vk])
             self.ins_key[vk] = v.get("ins_key") or ""
             self.base[vk] = str(v.get("base_name") or "")
             for c in cs:
                 for t in c.all_tokens:
                     self.by_token.setdefault(t, set()).add(vk)
+        if routing is not None:
+            WS.keep_scoreboard_routing(schema, routing)
         self.by_base: dict[str, list[str]] = {}
         for vk, b in self.base.items():
             self.by_base.setdefault(b.upper(), []).append(vk)
@@ -799,6 +840,16 @@ def apply_writes(ic: int, picks) -> int:
     return ic
 
 
+def _fixed_groups(v: dict) -> "tuple | None":
+    """variant_walk.variant_fixed_groups(v), the groups with exactly one value, each (windows,
+    value); None for a variant that does not walk (a fixture's), so its readers ask again and fail
+    as they did. The index keeps them per variant: the walk copies every value table."""
+    try:
+        return tuple(VW.variant_fixed_groups(v))
+    except Exception:
+        return None
+
+
 def variant_pins(v: dict, fixed=None) -> tuple[tuple[tuple[tuple[int, int], ...], int], ...]:
     """Fields an assignment should not disturb: opcode parts and reserved bits.
 
@@ -819,7 +870,7 @@ def variant_pins(v: dict, fixed=None) -> tuple[tuple[tuple[tuple[int, int], ...]
     # single-value groups are identity too: the seed writes them and a clobber changes what the
     # word IS
     try:
-        for wins, val in (fixed or ()):
+        for wins, val in (VW.variant_fixed_groups(v) if fixed is None else fixed):
             if wins:
                 pins.append((tuple((int(a), int(b)) for a, b in wins), int(val)))
     except Exception:          # a fixture variant need not be walkable
@@ -1067,9 +1118,26 @@ def query(schema: dict, mods, *, mnemonic: str | None = None,
 
 # ---- encoding: seeds, confirmation, synthesis -----------------------------------
 
+def _fixed_base(v: dict, fixed=None) -> int:
+    """The variant's base word with its single-valued groups written; `fixed` are those groups when
+    the caller has them (SupportIndex.fixed)."""
+    ic = VW.base_ic(v)
+    for wins, val in (VW.variant_fixed_groups(v) if fixed is None else fixed):
+        ic = _write(ic, wins, val)
+    return ic
+
+
 def seed_ics(schema: dict, vk: str, v: dict, *, deep: bool = True,
              extra=(), fixed=None) -> list[tuple[int, str]]:
-    """Try certified words first, then the schema default. Validate every candidate."""
+    """Seed words for synthesis, best first: (ic, source).
+
+    `extra` are caller-vouched words (the certified witness of `vk`), tried
+    first: some variants route only with a field no carrier writes (an LDGMC
+    variant needs STRONG.SYS at bits 78/80). `variant_walk.base_ic` alone is not
+    enough: its all-zero operands are shared with operand-shape siblings (6 of 29
+    candidates for `E,128,STRONG,SYS` misroute on sm_100a), so the variant-unique
+    witness path comes first, then the schema default, then a bounded witness
+    search (witness_search.py). The caller validates every candidate."""
     import witness_contract as WC
     out: list[tuple[int, str]] = []
     seen: set[int] = set()
@@ -1086,6 +1154,15 @@ def seed_ics(schema: dict, vk: str, v: dict, *, deep: bool = True,
         add(WC.build_witness_ic(v), "witness-contract")
     except Exception:
         pass
+    add(_fixed_base(v, fixed), "schema-default")
+    if deep:
+        try:
+            import witness_search as WS
+            res = WS.search_witness_candidates(schema, vk, seeds=list(seen))
+            for ic in res.witnesses[:MAX_SEEDS]:
+                add(ic, "witness-search")
+        except Exception:
+            pass
     return out[:MAX_SEEDS]
 
 
@@ -1111,7 +1188,7 @@ def _quieted(ic: int, v: dict, cs: list[Carrier], picks) -> int:
                 ic = _write(ic, c.bits, raw)
     pred = v.get("predicate")
     if pred and pred.get("len"):
-        ln = int(pred["len"])       # PT: nvdisasm elides it
+        ln = int(pred["len"])       # PT: nvdisasm elides it (variant_walk.base_ic)
         ic = _write(ic, [(int(pred["start"]), ln)],
                     7 if ln >= 3 else (1 << ln) - 1)
     return ic
@@ -1217,7 +1294,7 @@ def _synthesized(schema: dict, idx: SupportIndex, vk: str, toks, plain: bool, ar
     row = None
     if plain or _solved(idx, vk, toks, clean_only=clean_only)[0] is not None:
         # a variant that does not solve builds no ladder (its witness search asks the engine)
-        ladder = seed_ics(schema, vk, v, deep=deep, extra=seeds)
+        ladder = seed_ics(schema, vk, v, deep=deep, extra=seeds, fixed=idx.fixed.get(vk))
         row, words = _solved(idx, vk, toks, clean_only=clean_only, plain=plain, schema=schema,
                              v=v, ladder=ladder)
     if row is None:
@@ -1360,7 +1437,7 @@ def _hit_words(schema: dict, idx: SupportIndex, vk: str, toks, deep: bool):
         v = (schema.get("variants") or {}).get(vk)
         if v is None:
             return None
-        ladder = seed_ics(schema, vk, v, deep=deep)
+        ladder = seed_ics(schema, vk, v, deep=deep, fixed=idx.fixed.get(vk))
         words = _solved(idx, vk, toks, schema=schema, v=v, ladder=ladder)[1]
         del v
     return words
@@ -1474,6 +1551,46 @@ def load_attest(repo: str, arch: str) -> dict | None:
         return None
     with open(p) as f:
         return json.load(f)
+
+
+def corpus_scan(row_cache: str, toks, *, limit: int = 5,
+                max_rows: int | None = None) -> dict:
+    """Count corpus rows whose text carries every token in `toks`, read from the
+    row cache the attest artifact was built from, on token boundaries."""
+    import rowcache_io as RC
+    want = set(normalize(toks))
+    # Any-token prefilter, dot-prefixed (modifiers follow a dot) and
+    # case-insensitive (`.reuse` is lowercase). Any, not all: the controls need
+    # rows carrying only part of the combination.
+    probe = [(b"." + t.encode(), b"." + t.lower().encode()) for t in want]
+    n = 0
+    rows = 0
+    examples = []
+    per_token = {t: 0 for t in want}
+    minus_one = {t: 0 for t in want} if len(want) > 1 else {}
+    t0 = time.time()
+    for ic, raw in RC.iter_binary_rows(row_cache):   # (ic, sass BYTES | None)
+        rows += 1
+        if max_rows and rows > max_rows:
+            rows -= 1               # the limit must bound the DENOMINATOR too
+            break
+        if not raw or not any(u in raw or l in raw for u, l in probe):
+            continue
+        got = modifier_tokens(raw.decode("utf-8", "replace"))
+        for t in want:
+            if t in got:
+                per_token[t] += 1
+            if minus_one and (want - {t}) <= got:
+                minus_one[t] += 1
+        if want <= got:
+            n += 1
+            if len(examples) < limit:
+                examples.append({"ic_hex": f"{ic:032x}",
+                                 "text": raw.decode("utf-8", "replace").strip()})
+    return {"row_cache": row_cache, "rows_scanned": rows, "rows_matching": n,
+            "examples": examples, "mods": sorted(want),
+            "rows_per_token": per_token, "rows_minus_one_token": minus_one,
+            "seconds": round(time.time() - t0, 1)}
 
 
 # ---- "why zero": a zero names its cause -----------------------------------------
@@ -1620,6 +1737,73 @@ def search(schema: dict, mods, *, arch: str = "", repo: str | None = None,
     return out
 
 
+# ---- JS parity fixture ----------------------------------------------------------
+# Queries the browser mirror must reproduce row for row, one per clause the two
+# could drift on: flags leg, compound head, operand carrier, constant,
+# conditional, token boundary, unsat explanation.
+PARITY_QUERIES = [
+    {"mods": "E,128,STRONG,SYS", "mnemonic": "LDG"},
+    {"mods": "E,128,STRONG,SYS", "mnemonic": None},
+    {"mods": "F64,S64,RZ", "mnemonic": "I2F"},
+    {"mods": "BF16,F64,FTZ", "mnemonic": "F2F"},
+    {"mods": "ADD,128,SYS", "mnemonic": "ATOMG"},
+    {"mods": "LTC128B", "mnemonic": "LDG"},
+    {"mods": "128", "mnemonic": "LDG"},
+    {"mods": "X", "mnemonic": "LEA"},
+    {"mods": "MOV,U32", "mnemonic": "IMAD"},
+    {"mods": "H1", "mnemonic": "HADD2"},
+    {"mods": "REUSE", "mnemonic": "FFMA"},          # the operand reuse_bit leg
+    {"mods": "REUSE,RZ", "mnemonic": "FADD"},       # reuse + a rounding mode
+    {"mods": "E,STRONG,SYS,PRIVATE", "mnemonic": None},
+]
+
+
+def write_parity_fixture(schema: dict, arch: str, out: str,
+                         schema_path: str | None = None) -> str:
+    """Record this engine's answers, with the schema's sha256, for the test that holds the
+    browser's modifier search (viewer/app/modcombo.js) to them row for row. Regenerate
+    (`tools/modcombo.py parity-fixture --arch <a> --out <path>`) when the semantics version
+    or the schema changes; never hand-edit."""
+    idx = support_index(schema)
+    rows = []
+    for q in PARITY_QUERIES:
+        res = query(schema, q["mods"], mnemonic=q["mnemonic"], index=idx)
+        rec = {"mods": q["mods"], "mnemonic": q["mnemonic"],
+               "counts": res.get("counts"),
+               "hits": [{"vk": h["vk"], "base": h["base"],
+                         "assignment": h["assignment"]}
+                        for h in res.get("hits", [])]}
+        if not rec["hits"]:
+            u = explain_unsat(schema, q["mods"], mnemonic=q["mnemonic"],
+                              index=idx)
+            rec["unsatisfiable"] = {
+                "per_token_variants": u["per_token_variants"],
+                "tokens_no_carrier_names": u["tokens_no_carrier_names"],
+                "blocking_carriers": u["blocking_carriers"],
+                "largest_supported_subsets": u["largest_supported_subsets"]}
+        rows.append(rec)
+    stats = idx.stats()
+    stats.pop("build_seconds", None)   # a wall clock in a committed fixture is
+    payload = {                        # churn, not evidence
+        "_meta": {
+            "producer": "tools/modcombo.py parity-fixture",
+            "arch": arch,
+            "semantics_version": SEMANTICS_VERSION,
+            "schema_sha256": (rio.sha256_file(schema_path) if schema_path
+                              else None),
+            "index": stats,
+            "note": "GENERATED — the Python engine's answers, replayed against "
+                    "the browser mirror in viewer/app/modcombo.js",
+        },
+        "queries": rows,
+    }
+    with open(out, "w") as f:
+        json.dump(payload, f, indent=1, sort_keys=True)
+        f.write("\n")
+    return (f"wrote {out}: {len(rows)} queries, "
+            f"{sum(len(r['hits']) for r in rows)} rows")
+
+
 # ---- CLI ------------------------------------------------------------------------
 
 def _repo_default() -> str:
@@ -1729,12 +1913,37 @@ def main(argv=None) -> int:
     e.add_argument("--mnemonic")
     e.add_argument("--json", action="store_true")
 
+    c = sub.add_parser("corpus-scan",
+                       help="count real corpus rows carrying these modifiers")
+    c.add_argument("--mods", required=True)
+    c.add_argument("--row-cache", required=True)
+    c.add_argument("--limit", type=int, default=5)
+    c.add_argument("--json", action="store_true")
+
     ix = sub.add_parser("index", help="build the support index and report it")
     ix.add_argument("--arch", default="sm_103a")
     ix.add_argument("--repo", default=_repo_default())
     ix.add_argument("--json", action="store_true")
 
+    pf = sub.add_parser("parity-fixture",
+                        help="record this engine's answers for the browser mirror's test")
+    pf.add_argument("--arch", default="sm_103a")
+    pf.add_argument("--repo", default=_repo_default())
+    pf.add_argument("--out", required=True)
+
     args = ap.parse_args(argv)
+
+    if args.cmd == "corpus-scan":
+        res = corpus_scan(args.row_cache, args.mods, limit=args.limit)
+        if args.json:
+            print(json.dumps(res, indent=1))
+        else:
+            print(f"{res['rows_matching']:,} of {res['rows_scanned']:,} corpus "
+                  f"rows carry {'.'.join(res['mods'])} "
+                  f"({res['seconds']}s)")
+            for x in res["examples"]:
+                print(f"  {x['ic_hex']}  {x['text']}")
+        return 0
 
     if cli_arch_refused(args.arch, as_json=getattr(args, "json", False)):
         return 2
@@ -1746,6 +1955,10 @@ def main(argv=None) -> int:
               f"{args.arch}: {st['tokens']} tokens, "
               f"{st['token_variant_pairs']} (token,variant) pairs over "
               f"{st['variants']} variants in {st['build_seconds']}s")
+        return 0
+
+    if args.cmd == "parity-fixture":
+        print(write_parity_fixture(schema, args.arch, args.out, schema_path))
         return 0
 
     if args.cmd == "explain":

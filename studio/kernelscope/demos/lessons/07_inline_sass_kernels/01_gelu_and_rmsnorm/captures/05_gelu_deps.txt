@@ -1,0 +1,8 @@
+# the first FMUL: it reads the loaded quad, so it waits on the load's scoreboard
+# sass_deps {"function": "gelu_sass", "idx": 15}
+# recorded 2026-11-28 (sm_120a build)
+
+sass_deps lessons__07-01_gelu_and_rmsnorm_142f473e gelu_sass p2: [15] FMUL R16, R12, R12 (the UI's #16); [idx] is 0-based
+reads R12 <- [12] LDG.E.128.CONSTANT R12, desc[UR56][R6.64]
+writes R16 -> [19] FFMA R16, R16, R3, R2
+waits sb1 <- [12] LDG.E.128.CONSTANT R12, desc[UR56][R6.64] (write barrier)

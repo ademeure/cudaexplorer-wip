@@ -1,0 +1,14 @@
+# Ordinary allocation; 8 GiB, all input vectors covered once per launch.
+grid = [32768, 1, 1]
+block = [1024, 1, 1]
+bench = { benchtime = 0.25, warmup = 5 }
+readback = { a = 0, out = 16 }
+[dims]
+nbytes = 8589934592
+[args]
+a = { fill = "randbytes", n = "nbytes", fast = true, seed = 42 }
+out = { fill = "zeros", n = 33554432 }
+n_vec = "nbytes / 32"
+magic = 7640891576956012809
+[expected]
+out = { h5 = "no_store_ref.h5", dataset = "out" }

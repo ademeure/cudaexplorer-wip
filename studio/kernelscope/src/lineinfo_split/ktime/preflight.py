@@ -255,6 +255,11 @@ def after_plan(check: Callable):
         _AFTER_PLAN.reset(token)
 
 
+def after_plan_installed() -> bool:
+    """Whether a caller installed an after-plan check (:func:`after_plan`) for this block."""
+    return _AFTER_PLAN.get() is not None
+
+
 def run_after_plan(plan) -> None:
     """The build's hook: raise what the caller's check returns."""
     check = _AFTER_PLAN.get()
@@ -293,18 +298,39 @@ def outputs_counted(nbytes: Optional[int], cliff: Optional[int] = None, by_launc
         _OUTPUTS.reset(token)
 
 
-def clock_room(budget: int, ceiling: int, buffers: int, whole: Optional[int] = None) -> int:
-    """The bytes one clock buffer of a dispatch may hold: the read-back budget, or where
-    the dispatch may bring back more than the budget (``abi.readback_ceiling_bytes``: behind
-    Modal's web front with no budget named, 32 MiB against 8 MiB) an even share of what the
-    ceiling holds past the outputs: their bytes read whole (``whole``), and never less than one
-    budget, which holds them cut. So the outputs and every clock buffer still fit the ceiling
-    together, the gate reads the outputs as it read them (a larger record never turns a whole
-    read lean), and a record past the budget keeps every warp where it kept the first
-    CTAs: a hang can be in any warp. A share no larger than the budget is the budget, as before."""
-    budget, ceiling = int(budget), int(ceiling)
-    share = (ceiling - max(budget, int(whole or 0))) // max(1, int(buffers))
-    return share if share > budget else budget
+def clock_spare(budget: int, ceiling: int, whole: Optional[int] = None) -> int:
+    """The bytes a dispatch's clock buffers may hold together past the read-back budget:
+    where the dispatch may bring back more than the budget (``abi.readback_ceiling_bytes``: behind
+    Modal's web front with no budget named, 32 MiB against 8 MiB), what the ceiling holds past
+    the outputs, their bytes read whole (``whole``) and never less than one budget, which holds
+    them cut; else 0. So the outputs and every clock buffer still fit the ceiling together, and
+    the gate reads the outputs as it read them (a larger record never turns a whole read lean)."""
+    return max(0, int(ceiling) - max(int(budget), int(whole or 0)))
+
+
+def clocks_fit(budget: int, ceiling: int, sizes: Sequence[int], whole: Optional[int] = None) -> bool:
+    """Do a dispatch's clock buffers of ``sizes`` bytes each fit the run path: every one
+    within the read-back budget, as before the ceiling, or all of them together within
+    :func:`clock_spare`. Every dispatch an even share of the spare held fits too, so nothing that
+    ran before is refused."""
+    sizes = [int(b) for b in sizes]
+    return all(b <= int(budget) for b in sizes) or sum(sizes) <= clock_spare(budget, ceiling, whole)
+
+
+def clock_share(budget: int, ceiling: int, per_warp: Sequence[int], whole: Optional[int] = None,
+                head: int = 0) -> int:
+    """The bytes the largest of a dispatch's clock buffers may hold, where each holds
+    ``per_warp`` bytes a warp past ``head`` bytes and all capture the same warps (the size law
+    narrows them together): its part of :func:`clock_spare` in proportion to its bytes a warp, so
+    the others fit beside it (:func:`clocks_fit`), and a record past the budget keeps every warp
+    where it kept the first CTAs, since a hang can be in any warp. A small duration shard leaves
+    the measurement shard most of the spare, where an even share halved it (on B200,
+    131,070 of 163,840 warps for a 15 MiB record). A share no larger than the budget is the
+    budget, as before."""
+    per_warp = [int(b) for b in per_warp if b] or [1]
+    spare = clock_spare(budget, ceiling, whole) - int(head) * len(per_warp)
+    room = int(head) + max(0, spare) * max(per_warp) // sum(per_warp)
+    return room if room > int(budget) else int(budget)
 
 
 def outputs_whole(launches: int) -> Optional[int]:

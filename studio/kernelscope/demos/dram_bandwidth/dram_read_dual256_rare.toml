@@ -1,0 +1,19 @@
+# 8 GiB total, two 4 GiB buffers physically placed one per L2 side.
+# Each thread reads both sides with 256-bit loads. Non-persistent.
+grid = [16384, 1, 1]
+block = [512, 1, 1]
+bench = { benchtime = 0.25, warmup = 5 }
+readback = { a0 = 0, a1 = 0, out = 16 }
+[dims]
+nbytes = 4294967296
+[args]
+a0 = { fill = "randbytes", n = "nbytes", fast = true, seed = 42 }
+a1 = { fill = "randbytes", n = "nbytes", fast = true, seed = 43 }
+out = { fill = "zeros", n = 8388608 }
+n_vec = "nbytes / 32"
+magic = 7640891576956012809
+[places]
+a0 = "side0"
+a1 = "side1"
+[expected]
+out = { h5 = "no_store_ref.h5", dataset = "out" }

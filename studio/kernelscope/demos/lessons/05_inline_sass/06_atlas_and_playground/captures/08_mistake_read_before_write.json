@@ -1,0 +1,46 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "fake_bf16_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/atlas/lines": [
+   {
+    "also": [
+     "IADD3.X"
+    ],
+    "block": 0,
+    "differs": [
+     "missing Pd (predicate); nvdisasm prints PT when unused",
+     "missing Pd2 (predicate); nvdisasm prints PT when unused"
+    ],
+    "head": "IADD3",
+    "info": [
+     "scratch registers read as registers of their file: V_lsb, V_u"
+    ],
+    "line": 91,
+    "text": "IADD3 V_lsb, V_u, 0x7fff, V_lsb",
+    "verdict": "guess"
+   }
+  ],
+  "/code": "REFUSED_BIND",
+  "/detail/code": "scratch_read_before_write",
+  "/detail/detail": {
+   "block": 0,
+   "row": 0,
+   "scratch": "V2",
+   "unit": "R3"
+  },
+  "/error": "Inline SASS in 05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu on line 86: The inline SASS operands could not be matched to the compiled registers. fake_bf16_sass block 0 instance 0: row 0 ('FMUL V_u, V2, $scale') reads scratch 'V2' (R3), but 'V2' is never written in this block; on such a path R3 still holds the surrounding kernel's value, so the row reads garbage and the block computes the wrong answer. The fix: write 'V2' before the branch splits the paths, or write it on every path. Check the block and build again.",
+  "/ok": false,
+  "/stage": "bind"
+ },
+ "step": "mistake_read_before_write",
+ "what": "scratch_read_before_write: V2 would hold whatever the kernel left there"
+}

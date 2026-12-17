@@ -1,0 +1,19 @@
+{
+ "call": {
+  "args": {
+   "function": "halo_tma",
+   "source": "# Launch plan for halo_tma (docs/LAUNCH_PLAN.md): the same filter as halo_ldg,\n# with the image read through a tensor map (section 1.7). The kernel has no\n# pointer to the image, so [buffers] declares img, with the same fill as\n# halo_ldg's img. img_map describes it: 2-D, W x H floats, rows W * 4 bytes\n# apart, a 72 x 10 box. KernelBox encodes the map against img's buffer at\n# launch.\n#   check (the default shape): 1024 x 256; every output is read back.\n#   big: 8192 x 8192, 256 MB each way.\ngrid = \"(W / 64, H / 8, 1)\"\nblock = [64, 8, 1]\natol = 0\nrtol = 0\nreadback = { out = 262144 }\nbench = { benchtime = 0.3 }\ntrace = { warp = 0 }\n\n[buffers]\nimg = { dtype = \"float32\", fill = \"randn\", n = \"W * H\", seed = 5 }\n\n[dims]\nW = 1024\nH = 256\n\n[args]\nimg_map = { tensor_map = \"img\", dtype = \"float32\", global_dim = [\"W\", \"H\"], global_strides = [\"W * 4\"], box_dim = [66, 10] }\nw = { fill = \"randn\", n = 9, seed = 7 }\nout = { fill = \"zero\", n = \"W * H\" }\nW = \"W\"\nH = \"H\"\n\n[shapes.check]\nW = 1024\n\n[shapes.big]\nW = 8192\nH = 8192\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-19",
+ "reply": {
+  "/code": "plan_broken",
+  "/error": "the plan does not evaluate (contract: args['img_map']: the box's inner row is 66 x 4 = 264 bytes; a non-interleaved map needs a multiple of 16) \u2014 not saved; the previous plan is untouched and stays active: runs use it",
+  "/saved": false
+ },
+ "step": "halo_tma_box66",
+ "what": "a 66-wide box (the halo exactly): refused by the plan, because a box row must be a multiple of 16 bytes"
+}

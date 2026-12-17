@@ -8,6 +8,7 @@ the warp can diverge. Each record forms its address from the count in fresh vect
 goes through a saved P0, and no tensor map is read.
 """
 import re
+import struct
 import sys
 import types
 from pathlib import Path
@@ -17,7 +18,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import sasstrace_sim as sim  # noqa: E402
-from lineinfo_split.sasstrace import emit, model, regs, slots  # noqa: E402
+from lineinfo_split.sasstrace import decode, driver, emit, model, regs, slots  # noqa: E402
 from lineinfo_split.sasstrace.model import KIND_R, Layout, SasstraceError  # noqa: E402
 
 ARCH = "sm_100a"
@@ -96,6 +97,13 @@ def test_a_held_kit_past_255_registers_refuses_with_a_fix_that_can_work():
     assert e.value.code == "sasstrace_regcount" and e.value.detail["declared"] == 256
     assert "leaves 1 of its uniform registers never named (UR4:UR5 aside)" in words
     assert "a kernel with fewer live registers" in words and "profile 'ustgr'" not in words
+    # an explicit vector request through the driver keeps those words
+    facts = types.SimpleNamespace(texts=_naming(TAKEABLE[:-1]), regcount=248, ctrl=None)
+    with slots.rw_classifier(ARCH) as (classify, _p, _r):
+        with pytest.raises(SasstraceError) as e:
+            driver._pick_kit(facts, arch=ARCH, requested="vector", classify=classify, syscalls=False,
+                             grid=(1, 1, 1), block=(32, 1, 1), entry_live=())
+    assert str(e.value) == words
 
 
 def _copy_of(texts, recorded):
@@ -145,11 +153,11 @@ HIGH = 0x7f << 32             #: the ring's high word, which the prologue puts i
 
 @pytest.mark.parametrize("keep", ["first", "newest"])
 def test_the_held_address_rows_take_the_full_kits_slot_from_the_count(keep):
-    """A held record reads the count once, into the quad's count word R19, and forms its address from it in
-    vector registers: R22 = R20 + slot * slot_bytes. The slot is _counter_rows': min(cnt, S) for a first
-    ring, cnt mod slots for a newest one, for every 32-bit count, past 2^31 too."""
+    """A held record reads the count once, into the quad's count word R19, advances it, and forms its address
+    from the count it read, in vector registers: R22 = R20 + slot * slot_bytes. The slot is _counter_rows':
+    min(cnt, S) for a first ring, cnt mod slots for a newest one, for every 32-bit count, past 2^31 too."""
     layout = Layout(1 << 13, 1, keep=keep)
-    rows = emit._held_address_rows(KIT, layout)
+    rows = emit._held_claim_rows(KIT, layout)
     assert {w for r in rows for w in re.findall(r"\bUR\d+", r.sass)} == {"UR79"}
     assert all(r.control is None for r in rows)
     S = layout.slots - 1
@@ -177,3 +185,60 @@ def test_records_after_a_divergent_branch_store_at_the_warps_slot(keep):
     assert ur["UR79"] == 3 and len(stores) == 32
     assert {quad[3] for _n, _a, quad in stores} == {2}
     assert [a - HIGH - BASE - 16 * n for n, a, _q in stores] == [2 * layout.slot_bytes] * 32
+
+
+A, B = range(0, 16), range(16, 32)            #: the two paths of a warp that diverged
+
+
+@pytest.mark.parametrize("keep", ["first", "newest"])
+def test_each_path_of_a_diverged_warp_claims_a_slot_of_its_own(keep):
+    """A held record once read the count, formed its address, stored, and only then advanced the count, so another
+    path of a diverged warp that ran its record anywhere in between took the same count, and the two records shared a
+    slot the decoder refuses. The count is the warp's, so no row can read and advance it in one step: the record
+    claims its slot with the read and the increment in adjacent rows. Path A (lanes 0..15) stops at every other row
+    of its record, path B (lanes 16..31) runs its whole record, then A finishes: the decoder reads two whole records
+    in two slots, the first claimed in slot 0."""
+    layout = Layout(1 << 13, 1, profile="vector", keep=keep)
+    rows = emit._meta_rows(KIT, model.Slot(0, KIND_R, 2), layout)
+    texts = [r.sass for r in rows]
+    read = texts.index("MOV R19, UR79")
+    add = next(k for k, t in enumerate(texts) if t.startswith("UIADD3 UR79, "))
+    assert add == read + 1, texts             # the claim: nothing between the count's read and its increment
+    assert sum("UR79" in t for t in texts) == 2, texts
+    mask = {n: sum(1 << m for m in (A if n in A else B)) for n in range(32)}
+    for k in range(len(rows) + 1):
+        if k == add:
+            continue                          # inside the claim
+        lanes = [{"R20": BASE + 16 * n, "R23": HIGH >> 32, "R16": 0x100 + n, "R17": mask[n]} for n in range(32)]
+        ur, stores = {"UR79": 0}, []
+        sim.run(rows[:k], A, lanes, ur, stores)
+        sim.run(rows, B, lanes, ur, stores)
+        sim.run(rows[k:], A, lanes, ur, stores)
+        assert ur["UR79"] == 2 and len(stores) == 32, k
+        raw = bytearray(layout.ring_bytes)
+        for _n, addr, quad in stores:
+            struct.pack_into("<4I", raw, addr - HIGH - BASE, *quad)
+        got = set()
+        for slot in (0, 1):
+            rec = decode._slot_vector(bytes(raw), slot * layout.slot_bytes, slot, layout.slots, 0,
+                                      first=keep == "first")
+            assert rec.lanes[16 if rec.stored >> 16 else 0] == (0x110 if rec.stored >> 16 else 0x100), k
+            got.add((rec.seq, rec.stored, rec.mask))
+        a_first = k > read                    # A read the count before B ran
+        want = {(0 if a_first else 1, mask[0], mask[0]), (1 if a_first else 0, mask[16], mask[16])}
+        assert got == want, (k, got)
+
+
+def test_a_held_kits_register_refusal_offers_no_profile_short_of_uniform_registers(monkeypatch):
+    """A register refusal must offer only profiles that can work. A kernel that took the held kit leaves too few
+    uniform registers for ustgr's set and dead's, so its refusal offers neither. 60 registers: the held kit declares
+    68, and a 1024-thread block fits an SM only at 64 or fewer."""
+    monkeypatch.setattr(driver, "_schema_has", lambda arch, root: root == "USTGR")
+    facts = types.SimpleNamespace(texts=_naming(TAKEABLE[:-1]), regcount=60, ctrl=None)
+    with slots.rw_classifier(ARCH) as (classify, _p, _r):
+        with pytest.raises(SasstraceError) as e:
+            driver._pick_kit(facts, arch=ARCH, requested="vector", classify=classify, syscalls=False,
+                             grid=(1, 1, 1), block=(1024, 1, 1), entry_live=())
+    words = str(e.value)
+    assert e.value.code == "sasstrace_regcount" and "60 -> 68" in words and "no block fits an SM" in words
+    assert words.endswith("Fix: a kernel with fewer live registers"), words

@@ -1,0 +1,46 @@
+{
+ "call": {
+  "args": {
+   "function": "route_count_smem",
+   "gpu_type": "L4",
+   "quick": true,
+   "shape": "big",
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief": {
+   "caveats": 14,
+   "counts": "22 of 22 points fired; 7 of 10 wait points measured",
+   "coverage": {
+    "by": "every warp",
+    "captured": 2784,
+    "pct": 100.0,
+    "total": 2784
+   },
+   "headline": "wait at ATOMS.POPC.INC.32 (0x190) for LDG.E.CONSTANT (0x140) \u2014 median 1326.5 cy, last firing (7 of 10 wait points measured) \u2014 loops \"last\": 98.0% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the count\u2026",
+   "loops_warning": "loops \"last\": 98.0% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\" or \"ring\" every firing",
+   "median_is": "one warp's entry-to-exit lifetime, not the kernel's time; compare the versions' run {bench: true} times",
+   "next": "ktime_report {run_id}: the digest; ktime_query {run_id, sql}: any per-warp question",
+   "overhead": "not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+   "plan": {
+    "hash8": "59de7658",
+    "name": "main",
+    "shape": "big"
+   },
+   "run_id": "rn_4e7e9c4299986c7481f8884b",
+   "top_waits": [
+    "ATOMS.POPC.INC.32 RZ, [R2.X4+URZ] (0x190) <- LDG.E.CONSTANT R2, [R2.64] (line 387 of atomics.cu): median 1326.5 cy",
+    "ISETP.GE.AND P1, PT, R0, c[0x0][0x16c], PT (0x40) <- S2R R0, SR_TID.X (line 384 of atomics.cu): median 578 cy, 0.1% of the median warp",
+    "IADD3 R2, R2, c[0x0][0x0], RZ (0xa0) <- STS [R2.X4], RZ (line 384 of atomics.cu): median 9 cy"
+   ],
+   "warp_lifetime_median_cy": 525855
+  }
+ },
+ "step": "smem_ktime",
+ "what": "the Warp Timeline of route_count_smem at the big shape"
+}

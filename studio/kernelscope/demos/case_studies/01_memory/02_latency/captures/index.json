@@ -1,0 +1,342 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "function": "chase_serial",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "01_serial_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "serial_sass",
+   "what": "four loops of one load each (LDG.E.CONSTANT, the read-only path)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "chase_serial",
+     "gpu_type": "L4",
+     "quick": true,
+     "shape": "l1",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "02_serial_ktime_l1.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "serial_ktime_l1",
+   "what": "a 16 KB table: the wait on each load is an L1 hit's latency"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "chase_serial",
+     "gpu_type": "L4",
+     "l2_start": "warm",
+     "quick": true,
+     "shape": "l2",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_serial_ktime_l2.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "serial_ktime_l2",
+   "what": "a 4 MB table from a warm L2: an L2 hit's latency"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "chase_serial",
+     "gpu_type": "L4",
+     "quick": true,
+     "shape": "dram",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_serial_ktime_dram.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "serial_ktime_dram",
+   "what": "a 256 MB table from a full-clean L2: a DRAM access's latency"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "function": "chase_interleaved",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "05_inter_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "inter_sass",
+   "what": "one loop that issues four loads"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "chase_serial",
+      "shape": "l1"
+     },
+     "b": {
+      "function": "chase_interleaved",
+      "shape": "l1"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm"
+     },
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "06_l1_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "l1_pair",
+   "what": "four chains in flight against one at L1 (warm), in one dispatch on one board, the interleaved output held to the serial one"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "chase_serial",
+      "shape": "l2"
+     },
+     "b": {
+      "function": "chase_interleaved",
+      "shape": "l2"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm"
+     },
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_l2_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "l2_pair",
+   "what": "four chains against one at L2 (warm)"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "chase_serial",
+      "shape": "dram"
+     },
+     "b": {
+      "function": "chase_interleaved",
+      "shape": "dram"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_dram_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "dram_pair",
+   "what": "four chains against one at DRAM (full-clean)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "chase_interleaved",
+     "gpu_type": "L4",
+     "quick": true,
+     "shape": "dram",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_inter_ktime_dram.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "inter_ktime_dram",
+   "what": "four loads per round at DRAM: which of them the warp waits for"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm"
+     },
+     "detail": "standard",
+     "function": "chase_serial",
+     "gpu_type": "L4",
+     "shape": "dram"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_serial_dram_warm.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "serial_dram_warm",
+   "what": "the trap: the DRAM chase timed from a warm L2, after an untimed launch replayed the same addresses"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "function": "conv1d_plain",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "11_plain_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "plain_sass",
+   "what": "the plain loop: 16-byte loads into registers, 16-byte stores to shared memory, two barriers"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "function": "conv1d_cp_async",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "12_async_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "async_sass",
+   "what": "cp.async: six LDGSTS, two commits (LDGDEPBAR) and one wait (DEPBAR.LE)"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "conv1d_plain",
+      "shape": "check"
+     },
+     "b": {
+      "function": "conv1d_cp_async",
+      "shape": "check"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "13_check_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "check_pair",
+   "what": "cp.async against the plain loop on the normal grid (192 CTAs), from DRAM, the pipeline's output held to the plain loop's"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "conv1d_plain",
+      "shape": "serial"
+     },
+     "b": {
+      "function": "conv1d_cp_async",
+      "shape": "serial"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm"
+     },
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_serial_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "serial_pair",
+   "what": "cp.async against the plain loop on 24 CTAs, one per SM, from a warm L2"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "conv1d_plain",
+     "gpu_type": "L4",
+     "l2_start": "warm",
+     "quick": true,
+     "register_mode": "lower-occupancy",
+     "shape": "serial",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_plain_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "plain_ktime",
+   "what": "where a plain warp waits, one CTA per SM"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "conv1d_cp_async",
+     "gpu_type": "L4",
+     "l2_start": "warm",
+     "quick": true,
+     "register_mode": "lower-occupancy",
+     "shape": "serial",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_async_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "async_ktime",
+   "what": "where a cp.async warp waits, one CTA per SM"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "01-02_latency",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1"
+}

@@ -426,9 +426,13 @@ def _log_precision(ref_fn, inputs, outputs):
 
 
 def _extra_checks(rt, checks, outputs):
-    """The checks after a passing single-case run: special-value probes (which fail
+    """The checks after a passing single-case run: fuzzed inputs, special-value probes (both fail
     the pass), and a precision report. Each needs reference() and list inputs."""
     ok = True
+    if checks.fuzz_seeds and (ref_fn := _reference_for(rt, "Fuzz")) is not None:
+        from .fuzz import fuzz_inputs
+        ok = _adversarial_sweep(rt, "FUZZ", "variants", ref_fn,
+                                fuzz_inputs(rt.inputs, seeds=checks.fuzz_seeds))
     if ok and checks.probe and (ref_fn := _reference_for(rt, "Probe")) is not None:
         from .probe import probe_elements, probe_inputs
         ok = _adversarial_sweep(rt, "PROBE", "probes", ref_fn,
@@ -538,13 +542,11 @@ def watch_file(test_path, atol=1e-5, rtol=1e-5, interval=0.3, dump=None,
     and dump_mode ("min": only the failing outputs; else all); once (no watching); bench, warmup, iters,
     benchtime; timeout (per-launch worker timeout); l2_flush, l2_flush_per_iter, l2_dirty;
     isolated_kernel_benchmark (plan kernel_mode() in a GPU-less subprocess); fuzz_seeds
-    (requires the separate research tools); probe (inject NaN/Inf/subnormal/extremes after a clean pass);
+    (rerun on N fuzzed input sets of special and random values, see fuzz.py); probe (inject NaN/Inf/subnormal/extremes after a clean pass);
     verify_precision (log per-output rel-err distributions); inline_sass (None:
     auto-detect ``__sass__`` blocks, False: off, True: on regardless of
     ``KBOX_INLINE_SASS``; refusals end the build); math (the session's
     ``KernelSession(math=...)``: None is fast math, "ieee" turns it off)."""
-    if fuzz_seeds:
-        raise ValueError("fuzz_seeds requires the separate research tools.")
     test_path = os.path.abspath(test_path)
     _log(f"Loading {os.path.basename(test_path)}...", _CYAN)
     loop = _TestFileLoop(

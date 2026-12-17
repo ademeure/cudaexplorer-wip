@@ -1,0 +1,197 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "sigmoid_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/instances/0/auto_released": {},
+  "/instances/0/binders": {
+   "$r": {
+    "entry_regs": null,
+    "regs": [
+     "R7"
+    ],
+    "role": "out",
+    "width": 32
+   },
+   "$v": {
+    "entry_regs": null,
+    "regs": [
+     "R2"
+    ],
+    "role": "in",
+    "width": 32
+   }
+  },
+  "/instances/0/mapping": {
+   "$r": "R7",
+   "$v": "R2",
+   "V_c01": "R4",
+   "V_c23": "R6",
+   "V_c45": "R8",
+   "V_f": "R0",
+   "V_f2": "R2",
+   "V_k": "R3"
+  },
+  "/instances/0/pool_source": {
+   "V_c01": "entry",
+   "V_c23": "entry",
+   "V_c45": "grown",
+   "V_f": "entry",
+   "V_f2": "released@1",
+   "V_k": "entry"
+  },
+  "/instances/0/released": {
+   "R2": 1
+  },
+  "/instances/0/rows": [
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMUL R0, R2, -1.4426950216293335",
+    "source_line": 190,
+    "source_sass": "FMUL R0, R2, -1.4426950"
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMNMX R0, R0, -126, !PT",
+    "source_line": 191,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMNMX R0, R0, 126, PT",
+    "source_line": 192,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FRND R3, R0",
+    "source_line": 193,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R0, R0, -R3",
+    "source_line": 194,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMUL R2, R0, R0",
+    "source_line": 195,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "MOV R4, 0x3f317214",
+    "source_line": 196,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FFMA R4, R0, R4, 1.0000001192092896",
+    "source_line": 197,
+    "source_sass": "FFMA R4, R0, R4, 1.0000001"
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "MOV R6, 0x3d635bc1",
+    "source_line": 198,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FFMA R6, R0, R6, 0.24022121727466583",
+    "source_line": 199,
+    "source_sass": "FFMA R6, R0, R6, 0.24022122"
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "MOV R8, 0x3aade491",
+    "source_line": 200,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FFMA R8, R0, R8, 0.009675459936261177",
+    "source_line": 201,
+    "source_sass": "FFMA R8, R0, R8, 0.009675460"
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FFMA R8, R8, R2, R6",
+    "source_line": 202,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FFMA R4, R8, R2, R4",
+    "source_line": 203,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "F2I.TRUNC.NTZ R3, R3",
+    "source_line": 204,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "SHF.L.U32 R3, R3, 0x17, RZ",
+    "source_line": 205,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "IADD3 R4, PT, PT, R4, R3, RZ",
+    "source_line": 206,
+    "source_sass": "IADD3 R4, R4, R3, RZ"
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R4, R4, 1",
+    "source_line": 207,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "MUFU.RCP R7, R4",
+    "source_line": 208,
+    "source_sass": null
+   }
+  ],
+  "/regcount": {
+   "sigmoid_sass": {
+    "after": 11,
+    "before": 10
+   }
+  }
+ },
+ "step": "sigmoid_bind",
+ "what": "the dry run: every binder's and every scratch name's register, where each scratch register came from, and the count it needs"
+}

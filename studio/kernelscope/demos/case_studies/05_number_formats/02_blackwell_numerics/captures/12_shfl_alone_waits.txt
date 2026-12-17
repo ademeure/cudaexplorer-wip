@@ -1,0 +1,20 @@
+# the same waits with no other warp queueing for the shuffle unit
+# ktime_query {"run_id": "rn_d0bfa66abf2346fb92958067", "sql": "SELECT row, text, producer, n, med, p95 FROM points WHERE kind = 'sb_wait' ORDER BY row"}
+# recorded 2026-10-18 (sm_103a build)
+
+row	text	producer	n	med	p95
+6	IMAD R0, R0, UR4, R11	S2R R11, SR_TID.X	1	162	162
+8	ISETP.GE.AND P1, PT, R0, UR6, PT	LDCU UR6, c[0x0][0x3a0]	1	0	0
+11	@!P1 IMAD.WIDE R2, R0, 0x4, R2	@!P1 LDC.64 R2, c[0x0][0x380]	1	95	95
+12	@!P1 LDG.E.CONSTANT R4, desc[UR4][R2.64]	LDCU.64 UR4, c[0x0][0x358]	1	2	2
+15	@!P1 IMAD.MOV.U32 R3, RZ, RZ, -0x800000	@!P1 LDG.E.CONSTANT R4, desc[UR4][R2.64]	1	0	0
+16	FADD R10, |R4|, -RZ	@!P1 LDG.E.CONSTANT R4, desc[UR4][R2.64]	1	1691	1691
+18	FMNMX R5, R5, |R4|, !PT	SHFL.BFLY PT, R5, R10, 0x10, 0x1f	1	21	21
+20	FMNMX R6, R5, R6, !PT	SHFL.BFLY PT, R6, R5, 0x8, 0x1f	1	21	21
+22	FMNMX R7, R6, R7, !PT	SHFL.BFLY PT, R7, R6, 0x4, 0x1f	1	21	21
+24	FMNMX R8, R7, R8, !PT	SHFL.BFLY PT, R8, R7, 0x2, 0x1f	1	21	21
+26	FMNMX R9, R8, R9, !PT	SHFL.BFLY PT, R9, R8, 0x1, 0x1f	1	21	21
+30	@!P1 IADD3 R2, P2, PT, R0, R12, RZ	@!P1 LDC.64 R12, c[0x0][0x388]	1	0	0
+37	LDC.64 R2, c[0x0][0x398]	@!P1 STG.E.U8 desc[UR4][R2.64], R5	1	0	0
+40	IADD3 R4, P0, PT, R7, UR6, RZ	LDCU.64 UR6, c[0x0][0x390]	1	13	13
+42	IMAD.WIDE R2, R7, 0x4, R2	LDC.64 R2, c[0x0][0x398]	1	0	0

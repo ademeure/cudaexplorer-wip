@@ -1,0 +1,56 @@
+{
+ "call": {
+  "args": {
+   "function": "gemv_rows",
+   "gpu_type": "L4",
+   "readback_bytes": 4096
+  },
+  "tool": "ktime_check"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/blockers": [
+   {
+    "class": "readback",
+    "code": "ktime_no_budget",
+    "detail": {
+     "budget_bytes": 4096,
+     "launches": 4,
+     "need_bytes": 34176,
+     "params": [
+      2
+     ],
+     "shards": 2
+    },
+    "fix": "readback_bytes on the request, ktime_compare indices on the tolerance-compared buffer, an exact compare, or a smaller read_back",
+    "leg": "outputs",
+    "n_rows": 0,
+    "rows": [],
+    "severity": "refuses",
+    "why": "param 2 (atol=1e-05 rtol=1e-05) is compared within a tolerance, so each of the 4 launches the numeric gate checks must read it back whole (a whole-buffer digest cannot judge a tolerance): the dispatch asks for 34176 bytes, over the readback budget of 4096. Fix: readback_bytes on the request, a smaller read_back, ktime_compare indices on that buffer, an exact compare (no tol), or fewer shards (known before any build: 2 instrumented cubin(s) planned)"
+   },
+   {
+    "class": "readback",
+    "code": "ktime_no_budget",
+    "detail": {
+     "budget_bytes": 4096,
+     "bytes": 16384,
+     "param": 0
+    },
+    "fix": "readback_bytes of at least 16384 on the request, or a smaller read_back on that buffer (ktime_compare indices)",
+    "leg": "largest_output",
+    "n_rows": 0,
+    "rows": [],
+    "severity": "refuses",
+    "why": "param 0 reads back 16384 bytes on the base launch, over the 4096 B read-back budget: the worker refuses it at the base's warm-up, after every shard is built"
+   }
+  ],
+  "/code": "ktime_check_blocked",
+  "/error": "2 blocker(s) refuse every build: 2 readback (refuses)",
+  "/ok": false
+ },
+ "step": "gemv_check_budget",
+ "what": "the same check with a 4096-byte read-back budget: the blockers it names"
+}

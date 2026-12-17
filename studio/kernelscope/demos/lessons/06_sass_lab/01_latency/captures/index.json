@@ -1,0 +1,196 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "patch",
+   "what": "every block in the file patched and proved, with each kernel's register count before and after"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "latency_table"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "02_table_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "table_sass",
+   "what": "the chains with their control words: stalls for fixed rows, scoreboards for variable ones"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "latency_table",
+     "gpu_type": "L4",
+     "readback": "all"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_table_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "table_run",
+   "what": "the ten cycle counts of warp 0"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "ffma_chain"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "04_chain_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "chain_sass",
+   "what": "ffma_chain's patched loop with its control words"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "ffma_chain",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_chain_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "chain_run",
+   "what": "ffma_chain with one warp per scheduler: the math is right on every thread"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_cycles",
+     "path": "lessons__06-01_latency_0608b113/runs/rn_962b31fbad04ea839bf4426c.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "06_chain_cycles.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "chain_cycles",
+   "what": "what every warp of ffma_chain read on its clock, for 1024 passes"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "ffma_chain",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "07_chain_sweep.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "chain_sweep",
+   "what": "ffma_chain at 1 to 32 warps an SM, one dispatch, each point timed"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "ffma_spread"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "08_spread_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "spread_sass",
+   "what": "ffma_spread's patched loop with its control words"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "ffma_spread",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_spread_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "spread_run",
+   "what": "ffma_spread with one warp per scheduler: the math is right on every thread"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_cycles",
+     "path": "lessons__06-01_latency_0608b113/runs/rn_99adb9907919b2226144a94c.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "10_spread_cycles.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "spread_cycles",
+   "what": "what every warp of ffma_spread read on its clock, for 1024 passes"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "ffma_spread",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "11_spread_sweep.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "spread_sweep",
+   "what": "ffma_spread at 1 to 32 warps an SM, one dispatch, each point timed"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "06-01_latency",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

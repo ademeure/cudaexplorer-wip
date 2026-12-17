@@ -1,0 +1,140 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "rmsnorm_row",
+    "shape": "b1"
+   },
+   "b": {
+    "function": "rmsnorm_cluster",
+    "shape": "b1"
+   },
+   "bench": {
+    "benchtime": 0.3,
+    "l2_start": "warm",
+    "launches": 32
+   },
+   "gpu_type": "RTX-PRO-6000",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 4.337499965913594,
+  "/b/median_us": 2.8490000404417515,
+  "/gpu": {
+   "device": "RTX PRO 6000 Blackwell Server Edition",
+   "gpu_type": "RTX-PRO-6000",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/compare": [
+   {
+    "atol": 1e-05,
+    "compared": "full",
+    "digest": {
+     "nbytes": 65536,
+     "side0": "7b92a29b51ee8843e1ba7b58af949c8e8151fff330c6d2ba547f05ed743143f6",
+     "side1": "7b92a29b51ee8843e1ba7b58af949c8e8151fff330c6d2ba547f05ed743143f6"
+    },
+    "digest_equal": true,
+    "elem": "f32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "x",
+    "param": 0,
+    "read_back": 16384,
+    "role": "input",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0.0,
+     "idx": 0,
+     "out": -1.5792324542999268,
+     "ref": -1.5792324542999268,
+     "rel": 0.0
+    }
+   },
+   {
+    "atol": 1e-05,
+    "compared": "full",
+    "digest": {
+     "nbytes": 65536,
+     "side0": "c608864a445f740bee89184cb855ff012b4c14b646de5ba0d1619324edeb6d07",
+     "side1": "c608864a445f740bee89184cb855ff012b4c14b646de5ba0d1619324edeb6d07"
+    },
+    "digest_equal": true,
+    "elem": "f32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "w",
+    "param": 1,
+    "read_back": 16384,
+    "role": "input",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0.0,
+     "idx": 0,
+     "out": 1.1413631439208984,
+     "ref": 1.1413631439208984,
+     "rel": 0.0
+    }
+   },
+   {
+    "atol": 1e-05,
+    "compared": "full",
+    "digest": {
+     "nbytes": 65536,
+     "side0": "d57049ba805bae3d8827b366403ab3ff7df22d616e7e48b2536b1c27cec129d1",
+     "side1": "d57049ba805bae3d8827b366403ab3ff7df22d616e7e48b2536b1c27cec129d1"
+    },
+    "digest_equal": true,
+    "elem": "f32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "y",
+    "param": 2,
+    "read_back": 16384,
+    "role": "output",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0.0,
+     "idx": 0,
+     "out": -1.8123944997787476,
+     "ref": -1.8123944997787476,
+     "rel": 0.0
+    }
+   }
+  ],
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -34.21546397199972,
+  "/timing/launch_differs": [
+   "grid"
+  ],
+  "/timing/noise_pct": 1.4743652884117302
+ },
+ "step": "b1_pair",
+ "what": "one CTA a row against the cluster at batch 1 (one row of 16384) in one dispatch, 32 chained launches a sample from a warm L2, so the timer's step is far under the gap; the cluster's y held to one CTA a row's"
+}

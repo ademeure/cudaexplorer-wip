@@ -157,8 +157,7 @@ _OFFSETS = ("start_off", "end_off", "op_start_off", "op_end_off")
 # the reads the split search's classes count (one emitted line with two is class BI)
 _BUILTIN_READ = re.compile(r"\b(?:threadIdx|blockIdx|blockDim|gridDim)\.[xyz]\b|\bwarpSize\b")
 
-#: The rewrite classes the split search reads (docs/plans/architecture/atlas4-design/
-#: split-search-proposal.md, section 1.2). Measured on the 30 (kernel, arch) pairs of a
+#: The rewrite classes the split search reads. Measured on the 30 (kernel, arch) pairs of a
 #: corpus with per-statement verdicts: tier 1 holds 48 of 60 diverging statements, tier 2 holds 9
 #: more, and the 3 left are one statement (a conversion the split moved) on three arches.
 CLASS_SC = "SC"       # a short-circuit && or || lowered to nested ifs over a reassigned bool

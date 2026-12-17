@@ -1,0 +1,144 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "RTX-PRO-6000",
+   "id": "case_studies",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "04-02_cross_cta_sums"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-19",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "rmsnorm_cluster",
+    "live_peak": 56,
+    "live_top": [
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 98,
+      "live": 56,
+      "text": "y[i] = make_float4(v.x * r * g.x, v.y * r * g..."
+     },
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 95,
+      "live": 55,
+      "text": "for (int k = 0; k < steps; ++k) {"
+     },
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 97,
+      "live": 55,
+      "text": "const float4 v = x[i], g = w[i];"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "reg_cap": 64,
+    "registers": 58,
+    "shared_bytes": 1160,
+    "stack_bytes": 0,
+    "symbol": "rmsnorm_cluster"
+   },
+   {
+    "function": "rmsnorm_row",
+    "live_peak": 58,
+    "live_top": [
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 98,
+      "live": 58,
+      "text": "y[i] = make_float4(v.x * r * g.x, v.y * r * g..."
+     },
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 95,
+      "live": 57,
+      "text": "for (int k = 0; k < steps; ++k) {"
+     },
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 97,
+      "live": 57,
+      "text": "const float4 v = x[i], g = w[i];"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "reg_cap": 64,
+    "registers": 64,
+    "shared_bytes": 1152,
+    "stack_bytes": 0,
+    "symbol": "rmsnorm_row"
+   },
+   {
+    "function": "splitk_atomic",
+    "live_peak": 37,
+    "live_top": [
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 50,
+      "live": 37,
+      "text": "for (int k = k0; k < k0 + ks; ++k) {"
+     },
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 52,
+      "live": 37,
+      "text": "const float4 w = W[(size_t)k * n4 + c4]; // a..."
+     },
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 53,
+      "live": 37,
+      "text": "a.x = fmaf(xk, w.x, a.x);"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 39,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "splitk_atomic"
+   },
+   {
+    "function": "splitk_bulk",
+    "live_peak": 38,
+    "live_top": [
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 50,
+      "live": 38,
+      "text": "for (int k = k0; k < k0 + ks; ++k) {"
+     },
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 52,
+      "live": 38,
+      "text": "const float4 w = W[(size_t)k * n4 + c4]; // a..."
+     },
+     {
+      "file": "cross_cta_sums.cu",
+      "line": 53,
+      "live": 38,
+      "text": "a.x = fmaf(xk, w.x, a.x);"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 40,
+    "shared_bytes": 5120,
+    "stack_bytes": 0,
+    "symbol": "splitk_bulk"
+   }
+  ]
+ },
+ "step": "sums_build",
+ "what": "the target's build: each kernel's registers and shared memory"
+}

@@ -1,0 +1,80 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "leaky_relu_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/instances/0/binders": {
+   "$alpha": {
+    "entry_regs": null,
+    "regs": [
+     "R4"
+    ],
+    "role": "in",
+    "width": 32
+   },
+   "$r": {
+    "entry_regs": null,
+    "regs": [
+     "R7"
+    ],
+    "role": "out",
+    "width": 32
+   },
+   "$v": {
+    "entry_regs": null,
+    "regs": [
+     "R2"
+    ],
+    "role": "in",
+    "width": 32
+   }
+  },
+  "/instances/0/mapping": {
+   "$alpha": "R4",
+   "$r": "R7",
+   "$v": "R2",
+   "VP_keep": "P0"
+  },
+  "/instances/0/pool_source": {
+   "VP_keep": "entry"
+  },
+  "/instances/0/rows": [
+   {
+    "control": null,
+    "note": null,
+    "sass": "FSETP.GEU.AND P0, PT, R2, RZ, PT",
+    "source_line": 284,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "MOV R7, R2",
+    "source_line": 285,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "@!P0 FMUL R7, R2, R4",
+    "source_line": 286,
+    "source_sass": null
+   }
+  ],
+  "/regcount": {
+   "leaky_relu_sass": {
+    "after": null,
+    "before": 10
+   }
+  }
+ },
+ "step": "leaky_bind",
+ "what": "leaky_relu_sass's dry run: VP_keep becomes P0, and the guard @!VP_keep becomes @!P0"
+}

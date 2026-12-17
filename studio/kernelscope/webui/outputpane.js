@@ -929,17 +929,26 @@
     const r = (VIEW.STORED.lookRows[kind] || [])[0];
     return r ? r.run_id : null;
   }
+  // The state on screen's own stored rows of `kind`: its listing's, else, while that listing is out, the captures of
+  // yours that listFresh kept for it (arriveStored puts them in front of the listing's rows when it lands).
+  // null when the rows read are another state's.
+  function ownRows(kind) {
+    const st = VIEW.STORED;
+    if (st.look !== STATEV()) return null;
+    return st.lookRows ? st.lookRows[kind] || [] : (st.freshRows || {})[kind] || [];
+  }
   function lookFilter(kind, runs) {
     const v = STATEV();
     if (!v || !Array.isArray(runs) || (!LOOKV && VIEW.STORED.look !== v)) return runs;
-    const ok = new Set(((VIEW.STORED.look === v && VIEW.STORED.lookRows && VIEW.STORED.lookRows[kind]) || [])
-      .map((r) => r && r.run_id));
+    const ok = new Set((ownRows(kind) || []).map((r) => r && r.run_id));
     return runs.filter((r) => r && ok.has(r.run_id));
   }
   // Each listed run's version (run id -> the version it measured), from the stored listings' rows, a tutorial
   // recording's left out (its own label names its build): a result on screen keeps its version while a listing
   // reloads. A run's version never changes, so an entry is never dropped.
   const RUN_VERSIONS = new Map();
+  // The run ids of captures the serve did not keep (`persisted: false`, listFresh): no listing will ever hold them.
+  const NOT_KEPT = new Set();
   // Another version `vid` as the marks say it: {vid, gone}, `gone` when the store no longer holds it.
   const otherOfVid = (vid) => ({ vid, gone: !(window.AppLive && AppLive.versionById && AppLive.versionById(vid)) });
   // The other version a run measured, {vid, gone}, else null (docs/OUTPUT_PANE.md "Earlier results of other
@@ -952,7 +961,8 @@
     if (!vid || !v) return null;
     const own = st.look === v && st.lookRows ? st.lookRows[kind] || [] : null;
     if (own && own.some((r) => r && r.run_id === runId)) return null;
-    if (vid === v) return own ? { vid, gone: false, bytes: true,
+    // a capture the serve did not keep is never in its state's listing, so its absence there says nothing
+    if (vid === v) return own && !NOT_KEPT.has(runId) ? { vid, gone: false, bytes: true,
       patch: patchOf(((st.history || {})[kind] || []).find((r) => r && r.run_id === runId)) } : null;
     return otherOfVid(vid);
   }
@@ -971,13 +981,21 @@
     ? String(r.stack_version) : r.patch_id ? "p" + r.patch_id : null);
   // A capture of yours that just landed (`reply`): of the state on screen, its picker lists it (lookFilter) before the
   // next listing, as a listed run newest of all (`words`: the listing's fields its picker reads, such as its verdict);
-  // of another (a press collected after the working copy moved), it is that version's run.
+  // of another (a press collected after the working copy moved), it is that version's run. One that lands while the
+  // state's listing is out is kept for it (ownRows), since that listing may not hold it. One the serve did not store
+  // (`persisted: false`) is no stored run.
   function listFresh(kind, runId, reply, words) {
-    const rows = VIEW.STORED.lookRows && VIEW.STORED.look === STATEV() ? VIEW.STORED.lookRows[kind] : null;
     // a capture's version_id is the build it was made from, under any SASS patch on it: only what it measured counts
-    const vid = reply && reply.measured_version_id;
-    if (runId && vid && vid !== STATEV()) RUN_VERSIONS.set(runId, vid);
-    else if (runId && rows && !rows.some((r) => r && r.run_id === runId))
+    const vid = reply && reply.measured_version_id, st = VIEW.STORED;
+    if (runId && reply && reply.persisted === false) NOT_KEPT.add(runId);
+    // another version's capture keeps its version, stored or not, so its marks say whose it is (otherVersionOf)
+    if (runId && vid && vid !== STATEV()) { RUN_VERSIONS.set(runId, vid); return; }
+    if (reply && reply.persisted === false) return;
+    if (!runId || !STATEV() || st.look !== STATEV()) return;
+    if (!st.lookRows && !st.freshRows) st.freshRows = {};
+    const all = st.lookRows || st.freshRows;
+    const rows = all[kind] || (all[kind] = []);
+    if (!rows.some((r) => r && r.run_id === runId))
       rows.unshift(Object.assign({ run_id: runId, state_match: "exact",
                                    created_at: (reply && reply.created_at) || new Date().toISOString() }, words));
   }
@@ -1252,7 +1270,7 @@
         keepH5SaveAnchored, keptCardsHtml, kernelNow, ktimeLead, ktimeLive, ktimeOf,
         ktimeRunsTicket, ktimeRunWhen, runOptionWhen, ktimeScheduleChip, ktimeStaleWhy,
         ktimeWithheld, ktimeWithheldCard, ktimeWithheldCount, ktimeWithheldOf, ktMB, live, loadStoredFor,
-        lookFilter, lookMeasured, lookOverviewHtml, lookShort, lookTag, markH5Gone, measured, listFresh,
+        lookFilter, lookMeasured, lookOverviewHtml, lookShort, lookTag, markH5Gone, measured, listFresh, ownRows,
         noKernelNow, noteStaleProfile, otherBuildChip, otherBuildHtml, otherBuildNote, otherVersionOf,
         overviewHtml, overviewMemoryKey, pairBadgeHtml, pairTabBadge, pickerEntries, RUN_VERSIONS,
         ofFunction, ownerOf, paintH5Save, paintKtime, paintKtimeGutter, paintKtimeRuns, paintKtimeVs, paintOverview, paintProfileEmpty,

@@ -1,0 +1,46 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "fake_bf16_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/atlas/lines": [
+   {
+    "also": [
+     "IADD3.X"
+    ],
+    "block": 0,
+    "differs": [
+     "missing Pd (predicate); nvdisasm prints PT when unused",
+     "missing Pd2 (predicate); nvdisasm prints PT when unused"
+    ],
+    "head": "IADD3",
+    "info": [
+     "scratch registers read as registers of their file: V_lsb, V_u"
+    ],
+    "line": 91,
+    "text": "IADD3 V_lsb, V_u, 0x7fff, V_lsb",
+    "verdict": "guess"
+   }
+  ],
+  "/code": "REFUSED_BIND",
+  "/detail/code": "write_to_in",
+  "/detail/detail": {
+   "binder": "v",
+   "block": 0,
+   "row": 1,
+   "unit": "R2"
+  },
+  "/error": "Inline SASS in 05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu on line 87: The inline SASS operands could not be matched to the compiled registers. fake_bf16_sass block 0 instance 0: row 1 ('FMNMX $v, V_u, 3.3895313892515355e38, PT') writes R2, the register of in binder 'v'; an in binder is read-only. The fix: bind it inout, or write a scratch register. Check the block and build again.",
+  "/ok": false,
+  "/stage": "bind"
+ },
+ "step": "mistake_write_in",
+ "what": "write_to_in: v is read-only"
+}

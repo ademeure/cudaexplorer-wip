@@ -539,13 +539,23 @@ def _raise_ki327(proc) -> None:
 
 
 def _redump_holds(redump_dir, data: bytes) -> bool:
+    return _redump_mismatch(redump_dir, data) is None
+
+
+def _redump_mismatch(redump_dir, data: bytes) -> str | None:
+    """None when the redump holds exactly ``data`` as its one cubin, else why not, for the bytes' kept
+    reason: a manifest or cubin that cannot be read again counts, since nothing then ties the gate's
+    bytes to the redump's."""
     try:
         m = json.loads((Path(redump_dir) / "manifest.json").read_text())
         cubins = m.get("cubins") or []
-        return len(cubins) == 1 and \
-            (Path(redump_dir) / cubins[0]["dir"] / "cubin.cubin").read_bytes() == bytes(data)
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
+        if len(cubins) != 1:
+            return "the redump holds %d cubins, not one" % len(cubins)
+        if (Path(redump_dir) / cubins[0]["dir"] / "cubin.cubin").read_bytes() != bytes(data):
+            return "the redump's cubin is not the bytes the oracle gate judged"
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return "the redump could not be read again (%s: %s)" % (type(e).__name__, e)
+    return None
 
 
 def _print_gate_verdict(sha256: str, ms: float) -> None:
@@ -768,14 +778,8 @@ def cmd_verify_applied(args: argparse.Namespace) -> int:
             oracle=True, mode=_Output.DEFERRED)
         if rc:
             return rc
-        if doc.get("verdict") and not doc.get("force") and _redump_holds(redump_dir, data):
-            # the bytes the gate judged are the ones the redump read
-            try:
-                _record_staged_verdict(doc["verdict"], data)
-                state, why = _verdict.lookup(data)["state"], None
-            except _Unusable as e:      # the checks passed; libidwalk cannot record or confirm the record
-                _session.emit("verdict store: not recorded (%s)" % e, file=sys.stderr)
-                state, why = "unverified", "verdict store: %s" % e
+        if doc.get("verdict") and not doc.get("force"):
+            state, why = _verdict_after_checks(doc["verdict"], redump_dir, data)
             _session.note("verdict", {"state": state, "unverified_why": why})
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         if isinstance(exc, OSError):
@@ -862,7 +866,7 @@ def _record_output(out, dump_dir, rows=None, args=None) -> None:
                 # same one
                 ident = _verdict.current_identity(arch, capture=True)
                 if ident is None:
-                    why = "no verifier identity"
+                    why = _verdict.NO_IDENTITY
                 else:
                     doc["verdict"] = {"sha256": _verdict.sha256(data), "arch": arch, "identity": ident}
                     doc_path.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
@@ -878,13 +882,20 @@ def _record_output(out, dump_dir, rows=None, args=None) -> None:
             state = "below_contract"
         _session.emit("verdict store: %s not recorded (%s)" % (out, e), file=sys.stderr)
     if keep and why is not None and state != "verified":
-        try:  # every later lookup of these bytes says why (verdict.explain);
-            # it cannot know a deferred check still runs, so it gets DEFERRED_WHY
-            kept = _verdict.DEFERRED_WHY if why == _verdict.PENDING_WHY else why
-            _verdict.record_why(data, kept, _why_hint(kept))
-        except OSError:
-            pass
+        # a later lookup cannot know a deferred check still runs, so it gets DEFERRED_WHY
+        _keep_why(data, _verdict.DEFERRED_WHY if why == _verdict.PENDING_WHY else why)
     _session.note("verdict", {"state": state, "unverified_why": why})
+
+
+def _keep_why(data: bytes, why: str) -> None:
+    """Keep ``why`` as the reason every later lookup of ``data`` gives (verdict.explain), when this request
+    may keep anything; a store that cannot be written keeps nothing."""
+    if not _verdict._can_record():
+        return
+    try:
+        _verdict.record_why(data, why, _why_hint(why))
+    except OSError:
+        pass
 
 
 def _output_arch(dump_dir) -> str:
@@ -904,17 +915,47 @@ def _record_verified(data: bytes, arch: str, expect_identity: dict | None = None
                 "below a verified parent's")
 
 
-def _record_staged_verdict(staged, data: bytes) -> bool:
-    """verify-applied's end: the verified record a --defer-verify apply staged, for exactly ``data``."""
+def _verdict_after_checks(staged, redump_dir, data: bytes) -> tuple:
+    """``(state, why)`` once verify-applied's checks passed: the staged record when the redump holds the bytes
+    the gate judged (_settle_staged_verdict), else nothing recorded and why kept for the bytes."""
+    miss = _redump_mismatch(redump_dir, data)
+    if miss is None:
+        return _settle_staged_verdict(staged, data)
+    why = "verdict store: nothing recorded, because %s" % miss
+    _keep_why(data, why)
+    return "unverified", why
+
+
+def _settle_staged_verdict(staged, data: bytes) -> tuple:
+    """``(state, why)`` at verify-applied's end, once every check passed on ``data``: the staged verified record,
+    else why it could not be written, kept for the bytes in place of the apply's "still running"
+    (DEFERRED_WHY), so a later lookup, the page and an image's gallery bake say what happened."""
+    try:
+        why = _record_staged_verdict(staged, data)
+        state = _verdict.lookup(data)["state"]
+    except _Unusable as e:      # the checks passed; libidwalk cannot record or confirm the record
+        _session.emit("verdict store: not recorded (%s)" % e, file=sys.stderr)
+        state, why = "unverified", "verdict store: %s" % e
+    if state == "verified":
+        return state, None
+    if why is not None:
+        _keep_why(data, why)
+    return state, why
+
+
+def _record_staged_verdict(staged, data: bytes) -> str | None:
+    """verify-applied's end: the verified record a --defer-verify apply staged, for exactly ``data``. None when
+    it is recorded, else why not (no verifier identity now, or another one than the apply judged under), which
+    the caller keeps for the bytes: the checks passed, so the apply's "still running" no longer says why."""
     if not isinstance(staged, dict) or staged.get("sha256") != _verdict.sha256(data) \
             or not isinstance(staged.get("identity"), dict):
-        return False
+        return "the deferred check's staged verdict names other bytes or no identity: nothing recorded"
     try:
         _record_verified(data, str(staged.get("arch")), expect_identity=staged["identity"])
     except (OSError, ValueError) as e:   # (a libidwalk that cannot walk: raised, for the caller to say)
         _session.emit("verdict store: not recorded (%s)" % e, file=sys.stderr)
-        return False
-    return True
+        return "verdict store: %s" % e
+    return None
 
 
 def _why_not_verified(data, dump_dir, rows, args, arch, below, accepted=False, *,
@@ -975,7 +1016,7 @@ def _why_hint(why: str | None) -> str | None:
     if (_INPUT_UNVERIFIED in why or "neither verified nor judged" in why
             or "input reads below_contract" in why):
         return "input"
-    if why == "--force" or why.startswith("a check was relaxed"):
+    if why in ("--force", "--sched-force-unproven") or why.startswith("a check was relaxed"):
         return "relaxed"
     if "below NVIDIA's contract" in why:
         return "contract"

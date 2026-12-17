@@ -1430,7 +1430,7 @@ def _latency_calibration(arch, cal_dir=None):
               if used_cal
               else ("sass_isa silicon-derived seed table (no Stage-1 calibration file for this arch; "
                     "unmeasured classes keep their labeled estimates)" if used_sil
-                    else "B200/B300 datacenter seed table (timing law + B200/B300 records, ruling A37; no "
+                    else "B200/B300 datacenter seed table (timing law + B200/B300 records; no "
                          "Stage-1 calibration file for this arch; unmeasured classes keep their labeled "
                          "estimates)" if used_dc
                     else "L4/H100 own-arch seed table (E0558, the L4 LDS Stage-1 run, the H100 fp64 class; "

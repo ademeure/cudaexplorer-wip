@@ -14,7 +14,20 @@ from typing import Optional
 GUIDES_DIR = Path(__file__).resolve().parent
 
 #: Each guide's name and the one line a topic list shows for it.
-GUIDES = {'sass': 'Editing and scheduling SASS', 'b200': 'Choosing a B200 or B300 target', 'sm100a': 'Tensor memory on Blackwell', 'sm120': 'Working with sm_120a'}
+GUIDES = {
+    "sass": "writing ultrafast SASS: the workflow, the SM's performance model (pipes, latency, "
+            "register banks, memory), the scheduler presets, tricks and traps; read it first "
+            "when you write or edit SASS",
+    "b200": "inline SASS and low-level performance on B200 (sm_100a) and B300 (sm_103a): when an edit "
+            "beats ptxas, the tool loop, the timing rules and refusals, then memory, latencies, "
+            "tcgen05 and launch shape as measured, each number with its source; read it before you "
+            "optimise a kernel for either GPU",
+    "sm100a": "deep inline SASS, tcgen05/TMEM, and low-level performance manual for B200 (sm_100a) with "
+              "B300 (sm_103a) delta: 2-die locality, pipe co-issue, FFMA2, LDG.256, late UR reads, and recipes",
+    "sm120": "inline SASS and low-level performance on sm_120a (GB202 measured / GB205 unmeasured): "
+             "Class-B pipe steering, 2-bank register parity, F2FP/I2FP vs XU, uniform FP, HMMA chains, "
+             "UR and stall rules, and proven recipes",
+}
 
 _MAINTAINER_NOTE = re.compile(r"<!--.*?-->\n?", re.S)
 

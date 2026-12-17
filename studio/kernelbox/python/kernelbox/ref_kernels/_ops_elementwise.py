@@ -149,7 +149,7 @@ def register(OPS, _BASE_PLANS, op):
         # bool inside the lambda so we exercise the actual op name rather
         # than aliasing it to logical_not. Pre-fix the lambda called
         # ``logical_not`` directly, so bitwise_not was effectively a
-        # duplicate of the row above (BUG 9 in docs/BUGS_TORCH_GRAPH.md).
+        # duplicate of the row above.
         ("bitwise_not", "((x == 0.0f) ? 1.0f : 0.0f)", lambda x: torch.ops.aten.bitwise_not.default(x.bool()).float(), f32("x"), {}),
         ("isnan", "(isnan(x) ? 1.0f : 0.0f)", lambda x: torch.ops.aten.isnan.default(x).float(), f32("x"), {}),
         ("isinf", "(isinf(x) ? 1.0f : 0.0f)", lambda x: torch.ops.aten.isinf.default(x).float(), f32("x"), {}),

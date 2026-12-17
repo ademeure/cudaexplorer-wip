@@ -1,0 +1,9 @@
+# Launch plan for tensor_rates: one block of 4 warps, one per scheduler, on
+# one SM. cycles[0..3]: HMMA.16816.F32, HMMA.16816.F16, QMMA.16832 (E4M3) and
+# IMMA.16832 (S8), each the slowest warp's cycles for 64 passes of 8 rows.
+grid = 1
+block = 128
+outputs = ["cycles"]
+
+[args]
+cycles = { fill = "zero", n = 4 }

@@ -199,7 +199,7 @@ def _verdict(row: dict) -> Optional[str]:
             if str(o.get("note") or "").startswith("the reference"):
                 parts.insert(0, "reference expected " + {"fail": "FAIL", "unverified": "UNVERIFIED"}
                              .get(o.get("state"), "not evaluated"))
-            # kernel-lab 005: a reference built with other defines makes the call
+            # a reference built with other defines makes the call
             # one between two programs; after the compare's result, which the chip shows first
             if isinstance(row.get("built_defines"), dict):
                 parts.append("defines differ from the reference")

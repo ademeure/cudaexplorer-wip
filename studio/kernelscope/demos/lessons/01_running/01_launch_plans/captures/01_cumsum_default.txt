@@ -1,0 +1,53 @@
+# the generated default plan, every key explained: what KernelScope guesses from the signature alone
+# plan_generate {"comments": true, "function": "row_cumsum"}
+# recorded 2026-10-16 (sm_89 build)
+
+# KernelScope plan for lessons__01-01_launch_plans_7bb89476 · row_cumsum   (keys: plan_generate {name, function, comments: true}; repo: docs/LAUNCH_PLAN.md)
+# NOTE: placeholders (no plan, stored launch or source line states them): block, grid, cols. A run on this default uses made-up sizes and values: set them to the kernel's real launch
+# Declarative plan: this file is DATA, nothing runs. It says what to feed
+# the kernel, how to launch it and what to expect. Edit and save; the
+# pane checks it and the next run/trace/profile uses it.
+# Ctrl/Cmd-Enter = save + run. Need computed inputs or a CPU reference?
+# Switch the pane's format to python (same keys, as a dict).
+
+grid = [128, 1, 1]      # blocks (sized to cover n; PLACEHOLDER)
+# grid = "num_sms"      # or symbolic: X = the GPU's SM count at run time ("2*num_sms" scales it)
+block = [32, 1, 1]      # threads per block: PLACEHOLDER (no layer set it and the source states none)
+smem = 0                # dynamic shared memory bytes
+atol = 1e-5             # verification tolerances for `expected`
+rtol = 1e-5
+bench = false           # true, or { benchtime = 0.5, warmup = 10, wall_time = false, l2_start = "full-clean", launches = 1 }: time it
+#   launches: N launches per timed sample (1..1024 or "auto");
+#   every time is per launch
+#   wall_time adds wall-clock stats beside the GPU-event ones;
+#   l2_start: full-clean (default), full-dirty, warm (the kernel's own previous run), or none; l2_mode still works
+#   preparation runs outside the timing events
+# cooperative = true    # a cooperative grid launch (what grid.sync() needs);
+#                       # the whole grid must fit on the GPU at once
+trace = { warp = 0 }    # value trace: warp index, -1 = all
+
+# arguments by parameter NAME.
+# a pointer takes a fill table  { fill = "randn", n = N, seed = S }
+#   (fills: randn | lis | linspace | constant (value = V) | zero — a RECIPE
+#   the GPU worker regenerates, nothing is uploaded; seq | ones | rand are
+#   built here and shipped), a spec string "float32;n=4096" (zeroed),
+#   an h5 dataset { h5 = "path", dataset = "name" }, or a list of numbers.
+# seed 0 or 1 (the default) mixes the parameter's position into a random
+#   fill, so two buffers of one launch differ; seed >= 2 or salt = K gives
+#   the same bytes at any position (to compare two kernels' outputs).
+# randn, rand and randbytes draw the mix fast fill by default (memory
+#   speed, no period, no repeated windows); fast = false asks for the full
+#   draw. On a quantized fill fast = true tiles one 64 KiB draw.
+# a scalar takes a number. n may be a dims expression: "n", "ceil_div(n, 4)".
+[args]
+x = { fill = "randn", n = 4096 }            # const float * (input: generated on the GPU worker)
+carry = { fill = "randn", n = 4096 }        # const float * (input: generated on the GPU worker)
+y = { fill = "zero", n = 4096 }             # float * (output, zeroed; count in elements)
+cols = 32                                   # int (scalar; PLACEHOLDER)
+
+# expected output buffers, by name: { h5 = "ref.h5", dataset = "out" }
+# (a run's own .h5 names an output out_<param>, e.g. out_y),
+# or a list of numbers. The run compares the FULL buffer (atol/rtol
+# above) and the verdict is PASS/FAIL. Empty = no verdict.
+[expected]
+# y = { h5 = "<file>.h5", dataset = "out_y" }   # 4096 f32 values

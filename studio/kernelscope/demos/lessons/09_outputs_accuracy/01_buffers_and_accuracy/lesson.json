@@ -1,0 +1,842 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "A run's buffers as HDF5, and how far an output is from the right answer",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "the run .h5 (h5_path): x as its param name, out_y for an output",
+    "head readback: a glimpse first, full buffers paged home on open",
+    "run {capture: \"both\"}: inputs kept whole",
+    "h5_meta (datasets, attrs, fetch: false)",
+    "h5_stats (numel, NaN and zero counts, mean, histogram)",
+    "h5_slice (offset and count window, [rows, cols] row view)",
+    "h5_diff of two kernels' runs (allclose, worst [row, col], exact)",
+    "h5_diff ulp: numscope's ULP layer (max, p99, histogram)",
+    "h5_accuracy: error heat map and worst-point scatter",
+    "h5_list scoped to an artifact",
+    "not_found refusal lists the datasets",
+    "numscope_diff refusals: one file with out_ and ref_ pairs, or bundles",
+    "project_build of an edited file: a version to compare against",
+    "run {compare: true, ref: <a version>}: out_y and ref_y in one .h5",
+    "numscope_diff {diff_h5}: bits correct, within N ULPs, bias, diagnosis, HTML report",
+    "plan readback = { y = ... }: the whole output in the .h5"
+  ],
+  "hardware": [
+    "expf overflows f32 above 88.72",
+    "the log-sum-exp (max-subtracted) softmax",
+    "f32 rounding grows along a running total",
+    "Kahan (compensated) summation"
+  ],
+  "steps": [
+    {
+      "id": "softmax_run_stable",
+      "what": "a run of A, the stable softmax, inputs read back too (capture: both): its reply names the .h5",
+      "tool": "run",
+      "args": {
+        "function": "softmax_stable",
+        "capture": "both",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/h5_path",
+          "/digests",
+          "/params"
+        ]
+      }
+    },
+    {
+      "id": "softmax_meta_stable",
+      "what": "h5_meta: the file's datasets (x is the input, out_y the output) and its attributes",
+      "tool": "h5_meta",
+      "args": {
+        "path": {
+          "$from": "softmax_run_stable",
+          "at": "/h5_path"
+        }
+      },
+      "expect": [
+        {
+          "at": "/datasets/0/key",
+          "equals": "out_y"
+        },
+        {
+          "at": "/datasets/1/key",
+          "equals": "x"
+        },
+        {
+          "at": "/datasets/1/read_back",
+          "equals": 1048576
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/datasets",
+          "/attrs",
+          "/bytes"
+        ]
+      }
+    },
+    {
+      "id": "softmax_stats_y",
+      "what": "h5_stats of the output (asked as y, read as out_y): the mean is 1/256, every row sums to 1",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "softmax_run_stable",
+          "at": "/h5_path"
+        },
+        "dataset": "y",
+        "bins": 4
+      },
+      "expect": [
+        {
+          "at": "/nan_count",
+          "equals": 0
+        },
+        {
+          "at": "/mean",
+          "min": 0.0039,
+          "max": 0.00391
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/dataset_note",
+          "/numel",
+          "/nan_count",
+          "/inf_count",
+          "/zero_count",
+          "/min",
+          "/max",
+          "/mean",
+          "/std",
+          "/histogram"
+        ]
+      }
+    },
+    {
+      "id": "softmax_stats_x",
+      "what": "h5_stats of the input x: std 20, and a largest logit past 88.72",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "softmax_run_stable",
+          "at": "/h5_path"
+        },
+        "dataset": "x",
+        "bins": 4
+      },
+      "expect": [
+        {
+          "at": "/max",
+          "min": 88.73
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/numel",
+          "/min",
+          "/max",
+          "/mean",
+          "/std"
+        ]
+      }
+    },
+    {
+      "id": "softmax_run_nomax",
+      "what": "a run of B, the softmax with no max pass, default capture: the input keeps a 10-value glimpse",
+      "tool": "run",
+      "args": {
+        "function": "softmax_nomax",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/digests/x",
+          "equals": "5bf45712d8d70a8f"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/h5_path",
+          "/digests",
+          "/capture_note"
+        ]
+      }
+    },
+    {
+      "id": "softmax_meta_glimpse",
+      "what": "h5_meta {fetch: false} on the new file: what the run wrote, before anything pages home",
+      "tool": "h5_meta",
+      "args": {
+        "path": {
+          "$from": "softmax_run_nomax",
+          "at": "/h5_path"
+        },
+        "fetch": false
+      },
+      "expect": [
+        {
+          "at": "/attrs/full_pending",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/datasets",
+          "/attrs/full_pending",
+          "/bytes"
+        ]
+      }
+    },
+    {
+      "id": "softmax_stats_nomax",
+      "what": "h5_stats of B's output: no NaN, but the mean is short of 1/256",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "softmax_run_nomax",
+          "at": "/h5_path"
+        },
+        "dataset": "out_y",
+        "bins": 4
+      },
+      "expect": [
+        {
+          "at": "/numel",
+          "equals": 1048576
+        },
+        {
+          "at": "/mean",
+          "max": 0.003905
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/numel",
+          "/nan_count",
+          "/inf_count",
+          "/zero_count",
+          "/min",
+          "/max",
+          "/mean",
+          "/std",
+          "/histogram"
+        ]
+      }
+    },
+    {
+      "id": "softmax_diff",
+      "what": "h5_diff of A's and B's outputs: 3 elements fail, and the worst list names their rows and columns",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "softmax_run_stable",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "softmax_run_nomax",
+          "at": "/h5_path"
+        },
+        "worst_k": 5
+      },
+      "expect": [
+        {
+          "at": "/failed_elements",
+          "equals": 3
+        },
+        {
+          "at": "/worst/0/index",
+          "equals": [
+            564,
+            192
+          ]
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/shape",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/max_abs",
+          "/exact",
+          "/nan",
+          "/inf",
+          "/worst",
+          "/ulp/max",
+          "/ulp/p99"
+        ]
+      }
+    },
+    {
+      "id": "softmax_slice_x",
+      "what": "h5_slice of x around [564, 192]: the logit 100.15",
+      "tool": "h5_slice",
+      "args": {
+        "path": {
+          "$from": "softmax_run_stable",
+          "at": "/h5_path"
+        },
+        "dataset": "x",
+        "offset": 144572,
+        "count": 8
+      },
+      "expect": [
+        {
+          "at": "/values/4",
+          "min": 88.73
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/shape",
+          "/offset",
+          "/count",
+          "/values"
+        ]
+      }
+    },
+    {
+      "id": "softmax_slice_y",
+      "what": "h5_slice of A's y at the same place: 1.0 at column 192",
+      "tool": "h5_slice",
+      "args": {
+        "path": {
+          "$from": "softmax_run_stable",
+          "at": "/h5_path"
+        },
+        "dataset": "y",
+        "offset": 144572,
+        "count": 8
+      },
+      "expect": [
+        {
+          "at": "/values/4",
+          "equals": 1.0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/offset",
+          "/count",
+          "/values"
+        ]
+      }
+    },
+    {
+      "id": "softmax_row_nomax",
+      "what": "h5_slice with shape [4096, 256]: B's whole row 564, every value 0",
+      "tool": "h5_slice",
+      "args": {
+        "path": {
+          "$from": "softmax_run_nomax",
+          "at": "/h5_path"
+        },
+        "dataset": "y",
+        "shape": [
+          4096,
+          256
+        ],
+        "offset": 144384,
+        "count": 1
+      },
+      "expect": [
+        {
+          "at": "/grid/row0",
+          "equals": 564
+        },
+        {
+          "at": "/count",
+          "equals": 256
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/offset",
+          "/count",
+          "/grid",
+          "/values"
+        ]
+      }
+    },
+    {
+      "id": "softmax_list",
+      "what": "h5_list scoped to the lesson's artifact: every run file with its run summary",
+      "tool": "h5_list",
+      "args": {
+        "root": "$artifact"
+      },
+      "expect": [
+        {
+          "at": "/truncated",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/entries",
+          "/truncated"
+        ]
+      }
+    },
+    {
+      "id": "softmax_no_such",
+      "what": "a dataset name that is not in the file: refused, with the names that are",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "softmax_run_stable",
+          "at": "/h5_path"
+        },
+        "dataset": "logits"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "not_found"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_run_f64",
+      "what": "A, the f64 reference: its run writes the whole y to an .h5",
+      "tool": "run",
+      "args": {
+        "function": "row_cumsum_f64",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/h5_path",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_run_plain",
+      "what": "B, the plain f32 running total, on the same inputs",
+      "tool": "run",
+      "args": {
+        "function": "row_cumsum",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/h5_path",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_diff_plain",
+      "what": "h5_diff of B's output against A's: allclose at rtol 1e-6, and the distance in ULPs",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "cumsum_run_f64",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "cumsum_run_plain",
+          "at": "/h5_path"
+        },
+        "atol": 0,
+        "rtol": 1e-06,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": false
+        },
+        {
+          "at": "/ulp/max",
+          "min": 8
+        },
+        {
+          "at": "/nan/mismatch",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/shape",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/max_abs",
+          "/max_rel",
+          "/exact",
+          "/nan",
+          "/inf",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_accuracy_plain",
+      "what": "h5_accuracy of B against A: an 8 x 8 heat map of the largest error, the worst points",
+      "tool": "h5_accuracy",
+      "args": {
+        "path_a": {
+          "$from": "cumsum_run_f64",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "cumsum_run_plain",
+          "at": "/h5_path"
+        },
+        "dataset_b": "out_y",
+        "heat_rows": 8,
+        "heat_cols": 8,
+        "max_points": 16
+      },
+      "expect": [
+        {
+          "at": "/heat/grid",
+          "equals": [
+            256,
+            4096
+          ]
+        },
+        {
+          "at": "/special_mismatch",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/shape",
+          "/special_mismatch",
+          "/scatter",
+          "/heat/block",
+          "/heat/grid",
+          "/heat/vmax",
+          "/heat/values"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_run_kahan",
+      "what": "C, the Kahan running total, on the same inputs",
+      "tool": "run",
+      "args": {
+        "function": "row_cumsum_kahan",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/h5_path",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_diff_kahan",
+      "what": "h5_diff of C's output against A's: within 1 ULP everywhere",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "cumsum_run_f64",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "cumsum_run_kahan",
+          "at": "/h5_path"
+        },
+        "atol": 0,
+        "rtol": 1e-06,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        },
+        {
+          "at": "/ulp/max",
+          "max": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/shape",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/max_abs",
+          "/max_rel",
+          "/exact",
+          "/nan",
+          "/inf",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_accuracy_kahan",
+      "what": "h5_accuracy of C against A: the same heat map, one ULP at most",
+      "tool": "h5_accuracy",
+      "args": {
+        "path_a": {
+          "$from": "cumsum_run_f64",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "cumsum_run_kahan",
+          "at": "/h5_path"
+        },
+        "dataset_b": "out_y",
+        "heat_rows": 8,
+        "heat_cols": 8,
+        "max_points": 16
+      },
+      "expect": [
+        {
+          "at": "/heat/vmax",
+          "max": 0.001
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/scatter",
+          "/heat/vmax",
+          "/heat/values"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_numscope_one",
+      "what": "numscope_diff {diff_h5} on B's run: one kernel's file has no ref_y beside out_y",
+      "tool": "numscope_diff",
+      "args": {
+        "diff_h5": {
+          "$from": "cumsum_run_plain",
+          "at": "/h5_path"
+        }
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "compare"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/mode",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_numscope_two",
+      "what": "numscope_diff's two-file form refuses run files: it takes output bundles",
+      "tool": "numscope_diff",
+      "args": {
+        "candidate": {
+          "$from": "cumsum_run_plain",
+          "at": "/h5_path"
+        },
+        "reference": {
+          "$from": "cumsum_run_f64",
+          "at": "/h5_path"
+        }
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "compare"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/mode",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_build_double",
+      "what": "a version of this file whose row_cumsum keeps its total in double, as A does: its version id",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "    float run = 0.f;\n",
+                "new": "    double run = 0.0;\n"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/verified",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "cumsum_build_back",
+      "what": "this file posted again as written: row_cumsum is B once more",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/verified",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "cumsum_compare",
+      "what": "a compare run of row_cumsum against the double version: one .h5 with B's out_y beside the reference's ref_y",
+      "tool": "run",
+      "args": {
+        "function": "row_cumsum",
+        "compare": true,
+        "ref": {
+          "$from": "cumsum_build_double",
+          "at": "/version_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/mode",
+          "equals": "compare"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/h5_path",
+          "/sides",
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_numscope",
+      "what": "numscope_diff {diff_h5} on the compare run's file: bits correct, the fraction within N ULPs, the mean signed error, a diagnosis and an HTML report",
+      "tool": "numscope_diff",
+      "args": {
+        "diff_h5": {
+          "$from": "cumsum_compare",
+          "at": "/h5_path"
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/mode",
+          "equals": "diff_h5"
+        },
+        {
+          "at": "/report/worst_output",
+          "equals": "y"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/mode",
+          "/html_file",
+          "/report/headline",
+          "/report/outputs/y/n",
+          "/report/outputs/y/ulp",
+          "/report/outputs/y/bits_correct",
+          "/report/outputs/y/within_ulp",
+          "/report/outputs/y/bias_ulp",
+          "/report/outputs/y/bf16_rne",
+          "/report/outputs/y/abs",
+          "/report/outputs/y/diagnosis"
+        ]
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 """The one seam to the external sass-isa and cuda-edit checkouts."""
-# Resolution is rsi_core.paths (ruling C1): the override (``SASS_ISA_ROOT`` and aliases,
+# Resolution is rsi_core.paths: the override (``SASS_ISA_ROOT`` and aliases,
 # ``SASS_ISA_TOOLS``, ``SASS_ISA_STALL``, ``CUDA_EDIT``), the monorepo sibling walk, else a
-# refusal; an unproven override raises ``rsi_core.paths.Unresolved`` (ruling CORE-Q2). Kept
+# refusal; an unproven override raises ``rsi_core.paths.Unresolved``. Kept
 # here: the read-only loader, ``file_under`` and schema provenance (nvdisasm is rsi_core.nvdisasm).
 
 from __future__ import annotations

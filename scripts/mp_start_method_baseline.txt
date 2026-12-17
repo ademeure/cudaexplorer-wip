@@ -1,0 +1,13 @@
+# Pool constructions that inherit the interpreter's default multiprocessing start method
+# (scripts/mp_start_method_lint.py says why that is a correctness question). Each entry says why
+# its workers are safe under any start method: the question is only whether a worker reads module
+# state that the parent set at runtime, which a re-import under forkserver or spawn loses. A new
+# site fails until it names its start method or is answered here; an entry whose site is gone
+# fails too, so delete it.
+measured/uarch-wiki-raw/E0591-tcgen05-gap-closure/review_num2/more.py::<module>::Pool(4)->job  # a raw measurement script kept as evidence, not product code; its jobs read only their arguments and module constants
+measured/uarch-wiki-raw/E0591-tcgen05-gap-closure/review_num2/run_alt.py::<module>::Pool(4)->job  # a raw measurement script kept as evidence, not product code; its jobs read only their arguments and module constants
+measured/uarch-wiki-raw/E0591-tcgen05-gap-closure/review_num2/run_law.py::<module>::Pool(4)->job  # a raw measurement script kept as evidence, not product code; its jobs read only their arguments and module constants
+measured/uarch-wiki-raw/E0591-tcgen05-gap-closure/x_p08_numerics/an_p8.py::<module>::Pool(4)->job,negjob  # a raw measurement script kept as evidence, not product code; its jobs read only their arguments and module constants
+measured/uarch-wiki-raw/E0591-tcgen05-gap-closure/x_p08_numerics/run_p8.py::<module>::Pool(4)->_pred  # a raw measurement script kept as evidence, not product code; its jobs read only their arguments and module constants
+sass-isa/tools/stall/error_report.py::cmd_collect::Pool(args.workers, initializer=sched_pool.worker_init, initargs=(args.learned,))->collect_chunk  # the initializer loads the learned table and the pipe map in every worker, so a re-imported worker has what the parent had
+sass-isa/tools/stall/extract_dataset.py::main::Pool(args.workers)->parse_cubin  # parse_cubin reads only its path argument and the module constants (CUOBJDUMP and the regexes), which import sets the same way in every worker

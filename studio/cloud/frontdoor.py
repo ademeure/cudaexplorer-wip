@@ -125,6 +125,7 @@ from _frontdoor_consts import (
     MAX_BODY,
     NOT_HERE,
     OLD_VIEWER_BASE,
+    OPEN_COMMAND,
     ORPHANS_CONFIRM,
     OTHER_SIGN_IN,
     OWNER_SUBJECT,
@@ -176,6 +177,8 @@ from _frontdoor_consts import (
     VISITOR_ISA_AT_ONCE,
     VISITOR_ISA_BUSY,
     VISITOR_ISA_BUSY_CODE,
+    VISITOR_ISA_FILES_AT_ONCE,
+    VISITOR_ISA_FILES_PER_ADDRESS,
     VISITOR_ISA_LOOK_S,
     VISITOR_ISA_PER_ADDRESS,
     VISITOR_ISA_QUEUE,
@@ -288,6 +291,8 @@ from _frontdoor_tokens import (
 # Mutable/monkeypatchable runtime state kept directly on the facade module.
 _VISITOR_ISA = threading.BoundedSemaphore(VISITOR_ISA_AT_ONCE)
 _VISITOR_ISA_HELD: dict = {}            # address -> the turns it holds, under _VISITOR_ISA_MU
+_VISITOR_ISA_FILES = threading.BoundedSemaphore(VISITOR_ISA_FILES_AT_ONCE)   # turns of the viewer's scripts and styles
+_VISITOR_ISA_FILES_HELD: dict = {}      # address -> the turns of those it holds, under _VISITOR_ISA_MU
 # address ('' on a door that cannot tell clients apart) -> its reads that wait for a turn, the address's or the
 # door's, under _VISITOR_ISA_MU
 _VISITOR_ISA_WAITING: dict = {}
@@ -386,6 +391,7 @@ class Door(
     signin_html = b""                    # make_server's page for a door that keeps logins (signin_page)
     forwarded_proto = "https"
     owner_actor = OWNER_SUBJECT          # the user the owner is signed as at the serve (make_server)
+    open_command = OPEN_COMMAND          # what prints a new owner sign-in link where the studio runs (make_server)
 
     do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = _DoorAuthMixin.do_GET
 

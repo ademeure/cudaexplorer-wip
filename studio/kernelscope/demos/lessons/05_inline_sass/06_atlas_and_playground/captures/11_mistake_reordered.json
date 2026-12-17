@@ -1,0 +1,54 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "fake_bf16_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/atlas/lines": [
+   {
+    "block": 0,
+    "differs": [
+     "nvdisasm prints SHF.R.U32.HI"
+    ],
+    "head": "SHF.R.U32.HI",
+    "info": [
+     "scratch registers read as registers of their file: V_lsb, V_u"
+    ],
+    "line": 89,
+    "text": "SHF.R.HI.U32 V_lsb, RZ, 16, V_u",
+    "use": "SHF.R.U32.HI",
+    "verdict": "reordered"
+   },
+   {
+    "also": [
+     "IADD3.X"
+    ],
+    "block": 0,
+    "differs": [
+     "missing Pd (predicate); nvdisasm prints PT when unused",
+     "missing Pd2 (predicate); nvdisasm prints PT when unused"
+    ],
+    "head": "IADD3",
+    "info": [
+     "scratch registers read as registers of their file: V_lsb, V_u"
+    ],
+    "line": 91,
+    "text": "IADD3 V_lsb, V_u, 0x7fff, V_lsb",
+    "verdict": "guess"
+   }
+  ],
+  "/code": "REFUSED_BIND",
+  "/detail/code": "assemble",
+  "/error": "Inline SASS in 05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu on line 89: The inline SASS instruction did not assemble. SHF.R.HI.U32 R3, RZ, 16, R0: canonical spelling reorders the request's modifier tokens or names another operand, value or address ('SHF.R.HI.U32 R3, RZ, 16, R0' -> 'SHF.R.U32.HI R3, RZ, 0x10, R0') \u2014 nvdisasm reads the emitted word back as a DIFFERENT instruction; retry for an exact-readback candidate, and REFUSE if none exists. Check the block and build again.",
+  "/ok": false,
+  "/stage": "bind"
+ },
+ "step": "mistake_reordered",
+ "what": "the dry run refuses it at bind: nvdisasm would read the emitted word back as another spelling, and the atlas says reordered, use SHF.R.U32.HI"
+}

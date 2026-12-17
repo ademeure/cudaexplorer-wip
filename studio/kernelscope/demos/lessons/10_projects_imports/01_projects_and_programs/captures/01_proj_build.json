@@ -1,0 +1,170 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "L4",
+   "id": "lessons",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "10-01_projects_and_programs"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-20",
+ "reply": {
+  "/identical": true,
+  "/kernels": [
+   {
+    "function": "final_sum",
+    "live_peak": 7,
+    "live_top": [
+     {
+      "file": "lessons.cuh",
+      "line": 25,
+      "live": 7,
+      "text": "for (int o = 16; o > 0; o >>= 1) v += __shfl_..."
+     },
+     {
+      "file": "lessons.cuh",
+      "line": 20,
+      "live": 6,
+      "text": "__device__ __forceinline__ int warp_id() { re..."
+     },
+     {
+      "file": "lessons.cuh",
+      "line": 48,
+      "live": 6,
+      "text": "if (lane_id() == 0) part[warp_id()] = v;"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 12,
+    "shared_bytes": 128,
+    "stack_bytes": 0,
+    "symbol": "final_sum"
+   },
+   {
+    "function": "l2norm_rows",
+    "live_peak": 36,
+    "live_top": [
+     {
+      "file": "lessons.cuh",
+      "line": 97,
+      "live": 36,
+      "text": "__device__ __forceinline__ float4 load4(const..."
+     },
+     {
+      "file": "lessons.cuh",
+      "line": 98,
+      "live": 36,
+      "text": "__device__ __forceinline__ void store4(float*..."
+     },
+     {
+      "file": "projects_and_programs.cu",
+      "line": 54,
+      "live": 36,
+      "text": "return a.x * b.x + a.y * b.y + a.z * b.z + a...."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 40,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "l2norm_rows"
+   },
+   {
+    "function": "partial_sums",
+    "live_peak": 13,
+    "live_top": [
+     {
+      "file": "projects_and_programs.cu",
+      "line": 222,
+      "live": 13,
+      "text": "s += x[i];"
+     },
+     {
+      "file": "projects_and_programs.cu",
+      "line": 221,
+      "live": 12,
+      "text": "for (int i = blockIdx.x * blockDim.x + thread..."
+     },
+     {
+      "file": "lessons.cuh",
+      "line": 25,
+      "live": 8,
+      "text": "for (int o = 16; o > 0; o >>= 1) v += __shfl_..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 17,
+    "shared_bytes": 128,
+    "stack_bytes": 0,
+    "symbol": "partial_sums"
+   },
+   {
+    "function": "partial_sums_vec",
+    "live_peak": 23,
+    "live_top": [
+     {
+      "file": "lessons.cuh",
+      "line": 97,
+      "live": 23,
+      "text": "__device__ __forceinline__ float4 load4(const..."
+     },
+     {
+      "file": "projects_and_programs.cu",
+      "line": 304,
+      "live": 23,
+      "text": "for (int i = (blockIdx.x * blockDim.x + threa..."
+     },
+     {
+      "file": "projects_and_programs.cu",
+      "line": 306,
+      "live": 23,
+      "text": "s += (v.x + v.y) + (v.z + v.w);"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 32,
+    "shared_bytes": 128,
+    "stack_bytes": 0,
+    "symbol": "partial_sums_vec"
+   }
+  ],
+  "/main": "10_projects_imports/01_projects_and_programs/projects_and_programs.cu",
+  "/notes": [
+   "common/lessons.cuh: ceil_div: constexpr/consteval function kept whole (a split body can no longer be called in a constant expression)",
+   "common/lessons.cuh: lane_id: 1 of 1 statement(s) SPLIT through the call site (inline device helper, entered because it computes 1 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "common/lessons.cuh: warp_id: 1 of 1 statement(s) SPLIT through the call site (inline device helper, entered because it computes 1 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "common/lessons.cuh: warp_sum: 5 statement(s) tracked verbatim (inline device helper kept whole because every sub-expression the split would emit (1) is a whole call or a no-op hoist, whose SASS attributes to the callee's own lines; its SASS attributes through the -gi inline chain; split_inline_helpers=True restores sub-expression splitting)",
+   "common/lessons.cuh: warp_max: 5 statement(s) tracked verbatim (inline device helper kept whole because every sub-expression the split would emit (2) is a whole call or a no-op hoist, whose SASS attributes to the callee's own lines; its SASS attributes through the -gi inline chain; split_inline_helpers=True restores sub-expression splitting)",
+   "common/lessons.cuh: block_sum: 9 of 9 statement(s) SPLIT through the call site (inline device helper, entered because it computes 6 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "common/lessons.cuh: load4: 1 statement(s) tracked verbatim (inline device helper kept whole because it has no sub-expression to split; its SASS attributes through the -gi inline chain; split_inline_helpers=True restores sub-expression splitting)",
+   "common/lessons.cuh: store4: 1 of 1 statement(s) SPLIT through the call site (inline device helper, entered because it computes 1 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "10_projects_imports/01_projects_and_programs/projects_and_programs.cu: dot4: 1 of 1 statement(s) SPLIT through the call site (inline device helper, entered because it computes 7 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "common/lessons.cuh: 6 inline device helpers that nothing in this project's device code names, so the compiler never emits them; kept whole: warp_min, block_max, tanh_approx, ex2_approx, rcp_approx, rsqrt_approx",
+   "all 38 statement(s) split across 2 file(s); machine code verified identical (instruction text + 128-bit encodings + all non-debug ELF sections byte-identical; both sides compiled through one canonical proof link with identical argv \u2014 the ONE proof form)",
+   "phase B, original side of the identity proof: ADOPTED phase A's compiled original as the proof's original side, so no compile of the original was run for this proof \u2014 every input file of the translation unit (main source + the nvcc -M closure) re-read and byte-identical to what phase A compiled (sha256)",
+   "inline lineinfo: 70 instruction(s) re-attributed via their inline chains (nvdisasm -gi; mode=project-first \u2014 the deepest frame is preserved per instruction and shown on hover)",
+   "sassflow[partial_sums_vec]: 2 block(s) unreachable from entry \u2014 their unexplained register uses are reported (reachable=0), not exempted as entry-live",
+   "attribution[partial_sums_vec]: 119/136 SASS insns linked to a source sub-expression (part); 17 unlinked = 0 library-header (source in library_files), 17 project prologue/epilogue/control-flow line (no sub-expression), 0 without a source line",
+   "sassflow[final_sum]: 2 block(s) unreachable from entry \u2014 their unexplained register uses are reported (reachable=0), not exempted as entry-live",
+   "attribution[final_sum]: 52/64 SASS insns linked to a source sub-expression (part); 12 unlinked = 0 library-header (source in library_files), 12 project prologue/epilogue/control-flow line (no sub-expression), 0 without a source line",
+   "sassflow[partial_sums]: 2 block(s) unreachable from entry \u2014 their unexplained register uses are reported (reachable=0), not exempted as entry-live",
+   "attribution[partial_sums]: 103/120 SASS insns linked to a source sub-expression (part); 17 unlinked = 0 library-header (source in library_files), 17 project prologue/epilogue/control-flow line (no sub-expression), 0 without a source line",
+   "sassflow[l2norm_rows]: 2 block(s) unreachable from entry \u2014 their unexplained register uses are reported (reachable=0), not exempted as entry-live",
+   "attribution[l2norm_rows]: 525/536 SASS insns linked to a source sub-expression (part); 11 unlinked = 0 library-header (source in library_files), 11 project prologue/epilogue/control-flow line (no sub-expression), 0 without a source line",
+   "line map: 57 part-less project row(s) cross-checked against the original compile's lineinfo \u2014 all agree (statement-level anchors are exact)"
+  ],
+  "/target": "10-01_projects_and_programs",
+  "/verified": true
+ },
+ "step": "proj_build",
+ "what": "this target's build: two files (this one and common/lessons.cuh), one artifact, the helpers proved through the header"
+}

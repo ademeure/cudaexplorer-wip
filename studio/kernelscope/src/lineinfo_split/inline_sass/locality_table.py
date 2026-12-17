@@ -1,6 +1,6 @@
 """The constant bytes the driver fills on sm_100-class parts: ``c[0x0][0x40..0xbf]`` holds the
 locality table that a CUDA 13.5 ``%locality_domain`` read indexes by ``SR_VIRTID[28:22]``
-(sides.md at tag archive-tier1-20261129 2.2). Nothing in a cubin asks for it, so a block that loads from it reads
+Nothing in a cubin asks for it, so a block that loads from it reads
 whatever the driver left there; a kernel compiled to read it already does, and its own loads are kept.
 
 The bind refuses a block load whose address needs no register and falls in the table

@@ -1,0 +1,52 @@
+{
+ "call": {
+  "args": {
+   "function": "mxfp8_shfl",
+   "gpu_type": "B300",
+   "quick": true,
+   "shape": "big",
+   "summary_only": true,
+   "wait_s": 300,
+   "warps": {
+    "ctas": [
+     400000,
+     404095
+    ]
+   }
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA B300 SXM6 AC",
+ "gpu_type": "B300",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief/coverage": {
+   "by": "the request's warps filter {\"ctas\":[400000,404095]}",
+   "captured": 32768,
+   "pct": 0.4,
+   "total": 8388608
+  },
+  "/brief/top_waits": [
+   "FADD R10, |R4|, -RZ (0x100) <- @!P1 LDG.E.CONSTANT R4, desc[UR4][R2.64] (line 125 of blackwell_numerics.cu): median 893 cy, 30.4% of the median warp",
+   "FMNMX R5, R5, |R4|, !PT (0x120) <- SHFL.BFLY PT, R5, R10, 0x10, 0x1f (line 117 of blackwell_numerics.cu, inlined from sm_30_intrinsics.hpp:448): median 124 cy, 4.2% of the median warp",
+   "FMNMX R6, R5, R6, !PT (0x140) <- SHFL.BFLY PT, R6, R5, 0x8, 0x1f (line 117 of blackwell_numerics.cu, inlined from sm_30_intrinsics.hpp:448): median 117 cy, 4.0% of the median warp"
+  ],
+  "/brief/warp_lifetime_median_cy": 2935,
+  "/launch": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "grid": [
+    1048576,
+    1,
+    1
+   ],
+   "shmem": 0
+  },
+  "/run_id": "rn_a4544972c886d02fe5d8439a"
+ },
+ "step": "shfl_ktime",
+ "what": "ktime of the shuffle tree at shape big, 4096 CTAs in the middle of the grid"
+}

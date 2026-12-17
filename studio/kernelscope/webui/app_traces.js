@@ -17,10 +17,12 @@ const ACTIVE_SASS_CACHE = new Map();   // name:pN:sha:function -> exact analysis
 let activeSassTok = 0;
 let installingActiveSass = false;
 
+// A function's rows, else undefined: an own key only, so a link's "constructor" names no function.
 function functionSection(fn) {
   return (PATCH_PEEK && PATCH_PEEK.fn === fn) ? PATCH_PEEK.rows
     : SASS_BINARY_VIEW === "active" && ACTIVE_SASS_OVERRIDES.has(fn)
-      ? ACTIVE_SASS_OVERRIDES.get(fn) : COMPILE_FUNCTIONS[fn];
+      ? ACTIVE_SASS_OVERRIDES.get(fn) : COMPILE_FUNCTIONS && Object.hasOwn(COMPILE_FUNCTIONS, fn)
+        ? COMPILE_FUNCTIONS[fn] : undefined;
 }
 
 let artifactProjection = null;

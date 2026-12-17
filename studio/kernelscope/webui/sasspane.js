@@ -62,6 +62,8 @@
     return retry ? !e.retried : performance.now() - e.at >= RETRY_MS;
   }
   function drop(e) { if (e && e.timer) { clearTimeout(e.timer); e.timer = 0; } }
+  const fits = (a, insns) => !!(a && a.ok === true && a.n === insns.length && Array.isArray(a.memory) &&
+    Array.isArray(a.range) && a.memory.length === a.n && a.range.length === a.n);
   function ask(flow, insns, retry) {
     if (window.Boundary?.cudaOnlyReason?.(window.AppLive?.arch?.())) return null;
     if (!Array.isArray(insns)) return null;
@@ -76,8 +78,7 @@
     MEMO.delete(c.text); MEMO.set(c.text, e);
     while (MEMO.size > MEMO_CAP) { const k = MEMO.keys().next().value; drop(MEMO.get(k)); MEMO.delete(k); }
     e.p = post(c.text).then((a) => {
-      if (a && a.ok === true && a.n === insns.length && Array.isArray(a.memory) && Array.isArray(a.range) &&
-          a.memory.length === a.n && a.range.length === a.n) { e.st = "ok"; e.res = a; }
+      if (fits(a, insns)) { e.st = "ok"; e.res = a; }
       else {
         e.st = "err"; e.code = (a && a.code) || null;
         e.err = (a && a.error) || "the serve's answer could not be read";
@@ -93,6 +94,18 @@
       changed();
     });
     return e;
+  }
+  // A build's reply brought this listing's answer (app_sass.js takeSassSeed): kept as the answer to the request
+  // this page would send, when it reads as one and nothing is kept for that request yet.
+  function seed(flow, insns, a) {
+    if (window.Boundary?.cudaOnlyReason?.(window.AppLive?.arch?.())) return false;      // ask() refuses it too
+    if (!Array.isArray(insns) || !fits(a, insns)) return false;
+    const c = bodyOf(flow, insns);
+    if (MEMO.has(c.text)) return false;
+    MEMO.set(c.text, { st: "ok", res: a, err: null, code: null, at: performance.now(), p: null, timer: 0,
+                       retried: false });
+    while (MEMO.size > MEMO_CAP) { const k = MEMO.keys().next().value; drop(MEMO.get(k)); MEMO.delete(k); }
+    return true;
   }
   // The answer in hand, never an ask.
   function peek(flow, insns) {
@@ -120,5 +133,5 @@
     const body = bodyOf(flow, insns).body;
     return post(JSON.stringify(Object.assign(body.name ? {} : { arch: arch || "" }, { focus: f }, body)));
   }
-  window.SassPane = { ask, peek, answer, pending, wanted, focus };
+  window.SassPane = { ask, peek, answer, pending, wanted, focus, seed };
 })();

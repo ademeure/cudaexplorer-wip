@@ -1383,7 +1383,7 @@ def _emit_class(point: Point, immediate: AbstractSet[int]) -> str:
 
 #: THE ALLOW-LIST: the only classes that share a release slot with the barrier row's own stamp.
 #: Every other kind (a D8 ring point, a wait-move's pre, a shared arrival's pre, a producer
-#: stamp, or one this list has never heard of) shares there with no own stamp, as on c5e13aadc2.
+#: stamp, or one this list has never heard of) shares there with no own stamp.
 _BESIDE_OWN = frozenset({"single", "pair"})
 
 

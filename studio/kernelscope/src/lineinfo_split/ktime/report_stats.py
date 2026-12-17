@@ -196,7 +196,7 @@ def ring_stats(row: dict, r: dict, const: int, lives: Optional[list] = None) -> 
 
 
 def ring_kept_notes(kept: list) -> list:
-    """#4994: one warning per D8 immediate ring whose warps fired more often than it keeps,
+    """One warning per D8 immediate ring whose warps fired more often than it keeps,
     from ``ring_stats``'s ``kept`` (``kept``: [(pid, row["kept"])]), so nobody reads the tail as
     the whole run's distribution. It never says "the end of the loop": a conditional wait's
     last firings can come early in the loop. It names no direct log either, whose

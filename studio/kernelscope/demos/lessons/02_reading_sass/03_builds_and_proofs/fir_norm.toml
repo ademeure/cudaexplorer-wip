@@ -1,0 +1,22 @@
+# Launch plan for fir_norm: fir's inputs, each sum divided by the weight
+# that fell inside the signal (2 at each end, 3 inside).
+grid = 1
+block = 32
+atol = 0
+rtol = 0
+outputs = ["y"]
+
+[dims]
+n = 8
+ntaps = 3
+
+[args]
+x = { fill = "seq", n = "n" }
+taps = { fill = "const", n = "ntaps", value = 1 }
+y = { fill = "zero", n = "n" }
+ntaps = "ntaps"
+n = "n"
+
+[expected]
+# the mean of the neighbours that exist
+y = [0.5, 1, 2, 3, 4, 5, 6, 6.5]

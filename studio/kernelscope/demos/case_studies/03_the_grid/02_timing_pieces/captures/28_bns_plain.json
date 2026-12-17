@@ -1,0 +1,21 @@
+{
+ "call": {
+  "args": {
+   "cooperative": false,
+   "detail": "standard",
+   "function": "bn_grid_sync",
+   "gpu_type": "L4"
+  },
+  "tool": "run"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/code": "REFUSED_RUN",
+  "/error": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_LAUNCH_FAILED (719) \u2014 the kernel stopped on a device-side exception, most often a trap (`__trap()` or `asm(\"trap;\")` reached). A cooperative-groups grid.sync() traps the same way in a launch that is not cooperative: if this kernel grid-syncs, set `cooperative = true` in its plan. To see WHAT it touched, run it again with run {name, function, sanitize: true} (HTTP: POST /api/sassrun; the \"debug the fault\" button): compute-sanitizer names the access, the thread and the address, and the answer comes back with the SASS instruction and source line it faulted on. If the cause is still unclear: put __mark__(\"name\") at the warps' state changes and run ktime {name, function, capture_mode: \"probe\"}: a faulted launch returns each warp's last mark and the marks it never reached; or rerun the launch with KernelBox's coredump: true (where server_status lists run_cubin_coredump) for the faulting kernel, PC, SASS row and thread",
+  "/ok": false
+ },
+ "step": "bns_plain",
+ "what": "an ordinary launch (cooperative false): the kernel reaches its trap"
+}

@@ -663,6 +663,32 @@ const LaunchRules = (function () {
     const r = p && p.row != null && p.row !== "" ? Number(p.row) : NaN;
     return Number.isInteger(r) && r >= 0 ? "#" + (r + 1) : "?";
   }
+  // A plan that records fewer warps than the grid has says so before Run, in five words, with the plan's
+  // own reason on hover: the size law's warning, else the request's warps filter. {text, why}, or null when every
+  // warp is recorded. Not for Direct (its slots count a discard slot) or Hang (it records every warp), nor where
+  // slots are not warps: counted mode's slots are a cap and a late ring per counter, which may stay half empty,
+  // whether the request names it or the size law falls back to it.
+  function ktimeWarpsChip(plan) {
+    if (!plan || plan.schema !== "ktime_plan@1" || plan.status !== "planned") return null;
+    const mode = plan.request && plan.request.capture_mode;
+    if (mode === "direct" || mode === "hang") return null;
+    const asked = (plan.request && plan.request.warps) || {};
+    const warned = (Array.isArray(plan.warnings) ? plan.warnings : []).map(String);
+    if (["max_warps", "smids", "early", "late"].some(k => asked[k] != null)
+        || warned.some(w => w.includes("(counted mode)"))) return null;
+    const id = plan.identity || {}, kept = (plan.work || {}).warp_slots;
+    const dims = (d) => (Array.isArray(d) ? d : []).concat([1, 1, 1]).slice(0, 3).map(Number);
+    const ctas = dims(id.grid).reduce((a, b) => a * b, 1);
+    const threads = dims(id.block).reduce((a, b) => a * b, 1);
+    const total = ctas * Math.ceil(threads / 32);
+    if (!Number.isSafeInteger(total) || !Number.isInteger(kept) || kept <= 0 || kept >= total) return null;
+    const said = warned.find((w) => /read-back budget/.test(w) && /the build (captures CTAs|keeps)/.test(w));
+    const n = (v) => v.toLocaleString("en-US");
+    return { text: "Records " + n(kept) + " of " + n(total) + " warps",
+             // a plan records warps {} for a request that names no filter
+             why: said || (Object.keys(asked).length ? "the request's warps filter keeps these warps"
+               : "the plan keeps these warps") };
+  }
   // `left` counts by name, as the serve leaves them out (KTIME_LEFT_WHY).
   function ktimePlanLine(plan, left) {
     if (!plan || plan.schema !== "ktime_plan@1" || plan.status !== "planned") return "";
@@ -788,6 +814,17 @@ const LaunchRules = (function () {
     const s = STAMPS.find(s => ktimeStampsModeFits(s, p.capture_mode)
       && (p.loops || "last") === STAMPS_AS[s].loops && kinds === JSON.stringify(STAMPS_AS[s].kinds));
     return s === undefined ? null : s || "auto";
+  }
+  // The Stamps choice a finished capture's cost is, or null: the choice the sent request was exactly, or the mbarrier
+  // waits the serve picked for a request that left the choice open. A request shaped further is no choice's
+  // cost whatever the serve picked, a section above all, which the serve stamps as the mbarrier waits too (a section's
+  // cost was once stored as the whole kernel's); nor is a bag the press
+  // brought (`brought`: a resumed capture's is empty), whatever the serve picked: its pick note names no request
+  // (modepick.py's `asked` is {}), so a resumed section capture would pass for an open one.
+  function ktimeCostChoice(params, picked, brought) {
+    if (brought) return null;
+    const shaped = ktimeStampsOf(params);
+    return picked === "mbarrier" ? (shaped === "auto" ? "mbarrier" : null) : shaped;
   }
   // Whether a capture mode is the Stamps choice's own: "every point" leaves the mode to the serve, and a kernel keeps
   // the Direct it picked (launchrun.js), so its later captures are still that choice and still priced as it.
@@ -1401,7 +1438,7 @@ const LaunchRules = (function () {
         " rebuilds";
     // A twin also runs on its kernel's saved plan. With none saved, the serve would fall back to its own default
     // geometry, not the default this pane shows, so every verb that runs it says so: a press, and each step of the
-    // Overview's chains, which ask this too (849e2289e3 and 38d9dee373).
+    // Overview's chains, which ask this too.
     if (verb !== "build" && st.refTwin && st.plan && st.plan.generated)
       return "a saved launch plan of " + st.refTwin + " — this reference runs on " + st.refTwin +
         "'s plan, and " + st.refTwin + " has none saved yet: open " + st.refTwin + " and save its plan (or run it once)";
@@ -1796,10 +1833,10 @@ const LaunchRules = (function () {
            compareOn, setCompareOn, expectedOn, setExpectedOn,
            setCompareDefault, defaultUnread,
            COMPARE_CHOICES, compareWhyNot, comparePreWhy, compareRefusalWords, compareChoice, compareOf, inputChecksOf, refStateOf, setRefSet, noteRefSets, refSetChoices, refSetValue, refSetWords, refSetLinkHtml, paramsFor, sectionScoped, phasedTimingOf, phasedOn, UNPHASED_KEYS, LAST_LAUNCH_KEYS, PHASED_REFUSED_KEYS, blockedFor, gpuBlockedFor, itersBoxShown, ktimeOptions, ktimeWarpEdit,
-           ktimeWarpPreset, ktimeWarpFields, ktimeWarpText, ktimeWarpControl, ktimePlanLine,
+           ktimeWarpPreset, ktimeWarpFields, ktimeWarpText, ktimeWarpControl, ktimePlanLine, ktimeWarpsChip,
            ktimeOmissionAt, ktimeLoopCounts, ktimePlanMarks, ktimeOutsideLine,
            ktimeKeepFallback, ktimePicked, ktimeCostText, POINT_KINDS, STAMPS, STAMPS_AS, STAMPS_NAMES, ktimeStampedText,
-           ktimeStampsOf, ktimeStampsModeFits, ktimeSettleOf, ktimeSettleEdit, ktimeSectionsOf,
+           ktimeStampsOf, ktimeCostChoice, ktimeStampsModeFits, ktimeSettleOf, ktimeSettleEdit, ktimeSectionsOf,
            ktimeSectionsText, ktimeSectionsEdit, ktimeSectionsChange, ktimeMarksParam,
            ktimeMarksDecision, ktimeMarksMismatch, ktimeSummaryText, ktimeSummaryParts,
            LATENCY_MODES, LATENCY_NAMES, LATENCY_DEFAULT, LOOP_MENU, LOOP_NAMES, isRingLoop, RING_STORAGES, RING_SCOPES,

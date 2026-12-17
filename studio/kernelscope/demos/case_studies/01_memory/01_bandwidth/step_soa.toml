@@ -1,0 +1,21 @@
+# Launch plan for step_soa: the same step on n = 8M particles stored as one
+# array per field (7 arrays of 32 MB, 224 MB, past the L2). inv_m is uniform
+# in [0, 1). Useful bytes per particle: 7 floats read and 6 written, 52 B,
+# all of them used, so 436,207,616 B for the whole step.
+grid = "ceil_div(n, 256)"
+block = 256
+readback = { x = 1024, y = 1024, z = 1024, vx = 1024, vy = 1024, vz = 1024 }
+bench = { benchtime = 0.3 }
+
+[dims]
+n = 8388608
+
+[args]
+x = { fill = "randn", n = "n", seed = 2 }
+y = { fill = "randn", n = "n", seed = 2, salt = 1 }
+z = { fill = "randn", n = "n", seed = 2, salt = 2 }
+inv_m = { fill = "rand", n = "n", seed = 2, salt = 3 }
+vx = { fill = "randn", n = "n", seed = 2, salt = 4 }
+vy = { fill = "randn", n = "n", seed = 2, salt = 5 }
+vz = { fill = "randn", n = "n", seed = 2, salt = 6 }
+n = "n"

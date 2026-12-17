@@ -1,0 +1,69 @@
+{
+ "call": {
+  "args": {
+   "a": "v_b3a4a9dffccc8b1f40da950f",
+   "b": "v_55327efdf81e3b9b3f1a6718"
+  },
+  "tool": "compare"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/rows_page": {
+   "changed_only": true,
+   "count": 3,
+   "matched": 3,
+   "offset": 0
+  },
+  "/summary": {
+   "aligned_rows": 32,
+   "cells_a_only": 0,
+   "cells_b_only": 0,
+   "cells_common": 320,
+   "cells_different": 3,
+   "comparability": {
+    "a_partial": false,
+    "b_partial": false,
+    "launch_domain_compatible": true,
+    "launch_domain_note": "same grid/block launch domain; same deterministic input fingerprint",
+    "status": "comparable-projected",
+    "trusted": true
+   },
+   "first_divergence": {
+    "a": -127.0,
+    "a_label": "t10",
+    "a_line": 54,
+    "a_seq": 320,
+    "a_series": 10,
+    "b": -128.0,
+    "b_label": "t10",
+    "b_line": 54,
+    "b_seq": 320,
+    "b_series": 10,
+    "iter": 0,
+    "kind": "value",
+    "lane": 3,
+    "metric": 7,
+    "occ": 0,
+    "ordering_seq": 320,
+    "ordering_side": "a",
+    "warp": 0
+   },
+   "first_ordering": "minimum available per-side observed sequence (A wins an exact tie); cross-side/cross-warp sequence order is observational, not a stable causal total order",
+   "mode": "source-projected",
+   "rows_direct": 0,
+   "rows_direct_pairs": 0,
+   "rows_mixed_provenance": 0,
+   "rows_projected": 13,
+   "rows_unobserved": 19,
+   "rows_with_values": 13,
+   "series_compared": 10,
+   "series_diverged": 3
+  },
+  "/text": "## quantize_i8 vs quantize_i8\n# row  a  b  tier | A sass | B sass | values\n   12   12   12 anchored | FMNMX R4, R6, -127, !PT | FMNMX R4, R6, -128, !PT | affine 1/32 differ max|d| 1 lanes 3\n   13   13   13 exact | FMNMX R7, R4, 127, PT | FMNMX R7, R4, 127, PT | affine 1/32 differ max|d| 1 lanes 3\n   15   15   15 exact | F2I.TRUNC.NTZ R7, R7 | F2I.TRUNC.NTZ R7, R7 | affine 1/32 differ max|d| 1 lanes 3\n",
+  "/value_mode": "source-projected"
+ },
+ "step": "compare",
+ "what": "compare {a, b}: the two versions' SASS aligned row by row, each row's values A against B; the changed rows"
+}

@@ -1,0 +1,87 @@
+{
+ "call": {
+  "args": {
+   "bench": true,
+   "detail": "standard",
+   "function": "nvfp4_gemv_mma",
+   "gpu_type": "RTX-PRO-6000",
+   "same_as": "rn_19a0b43d9fb0ee546e176ad1",
+   "shape": "big",
+   "sol": {
+    "bytes": 303112192
+   },
+   "wait_s": 300
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/time_us": 445.0879991054535,
+  "/launch": {
+   "block": [
+    128,
+    1,
+    1
+   ],
+   "grid": [
+    512,
+    1,
+    1
+   ],
+   "shmem": 0
+  },
+  "/same_as": {
+   "n": 5,
+   "of": {
+    "artifact": "case_studies__06-02_nvfp4_ea420779",
+    "function": "nvfp4_gemv_ffma",
+    "version_id": "v_265567904be9fe10e518a8f3"
+   },
+   "run_id": "rn_19a0b43d9fb0ee546e176ad1",
+   "state": "identical"
+  },
+  "/timing/iters": 334,
+  "/timing/median_us": 445.0879991054535,
+  "/timing/sol": {
+   "achieved_gbps": 681.0163217368267,
+   "bytes": 303112192.0,
+   "flops": 0.0,
+   "gpu_type": "RTX-PRO-6000",
+   "measured": {
+    "bound": "memory",
+    "gbps": 1541.0,
+    "ideal_us": 196.6983724853991,
+    "other_board": "measured on board <board>; this run ran on <board> (the same model)",
+    "sol_pct": 44.193142228217184
+   },
+   "peak": "fp32",
+   "published": {
+    "basis": "NVIDIA published per-GPU peaks; BF16 dense; FMA=2 FLOPs",
+    "bound": "memory",
+    "gbps": 1597.0,
+    "ideal_us": 189.80099686912962,
+    "sol_pct": 42.64347662722773
+   },
+   "roof": {
+    "basis": "measured",
+    "from": "catalog",
+    "gbps": 1541.0,
+    "ideal_us": 196.6983724853991,
+    "other_board": "measured on board <board>; this run ran on <board> (the same model)",
+    "sol_pct": 44.193142228217184
+   },
+   "spec": {
+    "bound": "memory",
+    "gbps": 1597.6,
+    "ideal_us": 189.72971457185778,
+    "sol_pct": 42.627461300502425
+   },
+   "time": "per_launch",
+   "time_us": 445.0879991054535
+  }
+ },
+ "step": "gemv_mma_big",
+ "what": "the MMA GEMV at the big shape, timed, and held to the CUDA-core one by digest"
+}

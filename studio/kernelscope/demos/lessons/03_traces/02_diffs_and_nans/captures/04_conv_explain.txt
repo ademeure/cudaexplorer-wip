@@ -1,0 +1,49 @@
+# trace_explain of B's trace against A's: what changed, the first value that differs, and each diverging thread
+# trace_explain {"against": "tr_c2a1e654d3f52a7f6301", "id": "tr_7640ea05ec7bb72fc61f"}
+# recorded 2026-10-16 (sm_89 build)
+
+# explain: causal_conv1d  vs  causal_conv1d_fixed   (reference-comparison mode)
+
+Self-contained debug bundle. Everything needed to diagnose is below; no other files or tools are required.
+
+- arch: sm_89   grid: [256, 1, 1]   block: [256, 1, 1]
+- A (reference) = `causal_conv1d` from `diffs_and_nans.cu`  [ran ok, 1604 records]
+- B (under test) = `causal_conv1d_fixed` from `diffs_and_nans.cu`  [ran ok, 1628 records]
+- aligned by: function position (causal_conv1d vs causal_conv1d_fixed)   (matched 19, changed A 1 / B 1)
+
+## VERDICT: FIRST DIVERGENCE at line 72 `y[i] = acc` (thread 0: A=0.0 B=-0.04446518421173096); 4/32 threads diverge
+
+## Changed sub-expressions (the two kernels differ — the prime suspects)
+Paired by function position, these sub-expressions have no counterpart in the other kernel, so the diff cannot align them by value. The kernels part ways HERE:
+
+- line 68: `t - k > 0`  (A only — no B counterpart)
+- line 112: `t - k >= 0`  (B only — no A counterpart)
+
+## First divergence, explained
+
+The first sub-expression whose VALUE differs (earliest by execution order, thread 0):
+
+> **line 72  `y[i] = acc`**  (=)   A = 0.0   B = -0.04446518421173096
+
+_(dependency chain omitted — split/trace alignment failed; see caveats)_
+
+## Per-thread first divergence (4 of 32 compared threads diverge)
+
+| tid | first-diff line | sub-expression | A | B |
+|----:|----------------:|----------------|---|---|
+| 0 | 72 | `y[i] = acc` | 0.0 | -0.04446518421173096 |
+| 1 | 72 | `y[i] = acc` | -0.13010726869106293 | -0.3211764693260193 |
+| 2 | 72 | `y[i] = acc` | -0.6083272695541382 | -0.4101831912994385 |
+| 3 | 72 | `y[i] = acc` | 0.4365224838256836 | 0.6759481430053711 |
+
+## SASS match (A reference vs B under test)
+
+_SASS match unavailable: not built: this bundle explains STORED traces and compiles nothing (the flow and latency of a stored artifact: artifact_slice; the SASS alignment of two versions: compare)._
+
+## Caveats (read before trusting a conclusion)
+
+- Values are compared **bitwise** (NaN==NaN, but -0.0 != 0.0 and float rounding noise counts as a divergence). A tiny last-bit difference is float noise; a large or structured one is a real bug.
+- The split-parts reads graph could NOT be id-aligned with the trace sub-expressions, so the **dependency chain was omitted**. The first-divergence line and values above are still exact.
+- Two kernels of one file are paired by **function position**: a sub-expression both kernels reach pairs with itself, and what only one kernel reaches pairs in source order on what it computes (text, operator, probe role, condition). One left without a counterpart is reported as CHANGED and is NOT value-compared by the diff — that is where the two kernels differ.
+- `def` parts and stores of their own split temp (e.g. `float near = t15;`) alias a temp and are not separately captured — the chain walks THROUGH them to the temp that holds the value; a store of anything else (`out[i] = acc`) records the stored value directly on the store part.
+- Each sub-expression records at most its first 256 loop iterations per warp (a device-side cap so loops/livelocks stay bounded); later iterations of a long loop are NOT captured.

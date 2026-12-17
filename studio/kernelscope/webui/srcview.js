@@ -832,7 +832,15 @@
     });
   }
 
+  // Clear the nvcc markers of the models whose key starts with `prefix` (one document's, "<file>::"), and no other's:
+  // setMarkers(null) clears every cached model, another kernel's current error included.
+  function clearMarkersOf(prefix) {
+    if (!ready) return;
+    MODELS.forEach((m, key) => { if (key.indexOf(prefix) === 0) MO.editor.setModelMarkers(m, "nvcc", []); });
+  }
+
   window.SrcView = {
+    clearMarkersOf,
     onReady: (cb) => { if (ready) cb(); else readyCbs.push(cb); },
     isReady: () => ready,
     // the text shows, in Monaco or in the early view before it (srcearly.js)

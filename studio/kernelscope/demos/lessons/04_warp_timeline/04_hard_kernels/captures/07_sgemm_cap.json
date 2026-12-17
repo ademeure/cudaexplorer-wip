@@ -1,0 +1,52 @@
+{
+ "call": {
+  "args": {
+   "capture_mode": "direct",
+   "function": "sgemm_8x8",
+   "gpu_type": "RTX-PRO-6000",
+   "log_overflow": "cap",
+   "loops": "immediate",
+   "summary_only": true,
+   "wait_s": 600,
+   "warps": {
+    "cta_ranges": [
+     [
+      0,
+      7
+     ]
+    ]
+   }
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/coverage": {
+   "by": "the request's warps filter {\"cta_ranges\":[[0,7]]}",
+   "captured": 64,
+   "pct": 12.5,
+   "total": 512
+  },
+  "/brief/headline": "wait at STS (0x970) for LDG.E.CONSTANT (0x860) \u2014 median 514 cy, retained firings (39 of 39 wait points measured) \u2014 overhead x1.62 vs the duration control at the selected declaration [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>] \u2014 over 64 of 512 warps (12.5%; the request's warps filter {\"c\u2026",
+  "/brief/overhead": "overhead x1.62 (+234390 cy) worst shard 0; exit block 37 rows, 660.5 cy measured (median, block_end - block_start)",
+  "/summary/caveats": [
+   "Detailed capture / duration control x1.62 at the selected register declaration; total runtime perturbation from the original kernel is unmeasured",
+   "producer #40 (0x270) for the wait at #131 is in another block: it comes before the wait in program order, which suggests it feeds the wait but does not prove it (the producer is a best match)",
+   "producer #40 (0x270) on barrier 0 for the wait at #720 was found by the CFG dataflow: it arms the barrier on a path a scan in program order does not follow (an earlier loop iteration, or a branch around an earlier wait)",
+   "10 row(s) are unreachable from #1 (trailing padding or dead code) and got no point: a capture there cannot fire",
+   "capture_mode 'direct' measures the exposed wait (latency 'exposed', asked 'total-global'): no producer stamps",
+   "register ceiling 128: selected declaration 128 from 1 evaluated home-order candidates; 1 planned measurement shard(s). Register-limited warps per SM: 16 -> 16.",
+   "shard 0: capture_mode 'direct': 82 store site(s); the record address is in the UR pair UR18:UR19 set at entry; 32 copy pair(s), 0 rebuild(s); 1 point(s) share a scoreboard index with the kernel (1 wait before the kernel's own); planned in 27.4 ms (points not timed: plan_summary.direct.not_timed)",
+   "memory headroom is 0.2 GiB (0.0 GiB for builds after 3 GiB kept for the driver), below one shard build's estimate of 3.1 GiB (752 rows): building one shard at a time, which may still be killed. Raise the container's memory, or build fewer shards (max_shards, quick)",
+   "direct log overflowed on 64 of 64 warp(s): up to 6272 loop firings, K=4096 entries per warp (cap: keeps the first K-1 and the last), so up to 2176 firings per warp were dropped and firings.total is unknown there. Fix: log_overflow: \"ring\" keeps the last 4096 firings instead (K is at most 4096 entries per warp, so no warp range keeps 6272 firings)",
+   "1 note(s) name only points this run did not capture (not_measured x1): the left-out points are counted above, and ktime_get's ktime.warnings has every note",
+   "planner predicts 44 capture(s) cost issue slots (+1..+13 cy each); 0 were placed in an existing stall shadow",
+   "a warp filter kept 64 of 512 warps: the medians are over those",
+   "2 point(s) were left out of this build: 0xee0 (the register budget did not reach it), 0x1760 (the register budget did not reach it)"
+  ]
+ },
+ "step": "sgemm_cap",
+ "what": "8 CTAs (cta_ranges) and log_overflow cap: K = 4096, the first 4095 firings and the last"
+}

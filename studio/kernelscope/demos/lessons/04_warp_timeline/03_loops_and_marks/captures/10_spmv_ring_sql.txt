@@ -1,0 +1,7 @@
+# warp 16 under ring: 32 of its 37 firings kept, without firing numbers (the ring wrapped)
+# ktime_query {"function": "csr_spmv", "run_id": "rn_77f7fc09e6834faf528b436d", "sql": "SELECT p.pc, p.loop, s.mark, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med_wait, max(s.wait) AS max_wait, t.n AS trips, t.wait AS sum_wait FROM stamps s JOIN points p ON p.id = s.point LEFT JOIN loop_totals t ON t.warp = s.warp AND t.point = s.point WHERE s.warp = 16 AND p.pc IN ('0x2b0', '0x300') GROUP BY p.pc, s.mark ORDER BY p.pc, min(s.fire)"}
+# recorded 2026-10-16 (sm_120a build)
+
+pc	loop	mark	kept	iter_lo	iter_hi	med_wait	max_wait	trips	sum_wait
+0x2b0	ring	ring	32			806.5	1146		
+0x300	ring	ring	32			329	1180

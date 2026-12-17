@@ -1,0 +1,101 @@
+# __frcp_rn(s) calls a subroutine; its rows, after EXIT, carry the closing brace
+# sass_provenance {"format": "text", "function": "softmax_rows", "rows": [61, 90], "top": 3}
+# recorded 2026-10-16 (sm_89 build)
+
+SASS provenance of softmax_rows: 150 instructions, grouped by sub-expression (by part); rows idx 61..89
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+10 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 23, the 3 largest:
+      54  l:02_reading_sass/01_provenance_and_registers/provenance_and_registers.cu:241  provenance_and_registers.cu:241  direct 54, via inlining 0  | }
+      20  p:126  provenance_and_registers.cu:237  direct 20, via inlining 0  | __expf(v[k] - m)
+      14  p:132  provenance_and_registers.cu:239  direct 14, via inlining 0  | __frcp_rn(s)
+
+instructions:
+  [61] 0x03d0  @!P3 FMUL R5, R5, R5
+      provenance_and_registers.cu:237[20/20]*
+      = __expf(v[k] - m)
+  [62] 0x03e0  FADD R0, R0, R5
+      provenance_and_registers.cu:237[4/4]*
+      = s
+  [63] 0x03f0  SHFL.BFLY PT, R9, R0, 0x10, 0x1f
+      provenance_and_registers.cu:238[1/10] › lessons.cuh:25[1/10]* › sm_30_intrinsics.hpp:448(raw)[6/10]
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [64] 0x0400  FADD R9, R0, R9
+      provenance_and_registers.cu:238[2/10] › lessons.cuh:25[2/10]*
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [65] 0x0410  SHFL.BFLY PT, R2, R9, 0x8, 0x1f
+      provenance_and_registers.cu:238[3/10] › lessons.cuh:25[3/10]* › sm_30_intrinsics.hpp:448(raw)[7/10]
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [66] 0x0420  FADD R2, R9, R2
+      provenance_and_registers.cu:238[4/10] › lessons.cuh:25[4/10]*
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [67] 0x0430  SHFL.BFLY PT, R11, R2, 0x4, 0x1f
+      provenance_and_registers.cu:238[5/10] › lessons.cuh:25[5/10]* › sm_30_intrinsics.hpp:448(raw)[8/10]
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [68] 0x0440  FADD R11, R2, R11
+      provenance_and_registers.cu:238[6/10] › lessons.cuh:25[6/10]*
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [69] 0x0450  SHFL.BFLY PT, R10, R11, 0x2, 0x1f
+      provenance_and_registers.cu:238[7/10] › lessons.cuh:25[7/10]* › sm_30_intrinsics.hpp:448(raw)[9/10]
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [70] 0x0460  FADD R10, R11, R10
+      provenance_and_registers.cu:238[8/10] › lessons.cuh:25[8/10]*
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [71] 0x0470  SHFL.BFLY PT, R13, R10, 0x1, 0x1f
+      provenance_and_registers.cu:238[9/10] › lessons.cuh:25[9/10]* › sm_30_intrinsics.hpp:448(raw)[10/10]
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [72] 0x0480  FADD R13, R10, R13
+      provenance_and_registers.cu:238[10/10] › lessons.cuh:25[10/10]*
+      = v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+  [73] 0x0490  IADD3 R12, R13, 0x1800000, RZ
+      provenance_and_registers.cu:239[2/14]*
+      = __frcp_rn(s)
+  [74] 0x04a0  LOP3.LUT R12, R12, 0x7f800000, RZ, 0xc0, !PT
+      provenance_and_registers.cu:239[3/14]*
+      = __frcp_rn(s)
+  [75] 0x04b0  ISETP.GT.U32.AND P0, PT, R12, 0x1ffffff, PT
+      provenance_and_registers.cu:239[4/14]*
+      = __frcp_rn(s)
+  [76] 0x04c0  @P0 BRA `(.L_x_1)
+      provenance_and_registers.cu:239[5/14]*
+      = __frcp_rn(s)
+  [77] 0x04d0  MOV R10, 0x4f0
+      provenance_and_registers.cu:239[6/14]*
+      = __frcp_rn(s)
+  [78] 0x04e0  CALL.REL.NOINC `($__internal_0_$__cuda_sm20_rcp_rn_f32_slowpath)
+      provenance_and_registers.cu:239[7/14]*
+      = __frcp_rn(s)
+  [79] 0x04f0  IMAD.MOV.U32 R0, RZ, RZ, R9
+      provenance_and_registers.cu:239[8/14]*
+      = __frcp_rn(s)
+  [80] 0x0500  BRA `(.L_x_2)
+      provenance_and_registers.cu:239[9/14]*
+      = __frcp_rn(s)
+  [81] 0x0510  MUFU.RCP R0, R13
+      provenance_and_registers.cu:239[10/14]*
+      = __frcp_rn(s)
+  [82] 0x0520  FFMA R2, R13, R0, -1
+      provenance_and_registers.cu:239[11/14]*
+      = __frcp_rn(s)
+  [83] 0x0530  FADD.FTZ R9, -R2, -RZ
+      provenance_and_registers.cu:239[12/14]*
+      = __frcp_rn(s)
+  [84] 0x0540  FFMA R0, R0, R9, R0
+      provenance_and_registers.cu:239[13/14]*
+      = __frcp_rn(s)
+  [85] 0x0550  BSYNC B0
+      provenance_and_registers.cu:239[14/14]*
+      = __frcp_rn(s)
+  [86] 0x0560  IADD3 R2, P0, R3, c[0x0][0x168], RZ
+      provenance_and_registers.cu:240[1/6]*
+      = y[(size_t)row * 128 + lane + 32 * k]
+  [87] 0x0570  FMUL R9, R8, R0.reuse
+      provenance_and_registers.cu:240[1/4]*
+      = v[k] * inv
+  [88] 0x0580  FMUL R7, R7, R0.reuse
+      provenance_and_registers.cu:240[2/4]*
+      = v[k] * inv
+  [89] 0x0590  FMUL R11, R6, R0.reuse
+      provenance_and_registers.cu:240[3/4]*
+      = v[k] * inv

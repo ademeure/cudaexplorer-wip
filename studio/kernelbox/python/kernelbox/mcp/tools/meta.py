@@ -1030,7 +1030,7 @@ def server_status_tool(st) -> dict[str, object]:
         raw_queue = st.gpu_queue.status
         status["gpu_queue"] = (raw_queue if auth._is_admin()
                                else gpu_tools._public_queue_status(raw_queue))
-    # A deploy loses open submissions (ops/mcp/modal_smoke.py refuses a deploy while any is open).
+    # A deploy loses open submissions (the deploy's smoke check refuses a deploy while any is open).
     status["batch_jobs"] = {"open": st.batch_jobs.open_count()}
     if st.tracker:
         agent = auth.agent_id_var.get()
@@ -1141,7 +1141,8 @@ def server_status_tool(st) -> dict[str, object]:
         # A staged cubin saves the ~0.9 s spawn-arg upload of every warm re-dispatch.
         "run_cubin_cubin_file": True,
         # A compressed cubin (3-4x) keeps a fresh dispatch under Modal's ~8 KiB
-        # inline spawn-arg limit: 146-178 ms spawn instead of 662-710 ms.
+        # inline argument limit of a spawned call: 146-178 ms spawn instead of
+        # 662-710 ms (a SYNC call, _gpu_client._start_call, carries 2 MiB inline).
         "run_cubin_cubin_z64": True,
         "run_cubin_return_head": True,
         "run_cubin_return_bounded": True,

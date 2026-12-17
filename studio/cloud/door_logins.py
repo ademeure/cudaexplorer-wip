@@ -287,9 +287,8 @@ class Fails:
     A table with ``max_keys=None`` drops a key only once all of its tries have aged out. That is the door's table
     of usernames (frontdoor.py Door.name_fails), where a count stays for as long as it limits anyone, so a guesser
     cannot push a username's count out with tries on other names. Each rule weighed before for a full table let a
-    guesser drop the count they chose: the key used longest ago (4fec432e); the key used longest ago among those not
-    yet spent, and once every other key was spent the key used longest ago (ff1c7854); and the key with the fewest
-    tries.
+    guesser drop the count they chose: the key used longest ago; the key used longest ago among those not yet spent,
+    and once every other key was spent the key used longest ago; and the key with the fewest tries.
 
     What bounds the table's size is what makes a key in it: a wrong password from a browser the door does not know,
     of a client it cannot place (a known browser's tries go to NameTries). The try is counted before its hash, and

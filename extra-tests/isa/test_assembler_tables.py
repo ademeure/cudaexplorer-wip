@@ -70,7 +70,9 @@ def round_trip(arch, every_word):
 
 def check_tables(every_word):
     tool(SASS)
-    with ThreadPoolExecutor(len(ARCHES)) as pool:
+    # three at a time: each sass run holds 1.0 to 1.6 GB while it reads a schema (measured with
+    # /usr/bin/time on Linux x86-64), so all seven at once peaked near 9 GB and died under a 6 GB cap
+    with ThreadPoolExecutor(min(3, len(ARCHES))) as pool:
         problems = [p for found in pool.map(round_trip, ARCHES, [every_word] * len(ARCHES)) for p in found]
     assert not problems, "\n".join(problems[:20])
 

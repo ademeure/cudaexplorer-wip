@@ -207,8 +207,8 @@ def _first_sentence(exc) -> str:
 # proved
 _GAP_WORDS = ("the scheduler proved the build but gave a freed row a lower stall than the "
               "compiler's, with too few of ktime's cycles behind it to make up the difference: the "
-              "scheduler runs in exact mode, which checks no latency floor (sass-isa KNOWN_DEFECTS "
-              "D145, D148), so ktime takes only the compiler's stall as safe (D17 THE GAP CHECK)")
+              "scheduler runs in exact mode, which checks no latency floor, so ktime takes only the "
+              "compiler's stall as safe (D17 THE GAP CHECK)")
 
 # What a dual copy built under reschedule says: the record says proven, and this says why
 _RESCHEDULE_DUAL_WORDS = (

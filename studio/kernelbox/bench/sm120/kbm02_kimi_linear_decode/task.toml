@@ -1,0 +1,134 @@
+# kbm02_kimi_linear_decode: KernelBench-Mega 02, one decode step of the
+# Kimi-Linear W4A16 hybrid block in ONE launch (a KernelScope launch plan;
+# studio/kernelscope/docs/PLAN_TASKS.md). A holdout: no ideas in README.md.
+#
+# hidden[2304] bf16 in-out over four layers [KDA, KDA, KDA, MLA], each
+# RMSNorm -> attention -> residual -> RMSNorm -> MoE (top 8 of E + 1
+# shared) -> residual. The worker takes 16 buffers an item (two more for
+# each output it samples), so the weights are packed (README.md has the
+# offsets): every K = 2304 projection in one AWQ triple stacked along N
+# (kn: the KDA q|k|v|g x 3, the MoE gate|up x 4 x (E + 1), kv_b in rows
+# 0..511 of its own 8192 columns, the MLA q|kv_a), every N = 2304
+# projection in one stacked along K (nk: the KDA o_proj x 3, the MLA
+# o_proj, the MoE down x 4 x (E + 1)); the routers and beta_w in one bf16
+# buffer (small, N(0, 0.02)); the conv taps in conv_w (N(0, 0.1)). State,
+# in place: S [3, 32, 128, 128] f32 (N(0, 0.05)); state bf16 (N(0, 0.1)):
+# the KDA conv windows [3, 3, 3, 4096], then the MLA cache [ctx + 1, 576]
+# (c_kv | k_rope; the step writes row ctx). The RMSNorm weights are
+# upstream's ones (never re-initialized): left out. ws is the kernel's
+# workspace (never checked).
+
+grid = "2 * num_sms"
+block = 256
+cooperative = true
+outputs = ["hidden", "S", "state"]
+default_shape = "check_e16_ctx100"
+# element by element, tighter than upstream's cosine >= 0.98 (which a
+# wrong new cache row or a skipped KDA layer's S barely moves). Float32
+# emulations of two kernels (dequantizing like upstream or exactly; other
+# summation order, the absorbed MLA, routing ties to the lower id) against
+# the float64 reference, 3 salts x every variant: hidden within 0.034 + 2%
+# (bf16 flips compound over 8 sub-layers), S within 7e-4 + 2%, state
+# within 0.028 + 2%; every cosine >= 0.9999. Each atol is ~2x that and
+# under the output's median (hidden 0.66, S 0.015, state 0.067), so an
+# all-zero or wrong-scale output fails.
+tol = { hidden = { atol = 0.08, rtol = 0.02 }, S = { atol = 2e-3, rtol = 0.02 }, state = { atol = 0.06, rtol = 0.02 } }
+
+[args]
+hidden = { fill = "randn", n = 2304, seed = 9401, std = 0.25 }
+kn_w_q = { fill = "u4_awq", n = "1152 * (64064 + 8192 * (E + 1))", seed = 9402, pair = 98, cols = "64064 + 8192 * (E + 1)", group = 128, std = 0.02 }
+kn_scales = { fill = "u4_awq_scales", n = "18 * (64064 + 8192 * (E + 1))", seed = 9402, pair = 98, cols = "64064 + 8192 * (E + 1)", group = 128, std = 0.02 }
+kn_zeros = { fill = "u4_awq_zeros", n = "18 * (64064 + 8192 * (E + 1))", seed = 9402, pair = 98, cols = "64064 + 8192 * (E + 1)", group = 128, std = 0.02 }
+nk_w_q = { fill = "u4_awq", n = "(8192 + 2048 * (E + 1)) * 2304", seed = 9403, pair = 99, cols = 2304, group = 128, std = 0.02 }
+nk_scales = { fill = "u4_awq_scales", n = "(128 + 32 * (E + 1)) * 2304", seed = 9403, pair = 99, cols = 2304, group = 128, std = 0.02 }
+nk_zeros = { fill = "u4_awq_zeros", n = "(128 + 32 * (E + 1)) * 2304", seed = 9403, pair = 99, cols = 2304, group = 128, std = 0.02 }
+small = { fill = "randn", n = "2304 * (4 * E + 96)", seed = 9404, std = 0.02 }
+conv_w = { fill = "randn", n = 147456, seed = 9405, std = 0.1 }
+S = { fill = "randn", n = 1572864, seed = 9406, std = 0.05 }
+state = { fill = "randn", n = "110592 + (ctx + 1) * 576", seed = 9407, std = 0.1 }
+ws = { fill = "zero", n = "119808 + cdiv(ctx + 1, 256) * 16448" }
+ctx = "ctx"
+n_exp = "E"
+
+# the check shape on every variant: 16 experts (top 8 of 16) keeps the
+# host's weight draw small; the targets are checked on their args
+[shapes.check_e16_ctx100]
+E = 16
+ctx = 100
+
+# the targets' E = 64 at a small ctx, on its args: every output comes
+# home whole (a target's state is sampled, which can miss most of the new
+# cache row)
+[shapes.check_e64_ctx100]
+check = "args"
+E = 64
+ctx = 100
+
+# upstream's context sweep (benchmarks/mega shapes.py), n_experts 64
+[shapes.ctx2048]
+target = true
+check = "args"
+E = 64
+ctx = 2048
+
+[shapes.ctx8192]
+target = true
+check = "args"
+E = 64
+ctx = 8192
+
+[shapes.ctx16384]
+target = true
+check = "args"
+E = 64
+ctx = 16384
+
+[task]
+name = "kbm02_kimi_linear_decode"
+summary = "KernelBench-Mega 02: one decode step of the Kimi-Linear W4A16 hybrid block (3 KDA + 1 MLA layers, each with a 64-expert MoE) in one launch"
+arch = "sm_120a"
+entry = "kbm02_kimi_linear_decode"
+holdout = true
+
+[task.check]
+reference = "ref.py:kbm02_kimi_linear_decode"
+inout = ["hidden", "S", "state"]
+scratch = ["ws"]
+input_variants = [
+  # hidden at std 2 (8x upstream's), then layer 0's router tied at the
+  # top-8 boundary (one item: the batch's 32 MiB of returned outputs
+  # holds five whole S buffers, the four ctx 100 checks' and ctx 2048's)
+  { name = "big_hidden_tie", args = { hidden = { fill = "randn", n = 2304, seed = 9401, std = 2.0 } }, build = "router_tie" },
+  { name = "frac_zeros", args = { kn_w_q = { fill = "u4_awq", n = "1152 * (64064 + 8192 * (E + 1))", seed = 9402, pair = 98, cols = "64064 + 8192 * (E + 1)", group = 128, std = 0.02, frac = true }, kn_scales = { fill = "u4_awq_scales", n = "18 * (64064 + 8192 * (E + 1))", seed = 9402, pair = 98, cols = "64064 + 8192 * (E + 1)", group = 128, std = 0.02, frac = true }, kn_zeros = { fill = "u4_awq_zeros", n = "18 * (64064 + 8192 * (E + 1))", seed = 9402, pair = 98, cols = "64064 + 8192 * (E + 1)", group = 128, std = 0.02, frac = true }, nk_w_q = { fill = "u4_awq", n = "(8192 + 2048 * (E + 1)) * 2304", seed = 9403, pair = 99, cols = 2304, group = 128, std = 0.02, frac = true }, nk_scales = { fill = "u4_awq_scales", n = "(128 + 32 * (E + 1)) * 2304", seed = 9403, pair = 99, cols = 2304, group = 128, std = 0.02, frac = true }, nk_zeros = { fill = "u4_awq_zeros", n = "(128 + 32 * (E + 1)) * 2304", seed = 9403, pair = 99, cols = 2304, group = 128, std = 0.02, frac = true } } },
+]
+
+[task.sol]
+# per step: every dense weight (the KDA, MLA and shared-expert projections,
+# kv_b's 512 rows, the routers, beta_w, conv_w), the 8 routed experts of
+# each MoE layer, S and the windows read; S, the windows, the new cache
+# row and hidden written; the ctx history rows of the cache read. Resident:
+# what is the same every step and stays in L2 across steps (the dense
+# weights, the shared experts, the routers, S and the windows); streamed:
+# the routed experts (they change with the token), the cache, hidden.
+bytes = "3 * (1152 * 16384 + 18 * 16384 * 4 + 2048 * 2304 + 32 * 2304 * 4 + 2304 * 32 * 2 + 3 * 4096 * 4 * 2) + (1152 * 6720 + 18 * 6720 * 4 + 256 * 8192 + 4 * 8192 * 4 + 2048 * 2304 + 32 * 2304 * 4) + 4 * 2304 * E * 2 + 4 * 9 * (1152 * 2048 + 18 * 2048 * 4 + 512 * 2304 + 8 * 2304 * 4) + 2 * 1572864 * 4 + 2 * 110592 * 2 + ctx * 1152 + 1152 + 2 * 2304 * 2"
+resident = "3 * (1152 * 16384 + 18 * 16384 * 4 + 2048 * 2304 + 32 * 2304 * 4 + 2304 * 32 * 2 + 3 * 4096 * 4 * 2) + (1152 * 6720 + 18 * 6720 * 4 + 256 * 8192 + 4 * 8192 * 4 + 2048 * 2304 + 32 * 2304 * 4) + 4 * 2304 * E * 2 + 4 * (1152 * 2048 + 18 * 2048 * 4 + 512 * 2304 + 8 * 2304 * 4) + 1572864 * 4 + 110592 * 2"
+streamed = "4 * 8 * (1152 * 2048 + 18 * 2048 * 4 + 512 * 2304 + 8 * 2304 * 4) + ctx * 1152 + 2304 * 2"
+written = "1572864 * 4 + 110592 * 2 + 1152 + 2304 * 2"
+resident_args = ["kn_w_q", "kn_scales", "kn_zeros", "nk_w_q", "nk_scales", "nk_zeros", "small", "conv_w", "S", "state"]
+flops = "3 * (2 * 2304 * 16416 + 2 * 4096 * 2304 + 6 * 32 * 128 * 128) + 2 * 2304 * 6720 + 4 * 512 * 4096 + 4 * (ctx + 1) * 32 * 576 + 2 * 4096 * 2304 + 4 * (2 * 2304 * E + 9 * (2 * 2304 * 2048 + 2 * 1024 * 2304))"
+peak_bw = "gddr7"
+peak_flops = "fp32"
+
+[task.timing]
+# warm, as KernelBench-Mega times a step: after the step before it, no L2
+# flush (the bench README's "Speed of light"); the byte kinds above price
+# the resident bytes on the warm L2 curve
+l2_start = "warm"
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/mega/problems/02_kimi_linear_decode"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

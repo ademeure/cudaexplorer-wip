@@ -1,0 +1,10 @@
+# the LEA after the barrier rewrites the STS's address register, so it waits on the STS's read scoreboard
+# sass_deps {"function": "rmsnorm_sass", "idx": 41}
+# recorded 2026-11-28 (sm_120a build)
+
+sass_deps lessons__07-01_gelu_and_rmsnorm_142f473e rmsnorm_sass p3: [41] LEA R21, R20, R0, 0x2 (the UI's #42); [idx] is 0-based
+reads R0 <- [8] LEA R0, R7, R0, 0x18
+reads R20 <- [34] LOP3.LUT R20, R6, 0x1f, RZ, 0xc0, !PT
+writes R21 -> [43] @!P1 LDS R12, [R21]
+waits sb0 <- [38] @!P1 STS [R21], R12 (read barrier)
+  guarded setters (their queue is not proven): [38]

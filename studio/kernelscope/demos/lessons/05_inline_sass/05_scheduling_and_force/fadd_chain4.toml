@@ -1,0 +1,19 @@
+# Launch plan for fadd_chain4 (fadd_chain4, fadd_chain2 and fadd_chain2_text fill
+# the same inputs): one warp. x[i] = i, so y[i] = i + 8 when the chain is
+# right; cycles[i] is each lane's clock difference.
+grid = 1
+block = 32
+atol = 0
+rtol = 0
+bench = { benchtime = 0.1 }
+
+[dims]
+n = 32
+
+[args]
+x = { fill = "seq", n = "n" }
+y = { fill = "zero", n = "n" }
+cycles = { fill = "zero", n = "n" }
+
+[expected]                  # x[i] + 8, every lane
+y = [8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 26.0, 27.0, 28.0, 29.0, 30.0, 31.0, 32.0, 33.0, 34.0, 35.0, 36.0, 37.0, 38.0, 39.0]

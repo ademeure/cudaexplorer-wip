@@ -1,0 +1,38 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "row_sum"
+   },
+   "b": {
+    "function": "row_sum_shfl"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 574.4640082120895,
+  "/b/median_us": 271.36000990867615,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/text": "b row_sum_shfl FASTER -52.9 % (noise 1.3 %; 574.46 -> 271.36 us) vs a row_sum, one dispatch on L4 [<board>], 4 ABBA rounds; outputs PASS",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -52.92278741166869,
+  "/timing/noise_pct": 1.3292252282064585,
+  "/timing/rounds": 4
+ },
+ "step": "ledger_pair",
+ "what": "bench_pair: row_sum against row_sum_shfl in one dispatch on one board, 4 ABBA rounds, B's y held to A's"
+}

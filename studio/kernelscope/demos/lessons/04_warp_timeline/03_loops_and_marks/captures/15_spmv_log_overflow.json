@@ -1,0 +1,31 @@
+{
+ "call": {
+  "args": {
+   "function": "csr_spmv",
+   "gpu_type": "RTX-PRO-6000",
+   "log_overflow": "cap",
+   "loops": "ring"
+  },
+  "tool": "ktime_check"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/blockers": [
+   {
+    "class": "plan",
+    "code": "ktime_selection",
+    "detail": {},
+    "fix": "the message names the fix",
+    "n_rows": 0,
+    "rows": [],
+    "severity": "refuses",
+    "why": "log_overflow 'cap' applies to capture_mode 'direct' with loops 'immediate' only (asked capture_mode 'detailed', loops 'ring')"
+   }
+  ],
+  "/code": "ktime_check_blocked"
+ },
+ "step": "spmv_log_overflow",
+ "what": "log_overflow belongs to direct capture's firing log: here it is refused by name"
+}

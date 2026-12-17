@@ -1,0 +1,20 @@
+{
+ "call": {
+  "args": {
+   "function": "row_cumsum",
+   "source": "# Launch plan for row_cumsum (docs/LAUNCH_PLAN.md): y[r, :] = carry[r] + cumsum(x[r, :]).\n# Two rows of eight, small enough to write the whole answer down below.\ngrid = \"rows\"                  # one block per row: a dims expression\nblock = \"cols\"                 # one thread per element of the row\nsmem = \"cols * 4\"              # the scan's shared array, in bytes\natol = 0                       # the answer is exact: judge it bit for bit\nrtol = 0\noutputs = [\"y\"]                # y is judged; x and carry are inputs\nreadback = { x = \"rows * cols\", y = \"rows * cols\" }   # read both back whole\n\n[dims]\nrows = 2\ncols = 8\n\n[args]\nx = { fill = \"seq\", n = \"rows * cols\", wrap = \"cols\", std = 2.0 }   # 0 1 2 .. 7, 0 1 2 .. 7\ncarry = { fill = \"const\", n = \"rows\", value = 1000 }     # every row starts at 1000\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n\n[expected]\n# 1000 + the triangular numbers c (c + 1) / 2, on both rows\ny = [1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028,\n     1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028]\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "plan_broken",
+  "/error": "the plan does not evaluate (contract: args['x']: ['std'] only mean something on randn (std), or a quantized fill (['e4m3_randn', 'e4m3_randn_scales', 'e4m3_uniform', 'e2m1_randn', 'e2m1_randn_scales', 'e2m1_uniform', 'q2_randn', 'q2_randn_scales', 'q2_uniform', 'ue8m0', 'e5m2', 'nvfp4_randn', 'nvfp4_randn_scales', 'e4m3_f32_randn', 'e4m3_f32_randn_scales', 'u4_awq', 'u4_awq_scales', 'u4_awq_zeros']); help {topic: \"fills\"} lists every fill and its keys) \u2014 not saved; the previous plan is untouched and stays active: runs use it",
+  "/saved": false,
+  "/stage": "contract"
+ },
+ "step": "cumsum_wrong_key",
+ "what": "a fill given a key it does not take (std on seq): refused by name"
+}

@@ -1,0 +1,86 @@
+{
+ "call": {
+  "args": {
+   "as": "hex",
+   "capture_mode": "crash",
+   "detail": "full",
+   "format": "table",
+   "function": "blur5",
+   "gpu_type": "L4",
+   "lanes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "warps": {
+    "cta": 0,
+    "warp": "all"
+   }
+  },
+  "tool": "sass_trace"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/capture_mode": "crash",
+  "/run_id": "rn_39ea7a8ff7eb0d0822e7a8d3",
+  "/sasstrace/stopped/error": "Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_ADDRESS (700)",
+  "/sasstrace/stopped/reads": [
+   {
+    "phase": "after_error",
+    "t_s": 0.4988
+   }
+  ],
+  "/sasstrace/stopped/trigger": "error",
+  "/sasstrace/stopped/warps/0": {
+   "last": {
+    "ahead": [
+     {
+      "pc": 208,
+      "sass": "LDG.E.CONSTANT R0, [R2.64]"
+     }
+    ],
+    "next": {
+     "pc": 208,
+     "sass": "LDG.E.CONSTANT R0, [R2.64]"
+    },
+    "pc": 192,
+    "row": 12,
+    "sass": "IMAD.WIDE.U32 R4, R4, R13.reuse, c[0x0][0x160]",
+    "seq": 14,
+    "suspects": [
+     {
+      "pc": 208,
+      "sass": "LDG.E.CONSTANT R0, [R2.64]"
+     }
+    ]
+   },
+   "records": 15,
+   "state": "stopped",
+   "warp": 0
+  },
+  "/sasstrace/summary": {
+   "headline": "CRASH (CUDA_ERROR_ILLEGAL_ADDRESS); warp 0 last wrote at 0xc0 IMAD.WIDE.U32 R4, R4, R13.reuse, c[0x0][0x160], then the fault if this warp faulted: 0xd0 LDG.E.CONSTANT R0, [R2.64] (+7 more warp(s)) \u2014 131 record(s) from 8 of 8 warp(s), 34 slot(s) over 27 rows",
+   "lost": 0,
+   "records": 131,
+   "slots": 34,
+   "warps_seen": 8
+  },
+  "/sasstrace/warnings": [
+   "10 unreachable row(s) (the padding after the last EXIT, or dead code) are not copied",
+   "the declared register count grows 16 -> 23 for 7 fresh register(s); register-limited warps per SM 48 -> 48 (both paths pay it)",
+   "the assembler here encoded 6 copied row(s) with instruction bits the compiler did not write (LDG 5, STG 1); the copy carries the compiler's bits",
+   "the exact build's floor audit found 56 window(s) below the nvidia_mimicry floors (probe builds fill in exact on purpose; rows [89, 100, 111, 122, 133, 145, 155, 156] of the applied program): the scheduler trusts exact's own floor there",
+   "crash mode: one traced launch with no base run and no numeric gate, so nothing checks that the traced run computed what the kernel as built computes"
+  ],
+  "/text": "warp 0: 15 of 15 record(s) from offset 0\n  seq  row     pc dest      exec          l0         l1         l2         l3  sass\n    0    0    0x0 R1    0xffffffff  0x00fffdc0 0x00fffdc0 0x00fffdc0 0x00fffdc0  MOV R1, c[0x0][0x28]\n    1    1   0x10 R12   0xffffffff  0x00000000 0x00000000 0x00000000 0x00000000  S2R R12, SR_CTAID.X\n    2    2   0x20 R3    0xffffffff  0x00000000 0x00000001 0x00000002 0x00000003  S2R R3, SR_TID.X\n    3    3   0x30 R12   0xffffffff  0x00000000 0x00000001 0x00000002 0x00000003  IMAD R12, R12, c[0x0][0x0], R3\n    4    4   0x40 P0    0xffffffff  0x00000000 0x00000000 0x00000000 0x00000000  ISETP.GE.U32.AND P0, PT, R12, c[0x0][0x170], PT\n    5    6   0x60 R2    0xffffffff  0xfffffffe 0xffffffff 0x00000000 0x00000001  IADD3 R2, R12.reuse, -0x2, RZ\n    6    7   0x70 UR4   0xffffffff  0x00000000 0x00000000 0x00000000 0x00000000  ULDC.64 UR4, c[0x0][0x118]\n    7    7   0x70 UR5   0xffffffff  0x00000000 0x00000000 0x00000000 0x00000000  ULDC.64 UR4, c[0x0][0x118]\n    8    8   0x80 R13   0xffffffff  0x00000004 0x00000004 0x00000004 0x00000004  MOV R13, 0x4\n    9    9   0x90 R4    0xffffffff  0xffffffff 0x00000000 0x00000001 0x00000002  IADD3 R4, R12, -0x1, RZ\n   10   10   0xa0 R2    0xffffffff  0xfffffff8 0xfffffffc 0x00000000 0x00000004  IMAD.WIDE.U32 R2, R2, R13, c[0x0][0x160]\n   11   10   0xa0 R3    0xffffffff  0x00005007 0x00005007 0x00005004 0x00005004  IMAD.WIDE.U32 R2, R2, R13, c[0x0][0x160]\n   12   11   0xb0 R8    0xffffffff  0x00000001 0x00000002 0x00000003 0x00000004  IADD3 R8, R12, 0x1, RZ\n   13   12   0xc0 R4    0xffffffff  0xfffffffc 0x00000000 0x00000004 0x00000008  IMAD.WIDE.U32 R4, R4, R13.reuse, c[0x0][0x160]\n   14   12   0xc0 R5    0xffffffff  0x00005007 0x00005004 0x00005004 0x00005004  IMAD.WIDE.U32 R4, R4, R13.reuse, c[0x0][0x160]\n",
+  "/warps": {
+   "count": 8,
+   "first": 0
+  }
+ },
+ "step": "crash_trace",
+ "what": "sass_trace in crash mode on all 8 warps of block 0: what each warp wrote before the fault"
+}

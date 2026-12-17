@@ -1,0 +1,18 @@
+# Launch plan for causal_conv1d and causal_conv1d_fixed (the same inputs):
+# 64 channels x 1024 time steps, f32, one thread per output. Warp 0 is
+# channel 0, t = 0..31: the boundary.
+grid = "ceil_div(n, 256)"
+block = 256
+trace = { warp = 0 }
+
+[dims]
+C = 64
+T = 1024
+n = "C * T"
+
+[args]
+x = { fill = "randn", n = "n", seed = 21 }
+w = { fill = "randn", n = "C * 4", std = 0.5, seed = 22 }
+y = { fill = "zero", n = "n" }
+T = "T"
+n = "n"

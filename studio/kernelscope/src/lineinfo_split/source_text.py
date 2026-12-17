@@ -118,7 +118,7 @@ def refuse_files_under(root: str, inclusions, search_dirs: Sequence[str] = (), s
     in its own words.
 
     The refusal exists because KernelScope decodes, rewrites or stores the person's own source; a file
-    only nvcc reads loses nothing (the owner's ruling on the reported case and the reported case). So a file outside ``root``,
+    only nvcc reads loses nothing. So a file outside ``root``,
     the toolkit's or a library's, is never refused, and neither is a file under ``root`` that the
     compile found only through a header-search directory that is a strict subdirectory of ``root``,
     such as ``-I third_party/lib``: it compiles with its own bytes. A file is the person's, and is

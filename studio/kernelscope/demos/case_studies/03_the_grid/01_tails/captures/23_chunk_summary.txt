@@ -1,0 +1,6 @@
+# the chunked launch's warp lives and SM finishing times, the same query as seq_summary
+# ktime_query {"run_id": "rn_aa64445b64ff8b33b6ae165e", "sql": "SELECT count(*) AS warps, round(us(median(cy)), 1) AS med_life_us, round(us(max(cy)), 1) AS max_life_us, round(us(pctl(t_exit, 50)), 1) AS half_done_us, round(us(pctl(t_exit, 90)), 1) AS p90_done_us, round(us(max(t_exit)), 1) AS last_done_us, (SELECT count(*) FROM sms) AS sms_used, (SELECT round(us(min(t_exit)), 1) FROM sms) AS first_sm_done_us, (SELECT round(us(median(t_exit)), 1) FROM sms) AS med_sm_done_us, (SELECT median(busy) FROM sms) AS med_sm_busy_pct FROM warps"}
+# recorded 2026-10-18 (sm_89 build)
+
+warps	med_life_us	max_life_us	half_done_us	p90_done_us	last_done_us	sms_used	first_sm_done_us	med_sm_done_us	med_sm_busy_pct
+2048	110.1	136.3	110.5	135.4	137.4	58	118.3	136.3	99

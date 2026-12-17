@@ -32,8 +32,9 @@ def select_gpu(available, label):
     raise SystemExit("Choose a GPU supported by this checkout. Available cards are " + ", ".join(available) + ".")
 
 
-def scoped_client(record: Path, stack) -> dict[str, str]:
-    """Use the agent credential only. Never inherit a different account or ask the viewer to use it."""
+def kernelbox_access(record: Path) -> tuple[str, str]:
+    """(url, agent token) of the KernelBox in a private installation record of uv run deploy.py.
+    SystemExit says what is wrong with any other file."""
     try:
         st = record.lstat()
         if (not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077 or st.st_uid != os.getuid()):
@@ -48,7 +49,40 @@ def scoped_client(record: Path, stack) -> dict[str, str]:
             raise ValueError
     except (ValueError, TypeError, KeyError, OSError):
         raise SystemExit("Use the private cudaexplorer.json named by uv run deploy.py.") from None
+    return url, token
 
+
+def find_kernelbox(root: Path, workspace: str | None) -> tuple[Path | None, str | None]:
+    """The record of a uv run deploy.py installation with GPU workers in the Modal workspace ``workspace``, the
+    active profile's, under ``root`` (modal_account.config_root), as (path, None), or (None, why there is none to
+    choose). The full installation in its default environment comes first, then KernelBox alone, then the newest
+    in any other environment. A record of another workspace never counts, because the compiler runs in the active
+    one, and GPU work would then go to an account this computer is not using; with ``workspace`` None (it could not
+    be told) none counts. A removed environment's record is renamed <env>.removed-<time> and never matches."""
+    found, elsewhere = [], set()
+    for path in root.glob("*/*/cudaexplorer.json"):
+        if ".removed-" in path.parent.name:
+            continue
+        try:
+            kernelbox_access(path)
+        except SystemExit:
+            continue
+        if path.parent.parent.name != workspace:
+            elsewhere.add(path.parent.parent.name)
+            continue
+        rank = {"cudaexplorer": 0, "cudaexplorer-kbox": 1}.get(path.parent.name, 2)
+        found.append((rank, -path.lstat().st_mtime, str(path)))
+    if found:
+        return Path(min(found)[2]), None
+    if elsewhere:
+        active = f"the active one, {workspace}" if workspace else "the active one, which could not be told"
+        return None, f"records of other Modal workspaces ({', '.join(sorted(elsewhere))}) than {active}"
+    return None, None
+
+
+def scoped_client(record: Path, stack) -> dict[str, str]:
+    """Use the agent credential only. Never inherit a different account or ask the viewer to use it."""
+    url, token = kernelbox_access(record)
     # The existing client reads boundaries by path. Keep the short-lived file in
     # the same private configuration directory. Only the serve gets its path.
     folder = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=record.parent, prefix=".local-")))
@@ -123,12 +157,14 @@ def local_clients(port: int, folder: Path, *, gpu: bool) -> tuple[Path, Path, di
     return tokens, record, settings
 
 
-def studio_session(port: int, folder: Path, *, worker: Path | None, provider: str | None) -> Path:
+def studio_session(port: int, folder: Path, *, worker: Path | None, provider: str | None,
+                   launch_key: str | None = None) -> Path:
     """Expose this loopback workspace to the same CLI used on Modal.
 
     The studio accepts MCP at its own local endpoint. The CLI only needs the port
-    and which provider can run GPU work. The worker's agent stays separate from
-    the worker credentials used by the studio.
+    and which provider can run GPU work, and on a Mac the launch key that every
+    request must carry (rsi_core.launch_key). The worker's agent stays separate
+    from the worker credentials used by the studio.
     """
     from rsi_core.secrets import write_secret_file
 
@@ -138,5 +174,8 @@ def studio_session(port: int, folder: Path, *, worker: Path | None, provider: st
     else:
         record = worker
         data = json.loads(record.read_bytes())
-    data.update(kernelbox_only=False, studio={"port": port, "gpu_provider": provider})
+    studio = {"port": port, "gpu_provider": provider}
+    if launch_key:
+        studio["launch_key"] = launch_key
+    data.update(kernelbox_only=False, studio=studio)
     return write_secret_file(record, json.dumps(data))

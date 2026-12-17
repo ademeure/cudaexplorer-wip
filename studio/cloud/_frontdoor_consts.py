@@ -24,13 +24,19 @@ VIEWER_BASE = "/isa"
 #: once and every one past the second was refused, which left the page at "Loading…". Each read that waits,
 #: for either turn, holds a thread of the door's, so at most VISITOR_ISA_QUEUE_PER_ADDRESS of one address's reads wait
 #: at once and at most VISITOR_ISA_QUEUE of all visitors', and a read past either is told at once that the viewer is
-#: busy. Visitors' reads of the viewer so hold at most VISITOR_ISA_QUEUE + VISITOR_ISA_AT_ONCE of the door's
-#: DOOR_MAX_CONNECTIONS threads, on a door that cannot tell clients apart too (Door._client_addr). A read whose client
-#: closes its connection while it waits gives its place up within VISITOR_ISA_LOOK_S, so clients that send reads and
-#: leave hold no place in the line
+#: busy. Visitors' reads of the viewer so hold at most VISITOR_ISA_QUEUE + VISITOR_ISA_AT_ONCE +
+#: VISITOR_ISA_FILES_AT_ONCE of the door's DOOR_MAX_CONNECTIONS threads, on a door that cannot tell clients apart too
+#: (Door._client_addr). A read whose client closes its connection while it waits gives its place up within
+#: VISITOR_ISA_LOOK_S, so clients that send reads and leave hold no place in the line
 VISITOR_ISA_AT_ONCE, VISITOR_ISA_PER_ADDRESS, VISITOR_ISA_WAIT_S, VISITOR_ISA_QUEUE_PER_ADDRESS = 6, 2, 20.0, 32
 VISITOR_ISA_QUEUE = 128
 VISITOR_ISA_LOOK_S = 0.5
+#: the viewer's scripts and styles (door_preview.isa_code_file, each under 256 KiB) take turns of their own kind, so an
+#: Atlas pane's frame, which loads about 30 of them before it can say ready, never waits behind other visitors' reads of
+#: the viewer's API: at most VISITOR_ISA_FILES_AT_ONCE at once, VISITOR_ISA_FILES_PER_ADDRESS of them from one
+#: address, each waiting in the same line as the other reads. Visitors so hold at most VISITOR_ISA_AT_ONCE +
+#: VISITOR_ISA_FILES_AT_ONCE of the viewer's 64 connections, and the rest stay the signed-in people's
+VISITOR_ISA_FILES_AT_ONCE, VISITOR_ISA_FILES_PER_ADDRESS = 24, 6
 #: What such a read is told (Door._visitor_isa_busy), and the seconds after which it may come again, which the
 #: answer's Retry-After names. A visitor's browser comes again by itself. A page load gets a small page that loads
 #: itself again after the wait. On the viewer's pages the door's script (_frontdoor_tokens._visitor_retry) sends a
@@ -271,10 +277,13 @@ SIGN_IN_WRONG = "Wrong username or password."
 SIGN_IN_LIMITED = "Too many failed logins. Try again in a few minutes."
 #: what the owner's first login asks for, which a page's script never holds (Door._owner_proof_refusal): a new owner
 #: sign-in link, or the owner token
-OWNER_PROOF_ASKED = ("Your first login asks for a new owner sign-in link. Use uv run deploy.py open on the studio's "
+#: the command that prints a new owner sign-in link where a hosted studio was installed; a self-hosted door names its
+#: own installation's (make_server's open_command, _kg_common.owner_open_command), and "{open}" below is that command
+OPEN_COMMAND = "uv run deploy.py open"
+OWNER_PROOF_ASKED = ("Your first login asks for a new owner sign-in link. Use {open} on the studio's "
                      "machine and paste the link it prints, or paste the owner token. If this page has no field for "
                      "it, reload the page.")
-OWNER_PROOF_WRONG = ("That is neither a new owner sign-in link of this studio nor its owner token. Use uv run deploy.py open "
+OWNER_PROOF_WRONG = ("That is neither a new owner sign-in link of this studio nor its owner token. Use {open} "
                      "again and paste the new link it prints.")
 #: The words of KernelScope's first messages, which its owner writes in studio/kernelscope/webui/first_words.md: the
 #: door says the login page's (signin_page) and the sign-in dialog's refusal of a visitor's request (Door._gate), and

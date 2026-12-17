@@ -1,0 +1,358 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "masked_avg4_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_avg_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "avg_bind",
+   "what": "masked_avg4_sass's dry run: five instances, four of block 0 (one per unrolled tap) and one of block 1, each with its own registers and rows"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "masked_avg4_sass",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "02_avg_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "avg_patch",
+   "what": "masked_avg4_sass's patch: all five instances, verified before the reply; the count stays at 14"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "masked_avg4_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "03_avg_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "avg_sass",
+   "what": "masked_avg4_sass patched: four copies of block 0, each branching to its own end, then block 1"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "masked_avg4_cuda",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "04_avg_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "avg_cuda",
+   "what": "masked_avg4_cuda: the digest of y, and its time"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "masked_avg4_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_e2172d147268e50f1c007a88"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "05_avg_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "avg_same_as",
+   "what": "masked_avg4_sass held to masked_avg4_cuda's y bit for bit, and its time"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "masked_avg4_cuda"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "06_avg_cuda_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "avg_cuda_sass",
+   "what": "masked_avg4_cuda as ptxas compiled it: every load first, the taps as predicated rows, no branch"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "masked_avg4_guarded",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "07_guarded_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "guarded_patch",
+   "what": "masked_avg4_guarded's patch, verified before the reply: twelve loads in flight hold its count at 23"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "masked_avg4_guarded",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_e2172d147268e50f1c007a88"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "08_guarded_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "guarded_same_as",
+   "what": "masked_avg4_guarded, with every load first and guards instead of a branch, held to masked_avg4_cuda bit for bit, and its time"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "masked_avg4_guarded"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "09_guarded_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "guarded_sass",
+   "what": "masked_avg4_guarded as it ships: the twelve loads first, then four copies of the guarded tap"
+  },
+  {
+   "call": {
+    "args": {
+     "blocks": [
+      0,
+      1
+     ],
+     "function": "masked_avg4_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "marks": false,
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "10_avg_trace.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "avg_trace",
+   "what": "a block trace of masked_avg4_sass's two blocks, one firing kept per thread and point: block 0 fires four times, so the capture is partial"
+  },
+  {
+   "call": {
+    "args": {
+     "blocks": [
+      0
+     ],
+     "function": "masked_avg4_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "iters": 4,
+     "marks": false,
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "11_avg_trace_tap.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "avg_trace_tap",
+   "what": "block 0 alone with iters 4: every firing of every instance, complete"
+  },
+  {
+   "call": {
+    "args": {
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "12_lse_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "lse_patch",
+   "what": "the patch of every block in the file, verified before the reply"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "row_lse_cuda",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "13_lse_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "lse_cuda",
+   "what": "row_lse_cuda: the digest of lse"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "row_lse_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_eaca6f6f34341df2720d980a"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "14_lse_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "lse_same_as",
+   "what": "row_lse_sass held to row_lse_cuda's lse bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "blocks": [
+      3
+     ],
+     "function": "row_lse_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "iters": 4,
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "15_lse_trace.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "lse_trace",
+   "what": "the block trace of row_lse_sass: block 3 inside the loop, its first 4 firings per lane, plus the __trace__ points"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "row_lse_bug",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_eaca6f6f34341df2720d980a"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "16_bug_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "bug_same_as",
+   "what": "row_lse_bug held to row_lse_cuda's lse: it differs, and the run cannot say where"
+  },
+  {
+   "call": {
+    "args": {
+     "blocks": [
+      4
+     ],
+     "function": "row_lse_bug",
+     "gpu_type": "RTX-PRO-6000",
+     "iters": 4,
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "17_bug_trace.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "bug_trace",
+   "what": "the block trace of row_lse_bug (block 4): the first firing whose value differs, and what fed it"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_3c5d31491b9fb3b68a4a",
+     "lanes": "0-3"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "18_bug_sass_values.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "bug_sass_values",
+   "what": "the SASS side's values, lanes 0-3, every kept firing"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_0d2602e7d280388853a7",
+     "lanes": "0-3"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "19_bug_ref_values.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "bug_ref_values",
+   "what": "the else side's values, the same lanes and firings"
+  },
+  {
+   "call": {
+    "args": {
+     "blocks": [
+      4
+     ],
+     "function": "row_lse_bug",
+     "gpu_type": "RTX-PRO-6000",
+     "marks": false,
+     "reference": false,
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "20_bug_sass_only.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "bug_sass_only",
+   "what": "reference: false, marks: false, iters 1 (the default): one side, the last firing, no diff"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "05-03_instances_and_block_trace",
+ "recorded": "2026-10-17",
+ "schema": "kscope-lesson-captures@1"
+}

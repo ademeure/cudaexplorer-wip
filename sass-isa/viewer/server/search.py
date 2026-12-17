@@ -1,7 +1,8 @@
 """Corpus search and the kernel view (VIEWER plan P3). /api/search: a regex over every corpus SASS
 instruction, or with q2 an adjacent-pair search, with arch, PTX, source, dependency, stall and
 cubin-name filters (ranked and paged in Rust by the packed helper, else ripgrep over index.tsv).
-/api/kernel expands one kernel; /api/corpus_meta, /api/corpus_names and /api/isa_search describe the index and the schema. State lives on `app.search`.
+/api/kernel expands one kernel; /api/corpus_meta, /api/corpus_names, /api/isa_search and
+/api/isa_forms describe the index and the schema. State lives on `app.search`.
 
 After the idle sweep stopped a helper (corpus.py), /api/search answers `starting` at once while it
 starts again, and every other read through a helper waits for it: /api/kernel's, /api/witness's
@@ -1292,6 +1293,37 @@ def api_isa_search(app, query_string: str) -> dict:
         return {"ok": False, "error": app.schema_request_error(requested_arch)}
     variants = (ctx["schema"] if ctx else app.schema).get("variants") or {}
     return VS.isa_search(variants, q)
+
+
+def api_isa_forms(app, query_string: str = "") -> dict:
+    """Form search (tools/isa_forms.py, docs/isa-forms.md) over the schema-bound form index;
+    totals are exact. Without a built index it refuses and names the command that builds one."""
+    qs = _qs(query_string)
+    arch = (qs.get("arch", [app.arch])[0] or app.arch).strip().lower()
+    if arch not in app.arch_paths:
+        return {"ok": False, "error": app.schema_request_error(arch)}
+    raw_q = qs.get("q", [""])[0]
+    q = raw_q.strip()
+    if not q:
+        return {"ok": False, "error": "empty query"}
+    if len(q) > 256:
+        return {"ok": False, "error": "query too long"}
+    scope = (qs.get("scope", [""])[0] or "").strip() or None
+    any_order = (qs.get("any_order", ["0"])[0] or "0") not in ("0", "", "false")
+    if app.cfg.public:
+        # A public viewer's visitors are anyone: their text goes to ripgrep's backtracking PCRE2 as
+        # literal text, each word on its own when any_order splits it; scope is escaped already.
+        q = " ".join(_re.escape(t) for t in q.split()) if any_order else _re.escape(q)
+    try:
+        limit, offset = _limit_offset(qs, 100, 500)
+    except ValueError:
+        return {"ok": False, "error": "bad limit/offset"}
+    import isa_forms as IF
+    res = IF.search(None, arch, q, any_order=any_order, scope=scope,
+                    limit=limit, offset=offset)
+    if app.cfg.public and "q" in res:
+        res["q"] = raw_q
+    return res
 
 
 def api_corpus_meta(app, query_string: str = "") -> dict:

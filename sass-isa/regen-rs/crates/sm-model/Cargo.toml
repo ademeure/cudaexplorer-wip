@@ -1,0 +1,15 @@
+[package]
+name = "sm-model"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+description = "Cycle-level NVIDIA SM performance model (Phase 2: single-warp occupancy; Phase 3: multi-warp SM). Emits a Perfetto-shaped trace."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+anyhow = "1"
+
+[[bin]]
+name = "sm-model"
+path = "src/main.rs"

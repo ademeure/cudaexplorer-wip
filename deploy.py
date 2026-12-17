@@ -532,20 +532,6 @@ def request_id(conf):
         return path, name
 
 
-def sign_in():
-    """Open Modal's sign-in page, then start again so that the new account is loaded."""
-    if not sys.stdin.isatty() or os.environ.get("CUDAEXPLORER_SIGNED_IN"):
-        raise SystemExit("Sign in to Modal with uv run deploy.py login and try again.")
-    print("Sign in to Modal to continue.", flush=True)
-    login()
-    os.execve(sys.executable, [sys.executable, *sys.argv], dict(os.environ, CUDAEXPLORER_SIGNED_IN="1"))
-
-
-def login():
-    if subprocess.run([sys.executable, "-I", "-m", "modal", "token", "new"]).returncode:
-        raise SystemExit("Modal sign-in did not finish. Run uv run deploy.py login to try again.")
-
-
 def to_clipboard(text):
     """Whether ``text`` is now on the clipboard. A server without a display has none."""
     for tool in (["pbcopy"], ["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "-ib"]):
@@ -866,16 +852,6 @@ class ModalLog(io.TextIOBase):
             print(f"The whole log is in {self.path}.", flush=True)
 
 
-def call(run, *request):
-    """Run the installer. Modal can refuse the first calls in an environment that is only seconds old."""
-    for wait in (3, 6, 12):
-        try:
-            return run.remote(*request)
-        except modal.exception.PermissionDeniedError:
-            time.sleep(wait)
-    return run.remote(*request)
-
-
 def submit(app, run, args, conf, timings, start, release):
     record = conf / (APP + ".json")
     with ModalLog(conf / f"{args.command}.log", start, args.verbose) as log, contextlib.ExitStack() as stack:
@@ -899,7 +875,7 @@ def submit(app, run, args, conf, timings, start, release):
             if os.environ.get(name):
                 settings[name] = os.environ[name]
         try:
-            result = call(run, args.env, args.command, options, args.kernelbox_only, release, settings)
+            result = account.call(run, args.env, args.command, options, args.kernelbox_only, release, settings)
         except RuntimeError:
             # The installer itself ended, and released its lock. An interrupted one is resumed by its name.
             if pending:
@@ -911,7 +887,7 @@ def submit(app, run, args, conf, timings, start, release):
         # An interrupted first install can leave the apps deployed without a local record.
         if need_tokens(record, result):
             recovery = ["--app", APP, "--installer-request", uuid.uuid4().hex]
-            result = call(run, args.env, "tokens", recovery, args.kernelbox_only, release)
+            result = account.call(run, args.env, "tokens", recovery, args.kernelbox_only, release)
             result.pop("_timing", None)
         timings["request_s"] = round(time.monotonic() - then, 4)
         return result
@@ -988,7 +964,7 @@ def run_command(args, suffix, start, timings):
         args.command = "install"
     os.environ["MODAL_ENVIRONMENT"] = args.env
     if args.command == "login":
-        return login()
+        return account.login()
     if args.command not in ("info", "verify", "stop", "open", "idle"):
         then = time.monotonic()
         commit, epoch, items = snapshot()
@@ -1010,7 +986,7 @@ def run_command(args, suffix, start, timings):
         try:
             account.check_token()
         except account.Refused:
-            sign_in()
+            account.sign_in()
     if args.command == "stop":
         dedicated_environment(args)
         stop_apps(args)

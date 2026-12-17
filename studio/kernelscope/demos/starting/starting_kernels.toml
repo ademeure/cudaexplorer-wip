@@ -7,6 +7,13 @@ name = "demo_saxpy_fma"
 default = true
 compare = true
 
+# A guest who is not signed in sees this kernel in the door's preview, in
+# place of the default. Its top comment says that guests can only compile.
+[[kernel]]
+source = "starting/guest_kernel"
+name = "guest_kernel"
+guest = true
+
 [[kernel]]
 template = "sass_playground"
 name = "base_sass"
@@ -22,12 +29,26 @@ name = "demo_registers"
 compare = true
 
 [[kernel]]
+template = "sass_microbench"
+name = "base_microbenchmark"
+
+[[kernel]]
 template = "multi_file"
 name = "base_multifile"
 
 [[kernel]]
 source = "tutorial/inline_sass_tour"
 name = "demo_inline_sass"
+compare = true
+
+[[kernel]]
+source = "tutorial/softmax_rows"
+name = "demo_softmax_rows"
+compare = true
+
+[[kernel]]
+source = "tutorial/crash_hang_debug"
+name = "demo_crash_hang_debug"
 compare = true
 
 [[kernel]]
@@ -46,8 +67,28 @@ name = "demo_warp_timeline"
 compare = true
 
 [[kernel]]
+source = "tutorial/raw_sass"
+name = "demo_raw_sass"
+compare = true
+
+[[kernel]]
+source = "tutorial/pipes"
+name = "demo_pipes_perf"
+compare = true
+
+[[kernel]]
 source = "tutorial/plans_timing"
 name = "demo_plans_timing"
+compare = true
+
+[[kernel]]
+source = "tutorial/mma_tile"
+name = "demo_tensor_core_profiling"
+compare = true
+
+[[kernel]]
+source = "tutorial/tma_ring"
+name = "demo_tma_ring_timeline"
 compare = true
 
 [[kernel]]

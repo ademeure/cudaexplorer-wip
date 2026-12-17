@@ -8,10 +8,17 @@ it as the expected verdict when the plan has none. Outputs compare only when
 ``inputs_key`` matches (sizes, types, fills and scalars, not geometry);
 otherwise the answer is ``not_comparable``, never a match.
 
-Only readback_storage "full" hashes whole buffers. A run that reads back only the selected
-elements ("selected", or "auto", the default, once its buffers total 1 MiB) has null digests, so a
-same_as run takes "full" unless it names another storage (one that selects is refused), and a
-baseline whose every digest is null is refused before the GPU (:func:`check_request`).
+Readback_storage "full" hashes every buffer whole. A single run that reads back only the selected
+elements ("selected", or "auto", the default, once its buffers total 1 MiB) still has the worker
+hash each output buffer up to OUTPUT_DIGEST_MAX_BYTES whole (:func:`digest_outputs`), and its other
+digests are null. A same_as run takes "full" unless it names another storage (one that selects is
+refused), and a baseline whose every digest is null is refused before the GPU (:func:`check_request`).
+
+``same_as: "auto"`` (the page's Run when the plan has no expected outputs) picks its baseline after
+the run (:func:`auto_baseline`): the newest earlier run of the same function whose shared inputs
+print the same and that kept a digest of every output this run hashed. That run is the last one,
+never one known to be right, so its answer is "same as" or "changed" and never a pass or a fail
+(run_outcome.py). It keeps the default storage and is never refused: with no baseline it says so.
 """
 from __future__ import annotations
 
@@ -33,6 +40,12 @@ UNFINGERPRINTABLE = "unfingerprintable"
 _MEASURED_FILLS = ("page_side", "side_hash")
 _RUN_ID = re.compile(r"rn_[0-9a-f]{24}")
 STATES = ("identical", "differ", "incomplete", "not_comparable")
+# same_as "auto": the baseline is the last comparable run (auto_baseline), and "none" says there was none
+AUTO = "auto"
+NO_BASELINE = "none"
+# a selecting single run's worker hashes each output buffer up to this size whole (one pass over its
+# bytes; nothing more comes back), so a later run's same_as can judge it
+OUTPUT_DIGEST_MAX_BYTES = 64 << 20
 # a plain rindex.json in a data dir without an item store is read whole only below exp_tree's
 # catalog cap (exptree.MAX_JSON_BYTES)
 _LEGACY_MAX_BYTES = 64 * 1024 * 1024
@@ -204,8 +217,18 @@ def check_request(body: dict, data_dir: str) -> Optional[str]:
         if body.get("same_as_outputs") is not None:
             return "'same_as_outputs' names outputs of a 'same_as' compare: pass same_as too"
         return None
+    if rid == AUTO:
+        # an early run's collected result is judged as it finishes, so a token passes (the page sends
+        # its Run's body, auto included, to collect one)
+        if body.get("same_as_outputs") is not None:
+            return ("'same_as_outputs' names a 'same_as' run's outputs; same_as \"auto\" compares every "
+                    "output this run hashes")
+        if body.get("compare"):
+            return "same_as \"auto\" judges a single run against the last one; a compare judges side 1 by side 0"
+        return None
     if not isinstance(rid, str) or not _RUN_ID.fullmatch(rid):
-        return "'same_as' must be a stored run's run_id (rn_ + 24 hex; runs lists them)"
+        return ("'same_as' must be a stored run's run_id (rn_ + 24 hex; runs lists them), or \"auto\" "
+                "for the last comparable run")
     names = body.get("same_as_outputs")
     if names is not None and (not isinstance(names, list) or not names or not all(
             isinstance(n, str) and n for n in names)):
@@ -234,9 +257,97 @@ def check_request(body: dict, data_dir: str) -> Optional[str]:
 
 
 def asks_digests(body: dict) -> bool:
-    """Whether a run request compares whole-buffer digests (``same_as``, ``same_as_outputs``), so
-    its own run must take them: absent, its readback_storage is "full" (serve/run/prepare.py)."""
-    return body.get("same_as") is not None or body.get("same_as_outputs") is not None
+    """Whether a run request compares whole-buffer digests of a named run (``same_as``,
+    ``same_as_outputs``), so its own run must take them: absent, its readback_storage is "full"
+    (serve/run/prepare.py). same_as "auto" keeps the default storage, whose output digests it reads."""
+    return (body.get("same_as") is not None and body.get("same_as") != AUTO) or \
+        body.get("same_as_outputs") is not None
+
+
+def digest_outputs(args_spec, meta) -> list:
+    """``args_spec`` with ``digest: True`` on each output buffer up to OUTPUT_DIGEST_MAX_BYTES, which
+    the item builder turns into a whole-buffer hash on the worker however little of the buffer comes
+    back (mcp_item_build._plain). An output is a buffer the plan does not name an input, and that is
+    not read-only, a probe, a pack member or a table the worker measures; one that reads nothing back
+    keeps its return as it is (mode "none", which asks no hash)."""
+    from ..abi import ELEM_BYTES
+    out = []
+    for pi, a in enumerate(args_spec if isinstance(args_spec, list) else []):
+        m = meta[pi] if isinstance(meta, list) and pi < len(meta) and isinstance(meta[pi], dict) else {}
+        n = int(a.get("count") or 0) * ELEM_BYTES.get(a.get("elem"), 0) if isinstance(a, dict) else 0
+        if (isinstance(a, dict) and a.get("kind") == "buffer" and m.get("role") != "input"
+                and a.get("read_only") is not True and not a.get("probe") and not m.get("probe")
+                and not isinstance(a.get("pack"), dict) and a.get("init") not in _MEASURED_FILLS
+                and int(a.get("read_back") or 0) > 0 and 0 < n <= OUTPUT_DIGEST_MAX_BYTES):
+            a = dict(a, digest=True)
+        out.append(a)
+    return out
+
+
+def output_cover(wire_args, meta, digests) -> Tuple[list, list]:
+    """``(hashed, unhashed)``: the names of this run's outputs that came back with a whole-buffer digest
+    (digest_outputs' mark, or whole storage, a restored window included), and of the others (over
+    OUTPUT_DIGEST_MAX_BYTES, a pack member, a window the readback budget cut, or not read back at all). ``wire_args`` is the spec the item builder took (run/entry._wire_args: a const buffer is read-only
+    there whatever the plan's role), so an input or a probe is in neither list. Digests are keyed by name,
+    so a name two parameters share (an unnamed one's fallback, say) is never compared."""
+    wire = wire_args if isinstance(wire_args, list) else []
+    names = [m.get("name") if isinstance(m, dict) else None for m in (meta if isinstance(meta, list) else [])]
+    hashed, unhashed = [], []
+    for pi, a in enumerate(wire):
+        m = meta[pi] if pi < len(names) and isinstance(meta[pi], dict) else {}
+        name = m.get("name")
+        if (not isinstance(a, dict) or a.get("kind") != "buffer" or not isinstance(name, str)
+                or m.get("role") == "input" or a.get("read_only") is True or a.get("probe") or m.get("probe")
+                or a.get("init") in _MEASURED_FILLS):
+            continue
+        d = (digests or {}).get(name)
+        if isinstance(d, str) and d and names.count(name) == 1:
+            hashed.append(name)
+        else:
+            # read back without a whole digest, or not read back at all: either way never compared
+            unhashed.append(name)
+    return sorted(hashed), sorted(set(unhashed))
+
+
+def auto_baseline(data_dir: str, kernel: str, function: str, outputs: list, inputs, ikey, *,
+                  run_id: Optional[str] = None, measured: bool = False) -> Tuple[Optional[dict], str]:
+    """same_as "auto"'s baseline: ``(row, "")`` for the newest earlier single run of ``kernel``'s
+    ``function``, other than ``run_id`` (a resumed run is filed again under its own id), that kept a
+    whole-buffer digest of every one of ``outputs`` (output_cover's hashed names) and whose inputs have the
+    same names and print the same (``_named_inputs_block``), or ``(None, why)``. Only that kernel's runs are read
+    (run_items.kernel_rows), and a store that cannot be read is no baseline, never a failed run."""
+    if not outputs:
+        return None, "this run kept no whole-buffer digest of any output"
+    if not isinstance(inputs, dict):
+        # digests and prints are keyed by name, so a kernel that repeats or leaves out one has neither
+        return None, "this kernel repeats or leaves out a parameter name, so its buffers cannot be told apart"
+    from ..items import run_items, run_pages
+    try:
+        if not data_dir or not run_pages.is_store(data_dir):
+            return None, "this serve keeps no run store to find an earlier run in"
+        rows = list(reversed(run_items.kernel_rows(data_dir, kernel)))
+    except Exception as e:                                  # noqa: BLE001 - the run itself stands
+        return None, f"the earlier runs could not be read ({type(e).__name__})"
+    # newest first; sorted is stable, so rows with the same stamp keep the index's newest-first order
+    for row in sorted(rows, key=lambda r: str(r.get("created_at") or ""), reverse=True):
+        theirs = row.get("digests")
+        # an earlier run with per-input prints only: one without them repeated a name, so its digests
+        # may be another buffer's
+        if (row.get("kind") != "sassrun" or row.get("mode") != "single" or row.get("ok") is False
+                or (run_id is not None and row.get("id") == run_id)
+                or row.get("function") != function or not isinstance(theirs, dict)
+                or not (isinstance(row.get("inputs"), dict) or not inputs)   # a row stores none when empty
+                or not all(isinstance(theirs.get(n), str) and theirs[n] for n in outputs)):
+            continue
+        # every input on both sides, by name: one renamed (scale=2 then factor=3) is another input
+        seen = {}
+        if _named_inputs_block(seen, row, inputs, ikey, measured) is None and "inputs_only_in" not in seen:
+            return row, ""
+    if measured:
+        # a table both runs share has no print to match (_named_inputs_block), so none ever will
+        return None, "a page_side or side_hash table is measured on the worker, and no print can match it"
+    return None, ("no earlier run of this function with the same inputs kept these outputs' digests, so the "
+                  "next run compares with this one")
 
 
 def _no_whole_digests(rid: str, row: dict, names) -> Optional[str]:

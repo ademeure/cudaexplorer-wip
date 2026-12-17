@@ -440,7 +440,7 @@ class KernelSession(_EntriesMixin, _ArenaMixin, _RunMixin, _BenchMixin, _LayoutM
                           recv_extra=0):
         """Send cfg, data and fds; receive (status, ms[, extra]). A timeout raises WorkerTimeoutError."""
         # the fds are ours from here: a refusal, a failed drain or a failed connect before the send
-        # closes them, or the arenas they export stay allocated (both xhigh reads of 2c03100e0e)
+        # closes them, or the arenas they export stay allocated
         unsent_fds = list(fds) if fds else []
         try:
             # a retired session sends nothing; settle the queue first

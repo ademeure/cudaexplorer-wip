@@ -1,0 +1,22 @@
+# Launch plan for sr_hw: 131072 threads, two bf16 weights each (262144
+# weights), STEPS = 1000 updates of lr * grad per weight, grad drawn once per
+# weight from N(1, 1). err_rn and err_sr are each final weight minus the
+# exact sum 1 + 1000 * lr * grad, read back whole for h5_stats. At lr = 1e-3
+# a typical update is 1/8 of a bf16 ulp at 1.0. sr_integer and sr_hw take
+# the same inputs, so same_as holds them to the same bytes.
+grid = "ceil_div(pairs, 256)"
+block = 256
+readback = { err_rn = "2 * pairs", err_sr = "2 * pairs" }
+saved = { err_rn = "2 * pairs", err_sr = "2 * pairs" }   # the .h5 keeps them whole for h5_stats
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+pairs = 131072
+
+[args]
+grad = { fill = "randn", n = "2 * pairs", mean = 1.0, std = 1.0 }
+err_rn = { fill = "zero", n = "2 * pairs" }
+err_sr = { fill = "zero", n = "2 * pairs" }
+pairs = "pairs"
+lr = 0.001

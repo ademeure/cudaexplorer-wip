@@ -39,6 +39,12 @@ const state = {
   xarchAdj: null,               // /api/xarch_adjudication index (combinations, opcode ids)
   pairFilter: '',               // A/B-only opcode delta filter
   pairFilterKey: '',            // preserves an explicit filter while the same pair rerenders
+  modifierWitnesses: new Map(), // exact token witness certification results
+  modifierWitnessQueue: new Map(),
+  modifierWitnessTimer: null,
+  modifierWitnessShown: new Map(), // claim key -> painted verdict kind
+  modifierXarch: null,          // published cross-arch evidence artifact (indexed)
+  modifierXarchLoaded: false,   // lazy one-shot fetch guard
 };
 
 /* The three vocabulary buckets run ONE render path, so each keeps its whole state
@@ -59,6 +65,209 @@ const VOCAB = new Map([
   gen: 0,                       // cancels a superseded chunked append
   busy: false,                  // an append is still in flight
 }]));
+
+const WITNESS_TITLE = new Map([
+  ['verified', (v, token, arch, tip) =>
+    `${token} · oracle-verified ${arch} bits ${v.proof.ic_hex} · ` +
+    `schema and nvdisasm: ${v.proof.oracle_sass}` +
+    (v.source === 'published' ? ' · published evidence artifact' : '') + tip],
+  ['disputed', (v, token, arch, tip) =>
+    `${token} · evidence sources DISAGREE: ` +
+    `${v.source === 'live' ? 'live certification' : 'the published artifact'} ` +
+    `holds a witness (bits ${v.proof.ic_hex}), the other records this claim ` +
+    `unproven — ${v.status}: ${v.errorClass}` + tip],
+  ['unproven', v =>
+    `${v.token} · UNPROVEN — ${v.status}: ${v.errorClass} · the ` +
+    `published cross-arch evidence artifact carries this claim WITHOUT a publishable ` +
+    `witness: it is a schema claim, not a proven architecture difference` +
+    (v.link ? ` · click: inspect counterexample bits ${v.link.ic_hex}` : '')],
+  ['unverified', v =>
+    `${v.token} is schema-declared but has no publishable cross-SM witness: ` +
+    (v.failed.error || 'inconclusive') +
+    (v.link ? ` · click: inspect counterexample bits ${v.link.ic_hex}` : '')],
+]);
+
+/* One presentation verdict for a token link, from the published artifact row (null
+   when none covers it) and the live certification result (null while in flight):
+   'pending' nothing known yet, and the four WITNESS_TITLE kinds. */
+function applyModifierWitness(el, result, arch, op, token, absent) {
+  const cohort = absent || [];
+  const published = modifierXarchLookup(state.modifierXarch, arch, op, token, cohort);
+  // An off answer (a shared studio keeps nvdisasm off) is no live evidence either way.
+  const off = result && result.off === true;
+  const verdict = classifyModifierEvidence(published, off ? null : result);
+  const row = el.closest('tr');
+  // Repaintable: the artifact can land after rows are painted, so every state this
+  // function can set is cleared first.
+  el.classList.remove('witness-pending', 'witness-verified', 'witness-unverified',
+                      'witness-unproven', 'witness-disputed', 'witness-renders-as', 'witness-off');
+  if (row) row.classList.remove('witness-row-verified', 'witness-row-unverified',
+                                'witness-row-unproven');
+  el.removeAttribute('href');
+  // A shared studio keeps nvdisasm off, so no live witness was certified: the claim is not checked, never
+  // rejected. A published row, when one covers the claim, still decides.
+  if (off && !published) {
+    el.classList.add('witness-off');
+    el.title = `${token} · not checked: ${result.error}`;
+    updateModifierWitnessCounter();
+    return;
+  }
+  if (verdict.kind === 'pending') { el.classList.add('witness-pending'); return; }
+  state.modifierWitnessShown.set(modifierWitnessKey(arch, op, token, cohort), verdict.kind);
+  if (verdict.link) {
+    // A failed claim still carries the most useful debugging link: the exact
+    // counterexample bits. The styling, not the presence of a link, is what
+    // separates a certified difference from a claim.
+    el.target = '_top';
+    el.href = viewerOpcodeHref(arch, op, verdict.link.vk, verdict.link.ic_hex);
+  }
+  const rendersTip = verdict.rendersAs.length
+    ? ' · ABSENT UNDER THIS NAME ONLY: the identical bits render as '
+      + verdict.rendersAs.map(r => `${r.rendersAs} on ${r.arch}`).join(', ')
+      + ' — the vocabulary difference is scoped to this instruction, not to the ISA'
+    : '';
+  // kind + evidence source pick one presentation; 'unproven' from LIVE certification
+  // is the pre-artifact 'unverified' state. rendersAs is non-empty only for the two
+  // proof-backed kinds, so its guard and rendersTip apply unconditionally.
+  const K = verdict.kind === 'unproven' && verdict.source !== 'published'
+    ? 'unverified' : verdict.kind;
+  el.classList.add('witness-' + K);
+  if (verdict.rendersAs.length) el.classList.add('witness-renders-as');
+  el.title = WITNESS_TITLE.get(K)({ ...verdict, token }, token, arch, rendersTip);
+  if (row) row.classList.add(K === 'verified' ? 'witness-row-verified'
+    : K === 'unverified' ? 'witness-row-unverified' : 'witness-row-unproven');
+  updateModifierWitnessCounter();
+}
+function updateModifierWitnessCounter() {
+  const el = $('modifier-witness-counter');
+  if (!el) return;
+  // notChecked: claims a shared studio could not check, because it keeps nvdisasm off.
+  let verified = 0, rejected = 0, notChecked = 0;
+  for (const result of state.modifierWitnesses.values())
+    result?.off === true ? notChecked++ : result?.status === 'verified' ? verified++ : rejected++;
+  const pending = state.modifierWitnessQueue.size;
+  const live = ` · witnesses: ${verified} verified · ${rejected} rejected` +
+    (notChecked ? ` · ${notChecked} not checked` : '') +
+    (pending ? ` · ${pending} pending` : '');
+  const store = state.modifierXarch;
+  if (!store) { el.textContent = live; return; }   // no artifact ⇒ exactly as before
+  // With the artifact loaded the summary names the UNPROVEN population over the
+  // whole inventory, not the painted rows.
+  let shownUnproven = 0;
+  for (const kind of state.modifierWitnessShown.values())
+    if (kind === 'unproven' || kind === 'disputed') shownUnproven++;
+  const c = store.counts;
+  el.innerHTML = esc(live) +
+    ` · <span class="wit-verified">published evidence: ` +
+    `${c.verified.toLocaleString()}/${c.claims.toLocaleString()} claims verified</span>` +
+    ` · <span class="wit-unproven" title="Claims in the published evidence artifact ` +
+    `without a publishable cross-SM witness (${c.rejected.toLocaleString()} ` +
+    `rejected, ${c.inconclusive.toLocaleString()} inconclusive). Their rows show ` +
+    `in amber, never hidden.">${c.unproven.toLocaleString()} unproven ⚠</span>` +
+    (shownUnproven ? ` <span class="wit-unproven">(${shownUnproven} on screen)</span>` : '') +
+    (store.incomplete
+      ? ` · <span class="wit-incomplete" title="${esc(
+          'The artifact is published as incomplete (_meta.status = incomplete): '
+          + 'a claim missing from it is not evidence about that claim'
+          + (store.publication?.mode ? ` · mode ${store.publication.mode}` : '')
+          + (store.publication?.authorized ? ` · authorized: ${store.publication.authorized}` : ''))
+        }">artifact labeled INCOMPLETE${store.publication?.mode
+          ? ` (${esc(store.publication.mode)})` : ''}</span>`
+      : '') +
+    (store.mismatch
+      ? ` · <span class="wit-unproven" title="${esc(
+          'the server envelope declares ' + store.counts.claims + ' claims ('
+          + store.counts.verified + ' verified, ' + store.counts.unproven
+          + ' unproven) but this page received ' + store.seen.claims + ' rows ('
+          + store.seen.verified + ' verified, '
+          + (store.seen.rejected + store.seen.inconclusive)
+          + ' unproven) — the difference is undelivered evidence, not absent claims')
+        }">envelope/rows disagree ⚠</span>`
+      : '');
+}
+function armModifierWitness(el, arch, op, token, absent) {
+  const key = modifierWitnessKey(arch, op, token, absent);
+  const cached = state.modifierWitnesses.get(key);
+  // The published artifact is publication-time proof over the COMPLETE claim
+  // inventory, so when it covers this claim there is nothing to ask the server.
+  const published = modifierXarchLookup(state.modifierXarch, arch, op, token, absent);
+  if (cached || published) {
+    applyModifierWitness(el, cached || null, arch, op, token, absent);
+    return;
+  }
+  el.classList.add('witness-pending');
+  el.title = `${token} · certifying an exact ${arch} nvdisasm witness…`;
+  let pending = state.modifierWitnessQueue.get(key);
+  if (!pending) {
+    const sources = state.derived.get(arch)?.opcodes.get(op)?.tokenSources.get(token) || [];
+    pending = { key, arch, op, token, absent, sources: sources.slice(0, MAX_WITNESS_SOURCES), elements: [] };
+    state.modifierWitnessQueue.set(key, pending);
+  }
+  pending.elements.push(el);
+  if (!state.modifierWitnessTimer)
+    state.modifierWitnessTimer = setTimeout(flushModifierWitnesses, 0);
+}
+async function flushModifierWitnesses() {
+  state.modifierWitnessTimer = null;
+  const pending = [...state.modifierWitnessQueue.values()].slice(0, 256);
+  pending.forEach(p => state.modifierWitnessQueue.delete(p.key));
+  if (!pending.length) return;
+  let results;
+  try {
+    const response = await fetch('api/modifier_witness', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ claims: pending.map(p => ({
+        arch: p.arch, op: p.op, token: p.token, absent_archs: p.absent,
+        sources: p.sources,
+      })) }),
+    });
+    const payload = await response.json();
+    if (!payload.ok) throw new Error(payload.error || 'certification failed');
+    results = payload.results;
+  } catch (error) {
+    results = pending.map(() => ({ status: 'inconclusive', error: String(error) }));
+  }
+  pending.forEach((p, i) => {
+    const result = results[i] || { status: 'inconclusive', error: 'missing result' };
+    state.modifierWitnesses.set(p.key, result);
+    p.elements.forEach(el =>
+      applyModifierWitness(el, result, p.arch, p.op, p.token, p.absent));
+  });
+  if (state.modifierWitnessQueue.size && !state.modifierWitnessTimer)
+    state.modifierWitnessTimer = setTimeout(flushModifierWitnesses, 0);
+}
+
+/* The artifact is fetched lazily, so rows may already be painted when it lands —
+   repaint every armed token link. In-flight claims repaint themselves. */
+function refreshModifierWitnessMarks() {
+  for (const el of document.querySelectorAll(
+      'a[data-modifier-witness][data-witness-armed]')) {
+    let absent = [];
+    try { absent = JSON.parse(el.dataset.witnessAbsent || '[]'); }
+    catch (_e) { continue; }
+    const key = modifierWitnessKey(el.dataset.witnessArch, el.dataset.witnessOp,
+                                   el.dataset.witnessToken, absent);
+    if (state.modifierWitnessQueue.has(key)) continue;
+    applyModifierWitness(el, state.modifierWitnesses.get(key) || null,
+                         el.dataset.witnessArch, el.dataset.witnessOp,
+                         el.dataset.witnessToken, absent);
+  }
+  updateModifierWitnessCounter();
+}
+
+/* Lazy one-shot load on first vocabulary render. A missing artifact leaves
+   state.modifierXarch null and every consumer falls back to live certification. */
+async function ensureModifierXarch() {
+  if (state.modifierXarchLoaded) return;
+  state.modifierXarchLoaded = true;
+  try {
+    const r = await fetch('api/modifier_xarch_evidence');
+    const d = await r.json();
+    if (d && d.available && Array.isArray(d.claims))
+      state.modifierXarch = modifierXarchIndex(d);
+  } catch (_e) { /* live certification covers a missing artifact */ }
+  if (state.modifierXarch) refreshModifierWitnessMarks();
+}
 
 function fatal(html) {
   const p = $('error-panel');
@@ -139,6 +348,15 @@ async function init() {
     return;
   }
   state.archList = data.archs;
+  try {
+    const vr = await fetch('api/xarch_verdicts');
+    const v = vr.ok ? await vr.json() : null;
+    if (v && v.available && v.mnemonics) state.xarchVerdicts = v;
+  } catch (_e) { /* explicit "unprobed" badges cover a missing artifact */ }
+  try {
+    const ar = await fetch('api/xarch_adjudication');
+    if (ar.ok) state.xarchAdj = indexAdjudication(await ar.json());
+  } catch (_e) { /* rows stay 'unverified' — never hidden — without it */ }
   const schemaEntries = data.archs.filter(hasSchema);
   const params = new URLSearchParams(location.search);
   // ?b= (from app.js initArchDiffPane) pins the emphasis SM; legacy ?a=/?b= pair
@@ -172,6 +390,8 @@ async function init() {
   for (const a of data.archs) {
     const schema = hasSchema(a);
     const lab = mk('label', 'arch-check' + (schema ? '' : ' data-only'));
+    // Proof tier lives in the tooltip: a per-chip pill plus '✓ loaded' text made
+    // 10 SMs unreadably wide.
     lab.title = schema ? a.arch : "Searchable data only";
     lab.innerHTML = `<input type="checkbox"${schema && want.has(a.arch) ? ' checked' : ''}${schema ? '' : ' disabled'} data-arch="${esc(a.arch)}">` +
       `${esc(a.arch)}${a.primary ? ' <span class="primary-tag">primary</span>' : ''}` +
@@ -246,6 +466,10 @@ async function fetchSchema(entry) {
 
 async function loadAndCompare() {
   const sel = selectedArchs();
+  state.modifierWitnesses.clear();
+  state.modifierWitnessQueue.clear();
+  if (state.modifierWitnessTimer) clearTimeout(state.modifierWitnessTimer);
+  state.modifierWitnessTimer = null;
   const toFetch = sel.filter(a => !state.schemas.has(a) && !state.fetching.has(a));
   toFetch.forEach(a => state.fetching.add(a));
   await Promise.all(toFetch.map(async arch => {
@@ -676,7 +900,22 @@ $('attest-tbl').querySelector('thead').addEventListener('click', e => {
 });
 
 function absentVerdict(op, arch) {
-  return { cls: 'unprobed', label: '—', title: `${arch} has no entry for ${op}` };
+  const cell = state.xarchVerdicts?.mnemonics?.[op]?.[arch];
+  const status = cell?.status || 'unprobed';
+  const counts = cell?.counts || {};
+  if (status.startsWith('decodes_as:')) {
+    const other = status.slice('decodes_as:'.length);
+    return {
+      cls: 'rename', label: '→ ' + other, op2: other,
+      title: `${arch}: oracle-confirmed decode as ${other}, not ${op}`,
+    };
+  }
+  const [cls, label, title] = new Map([
+    ['oracle_decodes_unmodeled', ['hole', 'oracle only', `${arch}: oracle decodes ${op} (${counts.same_mnemonic || 0} witnesses), but the schema does not model it`]],
+    ['oracle_refuses', ['confirmed', 'refused', `${arch}: oracle rejected all ${counts.probed || 0} validated cross-arch witnesses`]],
+    ['oracle_confirmed_not_present', ['confirmed', 'not present', `${arch}: validated witnesses were refused or decoded as another mnemonic`]],
+  ]).get(status) || ['unprobed', 'unprobed', `${arch}: no oracle verdict artifact for this schema absence`];
+  return { cls, label, title };
 }
 
 function renderMatrix() {
@@ -756,6 +995,17 @@ $('op-presence').addEventListener('change', () => { state.matrixLimit = 500; ren
 document.querySelectorAll('#delta-filters [data-delta]').forEach(button =>
   button.addEventListener('click', () => setPairFilter(button.dataset.delta)));
 
+/* What each oracle verdict means for ONE absent opcode id, as [cell, tooltip].
+   A Map: a verdict string must never reach Object.prototype. */
+const OPCODE_ID_VERDICT = new Map([
+  ['ROUTES-ELSEWHERE', (v, op, a) => [`<span class="xv rename">→ ${esc(v.routes_to || '?')}</span>`,
+    `${a}: nvdisasm decodes a witness word of this id as ${v.routes_to} (${v.nvdisasm_on_missing || ''})`]],
+  ['ORACLE-REJECTS', (v, op, a) => ['<span class="xv confirmed">refused</span>',
+    `${a}: nvdisasm rejects the witness word of this id (${v.nvdisasm_on_missing || ''})`]],
+  ['SCHEMA-GAP', (v, op, a) => ['<span class="xv hole">oracle only</span>',
+    `${a}: nvdisasm prints ${op} for a witness word of this id but this schema does not model it (${v.nvdisasm_on_missing || ''})`]],
+]);
+
 function toggleDetail(tr, op) {
   const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains('det');
   document.querySelectorAll('tr.det').forEach(x => x.remove());
@@ -814,13 +1064,28 @@ function toggleDetail(tr, op) {
     let html = `<td>${esc(s.shape)}</td>`;
     s.per.forEach((srcs, i) => {
       if (!srcs) {
-        html += '<td class="no" title="No entry for this opcode id">—</td>';
+        // an absent opcode id: name what nvdisasm said for a witness word of this
+        // id on that SM (oracle artifact, --kind opcodes), else '—'
+        const v = state.xarchAdj ? state.xarchAdj.get(adjKey('opcodes', op, s.shape, state.order[i])) : null;
+        const say = v && OPCODE_ID_VERDICT.get(v.verdict);
+        const lab = !v ? ['—', `${state.order[i]}: not modeled; no oracle verdict for this opcode id yet`]
+          : say ? say(v, op, state.order[i])
+          : ['<span class="xv unprobed">unverified</span>', `${state.order[i]}: no witness word could be handed to nvdisasm for this id`];
+        html += `<td class="no" title="${esc(lab[1])}">${lab[0]}</td>`;
         return;
       }
       const mult = srcs.length > 1
         ? ` <span class="mult-dim" title="${srcs.length} schema variants share this opcode id here: a split of one encoding space, not a difference">×${srcs.length}</span>` : '';
+      const fs = s.formStatus ? s.formStatus[i] : null;
+      const form = fs === 'no'
+        ? ` <span class="xv hole" title="${esc(state.order[i])}: a form of this id another SM models (a fixed-bit partition member) is NOT printed here per nvdisasm — a real difference inside the id">form ≠</span>`
+        : fs === 'gap'
+          ? ` <span class="xv hole" title="${esc(state.order[i])}: nvdisasm prints a form of this id that another SM models, but this schema lacks it (SCHEMA-GAP)">form gap</span>`
+        : fs === 'unverified'
+          ? ` <span class="xv unprobed" title="${esc(state.order[i])}: another SM models a form of this id (a fixed-bit split) this schema does not; no oracle verdict yet on whether these bits print here">form ?</span>`
+          : '';
       const href = viewerOpcodeHref(state.order[i], op, srcs[0]);
-      html += `<td class="yes" title="${esc(srcs.join(', '))}">✓${mult}` +
+      html += `<td class="yes" title="${esc(srcs.join(', '))}${fs === 'covered' ? ' · every form another SM models prints here too (oracle-covered)' : ''}">✓${mult}${form}` +
         `<a class="deep-link" target="_top" href="${esc(href)}" aria-label="Open this variant on ${esc(state.order[i])}">↗</a></td>`;
     });
     row.innerHTML = html;
@@ -844,8 +1109,13 @@ function toggleDetail(tr, op) {
     const realRows = det.chains.filter(t => t.real);
     const reprRows = det.chains.filter(t => !t.everywhere && !t.real);
     const t3 = mk('div', 'det-title', `modifier combinations (${det.chains.length} dotted values, ` +
-      `${realRows.length} differ` +
-      (reprRows.length ? `, ${reprRows.length} explained (a missing token or instruction)` : '') + ')');
+      `${realRows.length} differ or unverified` +
+      (reprRows.length ? `, ${reprRows.length} explained (oracle-covered spelling / a missing atom / a missing instruction)` : '') + ')');
+    t3.title = 'A row is a difference when nvdisasm does not print the combination on ' +
+      'some SM that has every atom for this instruction (oracle artifact), or when no ' +
+      'verdict exists yet (?). Not a difference: nvdisasm prints it but the schema spells ' +
+      'it via separate fields (≈), an atom is missing (a token difference, listed above), ' +
+      'or the instruction is not modeled (·).';
     content.appendChild(t3);
     if (realRows.length) content.appendChild(renderTokenGroups(realRows, false, op, true));
     else {
@@ -920,7 +1190,9 @@ function renderTokenGroups(tokens, rsv, op, inert = false) {
     const renderChips = limit => {
       chips.innerHTML = '';
       for (const tok of g.toks.slice(0, limit)) {
-        const c = mk('span', 'chip' + (rsv ? ' rsv' : (absent.length ? ' partial' : '')), tok);
+        const linked = !rsv && !inert && linkArch;
+        const c = mk(linked ? 'a' : 'span', 'chip' + (rsv ? ' rsv' : (absent.length ? ' partial' : '')), tok);
+        if (linked) armModifierWitness(c, linkArch, op, tok, absent);
         chips.appendChild(c);
       }
       if (g.toks.length > limit)
@@ -939,6 +1211,20 @@ function renderTokenGroups(tokens, rsv, op, inert = false) {
    contract for 30k+ rows: rows are HTML strings appended in chunks of real DOM
    (so find-in-page works when fully expanded), group toggles are delegated per
    tbody, and a generation counter cancels superseded chunked appends. */
+function armPendingModifierWitnesses(root) {
+  for (const el of root.querySelectorAll(
+      'a[data-modifier-witness]:not([data-witness-armed])')) {
+    el.dataset.witnessArmed = '1';
+    let absent = [];
+    try { absent = JSON.parse(el.dataset.witnessAbsent || '[]'); }
+    catch (_e) { /* fail-closed certification will reject malformed data */ }
+    armModifierWitness(el, el.dataset.witnessArch, el.dataset.witnessOp,
+                       el.dataset.witnessToken, absent);
+  }
+}
+
+/* Exactly-3-char bubble text: 1000+ → floor-K ('1K'); an arch carrying ALL of the
+   group's tokens → 'ALL'. */
 function vocabGroupRowHtml(op, rows, isOpen, field, noun = 'token') {
   // Per-arch counts are per-INSTRUCTION: does this arch carry the token ON this
   // opcode, not merely anywhere in its vocabulary. The '—' group falls back to
@@ -1042,7 +1328,7 @@ function renderVocabTable(bk, diff, filt, insFilt, pres) {
     if (gen !== bk.gen) return;                 // superseded render
     const end = Math.min(at + chunk, parts.length);
     tbody.insertAdjacentHTML('beforeend', parts.slice(at, end).join(''));
-
+    armPendingModifierWitnesses(tbody);
     at = end;
     chunk *= 4;
     if (at < parts.length) requestAnimationFrame(step);
@@ -1062,10 +1348,10 @@ function renderVocabTable(bk, diff, filt, insFilt, pres) {
 function renderVocab() {
   const bReal = VOCAB.get('vocab'), bChains = VOCAB.get('chains'), bRsv = VOCAB.get('rsv');
   if (!bReal.diff) return;
-
+  ensureModifierXarch();   // lazy, once; repaints the token links when it lands
   // "N on screen" counts THIS render's painted rows, so the previous render's
   // tally must not survive.
-
+  state.modifierWitnessShown.clear();
   // 'show ALL modifiers': the FULL token union, computed lazily and cached until
   // the arch selection changes; same grouped/chunked render path.
   if (state.showAllMods && !bReal.all) {
@@ -1113,9 +1399,12 @@ function renderVocab() {
       : `<span class="diff">${bReal.diff.rows.filter(r => r.real).length} (instruction, token) rows differ</span>` +
         (nTokExplained ? ` <span class="rsv-note">(${nTokExplained} more only because the instruction is absent there — ${state.showReprChains ? 'shown' : 'hidden'})</span>` : '') + ' · ') +
     `${real.nGroups} instruction${real.nGroups === 1 ? '' : 's'}` +
-    ` · <span class="diff">${state.showReprChains ? nChainsTotal - nChainsRepr : nChainsTotal} combination row${nChainsTotal === 1 ? '' : 's'} differ</span>` +
-    (nChainsRepr ? ` <span class="rsv-note">(${nChainsRepr} explained — a missing token or instruction — ${state.showReprChains ? 'shown' : 'hidden'})</span>` : '') +
-    ` · <span class="rsv-note">${nRsvTotal} reserved/??? row${nRsvTotal === 1 ? '' : 's'} ${state.showRsv ? 'below' : 'hidden'}</span>`;
+    ` · <span class="diff">${state.showReprChains ? nChainsTotal - nChainsRepr : nChainsTotal} combination row${nChainsTotal === 1 ? '' : 's'} differ or unverified</span>` +
+    (nChainsRepr ? ` <span class="rsv-note">(${nChainsRepr} explained — oracle-covered spelling / a missing atom / a missing instruction — ${state.showReprChains ? 'shown' : 'hidden'})</span>` : '') +
+    (state.xarchAdj ? '' : ` <span class="rsv-note">(no oracle adjudication artifact loaded — nothing is hidden as spelling-only)</span>`) +
+    ` · <span class="rsv-note">${nRsvTotal} reserved/??? row${nRsvTotal === 1 ? '' : 's'} ${state.showRsv ? 'below' : 'hidden'}</span>` +
+    `<span id="modifier-witness-counter"></span>`;
+  updateModifierWitnessCounter();
 }
 
 /* Delegated group expand/collapse: one listener per tbody, zero per row. */
@@ -1136,7 +1425,7 @@ function vocabGroupToggle(b, tr) {
   } else {
     const rows = (b.groups && b.groups.get(op)) || [];
     tr.insertAdjacentHTML('afterend', rows.map(r => vocabTokenRowHtml(r, b.linked, op)).join(''));
-
+    armPendingModifierWitnesses(tr.parentElement);
   }
 }
 for (const b of VOCAB.values())

@@ -8,6 +8,7 @@ import contextlib
 import errno
 import os
 import signal
+import sys
 from typing import Callable, Iterable, List, Optional, Tuple
 
 from . import fdwait
@@ -26,9 +27,85 @@ __all__ = [
 ]
 
 
+#: the system calls' numbers, the same on every Linux arch that has them (the shared table new calls are given,
+#: x86-64 and arm64 included)
+_SYS_PIDFD_SEND_SIGNAL, _SYS_PIDFD_OPEN = 424, 434
+#: [libc's syscall(2) through ctypes, or None off Linux], looked up once (_syscall)
+_LIBC_SYSCALL: list = []
+#: [whether pidfd_open works here], asked once (available)
+_AVAILABLE: list = []
+
+
+def _syscall():
+    """libc's ``syscall`` function, or None off Linux or where ctypes cannot reach it. It makes no callback, so
+    ctypes writes no trampoline (serve/zygote.py _ExecParent)."""
+    if not _LIBC_SYSCALL:
+        fn = None
+        if sys.platform.startswith("linux"):
+            try:
+                import ctypes
+                fn = ctypes.CDLL(None, use_errno=True).syscall
+                fn.restype = ctypes.c_long
+            except (OSError, AttributeError, ImportError):
+                fn = None
+        _LIBC_SYSCALL.append(fn)
+    return _LIBC_SYSCALL[0]
+
+
+def _call(number: int, *args) -> int:
+    """System call ``number`` with C int ``args`` through libc; its result, or OSError with its errno."""
+    import ctypes
+    fn = _syscall()
+    if fn is None:
+        raise OSError(errno.ENOSYS, "pidfd system calls are unavailable here")
+    out = fn(number, *(ctypes.c_int(a) if isinstance(a, int) else a for a in args))
+    if out < 0:
+        e = ctypes.get_errno()
+        raise OSError(e, os.strerror(e))
+    return out
+
+
+def pidfd_open(pid: int, flags: int = 0) -> int:
+    """``os.pidfd_open``, or the system call itself where Python was built without it, as uv's managed CPython for
+    Linux is. A kernel without it (before 5.3) refuses with ENOSYS either way."""
+    if hasattr(os, "pidfd_open"):
+        return os.pidfd_open(pid, flags)
+    return _call(_SYS_PIDFD_OPEN, int(pid), int(flags))
+
+
+def pidfd_send_signal(fd: int, sig: int) -> None:
+    """``signal.pidfd_send_signal``, or the system call itself where Python lacks it (pidfd_open)."""
+    if hasattr(signal, "pidfd_send_signal"):
+        signal.pidfd_send_signal(fd, sig)
+        return
+    import ctypes
+    _call(_SYS_PIDFD_SEND_SIGNAL, int(fd), int(sig), ctypes.c_void_p(None), 0)
+
+
+#: errors of a probe that say nothing of the kernel: out of descriptors or memory for now. Such a probe answers
+#: False and is not kept, so the next call asks again
+_PASSING = frozenset({errno.EMFILE, errno.ENFILE, errno.ENOMEM, errno.EAGAIN, errno.EINTR})
+
+
 def available() -> bool:
-    """Whether ``os.pidfd_open`` and ``signal.pidfd_send_signal`` exist on this platform."""
-    return hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal")
+    """Whether pidfds work here, proved once by opening one on this process and sending it signal 0 through it
+    (pidfd_open, pidfd_send_signal: Python's, or the system calls themselves where Python lacks them). A kernel
+    without either answers False for good; a probe that failed for want of descriptors or memory answers False
+    and is asked again next time."""
+    if not _AVAILABLE:
+        try:
+            fd = pidfd_open(os.getpid())
+            try:
+                pidfd_send_signal(fd, 0)
+            finally:
+                os.close(fd)
+            ok = True
+        except OSError as e:
+            if e.errno in _PASSING:
+                return False
+            ok = False
+        _AVAILABLE.append(ok)
+    return _AVAILABLE[0]
 
 
 class PidFd:
@@ -43,10 +120,8 @@ class PidFd:
             return
         if pid is None:
             raise ValueError("PidFd requires pid or fd")
-        if not hasattr(os, "pidfd_open"):
-            raise OSError(errno.ENOSYS, "os.pidfd_open is unavailable")
         self.pid = int(pid)
-        self._fd = os.pidfd_open(self.pid)
+        self._fd = pidfd_open(self.pid)
 
     @classmethod
     def from_fd(cls, fd: int, pid: Optional[int] = None, *, own: bool = True) -> "PidFd":
@@ -85,12 +160,10 @@ class PidFd:
             return True
 
     def send_signal(self, sig: int) -> None:
-        """Send ``sig`` to the pinned process via ``signal.pidfd_send_signal``."""
+        """Send ``sig`` to the pinned process (pidfd_send_signal)."""
         if self._fd < 0:
             raise ProcessLookupError("pidfd is closed")
-        if not hasattr(signal, "pidfd_send_signal"):
-            raise OSError(errno.ENOSYS, "signal.pidfd_send_signal is unavailable")
-        signal.pidfd_send_signal(self._fd, sig)
+        pidfd_send_signal(self._fd, sig)
 
     def detach(self) -> int:
         """Relinquish ownership of the underlying descriptor and return it."""

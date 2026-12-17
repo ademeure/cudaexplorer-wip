@@ -1,0 +1,7 @@
+# the TMA halo by opcode: one UTMALDG.2D and no edge test
+# sass_range {"function": "halo_tma", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 90, both included (the UI's #1 -> #91) · 91 insns + 5 labels · 266 stall cy · SB waits 6 global load · 20 other (3 with no earlier setter) · bank +5 cy on 5 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FFMA 9 · LDG.E.CONSTANT 9 · LDS 9 · IMAD 5 · S2R 5 · BRA 4 · ULEA 4 · LDCU.64 3 · LEA 3 · PLOP3.LUT 3 · S2UR 3 · IADD 2 · NOP 2 · SYNCS.PHASECHK.TRANS64.TRYWAIT 2 · UIADD3 2 · UMOV 2 · USHF.L.U32 2 · BAR.SYNC.DEFER_BLOCKING 1 · BRA.U.ANY 1 · BSSY.RECONVERGENT 1 · BSYNC.RECONVERGENT 1 · ELECT 1 · EXIT 1 · FENCE.VIEW.ASYNC.S 1 · HFMA2 1 · IMAD.WIDE.U32 1 · LDC 1 · LDC.64 1 · LDCU 1 · LEA.HI.X 1 · LOP3.LUT 1 · MOV 1 · SHF.L.U32 1 · SHF.R.S32.HI 1 · STG.E 1 · SYNCS.ARRIVE.TRANS64 1 · SYNCS.EXCH.64 1 · USHF.R.S32.HI 1 · UTMALDG.2D 1

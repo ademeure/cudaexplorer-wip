@@ -21,7 +21,7 @@ For build failures, wrong results or other ordinary bugs, see
 ## What CUDA Explorer protects
 
 Each installation has one owner, who runs their own code on their own
-accounts.
+accounts. A self-hosted studio can also serve people the owner invites.
 
 * **On Modal**, the web and MCP addresses are public, so the tokens are the
   boundary. The owner token controls everything, including the console, the
@@ -42,13 +42,26 @@ accounts.
   connections from other user accounts, and the local KernelBox needs its
   token. Anyone who can act as your user account can use them. The ISA
   viewer serves only public reference data.
+* **On a self-hosted studio** ([docs/self-hosting.md](docs/self-hosting.md)),
+  each person the owner invites registers with a name and a password. In the
+  default install each person gets a workspace of their own, served by a
+  process with its own file system view, its own cgroup and a Landlock
+  sandbox. There, one person must not be able to read or change another
+  person's workspace, reach the owner console, or leave their sandbox. The
+  owner can see and remove every workspace. An install with
+  `--retention shared` gives everyone one workspace and does not separate
+  people from each other. With person isolation turned off, each person
+  keeps their own workspace and the Landlock sandbox, but not the private
+  file system view or the cgroup.
 * **Code you submit**, such as CUDA kernels and Python harnesses, runs on
   Modal GPU workers that have no network access. A dedicated Linux GPU
   server isolates the worker with Landlock.
 
 A report is in scope if someone could act in an installation or read its
 data without the matching token, if an agent token could reach the console,
-if a web page or another local user could use a local service, if an API
+if a web page or another local user could use a local service, if one
+person on a self-hosted studio could reach another person's workspace or the
+owner console, if an API
 could read or write files outside the workspace, or if submitted code could
 escape its worker. What the owner token itself allows is not a
 vulnerability. Report problems in Modal, NVIDIA tools or browsers to their

@@ -1,0 +1,61 @@
+# saxpy: a kbox climb task (studio/kernelbox/docs/CLIMB.md), written as a
+# KernelScope launch plan (studio/kernelscope/docs/PLAN_TASKS.md): the same
+# file runs under `lineinfo-split ktime baseline.cu --kernel saxpy
+# --plan-file task.toml --shape mid` and `kbox run --plan-file`.
+
+# the launch every shape uses unless it or a candidate says otherwise
+grid = "num_sms"       # the baseline's persistent grid: one CTA per SM
+block = 256
+outputs = ["out"]
+atol = 1e-6
+rtol = 1e-5
+default_shape = "small"
+
+# fast: the worker tiles one 64 KiB randn draw over the buffer (the 256 MB
+# inputs of `big` seed in milliseconds instead of seconds; the host expands
+# the same recipe, so the reference sees the same bytes)
+[args]
+x = { fill = "randn", n = "n", seed = 1, fast = true }
+y = { fill = "randn", n = "n", seed = 2, fast = true }
+out = { fill = "zero", n = "n" }
+a = 2.5
+n = "n"
+
+[shapes.small]
+n = 65536
+
+[shapes.odd]
+n = 262147
+note = "not a multiple of 4: a vector kernel needs a tail"
+
+[shapes.mid]
+n = 1048576
+target = true           # the sizes to make faster; the others must not get slower
+
+[shapes.big]
+n = 67108864
+target = true
+check = "args"          # 256 MB buffers: checked on the args as written only
+
+[task]
+name = "saxpy"
+summary = "out = a * x + y over n floats: a pure streaming kernel"
+arch = "sm_120a"
+entry = "saxpy"
+
+[task.check]
+reference = "ref.py:saxpy"
+input_variants = ["randn", "randn*1000", "randn*0.001", "neg", "zeros+eps"]
+# a*x + y cancels: with inputs near 1000, a kernel that rounds a*x before
+# adding y is off by up to half an ulp of |a*x| (~5e-4), a legal difference
+variant_tol = { "randn*1000" = { atol = 2e-3 } }
+
+[task.sol]
+bytes = "12 * n"        # read x and y, write out
+flops = "2 * n"
+peak_bw = "gddr7"
+peak_flops = "fp32"
+
+[task.timing]
+rounds = 4
+benchtime = 0.1

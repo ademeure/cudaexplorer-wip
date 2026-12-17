@@ -1,0 +1,174 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "RTX-PRO-6000",
+   "id": "case_studies",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "04-01_bulk_copies"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-19",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "halo_ldg",
+    "live_peak": 27,
+    "live_top": [
+     {
+      "file": "bulk_copies.cu",
+      "line": 356,
+      "live": 27,
+      "text": "const int gx = x0 + i % BW, gy = y0 + i / BW;"
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 357,
+      "live": 27,
+      "text": "tile[i / BW][i % BW] = (gx >= 0 && gx < W && ..."
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 355,
+      "live": 24,
+      "text": "for (int i = ty * TW + tx; i < BW * BH; i += ..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "reg_cap": 128,
+    "registers": 30,
+    "shared_bytes": 3904,
+    "stack_bytes": 0,
+    "symbol": "halo_ldg"
+   },
+   {
+    "function": "halo_tma",
+    "live_peak": 23,
+    "live_top": [
+     {
+      "file": "bulk_copies.cu",
+      "line": 90,
+      "live": 23,
+      "text": "acc = fmaf(w[dy * 3 + dx], tile[ty + dy][tx +..."
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 432,
+      "live": 22,
+      "text": "out[(size_t)(y0 + 1 + ty) * W + (x0 + 4 + tx)..."
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 422,
+      "live": 15,
+      "text": "const int tx = threadIdx.x, ty = threadIdx.y;"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "reg_cap": 128,
+    "registers": 29,
+    "shared_bytes": 3912,
+    "stack_bytes": 0,
+    "symbol": "halo_tma"
+   },
+   {
+    "function": "kv_scores_bulk",
+    "live_peak": 15,
+    "live_top": [
+     {
+      "file": "bulk_copies.cu",
+      "line": 73,
+      "live": 15,
+      "text": "for (int o = 16; o > 0; o >>= 1) s += __shfl_..."
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 204,
+      "live": 14,
+      "text": "const float4 qv = q[seq * (D / 4) + lane];"
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 72,
+      "live": 13,
+      "text": "float s = fmaf(q.w, k.w, fmaf(q.z, k.z, fmaf(..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 20,
+    "shared_bytes": 33800,
+    "stack_bytes": 0,
+    "symbol": "kv_scores_bulk"
+   },
+   {
+    "function": "kv_scores_ldg",
+    "live_peak": 19,
+    "live_top": [
+     {
+      "file": "bulk_copies.cu",
+      "line": 73,
+      "live": 19,
+      "text": "for (int o = 16; o > 0; o >>= 1) s += __shfl_..."
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 72,
+      "live": 18,
+      "text": "float s = fmaf(q.w, k.w, fmaf(q.z, k.z, fmaf(..."
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 122,
+      "live": 17,
+      "text": "const int phys = pages[t / PAGE];"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 24,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "kv_scores_ldg"
+   },
+   {
+    "function": "kv_scores_ldg_unrolled",
+    "live_peak": 37,
+    "live_top": [
+     {
+      "file": "bulk_copies.cu",
+      "line": 73,
+      "live": 37,
+      "text": "for (int o = 16; o > 0; o >>= 1) s += __shfl_..."
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 72,
+      "live": 36,
+      "text": "float s = fmaf(q.w, k.w, fmaf(q.z, k.z, fmaf(..."
+     },
+     {
+      "file": "bulk_copies.cu",
+      "line": 299,
+      "live": 35,
+      "text": "float* out = scores + ((size_t)seq * pages_pe..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 40,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "kv_scores_ldg_unrolled"
+   }
+  ]
+ },
+ "step": "kv_build",
+ "what": "the target's build: each kernel's registers and shared memory"
+}

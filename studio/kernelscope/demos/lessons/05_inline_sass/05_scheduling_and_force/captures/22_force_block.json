@@ -1,0 +1,34 @@
+{
+ "call": {
+  "args": {
+   "function": "fadd_chain2_text",
+   "verify": "inline"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/unverified_schedule/forced/0/code": "sched_floor",
+  "/unverified_schedule/kind": "forced",
+  "/unverified_schedule/reason": "forced: 7 checks bypassed",
+  "/warnings": [
+   "this build patches only fadd_chain2_text: fadd_chain2 (block 2); fadd_chain4 (block 1); integrate_attitude_sass (block 0) still hold their __sass__ blocks as the marker loops the pre-pass compiled, whose misaligned shared stores fault the GPU, so a run of those kernels on this cubin refuses. Build without a function to patch every kernel, or run them on an apply that patched them",
+   "block 0 has zero instances in the selected function(s) ['fadd_chain2_text']: it lives in another function (or compiled out), and this build neither patches nor checks it",
+   "block 1 has zero instances in the selected function(s) ['fadd_chain2_text']: it lives in another function (or compiled out), and this build neither patches nor checks it",
+   "block 2 has zero instances in the selected function(s) ['fadd_chain2_text']: it lives in another function (or compiled out), and this build neither patches nor checks it",
+   "pin overridden, block 3 row 0 (MOV R40, R2): wait mask pinned -: B5 added: added wait B5 for `LDG.E.CONSTANT R2, desc[UR6][R2.64]` that line 369 reads: a variable-latency result it reads (or a register it overwrites) is still outstanding",
+   "pin overridden, block 3 row 2 (CS2R R2, SR_CLOCKLO): wait mask pinned -: B0 added: added wait B0 for `LDG.E.CONSTANT R2, desc[UR6][R2.64]` that line 371 overwrites: a variable-latency result it reads (or a register it overwrites) is still outstanding",
+   "forced: sched_floor: Line 372: `{S2} FADD R40` lets `FADD R40, R40, R41` (line 373) read R40 2 cycles after it is written; FADD's result needs 4. Shipped as written, in exact (nvidia_mimicry refused it).",
+   "forced: sched_floor: Line 373: `{S2} FADD R40` lets `FADD R40, R40, R41` (line 374) read R40 2 cycles after it is written; FADD's result needs 4. Shipped as written, in exact (nvidia_mimicry refused it).",
+   "forced: sched_floor: Line 374: `{S2} FADD R40` lets `FADD R40, R40, R41` (line 375) read R40 2 cycles after it is written; FADD's result needs 4. Shipped as written, in exact (nvidia_mimicry refused it).",
+   "forced: sched_floor: Line 375: `{S2} FADD R40` lets `FADD R40, R40, R41` (line 376) read R40 2 cycles after it is written; FADD's result needs 4. Shipped as written, in exact (nvidia_mimicry refused it).",
+   "forced: sched_floor: Line 376: `{S2} FADD R40` lets `FADD R40, R40, R41` (line 377) read R40 2 cycles after it is written; FADD's result needs 4. Shipped as written, in exact (nvidia_mimicry refused it).",
+   "forced: sched_floor: Line 377: `{S2} FADD R40` lets `FADD R40, R40, R41` (line 378) read R40 2 cycles after it is written; FADD's result needs 4. Shipped as written, in exact (nvidia_mimicry refused it).",
+   "forced: sched_floor: Line 378: `{S2} FADD R40` lets `FADD R40, R40, R41` (line 379) read R40 2 cycles after it is written; FADD's result needs 4. Shipped as written, in exact (nvidia_mimicry refused it)."
+  ]
+ },
+ "step": "force_block",
+ "what": "the block's own force: built, marked forced, as with the request key"
+}

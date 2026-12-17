@@ -14,7 +14,8 @@ LaunchParts.ktime = function (S, T) {
     ktimeLoopCounts, ktimeOmissionAt, ktimeOpcodes, ktimeOptions, ktimeOutsideLine,
     ktimePlanLine, ktimePlanMarks, ktimeQuickPriority, ktimeSectionsEdit, ktimeSectionsOf,
     ktimeSectionsText, ktimeSelection, ktimeSettleEdit, ktimeSettleOf, ktimeSummaryParts,
-    ktimeWarpControl, ktimeWarpEdit, ktimeWarpFields, ktimeWarpPreset, latencyShown, loopModeOf, lsSetRaw,
+    ktimeWarpControl, ktimeWarpEdit, ktimeWarpFields, ktimeWarpPreset, ktimeWarpsChip, latencyShown, loopModeOf,
+    lsSetRaw,
     markBase, plural, registerModeOf, sameSubject, scheduleOf, sectionsHint, timesBlocks,
     userTypes } = LaunchRules;
   const { $, apiDead, blocksLabel, captureChanged, ktimeClassControl, ktimeMarksWhy,
@@ -200,9 +201,9 @@ LaunchParts.ktime = function (S, T) {
   // the form still asks for that choice as it is: another mode, keep or Waits type is a capture nobody measured.
   const costNow = (K) => {
     const as = STAMPS_AS[K.stamps || ""];
-    // Quick, a shard cap or points JSON that chooses points make another capture too (ktimeStampsOf)
+    // Quick, a shard cap, a section or points JSON that chooses points make another capture too (ktimeStampsOf)
     if (!as || !ktimeStampsModeFits(K.stamps || "", K.capture_mode) || loopModeOf(S.KTLOOPS) !== as.loops || S.KTTYPE
-        || K.quick || K.max_shards || /"(kinds|classes|opcodes|opcode_rule|force|skip|sass_blocks|anchors)"/
+        || K.quick || K.max_shards || /"(kinds|classes|opcodes|opcode_rule|force|skip|sass_blocks|anchors|sections)"/
           .test(String(K.points || "")))
       return "";
     const c = ktimeCostText((K.costs || {})[K.stamps || "auto"]);
@@ -1284,7 +1285,9 @@ LaunchParts.ktime = function (S, T) {
       left = sig && sig[0] && Array.isArray(sig[0].except) ? sig[0].except.map(String) : null;
     } catch (e) { left = null; }
     const wasOpen = !!host.querySelector("details[open]");
+    const chip = ktimeWarpsChip(plan);
     host.innerHTML = `<span>${stale ? "Earlier plan — check again: " : ""}${esc(ktimePlanLine(plan, left))}</span>` +
+      (chip ? ` <span class="lx-kt-warpchip" title="${esc(chip.why)}">${esc(chip.text)}</span>` : "") +
       (marks && marks.not ? ` <button type="button" class="lx-kt-planmarks" id="lxKtPlanMarks" aria-controls="lxKtPlanDetails">` +
         `${marks.not === 1 ? "1 mark" : marks.not + " marks"} not placed ▸</button>` : "") +
       (Number.isInteger(base) ? ` <button type="button" id="lxKtKeep">keep ${base} registers</button>` : "") +

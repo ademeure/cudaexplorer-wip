@@ -75,7 +75,7 @@ fn table_sm(cb: &Cubin) -> std::result::Result<u32, String> {
     match cb.elf.header.legacy_abi_version() {
         Some(abiver) => Err(format!(
             "the cubin's ELF ABI version is {abiver}, which CUDA 12 and older write, and the jump \
-             tables of CUDA 12 cubins are not rewritten or copied (#6444)"
+             tables of CUDA 12 cubins are not rewritten or copied"
         )),
         None => Ok(cb.sm_arch()),
     }

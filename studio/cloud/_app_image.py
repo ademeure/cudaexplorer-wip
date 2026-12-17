@@ -24,9 +24,10 @@ FAST_REPO_UNUSED = {
     "docs": ["*/docs"],
     "pre_bit_fixes": ["sass-isa/schema.json.pre_bit_fixes"],
 }
-# Keep runtime legality rules, and seed kernels.
+# Keep runtime legality rules, seed kernels, and the docs the ISA viewer serves (viewer/server/http.py _DOC_PATHS).
 FAST_REPO_KEEP = ("sass-isa/tools/migrate/replay/decoder/ctllaw.py",
-                  "studio/kernelscope/tests/kernels")
+                  "studio/kernelscope/tests/kernels",
+                  "sass-isa/docs/METRICS.md")
 
 _LINKS = None
 
@@ -48,12 +49,25 @@ def _added_early(path) -> bool:
         rel, (d for d, _s, _p in _app().NATIVE_LIBS))
 
 
+#: the part of torchgraph/ a hosted image carries: the op-dump reader, the H5Web viewer bundle and the
+#: reference-kernel alias, plus the custom-op tracker that importing torch_graph loads once torch is
+#: loaded. The rest is PyTorch capture, which the image has no torch for.
+TORCHGRAPH_READER = ("torchgraph/LICENSE", "torchgraph/pyproject.toml", "torchgraph/tg_opdump",
+                     "torchgraph/torch_graph/__init__.py", "torchgraph/torch_graph/custom_ops.py",
+                     "torchgraph/torch_graph/cuda_ref_kernels", "torchgraph/torch_graph/h5web_bundle")
+
+
 def _not_hosted(path) -> bool:
-    """Whether a repo path stays out of the hosted image's repo copy beyond _repo_ignore: the course."""
+    """Whether a repo path stays out of the hosted image's repo copy beyond _repo_ignore: the course,
+    and torchgraph/ beyond its reader, together with the torch-graph tests that need the torch it lacks."""
     local = ("INSTALLER.json", "README.md", ".gitignore", "deploy.py", "local.py", "docs", "tests",
-             "scripts/check_install.py", "scripts/editor", "scripts/modal_account.py",
+             "extra-tests/torchgraph", "scripts/check_install.py", "scripts/editor", "scripts/modal_account.py",
              "scripts/serve.py", "scripts/worker_access.py")
-    return _has_prefix(Path(path).as_posix().removeprefix("./"), (*_app()._COURSE_TREES, *local))
+    rel = Path(path).as_posix().removeprefix("./")
+    # Modal prunes a directory as soon as its name is ignored, so torchgraph/torch_graph itself stays
+    if rel.startswith("torchgraph/") and rel != "torchgraph/torch_graph" and not _has_prefix(rel, TORCHGRAPH_READER):
+        return True
+    return _has_prefix(rel, (*_app()._COURSE_TREES, *local))
 
 
 def _bins() -> dict:
@@ -182,6 +196,20 @@ def tutorial_set(seed: "str | None" = None) -> "str | None":
     return got if isinstance(got, str) and got else None
 
 
+def took_tutorials(state: str) -> bool:
+    """Whether the store under ``state`` holds the tutorial offer's record, so an earlier image gave
+    this workspace the tutorial set. It only reads: the serve may be writing the store already."""
+    from lineinfo_split.items import heads
+    from lineinfo_split.items.workspace_records import TUTORIAL_FILE, TUTORIAL_HEAD, TUTORIAL_OWNER
+    data = os.path.join(state, "data")
+    if os.path.isfile(os.path.join(data, TUTORIAL_FILE)):
+        return True
+    try:
+        return bool(heads.read(data, TUTORIAL_OWNER, TUTORIAL_HEAD))
+    except Exception:                             # noqa: BLE001 — no readable store holds no record
+        return False
+
+
 def _offer_timed_out(exc: BaseException) -> bool:
     """Whether an offer that raised ran out its time limit, rather than failing at once (a
     refused connection, a serve that stopped mid-reply, an HTTP error)."""
@@ -254,7 +282,7 @@ def _pylink_command() -> str:
 
 def _import_ptxas_command() -> str:
     """The build step that ships the import check's exact ptxas builds (lineinfo_split/import_ptxas.py,
-    docs/IMPORT_BINARY.md §11) in IMPORT_PTXAS/<version>/ptxas: each NVIDIA cuda_nvcc archive its
+    studio/kernelscope/docs/IMPORT_BINARY.md) in IMPORT_PTXAS/<version>/ptxas: each NVIDIA cuda_nvcc archive its
     pin names, refused unless its sha256 matches, then the binary inside, refused the same way. It
     runs when the image is built; the serve downloads nothing."""
     a = _app()
@@ -530,7 +558,12 @@ class _AppImageMixin:
         digest = a.tutorial_set() or "unknown"
         image = os.environ.get("KSCOPE_BUILT_AT") or "unknown"
         tries = 0
-        if pred and not pred.get("released"):
+        if not a.took_tutorials(a.STATE):
+            # A new workspace starts with the gallery, and New kernel offers every tutorial, so
+            # only a workspace that took the tutorial set before gets its updates at the start.
+            why = ("not offered: this workspace never took the tutorial set; New kernel offers "
+                   "every tutorial")
+        elif pred and not pred.get("released"):
             # Killed under its offer, it may have left Modal's minimum at one: offering again
             # now could loop kill and restart before the cut-off count reaches the saved copy.
             why = ("not offered at this start: the previous container did not release its data "
@@ -642,7 +675,7 @@ class _AppImageMixin:
 __all__ = (
     "FAST_REPO_UNUSED", "FAST_REPO_KEEP", "_requirements", "_added_early", "_not_hosted",
     "_bins", "_package_schema_arches", "_fast_repo_cut", "_fast_ignore", "_inner_links", "_link_command",
-    "tutorials_now", "tutorial_set", "_offer_timed_out",
+    "tutorials_now", "tutorial_set", "took_tutorials", "_offer_timed_out",
     "_python_command", "_native_libs_check_command", "_pylink_command",
     "_import_ptxas_command",
     "_image", "_build_stamp", "_seed_argv", "state_is_fresh",

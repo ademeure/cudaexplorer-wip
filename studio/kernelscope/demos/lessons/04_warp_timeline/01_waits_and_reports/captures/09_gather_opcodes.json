@@ -1,0 +1,88 @@
+{
+ "call": {
+  "args": {
+   "function": "embed_gather",
+   "gpu_type": "L4",
+   "points": {
+    "opcodes": [
+     "LDS*"
+    ]
+   },
+   "quick": true,
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/headline": "wait at IMAD.WIDE (0xf0) for LDS.128 (0xe0) \u2014 median 44 cy, 0.5% of median kernel time (1 of 1 wait point measured) [NVIDIA L4 <board>]",
+  "/points": [
+   {
+    "fired": 8192,
+    "id": 0,
+    "kind": "entry",
+    "pc": "0x0",
+    "row": 0,
+    "text": "MOV R1, c[0x0][0x28]",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 1,
+    "kind": "exit",
+    "pc": "0x2d0",
+    "row": 45,
+    "text": "EXIT",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "shared-load"
+    ],
+    "fired": 8192,
+    "id": 2,
+    "kind": "sb_wait",
+    "max": 219,
+    "med": 44,
+    "n": 8192,
+    "p95": 103,
+    "pc": "0xf0",
+    "producer": "LDS.128 R4, [RZ]",
+    "producer_class": "smem",
+    "producer_line": 68,
+    "producer_pc": "0xe0",
+    "row": 15,
+    "share": 0.0049,
+    "text": "IMAD.WIDE R10, R4, c[0x0][0x0], R8",
+    "warps": 8192
+   }
+  ],
+  "/summary/key_metrics/waits_planned": 1,
+  "/summary/selection": {
+   "anchors": {
+    "loop_exits": false,
+    "pcs": [],
+    "top_waits": 3
+   },
+   "classes": [],
+   "force": [],
+   "kinds": [
+    "entry",
+    "exit",
+    "sb_wait",
+    "mbar_wait",
+    "bar",
+    "region"
+   ],
+   "opcodes": [
+    "LDS*"
+   ],
+   "quick": true,
+   "skip": []
+  }
+ },
+ "step": "gather_opcodes",
+ "what": "points.opcodes [LDS*]: only the waits whose producer is a shared-memory load"
+}

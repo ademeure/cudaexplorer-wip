@@ -1,0 +1,17 @@
+# Launch plan for sigmoid_sass (and sigmoid_cuda: the same inputs, so their
+# outputs compare): 1M activations, f32, spread wide enough that the
+# polynomial and the clamp both work.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+n = 1048576
+
+[args]
+x = { fill = "randn", n = "n", std = 40.0 }
+y = { fill = "zero", n = "n" }
+n = "n"

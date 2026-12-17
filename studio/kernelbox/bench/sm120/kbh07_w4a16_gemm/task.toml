@@ -1,0 +1,131 @@
+# kbh07_w4a16_gemm: KernelBench-Hard 07_w4a16_gemm as a kbox climb task
+# (a KernelScope launch plan; studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# x[M, K] bf16, w_q[K/2, N] u8 (two 4-bit codes per byte along K, even k
+# in the low nibble), scales[K/128, N] bf16, zeros[K/128, N] bf16
+# -> out[M, N] bf16 = x @ ((q - zeros) * scales), per group of 128 k.
+#
+# w_q, scales and zeros are one AWQ triple: one hidden Gaussian weight
+# (std 0.02, KernelBench-Hard's) quantized per group, min/max asymmetric,
+# integer zero-points (seed_patterns u4_awq). They share seed, pair and
+# layout; only the pattern and the count differ.
+
+grid = "(cdiv(N, 64), cdiv(M, 8), 1)"
+block = 1024
+outputs = ["out"]
+atol = 0.1
+rtol = 0.1
+default_shape = "check_m3_n200_k512"
+
+[args]
+x = { fill = "randn", n = "M * K", seed = 701 }
+w_q = { fill = "u4_awq", n = "(K / 2) * N", seed = 702, pair = 7, cols = "N", group = 128, std = 0.02 }
+scales = { fill = "u4_awq_scales", n = "(K / 128) * N", seed = 702, pair = 7, cols = "N", group = 128, std = 0.02 }
+zeros = { fill = "u4_awq_zeros", n = "(K / 128) * N", seed = 702, pair = 7, cols = "N", group = 128, std = 0.02 }
+out = { fill = "zero", n = "M * N" }
+M = "M"
+N = "N"
+K = "K"
+
+# check shapes, on every variant: N not a multiple of 64, M across row
+# tiles, the decode square, and the targets' decode N = 12288 and 14336
+# (a kernel that special-cases a target's dims meets them here too)
+[shapes.check_m3_n200_k512]
+M = 3
+N = 200
+K = 512
+
+[shapes.check_m17_n320_k1024]
+M = 17
+N = 320
+K = 1024
+
+[shapes.check_m1_n4096_k4096]
+M = 1
+N = 4096
+K = 4096
+
+[shapes.check_m1_n12288_k4096]
+M = 1
+N = 12288
+K = 4096
+
+[shapes.check_m16_n14336_k4096]
+M = 16
+N = 14336
+K = 4096
+
+# KernelBench-Hard's five shapes (shapes.py)
+[shapes.m1_n12288]
+target = true
+check = "args"
+M = 1
+N = 12288
+K = 4096
+note = "decode"
+
+[shapes.m32_n12288]
+target = true
+check = "args"
+M = 32
+N = 12288
+K = 4096
+note = "small prefill"
+
+[shapes.m256_n12288]
+target = true
+check = "args"
+M = 256
+N = 12288
+K = 4096
+note = "prefill: bf16 tensor-core bound"
+
+[shapes.m1_n4096]
+target = true
+check = "args"
+M = 1
+N = 4096
+K = 4096
+
+[shapes.m16_n14336]
+target = true
+check = "args"
+M = 16
+N = 14336
+K = 4096
+note = "speculative decode"
+
+[task]
+name = "kbh07_w4a16_gemm"
+summary = "KernelBench-Hard 07: W4A16 GEMM, bf16 activations times AWQ-style int4 weights with per-128 bf16 scales and zero-points"
+arch = "sm_120a"
+entry = "kbh07_w4a16_gemm"
+
+[task.check]
+reference = "ref.py:kbh07_w4a16_gemm"
+# KernelBench-Hard's numeric stress on the activations (x1e-3, x64), and
+# fractional zero-points: with integer ones a kernel that rounds the
+# zero-point still passes
+input_variants = [
+  { variant = "randn*0.001", inputs = ["x"] },
+  { variant = "randn*64", inputs = ["x"] },
+  { variant = "neg", inputs = ["x"] },
+  { name = "frac_zeros", args = { w_q = { fill = "u4_awq", n = "(K / 2) * N", seed = 702, pair = 7, cols = "N", group = 128, std = 0.02, frac = true }, scales = { fill = "u4_awq_scales", n = "(K / 128) * N", seed = 702, pair = 7, cols = "N", group = 128, std = 0.02, frac = true }, zeros = { fill = "u4_awq_zeros", n = "(K / 128) * N", seed = 702, pair = 7, cols = "N", group = 128, std = 0.02, frac = true } } },
+]
+variant_tol = { "randn*0.001" = { atol = 1e-4, rtol = 0.05 }, "randn*64" = { atol = 1.0, rtol = 0.05 } }
+
+[task.sol]
+bytes = "M * K * 2 + (K / 2) * N + (K / 128) * N * 4 + M * N * 2"
+flops = "2 * M * N * K"
+peak_bw = "gddr7"
+peak_flops = "bf16_tc"
+
+[task.timing]
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/hard/problems-rtxpro6000/07_w4a16_gemm"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

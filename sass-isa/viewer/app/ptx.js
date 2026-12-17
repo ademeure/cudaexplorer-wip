@@ -1,5 +1,5 @@
 // PTX and SASS: the cross-reference, probe examples, presence, timing-law glue, the full-screen visualizer.
-import { hashParts as timingHashParts, showTimingLaw } from '../timing_law.js?v=timing_law_v1';
+import { hashParts as timingHashParts, showTimingLaw } from '../timing_law.js?v=timing_law_v2';
 import { mountPtxMap } from '../ptxmap.js?v=ptxmap_v3';
 import { archCapability, escapeHtml, isPlaceholderToken, lifecycle, state } from './core.js';
 import { buildAtlasHeadHash, buildAtlasOpHash, buildAtlasPtxHash, buildPtxHash, copyWithFlash, ensurePtxExamples,

@@ -670,7 +670,7 @@ def _protected_cache(d: str, enough: int) -> int:
     child on this process's path, which this process's own allocations fill, keeps its cache only
     while its usage stays below its protection. The exact answer for that child is a step that
     depends on the room itself, and offsetting anon memory counts a grandchild's protected cache as
-    free when a sibling grandchild holds the anon (the round-2 reviews). Counting memory.low, which
+    free when a sibling grandchild holds the anon. Counting memory.low, which
     reclaim breaches before an OOM, is a policy: room that leans on a neighbour's protection is not
     counted. No deployment sets either today.
 
@@ -1015,7 +1015,7 @@ def _open_freeze_end(begin: float, now: float) -> float:
 
 def _freeze_intervals(path: str) -> list:
     """The [freeze, thaw] intervals in epoch seconds that a campaign's freeze log holds (lines
-    "freeze<TAB>t" and "thaw<TAB>t" that ops/campaign/campaign.sh's watcher appends), an open
+    "freeze<TAB>t" and "thaw<TAB>t" that a campaign's watcher appends), an open
     freeze ending at None. Raises ValueError on a line it cannot read."""
     out, start = [], None
     with open(path, encoding="utf-8") as fh:
@@ -1132,8 +1132,9 @@ def communicate_unpaused(process, input=None, timeout: Optional[float] = None):
 def _wait_unreaped(process, timeout: float) -> None:
     """Wait for ``process`` to exit and leave it a zombie, so its pid still names its process group.
     Raises TimeoutExpired past the timeout, counted by a Deadline."""
+    from .pidfd import pidfd_open
     deadline = Deadline(timeout)
-    pidfd = os.pidfd_open(process.pid)
+    pidfd = pidfd_open(process.pid)
     try:
         poller = select.poll()
         poller.register(pidfd, select.POLLIN)

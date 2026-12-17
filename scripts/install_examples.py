@@ -109,18 +109,92 @@ def install(data, work, arch, gallery, *, image_jobs=0):
     return True
 
 
+def require_identity(arch):
+    """Stop the image now when a process that compiles and then checks a patch, as each example's builder
+    does, gets no verifier identity: every check would pass and record nothing verified (release r16 lost every
+    starter so, to a knob env.tsv did not declare). starters_unverified_by_tools judges the outcome."""
+    import rsi_core.toolkit  # noqa: F401 - what a build loads before it checks a patch
+    from kerneltools.sassedit import identity, verdict
+    if verdict.current_identity(arch, capture=True) is None:
+        raise SystemExit("The examples' patches could not be recorded verified here, because the verifier "
+                         f"has no identity: {identity.last_refusal()}")
+
+
+def starters_unverified_by_tools(data, work, arch):
+    """``(patches judged, [(kernel, label, why)])``: what stops an image, judged from what the bake meant to
+    build. Each starter a whole install patches on ``arch`` (starting_kernels.patched_starters) must end
+    with an active patch whose version was frozen (no version_warning) and is in the store. Every SASS patch
+    version of the gallery, a version whose cubin was made from another (versions.is_cubin_derived; an
+    inline SASS patch's lineage kind is "inline-sass"), must be verified or unverified for a reason of its
+    own (verdict.tools_reason), looked up in its kernel's own verdict store, which a fresh studio serves its
+    verdict from (serve/verdict.py data_cubin_verdict), so a later verified record of the same bytes wins
+    over any reason kept before it."""
+    from kerneltools.sassedit import verdict
+    from lineinfo_split import items, product_cache, starting_kernels, versions
+    from lineinfo_split.patch_stack import PatchesCorrupt, _load_patches, working_state
+    from lineinfo_split.tutorial import VERIFY_JOIN_S
+
+    judged, bad, judged_ids = 0, [], set()
+    for doc in items.list_items(data, versions.KIND):
+        desc, kernel = doc.get("meta") or {}, doc.get("kernel")
+        if not versions.is_cubin_derived(desc):         # a SASS patch, a text edit or a reschedule
+            continue
+        label = desc.get("label") or desc.get("id")
+        path = versions.resource_path(data, desc, "cubin")
+        if path is None or not isinstance(kernel, str):
+            bad.append((kernel, label, "its cubin is not in the store"))
+            continue
+        cubin = Path(path).read_bytes()
+        with product_cache.scope(data, work, kernel):
+            why = verdict.tools_reason(verdict.lookup(cubin))
+        judged += 1
+        judged_ids.add((kernel, desc.get("id")))
+        if why == verdict.DEFERRED_WHY:
+            why += (f" (the bake's build waits tutorial.VERIFY_JOIN_S, {VERIFY_JOIN_S:.0f} s, for each check: "
+                    "build the image again, or raise it where the checks are that slow)")
+        if why:
+            bad.append((kernel, label, why))
+    for name in starting_kernels.patched_starters(arch):
+        try:
+            state = working_state(data, work, name)
+            rec = (_load_patches(work, name).get("patches") or {}).get(str(state.get("patch"))) or {}
+        except PatchesCorrupt as e:
+            bad.append((name, "patches", f"its patch records cannot be read: {e}"))
+            continue
+        label = f"p{state.get('patch')}"
+        if not state.get("patch"):
+            bad.append((name, "no patch", "it ends with no SASS patch: its build failed or applied none "
+                                         "(the messages above say why)"))
+        elif rec.get("version_warning"):
+            bad.append((name, label, f"its patch's version was not frozen: {rec['version_warning']}"))
+        elif (name, versions.content_id(state.get("patch_version"))) not in judged_ids:
+            bad.append((name, label, "its active patch has no version in the store"))
+    return judged, bad
+
+
 def seed(data, work, arch):
-    """Only a fresh image is disposable. Never race a user's resume record or edited file."""
+    """Only a fresh image is disposable. Never race a user's resume record or edited file. An image whose
+    starters' patches end unverified because of the tools is refused, so it never ships them."""
     import shutil
     import tempfile
+    from lineinfo_split.inline_sass.errors import arch_supported
 
     if any(Path(data).iterdir()) or any(Path(work).iterdir()):
         raise SystemExit("Building an image requires empty project directories.")
+    sass = arch_supported(arch)[0]
+    if sass:
+        require_identity(arch)
     with tempfile.TemporaryDirectory() as tmp:
         store, projects = Path(tmp, "data"), Path(tmp, "work")
         store.mkdir()
         projects.mkdir()
         install(str(store), str(projects), arch, True, image_jobs=4)
+        judged, bad = starters_unverified_by_tools(str(store), str(projects), arch)
+        if bad:
+            raise SystemExit("These starters' patches end unverified because of the tools, not the "
+                             "kernels: " + " | ".join(f"{k} ({label}): {why}" for k, label, why in bad))
+        print(f"Judged {judged} SASS patch(es) of the gallery: each is verified or unverified for "
+              "its own reason.", flush=True)
 
         def generated(folder, names):
             path = Path(folder)

@@ -1,0 +1,10 @@
+# lanes 8 to 15 and the lines from the test to the store
+# trace_get {"id": "tr_2d7d463096aecba8beb4", "lanes": "8-15", "lines": "52-55"}
+# recorded 2026-10-16 (sm_89 build)
+
+# idx line label iter | lanes 8-15 ('.' inactive, '!' NaN/Inf, '=' one value on every active lane)
+   0 L52 t9 [bool] it0 | True False True True True True False False  `bx <= threshold`
+   1 L53 t10 it0 4 waves | 151.17129516601562 . 9.069310635823058e-07 78763712.0 0.038793858140707016 1.128797662980352e-11 . .  `expf(bx)`
+   2 L53 t11 it0 | 5.0250067710876465 . 9.069306656783738e-07 18.181962966918945 0.03806028887629509 1.128797662980352e-11 . .  `log1pf(expf(bx))`
+   3 L53 r [float] it0 | 2.5125033855438232 . 4.534653328391869e-07 9.090981483459473 0.019030144438147545 5.64398831490176e-12 . .  `log1pf(expf(bx)) / beta`
+   4 L55 = [float] it0 4 waves | 2.5125033855438232 12.838016510009766 4.534653328391869e-07 9.090981483459473 0.019030144438147545 5.64398831490176e-12 20.297271728515625 10.34929084777832  `y[i] = r`

@@ -1,0 +1,18 @@
+# Launch plan for leaky_relu_cuda (leaky_relu_cuda and leaky_relu_sass take the same
+# inputs, so their outputs compare): 1M activations, f32, slope 0.01 below
+# zero.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+n = 1048576
+
+[args]
+x = { fill = "randn", n = "n" }
+y = { fill = "zero", n = "n" }
+alpha = 0.01
+n = "n"

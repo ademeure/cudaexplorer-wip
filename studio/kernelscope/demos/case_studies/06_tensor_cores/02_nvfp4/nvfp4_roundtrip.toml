@@ -1,0 +1,17 @@
+# Launch plan for nvfp4_roundtrip: x to NVFP4 and back to f32, with the same
+# x as the quantizer plans. Run it with capture "both" so the .h5 holds x as
+# well as y, and compare the two datasets there.
+grid = "ceil_div(nblk, 256)"
+block = 256
+readback = { y = "nblk * 16" }
+saved = { y = "nblk * 16" }   # the .h5 keeps all of y, which h5_diff, h5_stats and h5_accuracy read
+bench = { benchtime = 0.3 }
+
+[dims]
+nblk = 65536
+
+[args]
+x = { fill = "randn", n = "nblk * 16", seed = 7 }
+y = { fill = "zero", n = "nblk * 16" }
+gs = 0.00390625
+nblk = "nblk"

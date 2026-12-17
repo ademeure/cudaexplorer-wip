@@ -1,0 +1,386 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "gelu_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_gelu_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "gelu_bind",
+   "what": "the dry run: each binder's register, the scratch groups placed, the register count before and after"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "gelu_sass",
+     "on_pressure": "strict"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "02_gelu_strict.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "gelu_strict",
+   "what": "the same bind with on_pressure strict: the register count may not grow, and Q_t finds no free quad"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gelu_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "03_gelu_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "gelu_patch",
+   "what": "the patch: the control span the scheduler of record gave each row, and the verdict"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "gelu_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "04_gelu_patched_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "gelu_patched_sass",
+   "what": "the patched function: nvcc's index and bounds check, then the block's rows, then EXIT"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gelu_sass",
+     "idx": 15
+    },
+    "tool": "sass_deps"
+   },
+   "device": null,
+   "file": "05_gelu_deps.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "gelu_deps",
+   "what": "the first FMUL: it reads the loaded quad, so it waits on the load's scoreboard"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "gelu_cuda",
+     "gpu_type": "RTX-PRO-6000",
+     "shape": "big",
+     "sol": {
+      "bytes": 268435456
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "06_gelu_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gelu_cuda",
+   "what": "A, the CUDA kernel, at the big shape: its outputs' digests, its time and sol's share of the DRAM roof"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "gelu_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_dd65fbf919bc06449000e5a2",
+     "shape": "big",
+     "sol": {
+      "bytes": 268435456
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "07_gelu_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gelu_same_as",
+   "what": "B, the SASS kernel, at the big shape, held to A's outputs bit for bit and timed with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "gelu_cuda",
+      "shape": "big"
+     },
+     "b": {
+      "function": "gelu_sass",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "08_gelu_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gelu_pair",
+   "what": "B against A at the big shape, in one dispatch on one board, B's y held to A's"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gelu_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "09_gelu_block_trace.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gelu_block_trace",
+   "what": "the block trace: every binder and every __trace__ value, SASS side and else side, one warp"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gelu_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "10_gelu_ktime.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gelu_ktime",
+   "what": "the Warp Timeline of the patched kernel B: where each warp waits"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_79aeb1ab9dc0fe79efc7e8b9"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "11_gelu_ktime_report.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "gelu_ktime_report",
+   "what": "the same capture as ktime_report's text: the per-point waits and the median warp's timeline"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gelu_cuda",
+     "gpu_type": "RTX-PRO-6000",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "12_gelu_ktime_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gelu_ktime_cuda",
+   "what": "the Warp Timeline of A, the CUDA kernel, for comparison"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "rmsnorm_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "13_rmsnorm_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "rmsnorm_bind",
+   "what": "the dry run: each binder's register, the scratch registers and groups placed (two loops, so they are held across them), the register count"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "14_rmsnorm_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "rmsnorm_patch",
+   "what": "the patch: the control span the scheduler of record gave each row (the BAR.SYNC keeps the span written), and the verdict"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "rmsnorm_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "15_rmsnorm_patched_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "rmsnorm_patched_sass",
+   "what": "the patched function: nvcc's row pointers, the block's rows with its two loops, then nvcc's rstd store"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_sass",
+     "idx": 41
+    },
+    "tool": "sass_deps"
+   },
+   "device": null,
+   "file": "16_rmsnorm_deps.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "rmsnorm_deps",
+   "what": "the LEA after the barrier rewrites the STS's address register, so it waits on the STS's read scoreboard"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "rmsnorm_cuda",
+     "gpu_type": "RTX-PRO-6000",
+     "shape": "big",
+     "sol": {
+      "bytes": 268484608
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "17_rmsnorm_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "rmsnorm_cuda",
+   "what": "A, the CUDA kernel, at the big shape: its outputs' digests, its time and sol's share of the DRAM roof"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "rmsnorm_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_ccf1dfb8328969f7fee40d39",
+     "shape": "big",
+     "sol": {
+      "bytes": 268484608
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "18_rmsnorm_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "rmsnorm_same_as",
+   "what": "B, the SASS kernel, at the big shape, held to A's outputs (y and rstd) bit for bit and timed with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "rmsnorm_cuda",
+      "shape": "big"
+     },
+     "b": {
+      "function": "rmsnorm_sass",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "19_rmsnorm_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "rmsnorm_pair",
+   "what": "B against A at the big shape, in one dispatch on one board, B's y and rstd held to A's"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "20_rmsnorm_block_trace.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "rmsnorm_block_trace",
+   "what": "the block trace: every binder, out(inv) included, SASS side and else side, one warp"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_sass",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "trace"
+   },
+   "device": null,
+   "file": "21_rmsnorm_parts_trace.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "rmsnorm_parts_trace",
+   "what": "the value trace of every sub-expression refuses a function with a __sass__ block"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "07-01_gelu_and_rmsnorm",
+ "recorded": "2026-10-19",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

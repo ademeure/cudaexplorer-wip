@@ -1,0 +1,29 @@
+{
+ "call": {
+  "args": {
+   "detail": "brief",
+   "gpu_type": "RTX-PRO-6000",
+   "name": "lesson_04_03_mark_rules",
+   "source": {
+    "$source": [
+     {
+      "new": "            asm volatile(\"bar.arrive 1, 256;\" ::: \"memory\");              // say so\n            __mark__(\"staged >x\");                      // tile t is in xs\n",
+      "old": "            __mark__(\"staged >x\");                      // tile t is in xs\n            asm volatile(\"bar.arrive 1, 256;\" ::: \"memory\");              // say so\n"
+     }
+    ]
+   }
+  },
+  "tool": "propose_version"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "mark_scope",
+  "/error": "line 244:13: lesson_04_03_mark_rules.cu: __mark__(\"staged >x\") must come before a statement in its block: a mark times arrival at the next statement, and line 245 closes the block. Move it above a statement",
+  "/ok": false,
+  "/stage": "inline-sass"
+ },
+ "step": "stage_mark_at_block_end",
+ "what": "a mark must come before a statement in its block: one at a block's end is refused"
+}

@@ -335,8 +335,8 @@ _BOTH_DEFINE = frozenset({
 _BOTH_DEFINE_RE = re.compile(r"__CUDA_ARCH_FEAT_SM\w+\Z")
 # Every predefined macro whose meaning differs between the two: those only nvcc's device pass
 # defines (about 2,400, from the glibc and CUDA headers it force-includes), those both spell
-# differently (NULL), and NVRTC's own (NV_IS_DEVICE, va_start), measured from one CUDA
-# toolkit's nvcc and NVRTC (macro_gap.json names it). A reserved name (two underscores, or one and a capital) in a
+# differently (NULL), and NVRTC's own (NV_IS_DEVICE, va_start), measured by
+# scripts/gen_macro_gap.py. A reserved name (two underscores, or one and a capital) in a
 # conditional counts as one of these too, so a host whose glibc adds such names stays covered.
 _MACRO_GAP_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "macro_gap.json")
 
@@ -558,15 +558,16 @@ _plans: Dict[tuple, Optional[str]] = {}
 _plans_lock = threading.Lock()
 
 
-def _source_why(src: bytes, opts: List[str], auto: bool) -> Optional[str]:
-    """Why NVRTC may not build ``src`` under ``opts``, or None."""
+def _source_why(src: bytes, opts: List[str], auto: bool, header_ok=None) -> Optional[str]:
+    """Why NVRTC may not build ``src`` under ``opts``, or None. ``header_ok(line text)``, when
+    given, accepts an include it says True of (the preview's toolkit headers)."""
     from . import include_guard
     found, code = include_guard.scan(src.decode("utf-8", "replace"))
-    if found:
-        line, kw, shown = found[0]
+    for line, kw, shown in found:
         if kw == "NUL":
             return f"line {line} holds a NUL byte"
-        return f"it includes a file ({shown or kw}, line {line})"
+        if header_ok is None or not header_ok(shown):
+            return f"it includes a file ({shown or kw}, line {line})"
 
     def line(m) -> int:
         return code.count("\n", 0, m.start()) + 1
@@ -909,6 +910,136 @@ def build_record(src_path: str) -> dict:
             out["build"] = toolkit.frontend_build(release)
         out["tools"] = toolkit.VERSION
     return out
+
+
+# --- the preview: NVRTC's listing ahead of nvcc's -----------------------------------------------
+#
+# A kernel whose source includes toolkit headers (cuda_bf16.h, cooperative_groups.h, cuda/std/...)
+# compiles with nvcc under auto, and nvcc spends most of a compile parsing those headers. The
+# preview compiles the build's split tree with the warm NVRTC beside nvcc's split compile, so the
+# first rows reach the page sooner, marked as a preview (pipeline.build_artifact). nvcc still makes
+# every byte the build keeps: the saved version, the cubin a run reads and both sides of the proof.
+# When nvcc's split lands, its code bytes and rows are compared with the preview's; a preview that
+# differs, or that NVRTC could not compile, is replaced by nvcc's rows and the kernel shows no
+# preview again (PREVIEW_OFF_FILE in its directory) until the toolkit release changes.
+#
+# It is off unless the operator turns it on (PREVIEW_ENV): since the build path sends nvcc's own
+# first view sooner, the preview no longer reached the screen first in the page's measurement, and it
+# held one of the box's nvdisasm slots for its own listing, which nvcc's listing then waited for
+# (docs/perf/EDIT_LOOP.md section 15). Off, a build starts no NVRTC compile, lists nothing and takes
+# no slot for it.
+
+#: the operator switch: "on" (or 1, yes, true) shows NVRTC's preview; unset, or anything else, shows
+#: nvcc's rows alone
+PREVIEW_ENV = "KSCOPE_NVRTC_PREVIEW"
+PREVIEW_ON = ("1", "on", "yes", "true")
+#: in a kernel's directory: why its preview is off, as JSON ``{"why", "cuda"}``
+PREVIEW_OFF_FILE = ".nvrtc_preview_off"
+_TOOLKIT_INCLUDE = re.compile(r"\s*#\s*include\s*<([^<>\s]+)>\s*(?://.*|/\*.*)?")
+
+
+def preview_refusal(src_path: str) -> Optional[str]:
+    """Why a build of ``src_path``'s kernel shows no NVRTC preview, or None: the operator did not
+    turn it on, the kernel is no serve kernel, its compiler is not the default auto on the pinned
+    release, or an earlier preview of it disagreed with nvcc or failed (:func:`remember_no_preview`).
+    The switch is read first, so a serve that leaves it off asks nothing else."""
+    if (os.environ.get(PREVIEW_ENV) or "").strip().lower() not in PREVIEW_ON:
+        return f"the NVRTC preview is off on this server ({PREVIEW_ENV}=on turns it on)"
+    why = unavailable_reason()
+    if why:
+        return why
+    kdir = _kernel_dir(src_path)
+    if kdir is None:
+        return "the source is no kernel of this serve"
+    choice, release = _kernel_choice(kdir)
+    if choice != "auto" or release != _pinned_release():
+        return "the kernel's compiler is not the default (auto) on the pinned CUDA release"
+    return preview_off(kdir)
+
+
+def preview_off(kdir: str) -> Optional[str]:
+    """Why the kernel at ``kdir`` shows no preview, from its PREVIEW_OFF_FILE, or None."""
+    try:
+        with open(os.path.join(kdir, PREVIEW_OFF_FILE)) as fh:
+            rec = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(rec, dict) or rec.get("cuda") != _pinned_release():
+        return None                     # another release may preview it rightly
+    return str(rec.get("why") or "an earlier NVRTC preview of this kernel was wrong")
+
+
+def remember_no_preview(src_path: str, why: str) -> None:
+    """``src_path``'s kernel shows no preview from now on, because ``why``."""
+    kdir = _kernel_dir(src_path)
+    if kdir is None:
+        return
+    from rsi_core import io as _rio
+    with contextlib.suppress(OSError):
+        _rio.atomic_write_bytes(os.path.join(kdir, PREVIEW_OFF_FILE),
+                                json.dumps({"why": why, "cuda": _pinned_release()}).encode(),
+                                fsync=False)
+
+
+@functools.lru_cache(maxsize=4)
+def toolkit_include_dirs(nvcc: str) -> Tuple[str, ...]:
+    """The include directories of the toolkit whose ``nvcc`` builds: ``<top>/include`` and its
+    ``cccl`` (cuda/std, cub and thrust), else ``<top>/targets/<target>/include`` when only that holds
+    the headers. ``<top>/include`` is a deb toolkit's link to the targets folder, a wheel-built
+    toolkit's own folder (Modal's), and the folder the NVRTC child's chroot copies on a kernel
+    without Landlock (kernelbox/modal_shared.py), which takes no ``..`` in a path. The spelling
+    differs from nvcc.profile's ``<bin>/..``, but only the toolkit-header frames the check leaves
+    out name these directories (nvrtc_preview.difference)."""
+    import glob
+    top = os.path.normpath(os.path.join(os.path.dirname(nvcc), os.pardir))
+    inc = os.path.join(top, "include")
+    if not os.path.isfile(os.path.join(inc, "cuda_runtime.h")):
+        found = sorted(glob.glob(os.path.join(top, "targets", "*-linux", "include")))
+        inc = found[0] if len(found) == 1 else inc
+    return tuple(d for d in (inc, os.path.join(inc, "cccl")) if os.path.isdir(d))
+
+
+def preview_plan(src_path: str, filename: str, *, opt: str, extra: Optional[List[str]]
+                 ) -> Tuple[Optional[Plan], Optional[str]]:
+    """``(Plan, None)`` for a preview of ``src_path`` (a split tree's main file), named
+    ``filename`` in its line table as nvcc names it, else ``(None, why)``. The source may include
+    toolkit headers by ``<...>`` alone, each found under :func:`toolkit_include_dirs` and not beside
+    the source, where nvcc would find another file first."""
+    from .nvtools_compile import tool_path
+    dirs = toolkit_include_dirs(tool_path("nvcc"))
+    if not dirs:
+        return None, "the toolkit's include directory was not found"
+    opts, why = translate(extra, lineinfo=True, opt=opt)
+    if why:
+        return None, why
+    try:
+        with open(src_path, "rb") as fh:
+            src = fh.read()
+    except OSError as exc:
+        return None, f"the source could not be read ({exc.strerror})"
+    here = os.path.dirname(src_path)
+
+    def toolkit_header(shown: str) -> bool:
+        m = _TOOLKIT_INCLUDE.fullmatch(shown or "")
+        name = m and m.group(1)
+        return bool(name) and ".." not in name.split("/") and not os.path.isabs(name) \
+            and not os.path.lexists(os.path.join(here, name)) \
+            and any(os.path.isfile(os.path.join(d, name)) for d in dirs)
+    why = _source_why(src, opts, False, header_ok=toolkit_header)
+    if why:
+        return None, why
+    return Plan(src=src, filename=filename, opts=opts + [f"--include-path={d}" for d in dirs]), None
+
+
+def compile_preview(p: Plan, arch: str, *, cancel=None) -> Tuple[Optional[dict], Optional[str]]:
+    """:func:`compile_source` for a preview plan: the warm server's child may read the toolkit's
+    include directories the plan names, and nothing else."""
+    opts = _options(arch, p.opts)
+    if _in_process is not None:
+        return _in_process(p.src, p.filename, opts), None
+    from kerneltools.nvrtc_compile import compile_warm
+    return compile_warm(p.src, p.filename, opts, cancel=cancel, timeout=COMPILE_TIMEOUT_S,
+                        trusted_includes=True)
 
 
 def refusal_text(why: str) -> str:

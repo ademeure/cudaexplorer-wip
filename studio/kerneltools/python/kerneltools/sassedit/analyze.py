@@ -64,7 +64,7 @@ _PIPE_PEAK_ARCH = {"sm_100a": {"fp64": 2.0}}
 def _pipe_peak(cls, arch="sm_120a"):
     ov = _PIPE_PEAK_ARCH.get(arch, {})
     return ov[cls] if cls in ov else _PIPE_PEAK.get(cls)
-# Which pipe an opcode issues on comes only from sass-isa's pipes.json (PIPE_IDENTITY.md, read by
+# Which pipe an opcode issues on comes only from sass-isa's pipes.json (read by
 # pipe_class_of); the tables here are kbox's rate data within the fma and alu families.
 _CATALOG_FAMILY = {"pipe_fma": "fma", "pipe_fmaheavy": "fma_heavy", "pipe_alu": "alu"}
 

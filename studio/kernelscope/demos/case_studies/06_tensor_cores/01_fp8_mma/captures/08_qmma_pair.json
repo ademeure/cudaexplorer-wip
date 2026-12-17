@@ -1,0 +1,114 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "fp8_tile_ffma",
+    "shape": "big"
+   },
+   "b": {
+    "function": "fp8_tile_qmma",
+    "plan": "pair",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "same",
+   "vouch": {
+    "a": {
+     "shape": "check"
+    },
+    "b": {
+     "plan": "vouch"
+    }
+   },
+   "wait_s": 300
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 4583.936095237732,
+  "/b/median_us": 942.5920248031616,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 10,
+   "same_gpu": true
+  },
+  "/outputs/state": "unverified",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -79.12045320299342,
+  "/timing/noise_pct": 2.554038383077206,
+  "/timing/vouch_caveat": "b's outputs were compared with a's at shape check (C: 262,144 elements) on a and plan vouch (C: 262,144 elements) on b by the same cubins, untimed, in this dispatch, not at the timed shape big (C: 4,194,304 elements) on a and plan pair, shape big (C: 4,194,304 elements) on b",
+  "/timing/vouched": [
+   "a",
+   "b"
+  ],
+  "/vouch": {
+   "a": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "ran"
+    },
+    "plan": {
+     "hash8": "7f6580ab",
+     "name": "main"
+    },
+    "shape": "check",
+    "sizes": [
+     [
+      "C",
+      262144
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "C",
+      4194304
+     ]
+    ],
+    "vouched": true
+   },
+   "b": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "ran"
+    },
+    "plan": {
+     "hash8": "ef5294be",
+     "name": "vouch"
+    },
+    "sizes": [
+     [
+      "C",
+      262144
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "C",
+      4194304
+     ]
+    ],
+    "vouched": true
+   },
+   "mode": "same",
+   "same": "pass"
+  }
+ },
+ "step": "qmma_pair",
+ "what": "QMMA against the FFMA reference at 2048 x 2048 x 4096 in one dispatch on one board: the timed window of C held to a's within the accumulator's bound at K = 4096 (b's named plan \"pair\"), and a vouch that runs each side's own cubin at the check shape, all of C read back, within atol 1000 (b's named plan \"vouch\")"
+}

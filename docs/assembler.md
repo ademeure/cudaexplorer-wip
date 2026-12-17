@@ -113,6 +113,50 @@ cmp "$src" "$work/copy.cubin"
 edits, the [inline SASS examples](examples.md) in the IDE keep the reference and patched
 versions side by side and check both the schedule and the result.
 
+## Assemble a whole file and edit words as text
+
+`sass` works on one instruction at a time. `roundtrip.py` works on files, and needs
+Python 3.12 like the rest of the checkout:
+
+```sh
+rt=sass-isa/tools/roundtrip.py
+printf 'FFMA R4, R8, R12, R16 ;\nIADD3 R10, R4, R6, RZ ;\nEXIT ;\n' > k.sass
+python3 $rt "$schema" --assemble-sass k.sass --sched --out k.bin
+```
+
+`--sched` predicts the control words with the scheduler in `scheduler/`. Without it,
+each line keeps the static control word or its own `;; stall=..` suffix. Then turn the
+words into text you can edit and back into bytes:
+
+```sh
+python3 -c 'import sys; d=open("k.bin","rb").read(); print("\n".join(d[i:i+16].hex() for i in range(0,len(d),16)))' > k.hex
+python3 $rt "$schema" --decode-bytes k.hex --text k.txt
+python3 $rt "$schema" --assemble-text k.txt --out k2.bin
+```
+
+Each line of `k.txt` ends with `ops:`, `mods:` and `addr:` fields. Change a register or a
+modifier there, not in the leading text, and `--assemble-text` re-encodes those bits.
+`--compact` writes a smaller JSON Lines form that `--assemble` reads back, and
+`--verify k.hex` checks every word with nvdisasm.
+
+## More command-line tools
+
+These read the files that ship with the checkout and run without a GPU.
+
+| Command | What it answers |
+|---|---|
+| `python3 sass-isa/tools/isa_skim.py op FFMA --arch sm_100a` | An opcode's pipe, latency, modifiers and silicon notes. `line`, `pair`, `recipe` and `search` work too, and `--build` regenerates `skim.json` after a schema or timing change, which `--check` then confirms. |
+| `python3 sass-isa/tools/stall/pair_stall.py --arch sm_103a --first 'FFMA R4, R8, R12, R16' --preset fma` | How many stall cycles one instruction needs before another, dependent or not, and which table sets each answer. |
+| `python3 sass-isa/tools/stall/verify_barriers.py --cubin kernel.cubin` | Every scoreboard hazard in a cubin, with exit status 1 when one is blocking. This needs the CUDA toolkit's `cuobjdump`. `--selfcheck` shows each rule firing on a violation. |
+| `python3 sass-isa/tools/explain_ic.py sm_103a <32 hex digits>` | Why a 128-bit word routes to its variant, and why every other candidate lost. |
+| `python3 sass-isa/tools/sass_measured.py sm_103a MUFU` | The measured cadence and latency records in `measured/data/isa/`. |
+
+The value trace needs Linux, the CUDA toolkit and a GPU. `sass_vtrace.py` records the
+value every instruction writes in each lane, and `sass_workbench.py` edits a kernel,
+runs both versions and shows the first instruction whose values differ.
+`sass-isa/tools/workbench_test.sh` checks the whole chain. KernelScope's cross-validation
+uses the same trace.
+
 ## Check all seven tables
 
 ```sh

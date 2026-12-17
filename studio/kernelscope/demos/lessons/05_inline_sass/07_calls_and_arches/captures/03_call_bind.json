@@ -1,0 +1,112 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "bias_act_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/atlas/exact": 36,
+  "/atlas/rows": 39,
+  "/instances": [
+   {
+    "async_holds": "none",
+    "auto_released": {
+     "R2": 1,
+     "R6": 1,
+     "R8": 2
+    },
+    "binders": {
+     "$b": {
+      "entry_regs": null,
+      "regs": [
+       "R6"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$h": {
+      "entry_regs": null,
+      "regs": [
+       "R0"
+      ],
+      "role": "out",
+      "width": 32
+     },
+     "$s": {
+      "entry_regs": null,
+      "regs": [
+       "R8"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$v": {
+      "entry_regs": null,
+      "regs": [
+       "R2"
+      ],
+      "role": "in",
+      "width": 32
+     }
+    },
+    "block": 0,
+    "desc_materialized": false,
+    "desc_ur": null,
+    "function": "bias_act_sass",
+    "index": 0,
+    "mapping": {
+     "$b": "R6",
+     "$h": "R0",
+     "$s": "R8",
+     "$v": "R2",
+     "V_sum": "R3"
+    },
+    "pool_source": {
+     "V_sum": "entry"
+    },
+    "reconverge": null,
+    "regcount_after": null,
+    "region": [
+     46,
+     55
+    ],
+    "region_origins": [
+     "0x2e0",
+     "0x370"
+    ],
+    "released": {},
+    "rows": [
+     {
+      "control": null,
+      "note": null,
+      "sass": "FADD R3, R2, R6",
+      "source_line": 95,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R0, R3, R8",
+      "source_line": 96,
+      "source_sass": null
+     }
+    ],
+    "scratch_reuse": true
+   }
+  ],
+  "/regcount": {
+   "bias_act_sass": {
+    "after": null,
+    "before": 16
+   }
+  },
+  "/sched/sb_scope": "block"
+ },
+ "step": "call_bind",
+ "what": "the dry run: the function shape is accepted; each binder's register and V_sum's"
+}

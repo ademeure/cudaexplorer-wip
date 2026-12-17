@@ -23,7 +23,7 @@ from http.server import SimpleHTTPRequestHandler
 from typing import Optional
 from urllib.parse import quote, unquote
 
-from rsi_core import forksafe, proc
+from rsi_core import forksafe, launch_key, proc
 
 from .. import box_level, first_words
 from . import drain as _drain
@@ -263,16 +263,18 @@ class LiveHandler(ApiRoutesMixin, CancelRoutesMixin, SimpleHTTPRequestHandler):
 
     def parse_request(self) -> bool:
         """The stdlib parse, then the refusals in order: the name check (_named_or_refused: 421 for a Host the
-        serve does not list, 403 for a foreign Origin), the serve's own-account rule (_own_account_or_refused:
-        401 not_this_account), a people front's visitor relay, the door's rule (principal.principal_required:
+        serve does not list, 403 for a foreign Origin), the launch key a launcher may require (_launch_key_or_refused:
+        401 launch_key_needed), the serve's own-account rule (_own_account_or_refused: 401 not_this_account), a people
+        front's visitor relay, the door's rule (principal.principal_required:
         401 unauthenticated), a serve with no MCP endpoint (_mcp_or_refused: 403), and then a person's serve's
         admission and visitor paths, or a people front's proxy, which answers the request itself
         (_personal_or_proxy). A refused request gets that answer and nothing else, and the connection closes
         because its body was never read."""
         if not super().parse_request():
             return False
-        return (self._named_or_refused() and self._own_account_or_refused() and self._visitor_or_on()
-                and self._signed_or_refused() and self._mcp_or_refused() and self._personal_or_proxy())
+        return (self._named_or_refused() and self._launch_key_or_refused() and self._own_account_or_refused()
+                and self._visitor_or_on() and self._signed_or_refused() and self._mcp_or_refused()
+                and self._personal_or_proxy())
 
     def _named_or_refused(self) -> bool:
         """Check the name a request was made for: every request on a serve with no door or gateway in front (no
@@ -280,8 +282,8 @@ class LiveHandler(ApiRoutesMixin, CancelRoutesMixin, SimpleHTTPRequestHandler):
         for (principal.vouched), which the serve takes for KSCOPE_LOCAL_ACTOR or for ``unknown``, and ``unknown``
         still compiles and runs. A browser on this computer is a loopback caller for every
         page it has open, so the serve answers such a request only when it was made for this computer by name, or for
-        a name its operator listed, and takes one other than a GET or a HEAD only from a page at such a name
-        (principal.foreign_request). What a door or gateway signs, or a token names, keeps the public Host or passes
+        a name its operator listed, takes one other than a GET or a HEAD only from a page at such a name, and no API
+        GET that a page of another site sent (principal.foreign_request). What a door or gateway signs, or a token names, keeps the public Host or passes
         the page's Origin on, so on a serve with the key it is not checked. Nor is the KernelBox bundle or install
         script GET, whose path's secret is the capability, which the gateway relays unsigned with the Host its
         GW_APPS names (as _signed_or_refused exempts it), nor anything on a serve that requires a principal, which
@@ -295,13 +297,40 @@ class LiveHandler(ApiRoutesMixin, CancelRoutesMixin, SimpleHTTPRequestHandler):
             if (principal_required() or vouched(self.headers)
                     or (self.command == "GET" and kbox_link.is_bundle_path(self.path))):
                 return True
-        refusal = foreign_request(self.command, self.headers)
+        refusal = foreign_request(self.command, self.headers, self.path)
         if refusal is None:
             return True
         self.close_connection = True
         # not a call: the call log keeps no row for it (calllog.note), and its timing is its own
         self._noted, self._t_recv = True, time.monotonic()
         self._send_json(*refusal, send_body=self.command != "HEAD")
+        return False
+
+    def _launch_key_or_refused(self) -> bool:
+        """On a serve whose launcher made a launch key (rsi_core.launch_key: on a Mac, where the serve cannot tell
+        which account a loopback caller runs as), a 401 for a request that carries neither the key nor a token the
+        serve lists (principal.listed_token). A GET or HEAD whose query carries the key is the person opening the
+        address the launcher printed: it gets the page that keeps the key in a cookie and moves on to the same
+        address without it. The connection closes, because a body is never read."""
+        key = launch_key.configured()
+        if key is None or launch_key.carried(self.headers, key) or listed_token(self.headers):
+            return True
+        self.close_connection = True
+        # not a call: the call log keeps no row for it (calllog.note), and its timing is its own
+        self._noted, self._t_recv = True, time.monotonic()
+        onward = launch_key.from_query(self.path, key) if self.command in ("GET", "HEAD") else None
+        if onward is None:
+            self._send_json(401, launch_key.refusal("IDE"), send_body=self.command != "HEAD")
+            return False
+        page = launch_key.landing_page(onward)
+        self.send_response(200)
+        self.send_header("Set-Cookie", launch_key.cookie_header(key))
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(page)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if self.command == "GET":
+            self.wfile.write(page)
         return False
 
     def _visitor_or_on(self) -> bool:
@@ -372,8 +401,9 @@ class LiveHandler(ApiRoutesMixin, CancelRoutesMixin, SimpleHTTPRequestHandler):
     def handle_expect_100(self) -> bool:
         # the stdlib answers 100 Continue from inside its parse_request, so the refusals come
         # first, and a refused request never invites its body; parse_request checks the rest
-        return (self._named_or_refused() and self._own_account_or_refused() and self._signed_or_refused()
-                and self._mcp_or_refused() and self._rate_or_refused() and super().handle_expect_100())
+        return (self._named_or_refused() and self._launch_key_or_refused() and self._own_account_or_refused()
+                and self._signed_or_refused() and self._mcp_or_refused() and self._rate_or_refused()
+                and super().handle_expect_100())
 
     def _rate_or_refused(self) -> bool:
         """A personal front's refusal, in place of 100 Continue, of a request its person's request

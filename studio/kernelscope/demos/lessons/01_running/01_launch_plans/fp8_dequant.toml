@@ -1,0 +1,22 @@
+# Launch plan "main" for fp8_dequant (docs/LAUNCH_PLAN.md 1.3): DeepSeek-style FP8
+# weights, E4M3 codes with one power-of-two (ue8m0) scale per 128 x 128 block.
+# q and sexp are the two halves of one random quantized weight: the same seed, pair,
+# std, lo/hi and layout, so code * 2^(e - 127) is a draw of N(0, 0.02).
+# q is a const unsigned* (4 codes per load): dtype = "uint8" counts it in codes.
+grid = "(ceil_div(cols / 4, 256), rows, 1)"
+block = 256
+bench = { benchtime = 0.2 }
+saved = { y = "rows * cols" }       # the .h5 keeps all of y, whose h5_stats the lesson reads
+
+[dims]
+rows = 512
+cols = 4096
+blk = 128
+
+[args]
+q = { fill = "e4m3_randn", n = "rows * cols", cols = "cols", block = "blk", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7, dtype = "uint8" }
+sexp = { fill = "e4m3_randn_scales", n = "ceil_div(rows, blk) * ceil_div(cols, blk)", cols = "cols", block = "blk", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7 }
+y = { fill = "zero", n = "rows * cols" }
+rows = "rows"
+cols = "cols"
+blk = "blk"

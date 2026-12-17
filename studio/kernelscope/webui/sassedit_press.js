@@ -89,6 +89,9 @@
     else if (top) { body.patch_id = top.id; body.compare = true; }
     else pressPatch(body, 0);
     if (!(opts && opts.phase_a)) applyCompareMode(body, L);
+    // a run with no compare is held to the last comparable run's outputs: same or changed, never right (serve/
+    // run_digests.py auto_baseline); a plan's [expected] still judges it where it has one
+    if (!body.compare && !(opts && opts.sanitize)) body.same_as = "auto";
     if (L.expected === false) body.expected = false;
     if (L.input_checks && (body.compare || L.input_checks.only)) body.input_checks = L.input_checks;
     if (L.grid) body.grid = L.grid;
@@ -362,6 +365,7 @@
     if (L.remember !== undefined) body.remember = !!L.remember;
     body.compare = true;
     applyCompareMode(body, L);
+    if (!body.compare) body.same_as = "auto";
     return body;
   }
 
@@ -414,7 +418,8 @@
     }
     const body = Object.assign({}, LAST_RUN.body, { sanitize: tool || true });
     const compared = !!body.compare;
-    delete body.compare; delete body.ref;
+    // a sanitizer run is no run of outputs to hold to the last one (runRequestBody leaves it off too)
+    delete body.compare; delete body.ref; delete body.same_as;
     if (!(body.input_checks && body.input_checks.only)) delete body.input_checks;
     if (body.patch_id === undefined && wantPatch) body.patch_id = wantPatch;
     const fn = LAST_RUN.fn, name = LAST_RUN.name;

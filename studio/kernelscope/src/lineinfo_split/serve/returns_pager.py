@@ -19,7 +19,7 @@ The serve kills the helper by its PID when the run is cancelled. The helper ends
 passed (SIGALRM's default action), since past the returns' TTL there is nothing left to keep, and it dies with the
 serve: PR_SET_PDEATHSIG kills it when the serve thread that started it ends, and that thread waits for the helper,
 so only the serve's death ends it first. So a serve killed while its helper pages leaves no orphan writing into a
-snapshot (fifth review, ruling Y).
+snapshot.
 """
 from __future__ import annotations
 

@@ -1,0 +1,34 @@
+# the same warps; each cell the point's own wait
+# ktime_report {"run_id": "rn_3813621fa2ba8cc61e0bd6f0", "warp_cols": "wait", "warp_table": "slowest:8,median:4"}
+# recorded 2026-10-16 (sm_89 build)
+
+# masked_mean L4 sm_89 grid 512x1x1 block 256x1x1, detailed: 4096 warps (4096 timed) of 4096
+# cycles @2.004 GHz; t0,end = entry/exit stamp from the grid's first entry stamp (globaltimer x clock, 1024 ns tick across SMs); cy = exit - entry; blank = none
+# p<id> = wait: the home firing's post - pre - its clock constant, never below 0 (the Timeline's wait); blank: a single stamp or a wrapped span; columns in the median timeline's order. p50 = column medians
+# a loop point's cell is its LAST firing (every loop mode). p<id>n = firings (stats: the loop's trips); p<id>w = wait over every firing: the capture's sum word (totals) or a ring that kept every firing; blank otherwise; every kept firing: --warp-long
+# w_<class> = the warp's recorded waits summed (post - pre - const; a point of several classes counts in each: do not add them); PARTIAL: loop points [2] add only their kept firing; after the exit stamp runs the exit store block (40 rows, instrumentation, in no column); report medians: exit stamp->block start 110, block start->end stamp 131
+# p9 r5 0x50 sb_wait IMAD R0, R0, c[0x0][0x0], R5 [other]
+# p3 r12 0xc0 sb_wait ISETP.GE.AND P0, PT, R4, R9, PT [global-load]
+# p2 r29 0x1d0 sb_wait FADD R0, R3, R0 [global-load; loop last]
+# p4 r37 0x250 sb_wait FADD R3, R3, R0 [other]
+# p5 r40 0x280 sb_wait FADD R2, R3, R2 [other]
+# p6 r42 0x2a0 sb_wait FADD R5, R2, R5 [other]
+# p7 r46 0x2e0 sb_wait FADD R4, R5, R4 [other]
+# p8 r48 0x300 sb_wait FADD R9, R4, R9 [other]
+# p10 r50 0x320 sb_wait FMUL R9, R6, R9 [other]
+# cols: 9 of 14 points, the largest median waits (--warp-points all|ids). rows: slowest:8,median:4 = 12 (sel: slow med fast samp late sm cta all id); more: --warp-table sample:N|latest:N|sm:K|cta:A-B|all|all@OFFSET|ids, --by-sm
+# past 256 rows, or any other question: lineinfo-split ktime-sql DOC "SELECT ..." or /mcp ktime_query {run_id, sql}
+sel	warp	cta	sm	t0	end	cy	p9	p3	p2	p4	p5	p6	p7	p8	p10	w_gld	w_oth
+p50						60847	35	1413	1404.5	0	24	23	22	23	0	2897.5	129.5
+slow	1466	183	6	24	142588	142564	53	1571	799	0	24	23	22	23	0	2370	145
+slow	1892	236	40	660	142588	141928	52	1701	686	0	24	23	31	25	0	2387	155
+slow	2387	298	25	861	140511	139650	52	1629	675	0	24	25	22	23	0	2304	146
+slow	735	91	3	1313	138484	137171	33	1470	708	0	24	23	22	23	0	2178	125
+slow	720	90	3	402	136425	136023	27	1422	656	0	24	23	25	23	0	2078	122
+slow	2331	291	21	942	136432	135490	51	1559	2658	0	24	23	22	23	0	4217	143
+slow	723	90	3	1614	136432	134818	25	1413	750	25	24	23	22	23	0	2163	142
+slow	2288	286	17	1674	136432	134758	51	1331	1356	0	24	23	22	24	0	2687	144
+med	2907	363	25	85793	146690	60897	22	725	1288	0	24	23	22	23	0	2013	114
+med	2898	362	24	85833	146686	60853	28	775	628	0	24	25	22	23	0	1403	122
+med	328	41	26	1727	62568	60841	45	1541	1683	0	24	23	22	23	0	3224	137
+med	3628	453	21	98166	158996	60830	64	637	539	0	24	23	22	23	0	1176	156

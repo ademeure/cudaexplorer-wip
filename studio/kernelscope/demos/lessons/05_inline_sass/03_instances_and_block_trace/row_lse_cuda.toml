@@ -1,0 +1,19 @@
+# Launch plan for row_lse_cuda (the three row_lse kernels take the same
+# inputs, so their outputs compare): 4096 rows of 64 logits (one attention
+# row each), one thread per row.
+grid = "ceil_div(rows, 128)"
+block = 128
+atol = 1e-6
+rtol = 1e-6
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+rows = 4096
+cols = 64
+
+[args]
+x = { fill = "randn", n = "rows * cols", std = 3.0 }
+lse = { fill = "zero", n = "rows" }
+cols = "cols"
+rows = "rows"

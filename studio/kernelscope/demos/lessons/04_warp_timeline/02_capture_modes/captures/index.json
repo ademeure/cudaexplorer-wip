@@ -1,0 +1,681 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "gemv_rows",
+     "gpu_type": "L4"
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "01_gemv_check.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gemv_check",
+   "what": "ktime_check on version 1: every blocker at once, CPU only (none here), and what a build would cost"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gemv_rows",
+     "gpu_type": "L4",
+     "readback_bytes": 4096
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "02_gemv_check_budget.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gemv_check_budget",
+   "what": "the same check with a 4096-byte read-back budget: the blockers it names"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gemv_rows",
+     "gpu_type": "L4",
+     "plan_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": null,
+   "file": "03_gemv_plan_only.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gemv_plan_only",
+   "what": "plan_only: the planner's own plan (points, registers, shards, the buffer), no build, no GPU"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "lifetime",
+     "function": "mc_pi",
+     "gpu_type": "L4",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_pi_lifetime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "pi_lifetime",
+   "what": "capture_mode lifetime: an entry and an exit clock per warp, one 16-byte store"
+  },
+  {
+   "call": {
+    "args": {
+     "by_sm": true,
+     "run_id": "rn_85056848b66e5c6d9c5e2796"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "05_pi_by_sm.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "pi_by_sm",
+   "what": "one row per SM: the SM that ran two blocks ends last"
+  },
+  {
+   "call": {
+    "args": {
+     "buckets": 12,
+     "run_id": "rn_85056848b66e5c6d9c5e2796"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "06_pi_report.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "pi_report",
+   "what": "the report: warps over time and the occupancy accounting (ramp, tail, turnover)"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_85056848b66e5c6d9c5e2796",
+     "sql": "SELECT wave, ctas, warps, sms, us(t_entry) AS start_us, us(t_exit) AS end_us, us(med_cy) AS med_us, us(max_cy) AS max_us FROM waves ORDER BY wave"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "07_pi_waves.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "pi_waves",
+   "what": "the waves view: each wave's CTAs, SMs, start, end and lifetimes in microseconds"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "mc_pi",
+     "gpu_type": "L4",
+     "quick": true,
+     "summary_only": true,
+     "warps": {
+      "early": 2,
+      "late": 2,
+      "unit": "cta"
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_pi_detailed.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "pi_detailed",
+   "what": "the same kernel, detailed (quick), with early/late CTA groups: what the waits cost"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_7de53ecc2479a3236b2b6959",
+     "sql": "SELECT grp, count(*) AS warps, group_concat(DISTINCT cta) AS ctas, group_concat(DISTINCT sm) AS sms, min(t_entry) AS first_entry, max(t_exit) AS last_exit FROM warps WHERE grp IS NOT NULL GROUP BY grp ORDER BY grp"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "09_pi_groups.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "pi_groups",
+   "what": "which CTAs the early and late groups hold (warps.grp)"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "lifetime",
+     "function": "mc_pi",
+     "gpu_type": "L4",
+     "summary_only": true,
+     "warps": {
+      "ctas": [
+       56,
+       58
+      ]
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_pi_ctas.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "pi_ctas",
+   "what": "warps.ctas [56, 58]: only the last three blocks are recorded"
+  },
+  {
+   "call": {
+    "args": {
+     "by_sm": true,
+     "run_id": "rn_1e7586b9696db9a545656490"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "11_pi_ctas_by_sm.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "pi_ctas_by_sm",
+   "what": "those three blocks, per SM"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "lifetime",
+     "function": "mc_pi",
+     "gpu_type": "L4",
+     "summary_only": true,
+     "warps": {
+      "warp_in_cta": 0
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "12_pi_warp_in_cta.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "pi_warp_in_cta",
+   "what": "warps.warp_in_cta 0: one warp per block"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "lifetime",
+     "function": "mc_pi",
+     "gpu_type": "L4",
+     "plan_only": true,
+     "warps": {
+      "early": 2,
+      "late": 2,
+      "unit": "cta"
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": null,
+   "file": "13_pi_early_late_refused.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "pi_early_late_refused",
+   "what": "early/late groups in a lifetime capture: refused (no slot atomics)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "mc_pi",
+     "gpu_type": "L4",
+     "quick": true,
+     "summary_only": true,
+     "timebase": "off"
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_pi_timebase_off.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "pi_timebase_off",
+   "what": "timebase off on a detailed capture: no global timer, no common axis"
+  },
+  {
+   "call": {
+    "args": {
+     "by_sm": true,
+     "run_id": "rn_346372f6ef68d92248c2a4ae"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "15_pi_timebase_off_by_sm.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "pi_timebase_off_by_sm",
+   "what": "its per-SM table: t0 and end are blank"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "lifetime",
+     "function": "mc_pi",
+     "gpu_type": "L4",
+     "summary_only": true,
+     "timebase": "off"
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_pi_lifetime_timebase_off.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "pi_lifetime_timebase_off",
+   "what": "timebase off on a lifetime capture"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_a1873600d87cf54164fd0e79",
+     "sql": "SELECT key, value FROM meta WHERE key IN ('capture_mode', 'clock_ghz', 'clock_source', 'axis', 'frame')"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "17_pi_lifetime_timebase_frame.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "pi_lifetime_timebase_frame",
+   "what": "its frame: still one fitted offset per SM against the global timer"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_sumsq",
+     "loops": "immediate",
+     "points": {
+      "kinds": [
+       "entry",
+       "exit"
+      ],
+      "marks": true
+     }
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "18_sumsq_check_immediate.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sumsq_check_immediate",
+   "what": "every firing at the SASS level on sm_89? loops immediate is refused, and the refusal names probe"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_sumsq",
+     "gpu_type": "L4",
+     "points": {
+      "kinds": [
+       "entry",
+       "exit"
+      ],
+      "marks": true
+     },
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "19_sumsq_detailed.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sumsq_detailed",
+   "what": "the default capture with the mark: every warp, but only the mark's last firing"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "probe",
+     "function": "row_sumsq",
+     "gpu_type": "L4",
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "20_sumsq_probe.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sumsq_probe",
+   "what": "capture_mode probe: the source recompiled with the mark as an event store, every firing"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "both",
+     "function": "row_sumsq",
+     "run_id": "rn_a02d48efaf36b516ff47b321"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "21_sumsq_report.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sumsq_report",
+   "what": "the probe capture's digest: perturbed build, overhead, every firing of the mark"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_sumsq",
+     "limit": 100,
+     "run_id": "rn_a02d48efaf36b516ff47b321",
+     "sql": "SELECT s.fire, s.iter, s.mark, s.c0 AS at FROM stamps s JOIN points p ON p.id = s.point WHERE s.warp = 0 AND p.kind = 'mark' ORDER BY s.fire"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "22_sumsq_fires.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sumsq_fires",
+   "what": "stamps: warp 0's 16 firings of the mark, numbered by fire"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_sumsq",
+     "limit": 100,
+     "run_id": "rn_a02d48efaf36b516ff47b321",
+     "sql": "SELECT fire AS tile, count(*) AS warps, median(at) AS med_at, pctl(at, 5) AS p5, pctl(at, 95) AS p95 FROM mark_ticks GROUP BY fire ORDER BY fire"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "23_sumsq_arrivals.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sumsq_arrivals",
+   "what": "mark_ticks: when the warps reach each tile (cycles from their entry)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_sumsq",
+     "limit": 100,
+     "run_id": "rn_a02d48efaf36b516ff47b321",
+     "sql": "SELECT to_fire AS tile, count(*) AS warps, median(cycles) AS med, pctl(cycles, 5) AS p5, pctl(cycles, 95) AS p95 FROM mark_steps GROUP BY to_fire ORDER BY to_fire"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "24_sumsq_per_tile.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sumsq_per_tile",
+   "what": "mark_steps: one tile's cycles, tile by tile, over the 256 warps"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "probe",
+     "function": "row_sumsq",
+     "gpu_type": "L4",
+     "probe": {
+      "ctas": 8,
+      "events": 32,
+      "warps_per_cta": 8
+     },
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "25_sumsq_probe_8w.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sumsq_probe_8w",
+   "what": "probe {events: 32, warps_per_cta: 8, ctas: 8}: every warp of the first 8 CTAs"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_sumsq",
+     "run_id": "rn_cd213cdfd2f3b16ea2d5acb1",
+     "sql": "SELECT w.warp, w.warp_in_cta, w.sm, w.cy AS life, count(*) AS tiles, min(t.at) AS tile0_at, max(t.at) AS tile15_at FROM warps w JOIN mark_ticks t ON t.warp = w.warp WHERE w.cta = 0 GROUP BY w.warp ORDER BY w.warp"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "26_sumsq_cta0.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sumsq_cta0",
+   "what": "the 8 warps of CTA 0: one SM, the same 16 tiles, almost the same times"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "probe",
+     "function": "row_sumsq",
+     "gpu_type": "L4",
+     "probe": {
+      "ctas": 8,
+      "events": 16,
+      "warps_per_cta": 8
+     },
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": null,
+   "file": "27_sumsq_events_16.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sumsq_events_16",
+   "what": "16 events per warp is too few (entry + 16 tiles + exit): every slice fills, and it refuses"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "probe",
+     "function": "row_sumsq",
+     "points": {
+      "marks": true
+     }
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "28_sumsq_probe_points.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sumsq_probe_points",
+   "what": "the SASS-level knobs do not apply to a probe: points is refused by name"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "function": "gemv_rows",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "29_gemv_bench_v1.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gemv_bench_v1",
+   "what": "version 1's time (the kernel's, not a warp's)"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "04_warp_timeline/02_capture_modes/capture_modes.cu": {
+       "$source": [
+        {
+         "new": "#pragma unroll 4\n    for (int j",
+         "old": "#pragma unroll 1\n    for (int j"
+        }
+       ]
+      }
+     },
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "04-02_capture_modes"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "30_gemv_edit.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gemv_edit",
+   "what": "version 2: this file with the loop unrolled by 4, posted to the build"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gemv_rows",
+     "gpu_type": "L4"
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "31_gemv_check_v2.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gemv_check_v2",
+   "what": "ktime_check on version 2: more shards, wait rows with no free register"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gemv_rows",
+     "gpu_type": "L4",
+     "register_mode": "lower-occupancy"
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "32_gemv_check_v2_lo.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gemv_check_v2_lo",
+   "what": "the same with register_mode lower-occupancy: one shard"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gemv_rows",
+     "gpu_type": "L4",
+     "register_mode": "lower-occupancy",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "33_gemv_ktime_v2.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gemv_ktime_v2",
+   "what": "version 2 captured (lower-occupancy)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gemv_rows",
+     "gpu_type": "L4",
+     "register_mode": "lower-occupancy",
+     "summary_only": true,
+     "version_id": "v_9b68b947608bad4bf74d0f5b"
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "34_gemv_ktime_v1.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gemv_ktime_v1",
+   "what": "version 1 captured again by its version_id, with the same settings"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gemv_rows",
+     "ref_run_id": "rn_0125c6fb48117932bfbd0084",
+     "run_id": "rn_911c135c32ac56991b97d264"
+    },
+    "tool": "ktime_diff"
+   },
+   "device": null,
+   "file": "35_gemv_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gemv_diff",
+   "what": "ktime_diff: version 2 against version 1, point by point"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "function": "gemv_rows",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "36_gemv_bench_v2.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gemv_bench_v2",
+   "what": "version 2's time against version 1's (timing.prev)"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "04_warp_timeline/02_capture_modes/capture_modes.cu": {
+       "$source": []
+      }
+     },
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "04-02_capture_modes"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "37_gemv_restore.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gemv_restore",
+   "what": "this file's text posted back: the project holds version 1 again, and the build memo gives back its id"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "04-02_capture_modes",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

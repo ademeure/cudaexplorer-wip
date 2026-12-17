@@ -1,0 +1,13 @@
+# warp 1 from the warp sum to the loss: the label's exp, inf / inf = NaN, and the loss
+# trace_get {"id": "tr_12b3d2585a3e87dbbac6", "lanes": "0-3", "lines": "227-230"}
+# recorded 2026-10-16 (sm_89 build)
+
+# idx line label iter | lanes 0-3 ('.' inactive, '!' NaN/Inf, '=' one value on every active lane)
+   0 L227 s [float] it0 | = +inf (4 lanes)  !  `warp_sum(s)`
+   1 L228 t49 [int] it0 | = 489 (4 lanes)  `labels[r]`
+   2 L228 t50 [float] it0 | = 92.92735290527344 (4 lanes)  `x[labels[r]]`
+   3 L228 t51 it0 | = +inf (4 lanes)  !  `expf(x[labels[r]])`
+   4 L228 p [float] it0 | = NaN (4 lanes)  !  `expf(x[labels[r]]) / s`
+   5 L229 t53 [bool] it0 | True False False False  `lane == 0`
+   6 L230 t54 it0 | = NaN (1 lanes)  !  `logf(p)`
+   7 L230 loss[r] [float] it0 | = NaN (1 lanes)  !  `-logf(p)`

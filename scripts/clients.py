@@ -11,6 +11,12 @@ AGENT_FILE = "cudaexplorer-agent@1"
 APP_ROOT = Path(__file__).resolve().parents[1]
 
 
+class LaunchKey(str):
+    """A local studio's launch key (rsi_core.launch_key), which its launcher makes at each start on a Mac. It takes
+    the place of a token in a client's (url, token) pair, but goes in its own header rather than as a bearer token,
+    so that the studio still takes the caller for its owner."""
+
+
 def _client(url, token, *, local=False):
     if not isinstance(token, str) or not token.strip():
         raise ValueError
@@ -64,6 +70,9 @@ def session(path: Path, *, allow_local=False, allow_agent=False):
                 raise ValueError
             if (provider == "local" and record["cpu_only"]) or (provider == "modal" and not record["cpu_only"]):
                 raise ValueError
+            launch_key = record["studio"].get("launch_key")
+            if launch_key is not None and (not isinstance(launch_key, str) or not launch_key.strip()):
+                raise ValueError
         elif not standalone:
             if record["cpu_only"]:
                 provider = None
@@ -76,7 +85,7 @@ def session(path: Path, *, allow_local=False, allow_agent=False):
             key = record[role]["agents"]["agent"]["token"]
             clients[role] = _client(url, key, local=local)
         if local and not standalone:
-            clients["studio"] = (f"http://127.0.0.1:{port}/mcp", None)
+            clients["studio"] = (f"http://127.0.0.1:{port}/mcp", LaunchKey(launch_key) if launch_key else None)
         return clients, provider
     except (OSError, KeyError, StopIteration, AttributeError, TypeError, IndexError, ValueError):
         hint = ("Check your private client file (mode 600)." if allow_agent

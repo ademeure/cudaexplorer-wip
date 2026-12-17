@@ -87,7 +87,7 @@ def _tool_path(name: str, env: str) -> "str | None":
 
 
 def _ambient_tool_path(name: str, env: str) -> "str | None":
-    """``$ENV``, else the nvdisasm every call runs (rsi_core.nvdisasm, the 13.4 oracle) or any other tool
+    """``$ENV``, else the nvdisasm every call runs (rsi_core.nvdisasm, the ISA oracle) or any other tool
     from the compile toolkit (rsi_core.toolkit.cuda_tool), never the oracle's own install, because a
     reader must not be older than the compiler: cuobjdump 13.4's -elf refuses a cubin nvcc 13.5 built
    . The nvdisasm branch serves test_compiled_view's HAVE_NVDISASM; cuda_tool refuses it."""

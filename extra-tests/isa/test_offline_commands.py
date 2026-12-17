@@ -67,7 +67,7 @@ def test_prepare_caches_the_environment_the_plain_start_runs(monkeypatch, offlin
     from scripts import dedicated
     monkeypatch.setattr(dedicated, "check_ports", lambda ports: None)
     for prepare in (True, False):
-        args = SimpleNamespace(data=None, demos=False, rebuild=False, verbose=False, port=None, viewer_port=None,
+        args = SimpleNamespace(data=None, demos=False, courses=False, rebuild=False, verbose=False, port=None, viewer_port=None,
                                sass=None, prepare=prepare, offline=offline)
         launcher.reference(args, None)
     serve = str(ROOT / "sass-isa/viewer/serve.py")

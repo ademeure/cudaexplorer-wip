@@ -1,0 +1,21 @@
+{
+ "call": {
+  "args": {
+   "detail": "standard",
+   "function": "bn_grid_sync",
+   "gpu_type": "L4",
+   "grid": "7*num_sms"
+  },
+  "tool": "run"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/code": "REFUSED_RUN",
+  "/error": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE (720) \u2014 every block of a cooperative grid must be resident at once, and this grid has more blocks than the GPU holds for this kernel (its registers, shared memory and block size set how many fit on one SM). Nothing ran. Launch fewer blocks (grid = \"num_sms\" is one per SM)",
+  "/ok": false
+ },
+ "step": "bns_too_many",
+ "what": "7 CTAs per SM cannot all be resident at once: the driver refuses the cooperative launch"
+}

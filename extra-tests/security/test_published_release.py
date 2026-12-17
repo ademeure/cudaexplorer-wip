@@ -21,6 +21,8 @@ import pytest
 from rsi_core.release_records import PUBLISHED_RECORDS, git_tree, tree_digest
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "testing"))
+from module_clock import Clock  # noqa: E402  (a fake clock for one module, not for every module)
 KBOX, STUDIO = PUBLISHED_RECORDS
 
 
@@ -368,7 +370,7 @@ def fake_sources(tmp_path):
 
 
 def run_restore(tmp_path, spec, monkeypatch):
-    monkeypatch.setattr(nvidia_parts.time, "sleep", lambda s: None)
+    monkeypatch.setattr(nvidia_parts, "time", Clock(sleep=lambda s: None))
     monkeypatch.setattr(nvidia_parts.shutil, "which", lambda name: None)     # no ldconfig here
     path = tmp_path / "restore.json"
     path.write_text(json.dumps(spec))
@@ -660,7 +662,7 @@ def test_a_studio_that_does_not_answer_leaves_a_command_to_try_again(monkeypatch
         def open(self, request, timeout):
             raise OSError("no answer")
     monkeypatch.setattr(deploy.urllib.request, "build_opener", lambda *handlers: Opener())
-    monkeypatch.setattr(deploy.time, "sleep", lambda s: None)
+    monkeypatch.setattr(deploy, "time", Clock(sleep=lambda s: None))
     deploy.show_sign_in({"studio": {"owner": "x"}, "urls": "web  https://a.run/"}, " --env lab")
     assert "uv run deploy.py open --env lab" in capsys.readouterr().out
 

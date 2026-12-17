@@ -1,0 +1,398 @@
+{
+ "call": {
+  "args": {
+   "function": "gemv_rows",
+   "gpu_type": "L4",
+   "register_mode": "lower-occupancy",
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/counts": "17 of 17 points fired; 12 of 12 wait points measured",
+  "/brief/headline": "scoreboard join at 0x240 (2 candidate producers) \u2014 median 738.5 cy exposed, last firing; 786.5 cy total from the producer's issue, 48 cy hidden under other work (12 of 12 wait points measured) \u2014 loops \"last\": 90.5% of warp life is in loop iterations this capture did not record (each loop point kept\u2026",
+  "/brief/warp_lifetime_median_cy": 11034.5,
+  "/points": [
+   {
+    "fired": 64,
+    "id": 0,
+    "kind": "entry",
+    "pc": "0x0",
+    "row": 0,
+    "text": "MOV R1, c[0x0][0x28]",
+    "warps": 64
+   },
+   {
+    "fired": 64,
+    "id": 1,
+    "kind": "exit",
+    "pc": "0x470",
+    "row": 71,
+    "text": "EXIT",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 64,
+    "hidden": 15,
+    "id": 2,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 10,
+    "med": 0,
+    "n": 64,
+    "p95": 2,
+    "pc": "0x200",
+    "producer": "LDG.E.128.CONSTANT R4, [R38.64+-0x400]",
+    "producer_class": "vmem",
+    "producer_line": 70,
+    "producer_pc": "0x160",
+    "producer_texts": [
+     "LDG.E.128.CONSTANT R4, [R38.64+-0x400]",
+     "LDG.E.128.CONSTANT R12, [R38.64+-0x200]",
+     "LDG.E.128.CONSTANT R20, [R38.64]",
+     "LDG.E.128.CONSTANT R28, [R38.64+0x200]"
+    ],
+    "producers": 4,
+    "row": 32,
+    "scope": "last_firing",
+    "text": "IADD3 R38, P1, R38, 0x800, RZ",
+    "total": 15,
+    "warps": 64
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 64,
+    "hidden": 15,
+    "id": 3,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 13,
+    "med": 0,
+    "n": 64,
+    "p95": 2,
+    "pc": "0x210",
+    "producer": "LDG.E.128.CONSTANT R8, [R2.64+-0x400]",
+    "producer_class": "vmem",
+    "producer_line": 70,
+    "producer_pc": "0x170",
+    "producer_texts": [
+     "LDG.E.128.CONSTANT R8, [R2.64+-0x400]",
+     "LDG.E.128.CONSTANT R16, [R2.64+-0x200]",
+     "LDG.E.128.CONSTANT R24, [R2.64]",
+     "LDG.E.128.CONSTANT R32, [R2.64+0x200]"
+    ],
+    "producers": 4,
+    "row": 33,
+    "scope": "last_firing",
+    "text": "IADD3 R2, P2, R2, 0x800, RZ",
+    "total": 15,
+    "warps": 64
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 64,
+    "hidden": 48,
+    "id": 4,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 1157,
+    "med": 738.5,
+    "n": 64,
+    "p95": 1046,
+    "pc": "0x240",
+    "producer": "LDG.E.128.CONSTANT R4, [R38.64+-0x400]",
+    "producer_class": "vmem",
+    "producer_line": 70,
+    "producer_pc": "0x160",
+    "producer_texts": [
+     "LDG.E.128.CONSTANT R4, [R38.64+-0x400]",
+     "LDG.E.128.CONSTANT R8, [R2.64+-0x400]"
+    ],
+    "producers": 2,
+    "row": 36,
+    "scope": "last_firing",
+    "text": "FMUL R5, R5, R9",
+    "total": 786.5,
+    "warps": 64
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 64,
+    "hidden": 784.5,
+    "id": 5,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 231,
+    "med": 14,
+    "n": 64,
+    "p95": 59,
+    "pc": "0x260",
+    "producer": "LDG.E.128.CONSTANT R12, [R38.64+-0x200]",
+    "producer_class": "vmem",
+    "producer_line": 70,
+    "producer_pc": "0x180",
+    "producer_texts": [
+     "LDG.E.128.CONSTANT R12, [R38.64+-0x200]",
+     "LDG.E.128.CONSTANT R16, [R2.64+-0x200]"
+    ],
+    "producers": 2,
+    "row": 38,
+    "scope": "last_firing",
+    "text": "FMUL R13, R13, R17",
+    "total": 811,
+    "warps": 64
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 64,
+    "id": 6,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 464,
+    "med": 18,
+    "n": 64,
+    "p95": 323,
+    "pc": "0x290",
+    "producer": "LDG.E.128.CONSTANT R20, [R38.64]",
+    "producer_class": "vmem",
+    "producer_line": 70,
+    "producer_pc": "0x1a0",
+    "producer_texts": [
+     "LDG.E.128.CONSTANT R20, [R38.64]",
+     "LDG.E.128.CONSTANT R24, [R2.64]"
+    ],
+    "producers": 2,
+    "row": 41,
+    "scope": "last_firing",
+    "text": "FMUL R21, R21, R25",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 64,
+    "hidden": 915.5,
+    "id": 7,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 110,
+    "med": 12,
+    "n": 64,
+    "p95": 18,
+    "pc": "0x2d0",
+    "producer": "LDG.E.128.CONSTANT R28, [R38.64+0x200]",
+    "producer_class": "vmem",
+    "producer_line": 70,
+    "producer_pc": "0x1c0",
+    "producer_texts": [
+     "LDG.E.128.CONSTANT R28, [R38.64+0x200]",
+     "LDG.E.128.CONSTANT R32, [R2.64+0x200]"
+    ],
+    "producers": 2,
+    "row": 45,
+    "scope": "last_firing",
+    "text": "FMUL R29, R29, R33",
+    "total": 925,
+    "warps": 64
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 64,
+    "id": 8,
+    "kind": "sb_wait",
+    "max": 71,
+    "med": 23.5,
+    "n": 64,
+    "p95": 65,
+    "pc": "0x3b0",
+    "producer": "SHFL.BFLY PT, R0, R37, 0x10, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x3a0",
+    "row": 59,
+    "share": 0.0021,
+    "text": "FADD R0, R37, R0",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 64,
+    "id": 9,
+    "kind": "sb_wait",
+    "max": 59,
+    "med": 23,
+    "n": 64,
+    "p95": 43,
+    "pc": "0x3d0",
+    "producer": "SHFL.BFLY PT, R3, R0, 0x8, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x3c0",
+    "row": 61,
+    "share": 0.0021,
+    "text": "FADD R4, R0, R3",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 64,
+    "id": 10,
+    "kind": "sb_wait",
+    "max": 83,
+    "med": 23,
+    "n": 64,
+    "p95": 33,
+    "pc": "0x3f0",
+    "producer": "SHFL.BFLY PT, R3, R4, 0x4, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x3e0",
+    "row": 63,
+    "share": 0.0021,
+    "text": "FADD R5, R4, R3",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 64,
+    "id": 11,
+    "kind": "sb_wait",
+    "max": 46,
+    "med": 23,
+    "n": 64,
+    "p95": 31,
+    "pc": "0x420",
+    "producer": "SHFL.BFLY PT, R2, R5, 0x2, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x410",
+    "row": 66,
+    "share": 0.0021,
+    "text": "FADD R6, R5, R2",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 64,
+    "id": 12,
+    "kind": "sb_wait",
+    "max": 85,
+    "med": 23,
+    "n": 64,
+    "p95": 28,
+    "pc": "0x450",
+    "producer": "SHFL.BFLY PT, R7, R6, 0x1, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x440",
+    "row": 69,
+    "share": 0.0021,
+    "text": "FADD R7, R6, R7",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 64,
+    "id": 13,
+    "kind": "sb_wait",
+    "max": 4,
+    "med": 2,
+    "n": 64,
+    "p95": 4,
+    "pc": "0x70",
+    "producer": "S2R R36, SR_CTAID.X",
+    "producer_class": "sreg",
+    "producer_line": 57,
+    "producer_pc": "0x10",
+    "producer_texts": [
+     "S2R R36, SR_CTAID.X",
+     "S2R R3, SR_TID.X"
+    ],
+    "producers": 2,
+    "row": 7,
+    "share": 0.0002,
+    "text": "IMAD R36, R36, c[0x0][0x0], R3",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 64,
+    "id": 14,
+    "kind": "region",
+    "loop": "last",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x160",
+    "row": 22,
+    "text": "LDG.E.128.CONSTANT R4, [R38.64+-0x400]",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 64,
+    "id": 15,
+    "kind": "region",
+    "pc": "0x390",
+    "row": 57,
+    "text": "BSYNC B0",
+    "warps": 64
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 64,
+    "id": 16,
+    "kind": "region",
+    "note": "shared capture: the single stamp rides a neighbour's (one CS2R, one word); capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x3a0",
+    "row": 58,
+    "text": "SHFL.BFLY PT, R0, R37, 0x10, 0x1f",
+    "warps": 64
+   }
+  ],
+  "/run_id": "rn_911c135c32ac56991b97d264",
+  "/summary/caveats": [
+   "Detailed capture / duration control x1.03 at the selected register declaration; total runtime perturbation from the original kernel is unmeasured",
+   "16 row(s) are unreachable from #1 (trailing padding or dead code) and got no point: a capture there cannot fire",
+   "register ceiling 255: selected declaration 64 from 8 evaluated home-order candidates; 1 planned measurement shard(s). Register-limited warps per SM: 40 -> 32.",
+   "points [2, 3, 4, 5, 6, 7, 13, 14] are lane-varying and keep their stamp in an ordinary register: the stored value comes from one elected lane; if that lane skipped the capture the value is stale (a zero when the point has a sentinel init, an old value otherwise). Fix: homes='uniform' forces every stamp into a uniform register through an R2UR inside the region, which reads an active lane",
+   "no producer stamp for point(s) [6]: the exposed wait is measured, the total latency is not (immediate mode needs an R2UR courier, and on sm_89 R2UR reads its source late)",
+   "memory headroom is 5.1 GiB (2.1 GiB for builds after 3 GiB kept for the driver), below one shard build's estimate of 2.8 GiB (88 rows): building one shard at a time, which may still be killed. Raise the container's memory, or build fewer shards (max_shards, quick)",
+   "planner predicts 13 capture(s) cost issue slots (+1..+13 cy each); 4 were placed in an existing stall shadow"
+  ],
+  "/version_id": "v_29fbbb5e2bbee970899116d7"
+ },
+ "step": "gemv_ktime_v2",
+ "what": "version 2 captured (lower-occupancy)"
+}

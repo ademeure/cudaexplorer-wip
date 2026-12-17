@@ -521,7 +521,7 @@ def _validated_clock(body: dict) -> Tuple[Optional[str], bool]:
 def clock_note(asked: Optional[str], frame) -> Optional[str]:
     """What an agent that never chose a clock should know, or None: with ``clock_control`` unset
     the worker reports ``report.clock.control`` "base", because NCU locked the SM clock there. A
-    kernel-lab agent read a B200 per-SM-clock engine's GB/s as low (1.145 GHz at base, about 1.96
+    study's agent read a B200 per-SM-clock engine's GB/s as low (1.145 GHz at base, about 1.96
     GHz unlocked). ``frame`` is the record's clock (profile_diff.clock_frame); a frame the host
     fixed or forced to "none" is already said in it, so it gets no note."""
     if asked is not None or not isinstance(frame, dict) or frame.get("control") != "base" \
@@ -744,7 +744,8 @@ def collection_request(body: dict, cubin_path: str) -> ProfileCollection:
             and timeout_s > public_ncu_run_s(shared):
         raise Refusal(bad_request(
             f"bad 'timeout': one profile may hold this shared server's GPU at most {shared:g} s "
-            f"({public_gpu.LIMIT_ENV}), which leaves NCU's passes {public_ncu_run_s(shared):g} s; a private "
+            f"({public_gpu.LIMIT_ENV}'s profile, else {public_gpu.OLD_PROFILE_ENV}, never past KernelBox's own "
+            f"deadline), which leaves NCU's passes {public_ncu_run_s(shared):g} s; a private "
             f"server allows up to {_MAX_NCU_TIMEOUT_S:g} s"))
     if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) \
             or not math.isfinite(timeout_s) or not 1.0 <= float(timeout_s) <= _MAX_NCU_TIMEOUT_S:

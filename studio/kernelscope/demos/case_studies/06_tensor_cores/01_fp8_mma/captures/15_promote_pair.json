@@ -1,0 +1,114 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "fp8_tile_qmma",
+    "shape": "big"
+   },
+   "b": {
+    "function": "fp8_tile_qmma_promote",
+    "plan": "pair",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "same",
+   "vouch": {
+    "a": {
+     "shape": "check"
+    },
+    "b": {
+     "plan": "vouch"
+    }
+   },
+   "wait_s": 300
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 936.959981918335,
+  "/b/median_us": 881.9199800491333,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 10,
+   "same_gpu": true
+  },
+  "/outputs/state": "unverified",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -5.923207946081009,
+  "/timing/noise_pct": 0.3814214416037036,
+  "/timing/vouch_caveat": "b's outputs were compared with a's at shape check (C: 262,144 elements) on a and plan vouch (C: 262,144 elements) on b by the same cubins, untimed, in this dispatch, not at the timed shape big (C: 4,194,304 elements) on a and plan pair, shape big (C: 4,194,304 elements) on b",
+  "/timing/vouched": [
+   "a",
+   "b"
+  ],
+  "/vouch": {
+   "a": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "ran"
+    },
+    "plan": {
+     "hash8": "8bc8d48a",
+     "name": "main"
+    },
+    "shape": "check",
+    "sizes": [
+     [
+      "C",
+      262144
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "C",
+      4194304
+     ]
+    ],
+    "vouched": true
+   },
+   "b": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "ran"
+    },
+    "plan": {
+     "hash8": "a577d8eb",
+     "name": "vouch"
+    },
+    "sizes": [
+     [
+      "C",
+      262144
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "C",
+      4194304
+     ]
+    ],
+    "vouched": true
+   },
+   "mode": "same",
+   "same": "pass"
+  }
+ },
+ "step": "promote_pair",
+ "what": "the promoting QMMA kernel against the plain one at the big shape in one dispatch, vouched the same way"
+}

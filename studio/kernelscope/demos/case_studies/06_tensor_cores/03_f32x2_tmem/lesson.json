@@ -1,0 +1,382 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "More math per instruction: f32x2, then tcgen05 into Tensor Memory",
+  "gpu_type": "B300",
+  "arch": "sm_103a",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "two kernels in one file, timed in one dispatch with bench_pair",
+    "bench_pair outputs \"same\": bit-identical, and within tolerance",
+    "ktime + ktime_query: span cycles, warp lives, clock",
+    "h5_diff of a pair's two outputs (atol, ULP)",
+    "ktime_query of every wait point",
+    "plan shapes + sol (bytes and flops)"
+  ],
+  "hardware": [
+    "fma/mul/add.rn.f32x2 (FFMA2, FMUL2, FADD2)",
+    "FP32 lanes (128 per SM) vs issue slots (4 schedulers)",
+    "Cody-Waite range reduction + Horner polynomial",
+    "tcgen05.mma kind::f16, cta_group::1 (UTCHMMA)",
+    "Tensor Memory: tcgen05.alloc / dealloc, tcgen05.ld 32x32b (LDTM)",
+    "tcgen05.commit to an mbarrier (UTCBAR, SYNCS.PHASECHK)",
+    "shared-memory matrix descriptors, 128-byte swizzle, fence.proxy.async"
+  ],
+  "steps": [
+    {
+      "id": "scalar_rows",
+      "what": "the scalar loop by opcode: FFMA, FMUL and FADD, 4 trips unrolled",
+      "tool": "sass_range",
+      "args": {
+        "function": "sine_scalar",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/FFMA",
+          "equals": 56
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "f32x2_rows",
+      "what": "the f32x2 loop by opcode: FFMA2, FMUL2 and FADD2 in place of the scalar rows",
+      "tool": "sass_range",
+      "args": {
+        "function": "sine_f32x2",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/FFMA2",
+          "equals": 28
+        },
+        {
+          "at": "/opcodes/FMUL2",
+          "equals": 8
+        },
+        {
+          "at": "/opcodes/FADD2",
+          "equals": 4
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sine_pair",
+      "what": "the scalar and f32x2 loops timed in one dispatch on one B300, f32x2's outputs held to the scalar kernel's bit for bit",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "sine_scalar"
+        },
+        "b": {
+          "function": "sine_f32x2"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "SLOWER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        },
+        {
+          "at": "/outputs/compare/0/identical",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/outputs/compare"
+        ]
+      }
+    },
+    {
+      "id": "scalar_ktime",
+      "what": "ktime of the scalar loop: every warp's life in SM cycles",
+      "tool": "ktime",
+      "args": {
+        "function": "sine_scalar",
+        "quick": true,
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "scalar_span",
+      "what": "the kernel's span in cycles, the spread of warp lives, and the clock it ran at",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "scalar_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT count(*) AS warps, max(t_exit) AS span_cy, min(cy) AS life_min, median(cy) AS life_med, max(cy) AS life_max, (SELECT value FROM meta WHERE key = 'clock_ghz') AS clock_ghz FROM warps"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "f32x2_ktime",
+      "what": "ktime of the f32x2 loop",
+      "tool": "ktime",
+      "args": {
+        "function": "sine_f32x2",
+        "quick": true,
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "f32x2_span",
+      "what": "the same query for the f32x2 loop",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "f32x2_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT count(*) AS warps, max(t_exit) AS span_cy, min(cy) AS life_min, median(cy) AS life_med, max(cy) AS life_max, (SELECT value FROM meta WHERE key = 'clock_ghz') AS clock_ghz FROM warps"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "tmem_rows",
+      "what": "the tcgen05 tile by opcode: 4 UTCHMMA, 1 UTCBAR commit, 4 LDTM.x16",
+      "tool": "sass_range",
+      "args": {
+        "function": "scores_tmem",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/UTCHMMA",
+          "equals": 4
+        },
+        {
+          "at": "/opcodes/UTCBAR",
+          "equals": 1
+        },
+        {
+          "at": "/opcodes/LDTM.x16",
+          "equals": 4
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "scores_pair",
+      "what": "the FFMA and tcgen05 tiles timed in one dispatch on one B300, the tcgen05 tile's S held to the FFMA tile's within the plan tolerance",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "scores_ffma"
+        },
+        "b": {
+          "function": "scores_tmem"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "scores_diff",
+      "what": "h5_diff of the two tiles, FFMA as the reference: within atol 1e-4, and the ULPs",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "scores_pair",
+          "at": "/b/h5_path"
+        },
+        "dataset_a": "out_S",
+        "path_b": {
+          "$from": "scores_pair",
+          "at": "/a/h5_path"
+        },
+        "atol": 0.0001,
+        "rtol": 1e-05,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        },
+        {
+          "at": "/n",
+          "equals": 262144
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/exact",
+          "/max_abs",
+          "/mean_abs",
+          "/max_rel",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "tmem_ktime",
+      "what": "ktime of the tcgen05 tile in full mode, with the commit's mbarrier wait and the CTA barriers timed too",
+      "tool": "ktime",
+      "args": {
+        "function": "scores_tmem",
+        "summary_only": true,
+        "points": {
+          "kinds": [
+            "entry",
+            "exit",
+            "sb_wait",
+            "mbar_wait",
+            "bar"
+          ]
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "tmem_waits",
+      "what": "every wait of the tile's warps, in row order: the loads, the commit's mbarrier, the CTA barriers, the TMEM loads",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "tmem_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT row, kind, text, producer, n, med, p95 FROM points WHERE kind NOT IN ('entry', 'exit') ORDER BY row"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "tmem_big",
+      "what": "the tcgen05 tile at shape big (L = 4096): S's 64 MB against the roofs",
+      "tool": "run",
+      "args": {
+        "function": "scores_tmem",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 68157440,
+          "flops": 2147483648
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/cv",
+          "/timing/sol"
+        ]
+      }
+    }
+  ]
+}

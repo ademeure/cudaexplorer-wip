@@ -40,7 +40,15 @@ def test_cpu_only_serve_names_no_gpu_job(monkeypatch):
 
 def test_default_menu_lists_the_tools_the_instructions_name():
     assert "sass_banks" in mcp_binding.DEFAULT_MENU
-    assert not [name for name in mcp_binding.DEFAULT_MENU if name.startswith("compileiq_")]
+
+
+@pytest.mark.parametrize("offered", [True, False])
+def test_default_menu_lists_compileiq_where_it_can_run(monkeypatch, offered):
+    monkeypatch.setattr(mcp_binding, "_COMPILEIQ_LISTED", offered)
+    menu = mcp_binding.default_menu()
+    assert (set(mcp_binding.COMPILEIQ_TOOLS) <= set(menu)) is offered
+    catalog = {t["name"] for t in mcp_binding.tool_catalog()}
+    assert set(mcp_binding.COMPILEIQ_TOOLS) <= catalog, "every CompileIQ tool stays callable"
 
 
 def test_an_unconditional_gpu_job_has_no_opt_out_in_cx():

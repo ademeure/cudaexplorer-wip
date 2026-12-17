@@ -410,7 +410,8 @@ def judge(b: "Built", arch: str, marker: dict | None) -> dict | None:
         # a store that fails reads unverified, and so does a libidwalk that cannot walk the
         # verifier's trees, its text naming the fix; an audit that finished still decides below
         v = {"state": "unverified", "kinds": [], "sha256": b.sha256, "sites": None,
-             "law_digest": None, "from": [], "line": "unverified (verdict store: %s)" % e}
+             "law_digest": None, "from": [], "line": "unverified (verdict store: %s)" % e,
+             "why": "verdict store: %s" % e}
     if audit is not None and audit.get("state") == "unsafe" and v["state"] != "below_contract":
         # The audit's own result decides.
         v = dict(v, state="below_contract", guaranteed=False,
@@ -442,8 +443,8 @@ def judge(b: "Built", arch: str, marker: dict | None) -> dict | None:
             marker[field_name] = ([p for x in got for p in x.get("pairs") or []]
                                   if field_name == "pairs" else got)
     if audit is not None and audit.get("state") == "unsafe" and not marker.get("contract"):
-        # the audit's own pairs, so a refusal of ptxas's output says where (round 2 of the agent
-        # UX pass: an agent bisected its source over seven tries to find "1 sites")
+        # the audit's own pairs, so a refusal of ptxas's output says where
+        # (an agent bisected its source over seven tries to find "1 sites")
         rows = contract_rows(audit)
         # bounded like deps: an unrolled loop can repeat one pair hundreds of times
         marker["contract"] = rows[:MAX_DEPS]

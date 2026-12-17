@@ -1,0 +1,72 @@
+# rope_neox: a kbox climb task written as a KernelScope launch plan
+# (studio/kernelbox/docs/CLIMB.md, studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# pos[T] i32, q[T, HQ, 128] bf16, k[T, HK, 128] bf16, cos_sin[P, 128] f32
+# (cos in 0..63, sin in 64..127) -> qo[T, HQ, 128], ko[T, HK, 128] bf16.
+# Out of place: the worker's timed-launch check cannot judge an in-place
+# output (README.md, "Why not in place"). P = 32768 positions, the range
+# the pos fill draws from.
+# The cache holds rand values, not real cos/sin: the kernel only reads it,
+# so any values test the same arithmetic.
+
+grid = "T"
+block = 256
+outputs = ["qo", "ko"]
+atol = 0.004
+rtol = 0.01
+default_shape = "check_t24"
+
+[dims]
+HQ = 32
+HK = 8
+P = 32768
+
+[args]
+pos = { fill = "perm", n = "T", seed = 61, pool = "P", group = 8 }
+q = { fill = "randn", n = "T * HQ * 128", seed = 62 }
+k = { fill = "randn", n = "T * HK * 128", seed = 63 }
+cos_sin = { fill = "rand", n = "P * 128", seed = 64 }
+qo = { fill = "zero", n = "T * HQ * 128" }
+ko = { fill = "zero", n = "T * HK * 128" }
+T = "T"
+HQ = "HQ"
+HK = "HK"
+
+[shapes.check_t24]
+T = 24
+
+[shapes.t16]
+target = true
+check = "args"
+T = 16
+
+[shapes.t1024]
+target = true
+check = "args"
+T = 1024
+
+[shapes.t16384]
+target = true
+check = "args"
+T = 16384
+
+[task]
+name = "rope_neox"
+summary = "Rotary position embedding (NeoX halves) of bf16 q and k into new buffers, Llama-3-8B heads, cos/sin from a cache"
+arch = "sm_120a"
+entry = "rope_neox"
+
+[task.check]
+reference = "ref.py:rope_neox"
+fixed = ["cos_sin"]
+input_variants = ["randn*1000", "randn*0.001", "neg", "zeros"]
+variant_tol = { "randn*1000" = { atol = 4.0 }, "randn*0.001" = { atol = 4e-6 } }
+
+[task.sol]
+# q and k read, qo and ko written; one 512-byte cache row and a position per token
+bytes = "4 * T * (HQ + HK) * 128 + 512 * T + 4 * T"
+flops = "6 * T * (HQ + HK) * 64"
+peak_bw = "gddr7"
+
+[task.timing]
+benchtime = 0.2

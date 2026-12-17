@@ -1,0 +1,619 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Whole kernels in inline SASS, from an elementwise GELU to an RMSNorm row",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "a whole kernel in one __sass__ block",
+    "in_64 pointer binders and an out_128 binder",
+    "scratch groups DV and QV, and register growth (pool_source)",
+    "on_pressure strict refusal",
+    "desc[AUTO] materialized",
+    "block-local loops (labels, back edges)",
+    "scratch held across loops",
+    "an out binder read inside the block",
+    "BAR.SYNC in a block (explicit span, pinned)",
+    "control spans and scoreboard waits (sass_deps)",
+    "A/B kernels in one file + run {same_as}",
+    "bench_pair: two kernels in one dispatch on one board, outputs \"same\"",
+    "block trace with __trace__",
+    "marker_twin_not_runnable refusal",
+    "ktime on the patched kernel and on A",
+    "run {bench, sol: {bytes}}: timing.sol, a bench's share of the DRAM roof"
+  ],
+  "hardware": [
+    "128-bit loads and stores (LDG.E.128, STG.E.128)",
+    "MUFU.TANH and MUFU.RSQ",
+    "warp butterfly (SHFL.BFLY)",
+    "shared memory (STS, LDS) and BAR.SYNC",
+    "memory-bound kernels: hand-written SASS can only tie"
+  ],
+  "steps": [
+    {
+      "id": "gelu_bind",
+      "what": "the dry run: each binder's register, the scratch groups placed, the register count before and after",
+      "tool": "inline_sass",
+      "args": {
+        "function": "gelu_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/function",
+          "equals": "gelu_sass"
+        },
+        {
+          "at": "/regcount/gelu_sass/after",
+          "equals": 22
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances",
+          "/regcount",
+          "/sched/mode",
+          "/atlas"
+        ]
+      }
+    },
+    {
+      "id": "gelu_strict",
+      "what": "the same bind with on_pressure strict: the register count may not grow, and Q_t finds no free quad",
+      "tool": "inline_sass",
+      "args": {
+        "function": "gelu_sass",
+        "dry_run": true,
+        "on_pressure": "strict"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_BIND"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "scratch_pool_dry"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code"
+        ]
+      }
+    },
+    {
+      "id": "gelu_patch",
+      "what": "the patch: the control span the scheduler of record gave each row, and the verdict",
+      "tool": "inline_sass",
+      "args": {
+        "function": "gelu_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/spans",
+          "/regcount",
+          "/sched/mode",
+          "/sched/tier",
+          "/sched/filled_rows",
+          "/schedule_verdict",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "gelu_patched_sass",
+      "what": "the patched function: nvcc's index and bounds check, then the block's rows, then EXIT",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "gelu_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gelu_deps",
+      "what": "the first FMUL: it reads the loaded quad, so it waits on the load's scoreboard",
+      "tool": "sass_deps",
+      "args": {
+        "function": "gelu_sass",
+        "idx": 15
+      },
+      "expect": [
+        {
+          "at": "/sass",
+          "equals": "FMUL R16, R12, R12"
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gelu_cuda",
+      "what": "A, the CUDA kernel, at the big shape: its outputs' digests, its time and sol's share of the DRAM roof",
+      "tool": "run",
+      "args": {
+        "function": "gelu_cuda",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 268435456
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/timing/sol/bytes",
+          "equals": 268435456
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "gelu_same_as",
+      "what": "B, the SASS kernel, at the big shape, held to A's outputs bit for bit and timed with sol",
+      "tool": "run",
+      "args": {
+        "function": "gelu_sass",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 268435456
+        },
+        "detail": "standard",
+        "same_as": {
+          "$from": "gelu_cuda",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        },
+        {
+          "at": "/timing/sol/bytes",
+          "equals": 268435456
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/same_as",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "gelu_pair",
+      "what": "B against A at the big shape, in one dispatch on one board, B's y held to A's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "gelu_cuda",
+          "shape": "big"
+        },
+        "b": {
+          "function": "gelu_sass",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "gelu_block_trace",
+      "what": "the block trace: every binder and every __trace__ value, SASS side and else side, one warp",
+      "tool": "trace",
+      "args": {
+        "function": "gelu_sass",
+        "scope": "block"
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/diff/identical",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/point_values",
+          "/kernels/0/diff/identical",
+          "/kernels/0/diff/n_compared",
+          "/kernels/0/diff/n_equal",
+          "/kernels/0/diff/inputs"
+        ]
+      }
+    },
+    {
+      "id": "gelu_ktime",
+      "what": "the Warp Timeline of the patched kernel B: where each warp waits",
+      "tool": "ktime",
+      "args": {
+        "function": "gelu_sass",
+        "quick": true,
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/patch_id",
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "gelu_ktime_report",
+      "what": "the same capture as ktime_report's text: the per-point waits and the median warp's timeline",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "gelu_ktime",
+          "at": "/brief/run_id"
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gelu_ktime_cuda",
+      "what": "the Warp Timeline of A, the CUDA kernel, for comparison",
+      "tool": "ktime",
+      "args": {
+        "function": "gelu_cuda",
+        "quick": true,
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "rmsnorm_bind",
+      "what": "the dry run: each binder's register, the scratch registers and groups placed (two loops, so they are held across them), the register count",
+      "tool": "inline_sass",
+      "args": {
+        "function": "rmsnorm_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/function",
+          "equals": "rmsnorm_sass"
+        },
+        {
+          "at": "/regcount/rmsnorm_sass/after",
+          "equals": 26
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances",
+          "/regcount",
+          "/sched/mode",
+          "/atlas"
+        ]
+      }
+    },
+    {
+      "id": "rmsnorm_patch",
+      "what": "the patch: the control span the scheduler of record gave each row (the BAR.SYNC keeps the span written), and the verdict",
+      "tool": "inline_sass",
+      "args": {
+        "function": "rmsnorm_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/spans",
+          "/regcount",
+          "/sched/mode",
+          "/sched/tier",
+          "/sched/filled_rows",
+          "/schedule_verdict",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "rmsnorm_patched_sass",
+      "what": "the patched function: nvcc's row pointers, the block's rows with its two loops, then nvcc's rstd store",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "rmsnorm_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "rmsnorm_deps",
+      "what": "the LEA after the barrier rewrites the STS's address register, so it waits on the STS's read scoreboard",
+      "tool": "sass_deps",
+      "args": {
+        "function": "rmsnorm_sass",
+        "idx": 41
+      },
+      "expect": [
+        {
+          "at": "/sass",
+          "equals": "LEA R21, R20, R0, 0x2"
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "rmsnorm_cuda",
+      "what": "A, the CUDA kernel, at the big shape: its outputs' digests, its time and sol's share of the DRAM roof",
+      "tool": "run",
+      "args": {
+        "function": "rmsnorm_cuda",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 268484608
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/timing/sol/bytes",
+          "equals": 268484608
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "rmsnorm_same_as",
+      "what": "B, the SASS kernel, at the big shape, held to A's outputs (y and rstd) bit for bit and timed with sol",
+      "tool": "run",
+      "args": {
+        "function": "rmsnorm_sass",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 268484608
+        },
+        "detail": "standard",
+        "same_as": {
+          "$from": "rmsnorm_cuda",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        },
+        {
+          "at": "/timing/sol/bytes",
+          "equals": 268484608
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/same_as",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "rmsnorm_pair",
+      "what": "B against A at the big shape, in one dispatch on one board, B's y and rstd held to A's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "rmsnorm_cuda",
+          "shape": "big"
+        },
+        "b": {
+          "function": "rmsnorm_sass",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "rmsnorm_block_trace",
+      "what": "the block trace: every binder, out(inv) included, SASS side and else side, one warp",
+      "tool": "trace",
+      "args": {
+        "function": "rmsnorm_sass",
+        "scope": "block"
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/diff/identical",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/point_values",
+          "/kernels/0/diff/identical",
+          "/kernels/0/diff/n_compared",
+          "/kernels/0/diff/n_equal",
+          "/kernels/0/diff/inputs"
+        ]
+      }
+    },
+    {
+      "id": "rmsnorm_parts_trace",
+      "what": "the value trace of every sub-expression refuses a function with a __sass__ block",
+      "tool": "trace",
+      "args": {
+        "function": "rmsnorm_sass"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "marker_twin_not_runnable"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/stage",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "repatch_all",
+      "what": "patch every block of the file again: a patch scoped to one function starts from the original build, so after rmsnorm_patch gelu_sass is back to its marker loop",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ]
+    }
+  ]
+}

@@ -210,8 +210,12 @@ DEFAULT_MENU = (
     "sass_capture",
     # output files
     "h5_list", "h5_meta", "h5_slice", "h5_stats", "h5_diff", "h5_accuracy", "numscope_diff",
-    # CompileIQ's tools need an optional package that KernelBox installations leave out,
-    # so only profile=all lists them
+)
+# CompileIQ needs an optional package that installations may leave out, so the default menu lists
+# these only where the package is (compileiq_listed); they stay callable everywhere.
+COMPILEIQ_TOOLS = (
+    "compileiq_servers", "compileiq_start", "compileiq_status", "compileiq_result",
+    "compileiq_cancel", "compileiq_list", "compileiq_validate", "compileiq_apply",
 )
 # Compact optimization menu (~23 core tools, cutting tools/list schema overhead by ~65%) for Inline SASS tuning agents
 SASS_MENU = (
@@ -300,6 +304,30 @@ def initialize_instructions(profile: Optional[str] = None, listed=None,
     return text
 
 
+_COMPILEIQ_LISTED = None
+
+
+def compileiq_listed() -> bool:
+    """Whether this server can run CompileIQ campaigns, so that the default menu lists its tools:
+    the optional package is installed here, or the deployment installs it in its KernelBox image
+    (KBOX_MCP_COMPILEIQ). Read once per process, from package metadata and the environment only."""
+    global _COMPILEIQ_LISTED
+    if _COMPILEIQ_LISTED is None:
+        try:
+            from kernelbox import compileiq
+            from kernelbox.mcp import settings
+            _COMPILEIQ_LISTED = (bool(compileiq.capabilities().get("available"))
+                                 or bool(settings.env_value("compileiq")))
+        except Exception:
+            _COMPILEIQ_LISTED = False
+    return _COMPILEIQ_LISTED
+
+
+def default_menu() -> tuple:
+    """The tools /mcp lists with no profile: DEFAULT_MENU, and CompileIQ's where it can run."""
+    return DEFAULT_MENU + COMPILEIQ_TOOLS if compileiq_listed() else DEFAULT_MENU
+
+
 def _profile_of(handler):
     """``(name, tools or None, None)`` from the request's ``?profile=`` (the default menu without
     one), or ``(None, None, error)``."""
@@ -309,7 +337,7 @@ def _profile_of(handler):
     name = PROFILE_ALIASES.get(name, name)
     if name not in PROFILES:
         return None, None, (f"unknown tool profile {name!r}: " + " or ".join(sorted(PROFILES)))
-    return name, PROFILES[name], None
+    return name, default_menu() if name == "default" else PROFILES[name], None
 
 
 def _obj_schema(props: dict = None, required=None) -> dict:

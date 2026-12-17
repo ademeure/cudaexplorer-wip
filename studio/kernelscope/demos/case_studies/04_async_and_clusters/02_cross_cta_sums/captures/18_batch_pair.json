@@ -1,0 +1,111 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "rmsnorm_row",
+    "shape": "batch"
+   },
+   "b": {
+    "function": "rmsnorm_cluster",
+    "shape": "batch"
+   },
+   "bench": true,
+   "gpu_type": "RTX-PRO-6000",
+   "outputs": "same",
+   "vouch": {
+    "shape": "check"
+   }
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 357.1520000696182,
+  "/b/median_us": 373.53599071502686,
+  "/gpu": {
+   "device": "RTX PRO 6000 Blackwell Server Edition",
+   "gpu_type": "RTX-PRO-6000",
+   "gpu_uuid": "<board>",
+   "items": 10,
+   "same_gpu": true
+  },
+  "/outputs/state": "unverified",
+  "/timing/call": "SLOWER",
+  "/timing/delta_pct": 4.428137142360834,
+  "/timing/launch_differs": [
+   "grid"
+  ],
+  "/timing/noise_pct": 0.5737189798387606,
+  "/timing/vouch_caveat": "b's outputs were compared with a's at shape check (y: 327,680 elements) by the same cubins, untimed, in this dispatch, not at the timed shape batch (y: 67,108,864 elements)",
+  "/timing/vouched": [
+   "a",
+   "b"
+  ],
+  "/vouch": {
+   "a": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "ran"
+    },
+    "plan": {
+     "hash8": "79c00285",
+     "name": "main"
+    },
+    "shape": "check",
+    "sizes": [
+     [
+      "y",
+      327680
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "y",
+      67108864
+     ]
+    ],
+    "vouched": true
+   },
+   "b": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "ran"
+    },
+    "plan": {
+     "hash8": "342204c2",
+     "name": "main"
+    },
+    "shape": "check",
+    "sizes": [
+     [
+      "y",
+      327680
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "y",
+      67108864
+     ]
+    ],
+    "vouched": true
+   },
+   "mode": "same",
+   "same": "pass"
+  }
+ },
+ "step": "batch_pair",
+ "what": "the same pair at batch 4096, where one CTA a row already fills the GPU, with both kernels' own cubins checked at the check shape in the same dispatch, since only the first row of y is read back at batch and the two sums differ past it"
+}

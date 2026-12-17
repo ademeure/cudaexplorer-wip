@@ -1,0 +1,2692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>__TITLE__</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0d1117; color: #c9d1d9; }
+#outer { display: flex; height: 100vh; }
+#container { display: flex; flex: 1; min-width: 0; min-height: 0; }
+#graph-panel { flex: 1; position: relative; overflow: hidden; }
+canvas { display: block; }
+#sidebar { width: 530px; background: #161b22; border-left: 1px solid #30363d;
+            overflow-y: auto; padding: 16px; flex-shrink: 0; }
+#sidebar h2 { color: #58a6ff; margin-bottom: 8px; font-size: 14px; }
+#sidebar h3 { color: #8b949e; margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+.info-row { display: flex; justify-content: space-between; padding: 3px 0;
+             font-size: 12px; border-bottom: 1px solid #21262d; }
+.info-label { color: #8b949e; flex-shrink: 0; }
+.info-value { color: #c9d1d9; font-family: 'SF Mono', monospace; font-size: 11px; text-align: right; word-break: break-all; }
+.op-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+#search { width: 100%; padding: 8px 12px; background: #0d1117; border: 1px solid #30363d;
+           border-radius: 6px; color: #c9d1d9; font-size: 13px; margin-bottom: 8px; }
+#search:focus { border-color: #58a6ff; outline: none; }
+#search-nav { display: none; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 11px; color: #8b949e; }
+#search-count { flex: 1; }
+#search-nav button { padding: 2px 9px; background: #21262d; border: 1px solid #30363d; color: #c9d1d9;
+                     border-radius: 6px; cursor: pointer; font-size: 11px; }
+#search-nav button:hover:not(:disabled) { background: #30363d; }
+#search-nav button:disabled { color: #484f58; cursor: default; }
+#search-nav button.active { background: #1f6feb; border-color: #58a6ff; }
+.node-list { display: none; position: relative; max-height: 264px; overflow-y: auto; margin-bottom: 8px;
+              border: 1px solid #21262d; border-radius: 4px; }
+.search-row { height: 22px; }
+#deps-panel { display: none; margin-bottom: 8px; font-size: 11px; }
+#deps-panel h3 { margin-top: 0; }
+.deps-line { color: #8b949e; margin-bottom: 4px; }
+.deps-table { width: 100%; border-collapse: collapse; margin: 4px 0 6px; }
+.deps-table th { color: #8b949e; font-weight: normal; text-align: right; padding: 2px 4px; }
+.deps-table th:first-child, .deps-table td:first-child { text-align: left; }
+.deps-table td { text-align: right; padding: 2px 4px; border-top: 1px solid #21262d; white-space: nowrap; }
+.deps-table td:first-child { white-space: normal; }
+.deps-table .legend-dot { display: inline-block; margin-right: 6px; vertical-align: middle; }
+.deps-cell { color: #58a6ff; cursor: pointer; padding: 0 4px; border-radius: 4px; }
+.deps-cell:hover { text-decoration: underline; }
+.deps-cell.current { background: #1f6feb; color: #fff; }
+.deps-caption { color: #c9d1d9; margin: 4px 0; }
+.legend-ring { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-sizing: border-box; border: 2px solid; }
+.search-row.current, .search-row.current:hover { background: #1f6feb40; box-shadow: inset 2px 0 0 #E0AF68; }
+.search-shape { color: #565F89; font-family: monospace; font-size: 10px; white-space: nowrap; }
+.toggle-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; cursor: pointer; }
+.toggle-row:hover { color: #58a6ff; }
+.toggle-row input { cursor: pointer; }
+#stats { color: #8b949e; font-size: 11px; margin-bottom: 8px; }
+.legend-item { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: 11px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.toolbar { position: absolute; bottom: 10px; left: 10px; display: flex; gap: 6px; z-index: 10; }
+.toolbar button { padding: 6px 14px; background: #21262d; border: 1px solid #30363d; color: #c9d1d9;
+                   border-radius: 6px; cursor: pointer; font-size: 12px; }
+.toolbar button:hover { background: #30363d; }
+.toolbar button.active { background: #1f6feb; border-color: #58a6ff; }
+#help { position: absolute; top: 10px; left: 10px; padding: 4px 10px;
+         background: #21262d99; border: 1px solid #30363d; color: #8b949e;
+         border-radius: 6px; font-size: 10px; z-index: 10; pointer-events: none; }
+.source-group { padding: 3px 8px; background: #21262d; border-bottom: 1px solid #161b22;
+                 font-size: 11px; font-family: monospace; color: #8b949e; cursor: pointer;
+                 overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.source-group:first-child { border-radius: 4px 4px 0 0; }
+.source-group:last-child { border-radius: 0 0 4px 4px; border-bottom: none; }
+.source-group:hover { color: #58a6ff; background: #1c2333; }
+.source-group.node-match { background: #1c233388; box-shadow: inset 2px 0 0 #58a6ff40; }
+.source-group.isolated { background: #1f6feb; color: #fff; }
+#canvas-tooltip { position: fixed; pointer-events: none; z-index: 1000;
+                   background: #1c2128; border: 1px solid #444c56; border-radius: 6px;
+                   padding: 6px 10px; font-size: 11px; color: #e6edf3; font-family: 'SF Mono', monospace;
+                   max-width: 420px; white-space: pre-wrap; word-break: break-all;
+                   box-shadow: 0 4px 12px rgba(0,0,0,0.4); display: none; }
+#canvas-tooltip .tt-label { color: #8b949e; font-size: 10px; }
+#canvas-tooltip .tt-val { color: #e6edf3; }
+.group-header { cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
+.group-header:hover { color: #58a6ff; }
+.group-toggle { font-size: 9px; color: #8b949e; transition: transform 0.15s; display: inline-block; }
+.group-toggle.open { transform: rotate(90deg); }
+.group-list { }
+.graph-tab { display: inline-block; padding: 4px 12px; font-size: 12px; cursor: pointer;
+              background: #21262d; border: 1px solid #30363d; color: #8b949e; }
+.graph-tab:first-child { border-radius: 6px 0 0 6px; }
+.graph-tab:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+.graph-tab.active { background: #1f6feb; color: #fff; border-color: #58a6ff; }
+.graph-tab:hover:not(.active) { background: #30363d; color: #c9d1d9; }
+#graph-tabs { display: none; margin-bottom: 8px; }
+#layer-chips { display: none; }
+.layer-chip { display: inline-block; padding: 2px 8px; margin: 0 4px 4px 0; border: 1px solid #30363d;
+  border-radius: 10px; font-size: 11px; color: #8b949e; cursor: pointer; user-select: none; }
+.layer-chip:hover { border-color: #58a6ff; color: #c9d1d9; }
+.layer-chip.active { background: #1f6feb30; border-color: #58a6ff; color: #58a6ff; }
+#target-kernels { margin-bottom: 6px; }
+#target-kernels h3 { margin: 8px 0 4px; }
+.tk-count { font-size: 11px; color: #8b949e; padding: 2px 0 4px; }
+.tk-clear { color: #58a6ff; cursor: pointer; }
+.tk-clear:hover { text-decoration: underline; }
+.recorded-list { max-height: 220px; overflow-y: auto; border: 1px solid #21262d; border-radius: 4px; }
+.recorded-row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; cursor: pointer; font-size: 11px; }
+.recorded-row:hover { background: #161b22; }
+.recorded-row .legend-dot { flex-shrink: 0; }
+.recorded-name { color: #c9d1d9; font-family: 'SF Mono', monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recorded-op { color: #8b949e; margin-left: auto; font-size: 10px; white-space: nowrap; }
+#h5web-drag { width: 5px; background: #30363d; cursor: ew-resize; flex-shrink: 0; display: none; }
+#h5web-drag:hover { background: #58a6ff; }
+#h5web-panel { display: none; flex-shrink: 0; background: #0d1117;
+               position: relative; overflow: hidden; }
+#h5web-toolbar { display: flex; align-items: center; gap: 8px; padding: 4px 8px;
+                  background: #161b22; border-bottom: 1px solid #30363d; font-size: 11px; }
+#h5web-toolbar label { color: #8b949e; cursor: pointer; white-space: nowrap; }
+#h5web-toolbar .h5w-status { color: #8b949e; font-size: 11px; margin-left: auto; white-space: nowrap; }
+#h5web-toolbar .h5w-status.ok { color: #3fb950; }
+#h5web-toolbar .h5w-status.err { color: #f85149; }
+#h5web-toolbar .h5w-nav { color: #58a6ff; font-family: 'SF Mono', monospace; font-size: 11px;
+                           overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
+#h5web-root { height: calc(100% - 33px); }
+</style>
+<!--__H5WEB_BUNDLE_CSS__-->
+</head>
+<body>
+<div id="outer">
+<div id="container">
+  <div id="graph-panel">
+    <canvas id="canvas"></canvas>
+    <div id="help">Scroll: zoom | Drag: pan | Click: inspect | /: search | Enter, Shift+Enter (or N, Shift+N): next, previous match | D: dependencies | P: params | S: sidebar | H: h5web | Esc: exit isolation</div>
+    <div class="toolbar">
+      <button onclick="fitView()">Fit View</button>
+      <button onclick="zoomIn()">+</button>
+      <button onclick="zoomOut()">&minus;</button>
+      <button id="btn-sidebar" class="active" onclick="toggleSidebar()">Sidebar</button>
+      <button id="btn-h5web" style="display:none" onclick="toggleH5Panel()">H5Web</button>
+    </div>
+  </div>
+  <div id="sidebar">
+    <div id="graph-tabs"><span class="graph-tab active" data-graph="forward" onclick="switchGraph('forward')">Forward</span><span class="graph-tab" data-graph="backward" onclick="switchGraph('backward')">Backward</span><span class="graph-tab" data-graph="optimizer" onclick="switchGraph('optimizer')">Optimizer</span></div>
+    <input id="search" type="text" placeholder="Search nodes (name, op, target)...">
+    <div id="search-nav">
+      <span id="search-count"></span>
+      <button id="search-prev" title="Previous match (Shift+Enter in the search box, or Shift+N)" onclick="stepSearch(-1)">&#9650; Prev</button>
+      <button id="search-next" title="Next match (Enter in the search box, or N)" onclick="stepSearch(1)">&#9660; Next</button>
+      <button id="search-list-btn" title="List every match" onclick="toggleSearchList()">List</button>
+    </div>
+    <div id="search-list" class="node-list"><div></div></div>
+    <div id="layer-chips"></div>
+<!--__TARGET_KERNELS_PANEL__-->    <div id="stats"></div>
+    <div class="toggle-row"><input type="checkbox" id="simplifiedView" checked><label for="simplifiedView">Simplified view</label></div>
+    <div class="toggle-row"><input type="checkbox" id="hideOutput" checked><label for="hideOutput">Hide output node</label></div>
+    <div class="toggle-row"><input type="checkbox" id="showGroups" checked><label for="showGroups">Show module groups</label></div>
+    <div class="toggle-row"><input type="checkbox" id="showParams"><label for="showParams">Show parameter nodes</label></div>
+    <div class="toggle-row"><input type="checkbox" id="showParamEdges"><label for="showParamEdges">Show parameter edges</label></div>
+    <div class="toggle-row"><input type="checkbox" id="mergeTransposeMatmul" checked><label for="mergeTransposeMatmul">Merge transpose into matmul</label></div>
+    <div class="toggle-row"><input type="checkbox" id="hideTransposes"><label for="hideTransposes">Hide transposes and splits</label></div>
+    <div class="toggle-row"><input type="checkbox" id="showDeps" checked><label for="showDeps">Show dependencies of the picked node</label></div>
+    <div class="toggle-row" id="kernelColorRow" style="display:none"><input type="checkbox" id="colorByKernel"><label for="colorByKernel">Color by Triton kernel</label></div>
+    <div class="toggle-row" id="recordedRow" style="display:none"><input type="checkbox" id="onlyRecorded"><label for="onlyRecorded">Dim nodes without recorded tensors</label></div>
+    <h2 id="sidebar-title">Node Inspector</h2>
+    <div id="deps-panel"><div id="deps-info"></div><div id="deps-list" class="node-list"><div></div></div></div>
+    <div id="node-info"><p style="color:#8b949e;font-size:12px;">Click a node to inspect it</p></div>
+    <div id="recorded-panel"></div>
+    <div id="groups-panel"></div>
+    <div id="legend" style="margin-top:12px;">
+      <h3>Op Categories</h3>
+      <div id="legend-kinds"></div>
+      <div class="legend-item deps-legend" style="display:none"><div class="legend-ring" style="border-color:#7DCFFF"></div> Blue ring: the picked node depends on this node</div>
+      <div class="legend-item deps-legend" style="display:none"><div class="legend-ring" style="border-color:#FF79C6;border-style:dashed"></div> Dashed pink ring: this node depends on the picked node</div>
+      <div class="legend-item deps-legend" style="display:none">Without a search, the nodes with no path to or from the picked node are faded.</div>
+      <div class="legend-item" id="legend-recorded" style="display:none"><div class="legend-dot" style="background:#E0AF68"></div> Gold corner dot: tensor recorded in H5</div>
+    </div>
+  </div>
+</div>
+<div id="h5web-drag"></div>
+<div id="h5web-panel">
+  <div id="h5web-toolbar">
+    <label>H5Web Tensor Viewer</label>
+    <input type="file" id="h5web-file" accept=".h5,.hdf5,.hdf,.nxs,.nx5" style="display:none">
+    <button onclick="document.getElementById('h5web-file').click()" style="padding:2px 10px;background:#21262d;border:1px solid #30363d;color:#c9d1d9;border-radius:4px;cursor:pointer;font-size:11px;">Load H5</button>
+    <button id="h5pos-btn" onclick="cycleH5Position()" style="padding:2px 8px;background:#21262d;border:1px solid #30363d;color:#c9d1d9;border-radius:4px;cursor:pointer;font-size:11px;">&#9639; Left</button>
+    <span class="h5w-nav" id="h5web-nav"></span>
+    <span class="h5w-status" id="h5web-status"></span>
+  </div>
+  <div id="h5web-root"></div>
+</div>
+</div>
+<div id="canvas-tooltip"></div>
+<script>
+const FW_DATA = __FW_DATA_JSON__;
+const BW_DATA = __BW_DATA_JSON__;
+const OPT_DATA = __OPT_DATA_JSON__;
+const PRIMARY_GRAPH = '__PRIMARY_GRAPH__';
+// Optional overlay: {kernel name: [node name, ...]}. Manual groups that
+// MAY OVERLAP, unlike module and line groups, which partition the graph.
+const TARGET_KERNELS = __TARGET_KERNELS_JSON__;
+function getGraphData(which) {
+  if (which === PRIMARY_GRAPH) return FW_DATA;
+  if (which === 'forward') return null;
+  if (which === 'backward') return BW_DATA;
+  if (which === 'optimizer') return OPT_DATA;
+  return null;
+}
+function buildStatsText(data) {
+  let text = data.numParams + ' params | ' + data.numCompute + ' ops';
+  const kernelGroups = data.kernelGroups || [];
+  if (kernelGroups.length > 0) {
+    const nTriton = kernelGroups.filter(k => k.type !== 'extern' && k.type !== 'native').length;
+    const nExtern = kernelGroups.filter(k => k.type === 'extern').length;
+    text += ` | ${kernelGroups.length} kernels (${nTriton} Triton, ${nExtern} cuBLAS)`;
+    const totalUs = kernelGroups.reduce((s, k) => s + (k.timingUs || 0), 0);
+    if (totalUs > 0) {
+      text += ` | ${(totalUs / 1000).toFixed(2)} ms CUDA`;
+    }
+  }
+  return text;
+}
+const INITIAL_DATA = getGraphData(PRIMARY_GRAPH);
+let NODES = INITIAL_DATA.nodes;
+let EDGES = INITIAL_DATA.edges;
+let GROUPS = INITIAL_DATA.groups;
+let LINE_GROUPS = INITIAL_DATA.lineGroups;
+let KERNEL_GROUPS = INITIAL_DATA.kernelGroups || [];
+let _totalCudaUs = KERNEL_GROUPS.reduce((s, k) => s + (k.timingUs || 0), 0);
+let CODE = INITIAL_DATA.code;
+let _allHaveStats = NODES.length > 0 && NODES.every(n => n.stats);
+// Reverse lookups: node id → group index (for line and kernel groups)
+let _nodeToLine = {}, _nodeToKernel = {};
+function _buildGroupLookups() {
+  _nodeToLine = {}; _nodeToKernel = {};
+  LINE_GROUPS.forEach((g, i) => g.nodes.forEach(nid => { if (_nodeToLine[nid] === undefined) _nodeToLine[nid] = i; }));
+  KERNEL_GROUPS.forEach((g, i) => g.nodes.forEach(nid => { if (_nodeToKernel[nid] === undefined) _nodeToKernel[nid] = i; }));
+}
+_buildGroupLookups();
+// Display name helper: use human-readable displayName (e.g. "self.transformer.h.0.attn.c_k.weight") when available
+function _dn(n) { return n.displayName || n.name; }
+// Escape HTML entities to prevent XSS when inserting graph data into innerHTML
+function _esc(s) { if (s == null) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+let activeGraph = PRIMARY_GRAPH;
+
+const fwTab = document.querySelector('.graph-tab[data-graph="forward"]');
+const bwTab = document.querySelector('.graph-tab[data-graph="backward"]');
+const optTab = document.querySelector('.graph-tab[data-graph="optimizer"]');
+if (!getGraphData('forward') && fwTab) fwTab.style.display = 'none';
+if (!getGraphData('backward') && bwTab) bwTab.style.display = 'none';
+if (!getGraphData('optimizer') && optTab) optTab.style.display = 'none';
+document.querySelectorAll('.graph-tab').forEach(
+  t => t.classList.toggle('active', t.dataset.graph === PRIMARY_GRAPH));
+if (BW_DATA || OPT_DATA) document.getElementById('graph-tabs').style.display = 'block';
+if (KERNEL_GROUPS.length > 0) {
+  document.getElementById('kernelColorRow').style.display = 'flex';
+  document.getElementById('colorByKernel').checked = true;
+}
+document.getElementById('stats').textContent = buildStatsText(INITIAL_DATA);
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  const panel = document.getElementById('graph-panel');
+  W = canvas.width = panel.clientWidth;
+  H = canvas.height = panel.clientHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); draw(); });
+
+// Settings
+let showParams = false;
+let showParamEdges = false;
+let showGroups = true;
+let _wrapRanks = 1;  // ranks per serpentine column (layout() sets it)
+let simplifiedView = true;
+let hideTransposes = false;
+let mergeTransposeMatmul = true;
+let hideOutput = true;
+let drawEdges = EDGES;
+let isolatedGroupNodes = null;  // Set of node IDs when a module group is isolated
+let isolatedGroupKey = null;    // 'module:N' to track which module group is active
+let highlightedNodes = null;    // Set of node IDs when a line group is highlighted
+let highlightedGroupKey = null; // 'line:N' to track which line group is highlighted
+let hoveredLineNodes = null;    // Set of node IDs when hovering a line group in sidebar
+let hoveredModuleNodes = null;  // Set of node IDs when hovering a module group (canvas or sidebar)
+let _nodeModuleGrp = {};      // node id → module group index (populated by layout, includes propagated)
+let colorByKernel = KERNEL_GROUPS.length > 0;
+
+// Selection, hover and search state (layout() refreshes the search matches, so these come before its first call)
+let selectedNode = null;
+let hoveredNode = null;
+let searchTerm = '';
+let searchMatches = [];         // the visible nodes that match searchTerm, in graph order
+let searchPos = new Map();      // node id -> its index in searchMatches
+let searchHidden = 0;           // matching nodes that the view options hide
+let searchListOpen = false;
+let searchListToTop = false;    // set when the matches change; the list scrolls to the top when next shown
+const SEARCH_ROW_H = 22;        // px, the height of .search-row
+const SEARCH_READABLE_ZOOM = 1;      // the zoom a step brings the view to at least, so labels read
+
+// Dependencies of the picked node, over every edge of the graph (hidden nodes pass a dependency on).
+// depRel[id] is DEP_NONE, DEP_UP (the picked node depends on it), DEP_DOWN (it depends on the picked
+// node) or DEP_PICKED; depRel is null while nothing is picked or the view is off. draw() brings it up
+// to date through ensureDeps(), so every way of changing the pick is covered.
+const DEP_NONE = 0, DEP_UP = 1, DEP_DOWN = 2, DEP_PICKED = 3;
+let showDeps = true;
+let depRel = null;
+let depKey = null;             // what depRel and the panel were made from
+let depCell = null;            // the table cell whose nodes the list shows: { row, dir }
+let depItems = [];             // the nodes of that cell, in graph order
+let depCurrent = -1;           // the list row last clicked
+let depAdj = null;             // the graph's edges as compressed lists, built on the first pick
+let layoutGen = 0;             // counts layout() runs, which change what is visible
+let depCounts = null;          // depCounts[row][relation], over the rows below
+let depDirect = [0, 0, 0];     // depDirect[relation]: the shown nodes with no shown node between them and the pick
+let depHidden = 0;             // the hidden nodes, which the counts leave out
+let depNear = null;            // { up, down, throughPick }: those nodes, as marks by node id; see ensureDeps()
+let depListToTop = false;      // set when the list's nodes change; it scrolls to the top when next shown
+// The op kinds of the legend, by the colour visualizer.py gives a call_function node.
+const OP_KINDS = [
+  ['#FF6B6B', 'Matrix (matmul, linear)'], ['#9ECE6A', 'Activation (relu, gelu)'], ['#E0AF68', 'Normalization'],
+  ['#BB9AF7', 'Elementwise (add, mul)'], ['#F7768E', 'Attention (softmax)'], ['#43D9AD', 'Embedding'],
+  ['#FF9E64', 'Reduction (sum, mean)'], ['#636DA6', 'Shape (view, reshape)'], ['#8B8B8B', 'Other'],
+];
+const KIND_OTHER = 8, KIND_INPUT = OP_KINDS.length;       // inputs and parameters come after the op kinds
+const KIND_LABELS = OP_KINDS.map(k => k[1]).concat(['Inputs and parameters']);
+const KIND_COLORS = OP_KINDS.map(k => k[0]).concat(['#43D9AD']);
+const _KIND_BY_COLOR = new Map(OP_KINDS.map((k, i) => [k[0], i]));
+// The rows of the dependency table: one per kind, then the search's matches, then the nodes of the picked
+// node's exact operation (a kind such as Matrix holds mm beside addmm, bmm and linear).
+const ROW_SEARCH = KIND_LABELS.length, ROW_SAME_OP = ROW_SEARCH + 1;
+document.getElementById('legend-kinds').innerHTML = OP_KINDS.map(([color, label]) =>
+  `<div class="legend-item"><div class="legend-dot" style="background:${color}"></div> ${label}</div>`).join('');
+
+// Assign stable hue per kernel for "color by kernel" mode
+let kernelColors = {};
+function rebuildKernelPalette() {
+  kernelColors = {};
+  KERNEL_GROUPS.forEach((kg, i) => {
+    const hue = (i * 137.508) % 360;
+    kernelColors[kg.name] = `hsl(${hue}, 70%, 55%)`;
+  });
+}
+rebuildKernelPalette();
+let nodeKernelColor = {};
+function rebuildKernelColorMap() {
+  nodeKernelColor = {};
+  NODES.forEach(n => {
+    if (n.kernelGroup && kernelColors[n.kernelGroup]) {
+      nodeKernelColor[n.id] = kernelColors[n.kernelGroup];
+    }
+  });
+}
+rebuildKernelColorMap();
+
+document.getElementById('showParams').addEventListener('change', e => { showParams = e.target.checked; layout(); draw(); });
+document.getElementById('showParamEdges').addEventListener('change', e => { showParamEdges = e.target.checked; draw(); });
+document.getElementById('showGroups').addEventListener('change', e => { showGroups = e.target.checked; draw(); });
+document.getElementById('simplifiedView').addEventListener('change', e => { simplifiedView = e.target.checked; layout(); draw(); });
+document.getElementById('hideTransposes').addEventListener('change', e => { hideTransposes = e.target.checked; layout(); draw(); });
+document.getElementById('mergeTransposeMatmul').addEventListener('change', e => { mergeTransposeMatmul = e.target.checked; layout(); draw(); });
+document.getElementById('hideOutput').addEventListener('change', e => { hideOutput = e.target.checked; layout(); draw(); });
+document.getElementById('colorByKernel').addEventListener('change', e => { colorByKernel = e.target.checked; draw(); });
+document.getElementById('onlyRecorded').addEventListener('change', e => { onlyRecorded = e.target.checked; draw(); });
+document.getElementById('showDeps').addEventListener('change', e => { showDeps = e.target.checked; draw(); });
+document.getElementById('showDeps').checked = showDeps;   // every page opens with the view on, whatever the browser restored
+document.addEventListener('keydown', e => {
+  if (document.activeElement.tagName === 'INPUT') return;
+  if (e.key === 'p' && !e.ctrlKey) {
+    showParams = !showParams;
+    document.getElementById('showParams').checked = showParams;
+    layout(); draw();
+  }
+  if (e.key === 's' && !e.ctrlKey && !e.metaKey) toggleSidebar();
+  if (e.key === 'h' && !e.ctrlKey && !e.metaKey) toggleH5Panel();
+  if ((e.key === 'd' || e.key === 'D') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    showDeps = !showDeps;
+    document.getElementById('showDeps').checked = showDeps;
+    draw();
+  }
+  if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey) stepSearch(e.shiftKey ? -1 : 1);
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    if (document.getElementById('sidebar').style.display === 'none') toggleSidebar();  // a hidden box takes no focus
+    document.getElementById('search').select();
+  }
+  if (e.key === 'Escape' && !isolatedGroupKey && !highlightedGroupKey
+      && targetSel.size) {
+    clearTargetKernels();
+  }
+  if (e.key === 'Escape' && (isolatedGroupKey || highlightedGroupKey)) {
+    const wasIsolated = !!isolatedGroupKey;
+    isolatedGroupNodes = null;
+    isolatedGroupKey = null;
+    highlightedNodes = null;
+    highlightedGroupKey = null;
+    updateGroupHighlight();
+    if (wasIsolated) { layout(); fitView(); }
+    else draw();
+  }
+});
+
+const nodeW = 180, nodeH = 52, padX = 50, padY = 80;
+let layerBounds = [];
+
+// Whether layout() draws one edge for a path from a shown node through hidden nodes to a shown node.
+function _edgesSkipHiddenNodes() { return simplifiedView || hideTransposes || mergeTransposeMatmul; }
+
+function layout() {
+  // Compute "param-chain" nodes: plumbing ops (transpose, reshape, etc.)
+  // whose ALL inputs trace back to params only. Hidden together with params.
+  const _inMap = {};
+  EDGES.forEach(e => { if (!_inMap[e.target]) _inMap[e.target] = []; _inMap[e.target].push(e.source); });
+  const PLUMB = ['t.default','transpose','alias.default','view','reshape',
+    'permute','contiguous','clone','unsqueeze','squeeze','slice',
+    'expand','_to_copy','eq.Scalar'];
+  const pcSet = new Set(NODES.filter(n => n.isParam).map(n => n.id));
+  let _pc = true;
+  while (_pc) {
+    _pc = false;
+    NODES.forEach(n => {
+      if (pcSet.has(n.id) || n.op === 'output') return;
+      const ins = _inMap[n.id] || [];
+      if (ins.length > 0 && ins.every(s => pcSet.has(s))
+          && PLUMB.some(p => n.target.includes(p))) {
+        pcSet.add(n.id); _pc = true;
+      }
+    });
+  }
+  // Mark edges from param-chain nodes as param edges
+  EDGES.forEach(e => { if (pcSet.has(e.source)) e.isParamEdge = true; });
+
+  let visible = NODES.filter(n => {
+    if (hideOutput && n.op === 'output') return false;
+    if (!showParams && (n.isParam || pcSet.has(n.id))) return false;
+    return true;
+  });
+  if (simplifiedView) {
+    const PLUMBING = ['view', '.t.', 'permute', 'expand', 'contiguous', 'clone', 'slice', 'unsqueeze', 'squeeze', 'reshape', 'getitem', '_to_copy', 'detach'];
+    visible = visible.filter(n => n.isParam || n.op === 'output' || !PLUMBING.some(p => n.target.includes(p)));
+  }
+  if (hideTransposes) {
+    const TRANSPOSE = ['transpose', '.t.', 't.default', 'permute', 'split'];
+    visible = visible.filter(n => n.isParam || n.op === 'output' || !TRANSPOSE.some(p => n.target.includes(p)));
+  }
+  NODES.forEach(n => { delete n._mergedTranspose; });
+  if (mergeTransposeMatmul) {
+    const outMap = {};
+    EDGES.forEach(e => { if (!outMap[e.source]) outMap[e.source] = []; outMap[e.source].push(e.target); });
+    const M_TRANS = ['transpose', '.t.', 't.default', 'permute'];
+    const M_MATMUL = ['mm', 'bmm', 'matmul', 'addmm', 'linear'];
+    const toMerge = new Set();
+    visible.forEach(n => {
+      if (n.isParam || n.op === 'output') return;
+      if (!M_TRANS.some(p => n.target.includes(p))) return;
+      const consumers = (outMap[n.id] || []).filter(tid => NODES[tid] && NODES[tid].op !== 'output');
+      if (consumers.length === 0) return;
+      if (consumers.every(tid => M_MATMUL.some(m => NODES[tid].target.includes(m)))) {
+        toMerge.add(n.id);
+        consumers.forEach(tid => { NODES[tid]._mergedTranspose = true; });
+      }
+    });
+    visible = visible.filter(n => !toMerge.has(n.id));
+  }
+  if (isolatedGroupNodes) {
+    visible = visible.filter(n => isolatedGroupNodes.has(n.id));
+  }
+  const visIds = new Set(visible.map(n => n.id));
+
+  let visEdges;
+  if (_edgesSkipHiddenNodes()) {
+    const inMap = {};
+    EDGES.forEach(e => { if (!inMap[e.target]) inMap[e.target] = []; inMap[e.target].push(e.source); });
+    const findVis = (nid, visited = new Set()) => {
+      if (visited.has(nid)) return [];
+      visited.add(nid);
+      if (visIds.has(nid)) return [nid];
+      const r = [];
+      (inMap[nid] || []).forEach(s => r.push(...findVis(s, visited)));
+      return r;
+    };
+    const seen = new Set();
+    visEdges = [];
+    EDGES.forEach(e => {
+      if (!visIds.has(e.target)) return;
+      const sources = visIds.has(e.source) ? [e.source] : findVis(e.source);
+      sources.forEach(vs => {
+        const key = vs + '->' + e.target;
+        if (!seen.has(key)) {
+          seen.add(key);
+          visEdges.push({ source: vs, target: e.target, isParamEdge: NODES[vs].isParam });
+        }
+      });
+    });
+  } else {
+    visEdges = EDGES.filter(e => visIds.has(e.source) && visIds.has(e.target));
+  }
+  drawEdges = visEdges;
+
+  const depth = {};
+  visible.forEach(n => depth[n.id] = 0);
+
+  let changed = true;
+  let iter = 0;
+  while (changed && iter < 1000) {
+    changed = false; iter++;
+    visEdges.forEach(e => {
+      if (depth[e.target] <= depth[e.source]) {
+        depth[e.target] = depth[e.source] + 1;
+        changed = true;
+      }
+    });
+  }
+
+  // Push orphan layer-0 nodes (whose inputs were all hidden) down to just
+  // above their earliest consumer. Without this, neg/select/slice nodes
+  // whose only inputs are hidden params get depth=0 and stretch their
+  // module group boxes to span the entire graph height.
+  visible.forEach(n => {
+    if (depth[n.id] !== 0) return;
+    const consumers = visEdges.filter(e => e.source === n.id);
+    if (consumers.length === 0) return;
+    const minConsumerDepth = Math.min(...consumers.map(e => depth[e.target]));
+    if (minConsumerDepth > 1) {
+      depth[n.id] = minConsumerDepth - 1;
+    }
+  });
+
+  const maxDepth = Math.max(...Object.values(depth), 0);
+  const layerNodes = Array.from({ length: maxDepth + 1 }, () => []);
+  visible.forEach(n => layerNodes[depth[n.id]].push(n));
+
+  // Barycenter crossing minimization (multiple passes)
+  const nodeLayer = {};
+  layerNodes.forEach((layer, li) => layer.forEach(n => nodeLayer[n.id] = li));
+
+  for (let pass = 0; pass < 8; pass++) {
+    // Forward sweep: order each layer by average position of upstream nodes
+    for (let li = 1; li < layerNodes.length; li++) {
+      layerNodes[li].forEach(n => {
+        const upEdges = visEdges.filter(e => e.target === n.id && nodeLayer[e.source] < li);
+        if (upEdges.length > 0) {
+          const positions = upEdges.map(e => {
+            const srcLayer = layerNodes[nodeLayer[e.source]];
+            return srcLayer.indexOf(NODES[e.source]);
+          }).filter(p => p >= 0);
+          n._bary = positions.reduce((a, b) => a + b, 0) / positions.length;
+        } else {
+          n._bary = layerNodes[li].indexOf(n);
+        }
+      });
+      layerNodes[li].sort((a, b) => a._bary - b._bary);
+    }
+    // Backward sweep
+    for (let li = layerNodes.length - 2; li >= 0; li--) {
+      layerNodes[li].forEach(n => {
+        const downEdges = visEdges.filter(e => e.source === n.id && nodeLayer[e.target] > li);
+        if (downEdges.length > 0) {
+          const positions = downEdges.map(e => {
+            const tgtLayer = layerNodes[nodeLayer[e.target]];
+            return tgtLayer.indexOf(NODES[e.target]);
+          }).filter(p => p >= 0);
+          n._bary = positions.reduce((a, b) => a + b, 0) / positions.length;
+        } else {
+          n._bary = layerNodes[li].indexOf(n);
+        }
+      });
+      layerNodes[li].sort((a, b) => a._bary - b._bary);
+    }
+  }
+
+  // Build node→module-group lookup and propagate to ungrouped boundary nodes
+  const nToGrp = {};
+  if (GROUPS.length > 0) {
+    GROUPS.forEach((g, gi) => { g.nodes.forEach(nid => { if (!(nid in nToGrp)) nToGrp[nid] = gi; }); });
+    // Propagate group membership to ungrouped visible non-param nodes via edges.
+    // Use majority-vote: collect all neighboring group votes, assign to the most common.
+    const visNonParam = new Set(visible.filter(n => !n.isParam && !pcSet.has(n.id)).map(n => n.id));
+    // Build adjacency list for fast neighbor lookup
+    const adj = {};
+    visEdges.forEach(e => {
+      if (!adj[e.source]) adj[e.source] = [];
+      if (!adj[e.target]) adj[e.target] = [];
+      adj[e.source].push(e.target);
+      adj[e.target].push(e.source);
+    });
+    for (let pass = 0; pass < 20; pass++) {
+      let anyChange = false;
+      // Collect votes for unassigned nodes from their assigned neighbors
+      const pending = {};
+      for (const nid of visNonParam) {
+        if (nToGrp[nid] !== undefined) continue;
+        const votes = {};
+        (adj[nid] || []).forEach(nb => {
+          const g = nToGrp[nb];
+          if (g !== undefined) votes[g] = (votes[g] || 0) + 1;
+        });
+        const keys = Object.keys(votes);
+        if (keys.length === 1) {
+          // Unambiguous: only one group neighbor
+          pending[nid] = parseInt(keys[0]);
+        } else if (keys.length > 1) {
+          // Majority vote: pick group with most neighbor connections
+          let bestG = -1, bestC = 0;
+          for (const g of keys) { if (votes[g] > bestC) { bestC = votes[g]; bestG = parseInt(g); } }
+          pending[nid] = bestG;
+        }
+      }
+      for (const nid in pending) {
+        nToGrp[nid] = pending[nid];
+        anyChange = true;
+      }
+      if (!anyChange) break;
+    }
+    // Store expanded node lists (original + propagated) for hover/click
+    GROUPS.forEach((g, gi) => {
+      g._allNodes = [];
+      for (const nid in nToGrp) { if (nToGrp[nid] === gi) g._allNodes.push(parseInt(nid)); }
+    });
+    // Expose for canvas draw (module group highlight on node hover)
+    _nodeModuleGrp = {};
+    for (const nid in nToGrp) _nodeModuleGrp[nid] = nToGrp[nid];
+  }
+
+  // Module-aware clustering: keep same-module nodes adjacent within each layer
+  if (GROUPS.length > 0) {
+    for (let li = 0; li < layerNodes.length; li++) {
+      const layer = layerNodes[li];
+      if (layer.length <= 2) continue;
+      const gCenter = {}, gCount = {};
+      layer.forEach((n, i) => {
+        const gi = nToGrp[n.id];
+        if (gi !== undefined) {
+          gCenter[gi] = (gCenter[gi] || 0) + i;
+          gCount[gi] = (gCount[gi] || 0) + 1;
+        }
+      });
+      Object.keys(gCenter).forEach(gi => { gCenter[gi] /= gCount[gi]; });
+      layer.forEach((n, i) => { n._origPos = i; });
+      layer.sort((a, b) => {
+        const ga = nToGrp[a.id], gb = nToGrp[b.id];
+        const ca = ga !== undefined ? gCenter[ga] : a._origPos;
+        const cb = gb !== undefined ? gCenter[gb] : b._origPos;
+        if (Math.abs(ca - cb) > 0.01) return ca - cb;
+        return a._origPos - b._origPos;
+      });
+    }
+  }
+  const moduleGap = GROUPS.length > 0 ? padX * 0.6 : 0;
+
+  // Find max layer width (accounting for module group gaps)
+  let maxLayerW = 0;
+  layerNodes.forEach(layer => {
+    let w = layer.length * (nodeW + padX);
+    if (moduleGap && layer.length > 1) {
+      for (let i = 1; i < layer.length; i++) {
+        if (nToGrp[layer[i].id] !== undefined && nToGrp[layer[i - 1].id] !== undefined
+            && nToGrp[layer[i].id] !== nToGrp[layer[i - 1].id]) {
+          w += moduleGap;
+        }
+      }
+    }
+    maxLayerW = Math.max(maxLayerW, w);
+  });
+  const totalW = Math.max(maxLayerW, (nodeW + padX));
+
+  layerNodes.forEach((layer, li) => {
+    // Compute layer width with module gaps
+    let layerW = layer.length * (nodeW + padX);
+    if (moduleGap && layer.length > 1) {
+      for (let i = 1; i < layer.length; i++) {
+        if (nToGrp[layer[i].id] !== undefined && nToGrp[layer[i - 1].id] !== undefined
+            && nToGrp[layer[i].id] !== nToGrp[layer[i - 1].id]) {
+          layerW += moduleGap;
+        }
+      }
+    }
+    const startX = (totalW - layerW) / 2 + padX / 2;
+    let xOff = 0;
+    layer.forEach((node, ni) => {
+      if (moduleGap && ni > 0 && nToGrp[node.id] !== undefined
+          && nToGrp[layer[ni - 1].id] !== undefined
+          && nToGrp[node.id] !== nToGrp[layer[ni - 1].id]) {
+        xOff += moduleGap;
+      }
+      node.x = startX + ni * (nodeW + padX) + xOff;
+      node.y = 40 + li * (nodeH + padY);
+      node.w = nodeW;
+      node.h = nodeH;
+      node._visible = true;
+      node._layer = li;
+    });
+  });
+
+  // Serpentine wrap: a mostly-serial graph (deep elementwise chains like
+  // DSv4's hyper-connection mixing) lays out as one enormous vertical
+  // line. Wrap the rank sequence into columns until the canvas is roughly
+  // balanced. Cross-column edges fall back to plain S-curves on their own:
+  // the channel router only engages when the pixel dy spans layers.
+  _wrapRanks = layerNodes.length || 1;
+  {
+    const rankStep = nodeH + padY;
+    const totH = layerNodes.length * rankStep;
+    const totWpx = Math.max(totalW, nodeW + padX);
+    if (totH > 3 * totWpx && layerNodes.length > 20) {
+      const nCols = Math.min(10, Math.max(2,
+        Math.round(Math.sqrt(totH / (totWpx * 1.5)))));
+      _wrapRanks = Math.ceil(layerNodes.length / nCols);
+      const colGutter = Math.max(200, totWpx * 0.25);
+      layerNodes.forEach((layer, li) => {
+        const col = Math.floor(li / _wrapRanks);
+        const row = li % _wrapRanks;
+        layer.forEach(n => {
+          n.x += col * (totWpx + colGutter);
+          n.y = 40 + row * rankStep;
+        });
+      });
+    }
+  }
+
+  // Hide param nodes that aren't shown
+  NODES.forEach(n => {
+    if (!visIds.has(n.id)) {
+      n._visible = false;
+      n.x = -9999; n.y = -9999; n.w = 0; n.h = 0;
+    }
+  });
+
+  // Precompute per-layer horizontal bounds for edge routing
+  layerBounds = [];
+  const maxLy = layerNodes.length;
+  for (let l = 0; l < maxLy; l++) {
+    let lmin = Infinity, lmax = -Infinity;
+    layerNodes[l].forEach(n => {
+      if (n._visible) { lmin = Math.min(lmin, n.x); lmax = Math.max(lmax, n.x + n.w); }
+    });
+    layerBounds.push({ minX: lmin, maxX: lmax });
+  }
+
+  // Precompute per-node port offsets for edge attachment spreading
+  const inCount = {}, outCount = {};
+  NODES.forEach(n => { inCount[n.id] = 0; outCount[n.id] = 0; });
+  visEdges.forEach(e => { outCount[e.source]++; inCount[e.target]++; });
+  const inIdx = {}, outIdx = {};
+  NODES.forEach(n => { inIdx[n.id] = 0; outIdx[n.id] = 0; });
+  // Assign port indices (edges sorted by source/target x to reduce crossings)
+  visEdges.sort((a, b) => {
+    const sa = NODES[a.source], sb = NODES[b.source];
+    return (sa.x || 0) - (sb.x || 0);
+  });
+  visEdges.forEach(e => {
+    e._outPort = outIdx[e.source]++;
+    e._outTotal = outCount[e.source];
+  });
+  // Re-sort by target for input ports
+  const edgesByTarget = [...visEdges].sort((a, b) => {
+    const sa = NODES[a.source], sb = NODES[b.source];
+    return (sa.x || 0) - (sb.x || 0);
+  });
+  const inIdxT = {};
+  NODES.forEach(n => inIdxT[n.id] = 0);
+  edgesByTarget.forEach(e => {
+    e._inPort = inIdxT[e.target]++;
+    e._inTotal = inCount[e.target];
+  });
+
+  // Compute module group boxes using propagated nToGrp (includes boundary
+  // nodes). One rect per CONTIGUOUS run of ranks (splitting at rank gaps
+  // and at serpentine column boundaries), sized from that run's members
+  // only — a single global bounding box overlaps every parallel group.
+  GROUPS.forEach((g, gi) => {
+    const gnodes = NODES.filter(n => nToGrp[n.id] === gi && n._visible && !n.isParam && !pcSet.has(n.id));
+    if (gnodes.length === 0) { g._visible = false; g._rects = []; return; }
+    g._visible = true;
+    const byRank = {};
+    gnodes.forEach(n => { (byRank[n._layer] = byRank[n._layer] || []).push(n); });
+    const ranks = Object.keys(byRank).map(Number).sort((a, b) => a - b);
+    g._rects = [];
+    let run = [];
+    const flush = () => {
+      if (!run.length) return;
+      // one strip per rank, extended down to touch the next strip: the
+      // silhouette hugs the group's actual nodes at every rank instead of
+      // claiming the run's full width (which overlaps parallel groups)
+      run.forEach((r, i) => {
+        const ns = byRank[r];
+        const x = Math.min(...ns.map(n => n.x)) - 10;
+        const y = Math.min(...ns.map(n => n.y)) - (i === 0 ? 20 : 6);
+        const bot = (i < run.length - 1)
+          ? Math.min(...byRank[run[i + 1]].map(n => n.y)) - 6
+          : Math.max(...ns.map(n => n.y + n.h)) + 10;
+        g._rects.push({ x, y,
+          w: Math.max(...ns.map(n => n.x + n.w)) - x + 10,
+          h: bot - y, first: i === 0 });
+      });
+      run = [];
+    };
+    ranks.forEach(r => {
+      if (run.length && (r - run[run.length - 1] > 2
+          || Math.floor(r / _wrapRanks) !== Math.floor(run[0] / _wrapRanks))) flush();
+      run.push(r);
+    });
+    flush();
+    g._x = g._rects[0].x; g._y = g._rects[0].y;
+    g._w = g._rects[0].w; g._h = g._rects[0].h;
+  });
+  // Compute line group bounding boxes (use original node lists)
+  LINE_GROUPS.forEach(g => {
+    const gnodes = g.nodes.map(id => NODES[id]).filter(n => n._visible && !n.isParam && !pcSet.has(n.id));
+    if (gnodes.length === 0) { g._visible = false; return; }
+    g._visible = true;
+    g._x = Math.min(...gnodes.map(n => n.x)) - 10;
+    g._y = Math.min(...gnodes.map(n => n.y)) - 20;
+    g._w = Math.max(...gnodes.map(n => n.x + n.w)) - g._x + 10;
+    g._h = Math.max(...gnodes.map(n => n.y + n.h)) - g._y + 10;
+  });
+  // Compute kernel group bounding boxes
+  KERNEL_GROUPS.forEach(g => {
+    const gnodes = g.nodes.map(id => NODES[id]).filter(n => n && n._visible && !n.isParam && !pcSet.has(n.id));
+    if (gnodes.length === 0) { g._visible = false; return; }
+    g._visible = true;
+    g._x = Math.min(...gnodes.map(n => n.x)) - 8;
+    g._y = Math.min(...gnodes.map(n => n.y)) - 16;
+    g._w = Math.max(...gnodes.map(n => n.x + n.w)) - g._x + 8;
+    g._h = Math.max(...gnodes.map(n => n.y + n.h)) - g._y + 8;
+  });
+  layoutGen++;
+  refreshSearchMatches();
+}
+layout();
+
+// Camera
+let camX = 0, camY = 0, zoom = 1;
+
+// Recorded-tensor markers, per-layer filter chips, and the recorded panel.
+// All data-driven: they appear only when the capture provides the data.
+let layerFilter = null;
+let onlyRecorded = false;
+let recordedSet = new Set();
+
+function _nodeLayer(n) {
+  const mp = (n.sourceInfo && n.sourceInfo.modulePath) || '';
+  const m = mp.match(/(?:^|\.)layers\.(\d+)(?:\.|$)/);
+  return m ? m[1] : null;
+}
+
+function rebuildRecordedSet() {
+  recordedSet = new Set();
+  const maps = window.H5_NODE_MAPS || {};
+  const map = maps[activeGraph] || maps.forward || {};
+  Object.keys(map).forEach(k => {
+    const i = k.indexOf(':');
+    let name = i >= 0 ? k.slice(i + 1) : k;
+    name = name.replace(/^(fw|bw)__/, '');
+    recordedSet.add(name);
+  });
+  const row = document.getElementById('recordedRow');
+  if (row) row.style.display = recordedSet.size ? 'flex' : 'none';
+  const leg = document.getElementById('legend-recorded');
+  if (leg) leg.style.display = recordedSet.size ? '' : 'none';
+}
+
+function zoomToNodes(list) {
+  const vis = list.filter(n => n._visible);
+  if (!vis.length) return;
+  const xs = vis.map(n => n.x + n.w / 2);
+  const ys = vis.map(n => n.y + n.h / 2);
+  camX = (Math.min(...xs) + Math.max(...xs)) / 2 - W / 2;
+  camY = (Math.min(...ys) + Math.max(...ys)) / 2 - H / 2;
+  const gw = Math.max(...xs) - Math.min(...xs) + 300;
+  const gh = Math.max(...ys) - Math.min(...ys) + 200;
+  zoom = Math.max(Math.min(W / gw, H / gh, 2), 0.08);
+}
+
+function setLayerFilter(v) {
+  layerFilter = v;
+  rebuildLayerChips();
+  if (v === null) { fitView(); return; }
+  zoomToNodes(NODES.filter(n => _nodeLayer(n) === v));
+  draw();
+}
+
+function rebuildLayerChips() {
+  const el = document.getElementById('layer-chips');
+  if (!el) return;
+  const layers = [...new Set(NODES.map(_nodeLayer).filter(Boolean))]
+    .sort((a, b) => a - b);
+  if (layers.length < 2 || layers.length > 8) { el.style.display = 'none'; layerFilter = null; return; }
+  el.style.display = 'block';
+  const chip = (label, val) => {
+    const active = layerFilter === val ? ' active' : '';
+    const arg = val === null ? 'null' : `'${val}'`;
+    return `<span class="layer-chip${active}" onclick="setLayerFilter(${arg})">${label}</span>`;
+  };
+  el.innerHTML = chip('All layers', null) + layers.map(l => chip('layers.' + l, l)).join('');
+}
+
+// Target-kernel overlay. Chips select one or more manual op groups; the
+// members stay bright, everything else dims, and ops that two or more
+// selected kernels share get an amber ring. Node names are resolved per
+// graph, so a name the active graph does not have is simply ignored.
+const _TK_NAMES = TARGET_KERNELS ? Object.keys(TARGET_KERNELS) : [];
+let targetSel = new Set();   // selected indices into _TK_NAMES
+let targetUnion = null;      // node ids in any selected kernel (null = off)
+let targetOverlap = null;    // node ids in two or more selected kernels
+let _tkIds = [];             // per-kernel Set of node ids, for this graph
+
+function _rebuildTargetIds() {
+  if (!_TK_NAMES.length) return;
+  const byName = {};
+  NODES.forEach(n => { byName[n.name] = n.id; });
+  let unknown = 0;
+  _tkIds = _TK_NAMES.map(k => {
+    const ids = new Set();
+    (TARGET_KERNELS[k] || []).forEach(nm => {
+      const id = byName[nm];
+      if (id === undefined) unknown++; else ids.add(id);
+    });
+    return ids;
+  });
+  if (unknown) console.warn('target kernels: ignored ' + unknown +
+    ' unknown node name(s) in the ' + activeGraph + ' graph');
+}
+
+function _rebuildTargetSets() {
+  if (!targetSel.size) { targetUnion = null; targetOverlap = null; return; }
+  const seen = new Map();
+  targetSel.forEach(i => (_tkIds[i] || new Set()).forEach(
+    id => seen.set(id, (seen.get(id) || 0) + 1)));
+  if (!seen.size) { targetUnion = null; targetOverlap = null; return; }
+  targetUnion = new Set(seen.keys());
+  targetOverlap = new Set();
+  seen.forEach((c, id) => { if (c > 1) targetOverlap.add(id); });
+}
+
+function toggleTargetKernel(i) {
+  if (targetSel.has(i)) targetSel.delete(i); else targetSel.add(i);
+  _rebuildTargetSets();
+  rebuildTargetPanel();
+  if (targetUnion) zoomToNodes(NODES.filter(n => targetUnion.has(n.id)));
+  draw();
+}
+
+function clearTargetKernels() {
+  targetSel.clear();
+  _rebuildTargetSets();
+  rebuildTargetPanel();
+  draw();
+}
+
+function rebuildTargetPanel() {
+  const el = document.getElementById('target-kernels');
+  if (!el || !_TK_NAMES.length) return;
+  const chips = _TK_NAMES.map((k, i) => {
+    const active = targetSel.has(i) ? ' active' : '';
+    const n = _tkIds[i] ? _tkIds[i].size : 0;
+    return `<span class="layer-chip${active}" title="${_esc(k)} — ${n} ops" onclick="toggleTargetKernel(${i})">${_esc(k)} <span style="color:#636da6">${n}</span></span>`;
+  }).join('');
+  let count;
+  if (targetSel.size && targetUnion) {
+    count = `${targetUnion.size} ops in ${targetSel.size} kernel${targetSel.size > 1 ? 's' : ''}`;
+    if (targetOverlap.size) count += ` · ${targetOverlap.size} shared (amber ring)`;
+    count += ` — <span class="tk-clear" onclick="clearTargetKernels()">clear</span>`;
+  } else if (targetSel.size) {
+    count = 'no op of the selected kernels is in this graph — ' +
+      `<span class="tk-clear" onclick="clearTargetKernels()">clear</span>`;
+  } else {
+    count = `${_TK_NAMES.length} kernels — click one or more to overlay`;
+  }
+  el.innerHTML = '<h3>Target kernels</h3><div>' + chips + '</div>' +
+    `<div class="tk-count">${count}</div>`;
+}
+
+function refreshTargetKernels() {
+  _rebuildTargetIds();
+  _rebuildTargetSets();
+  rebuildTargetPanel();
+}
+
+function rebuildRecordedPanel() {
+  const host = document.getElementById('recorded-panel');
+  if (!host) return;
+  const items = NODES.filter(n => recordedSet.has(n.name));
+  if (!items.length) { host.innerHTML = ''; return; }
+  const rows = items.map(n =>
+    `<div class="recorded-row" onclick="selectNodeByName(${_jsq(n.name)})">` +
+    `<span class="legend-dot" style="background:${n.color}"></span>` +
+    `<span class="recorded-name">${_esc(_dn(n))}</span>` +
+    `<span class="recorded-op">${_esc(n.target.split('\n')[0])}</span></div>`).join('');
+  host.innerHTML = `<div style="margin-top:10px"><h3>Recorded tensors (${items.length})</h3>` +
+    `<div class="recorded-list">${rows}</div></div>`;
+}
+
+function fitView() {
+  const visible = NODES.filter(n => n._visible);
+  if (!visible.length) { draw(); return; }   // still draw, so nothing of the last graph stays on screen
+  const xs = visible.map(n => n.x + n.w / 2);
+  const ys = visible.map(n => n.y + n.h / 2);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  camX = cx - W / 2;
+  camY = cy - H / 2;
+  const gw = Math.max(...xs) - Math.min(...xs) + 300;
+  const gh = Math.max(...ys) - Math.min(...ys) + 200;
+  zoom = Math.min(W / gw, H / gh, 2);
+  zoom = Math.max(zoom, 0.08);
+  draw();
+}
+fitView();
+
+function switchGraph(which) {
+  const data = getGraphData(which);
+  if (!data || activeGraph === which) return;
+  const previousGraph = activeGraph;
+  const previousData = getGraphData(previousGraph);
+  activeGraph = which;
+  NODES = data.nodes;
+  EDGES = data.edges;
+  GROUPS = data.groups;
+  LINE_GROUPS = data.lineGroups;
+  KERNEL_GROUPS = data.kernelGroups || [];
+  _totalCudaUs = KERNEL_GROUPS.reduce((s, k) => s + (k.timingUs || 0), 0);
+  CODE = data.code;
+  _allHaveStats = NODES.length > 0 && NODES.every(n => n.stats);
+  _buildGroupLookups();
+  rebuildKernelPalette();
+  rebuildKernelColorMap();
+  document.getElementById('stats').textContent = buildStatsText(data);
+  document.querySelectorAll('.graph-tab').forEach(t => t.classList.toggle('active', t.dataset.graph === which));
+  document.getElementById('kernelColorRow').style.display = KERNEL_GROUPS.length > 0 ? 'flex' : 'none';
+  if (KERNEL_GROUPS.length === 0) {
+    colorByKernel = false;
+    document.getElementById('colorByKernel').checked = false;
+  }
+  selectedNode = null; hoveredNode = null; hoveredLineNodes = null; hoveredModuleNodes = null;
+  document.getElementById('node-info').innerHTML = '<p style="color:#8b949e;font-size:12px;">Click a node to inspect it</p>';
+
+  // Re-apply persisted module isolation by name
+  if (isolatedGroupKey && isolatedGroupKey.startsWith('module:') && previousData) {
+    const oldIdx = parseInt(isolatedGroupKey.split(':')[1]);
+    const oldName = previousData.groups[oldIdx]?.name;
+    const newIdx = GROUPS.findIndex(g => g.name === oldName);
+    if (newIdx >= 0) {
+      isolatedGroupNodes = new Set(GROUPS[newIdx]._allNodes || GROUPS[newIdx].nodes);
+      isolatedGroupKey = 'module:' + newIdx;
+    } else {
+      isolatedGroupNodes = null;
+      isolatedGroupKey = null;
+    }
+  }
+  // Re-apply persisted line highlight by name
+  if (highlightedGroupKey && highlightedGroupKey.startsWith('line:') && previousData) {
+    const oldIdx = parseInt(highlightedGroupKey.split(':')[1]);
+    const oldName = previousData.lineGroups[oldIdx]?.name;
+    const newIdx = LINE_GROUPS.findIndex(g => g.name === oldName);
+    if (newIdx >= 0) {
+      highlightedNodes = new Set(LINE_GROUPS[newIdx].nodes);
+      highlightedGroupKey = 'line:' + newIdx;
+    } else {
+      highlightedNodes = null;
+      highlightedGroupKey = null;
+    }
+  }
+  if (highlightedGroupKey && highlightedGroupKey.startsWith('kernel:') && previousData) {
+    const oldIdx = parseInt(highlightedGroupKey.split(':')[1]);
+    const oldName = (previousData.kernelGroups || [])[oldIdx]?.name;
+    const newIdx = KERNEL_GROUPS.findIndex(g => g.name === oldName);
+    if (newIdx >= 0) {
+      highlightedNodes = new Set(KERNEL_GROUPS[newIdx].nodes);
+      highlightedGroupKey = 'kernel:' + newIdx;
+    } else {
+      highlightedNodes = null;
+      highlightedGroupKey = null;
+    }
+  }
+
+  rebuildGroupsPanel();
+  searchListToTop = true;   // another graph, other matches
+  layout();
+  fitView();
+  if (window.h5webSetGraph) window.h5webSetGraph(which);
+}
+
+function zoomIn() { zoom = Math.min(5, zoom * 1.3); draw(); }
+function zoomOut() { zoom = Math.max(0.05, zoom / 1.3); draw(); }
+
+function screenToWorld(sx, sy) {
+  const r = canvas.getBoundingClientRect();
+  const cx = sx - r.left, cy = sy - r.top;
+  return [(cx - W/2) / zoom + camX + W/2, (cy - H/2) / zoom + camY + H/2];
+}
+
+function ptToQuadBez(px, py, x0, y0, cx, cy, x1, y1) {
+  let best = Infinity;
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const u = 1 - t;
+    const bx = u*u*x0 + 2*u*t*cx + t*t*x1;
+    const by = u*u*y0 + 2*u*t*cy + t*t*y1;
+    const d = (bx-px)*(bx-px) + (by-py)*(by-py);
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
+}
+
+function ptToSeg(px, py, x0, y0, x1, y1) {
+  const dx = x1-x0, dy = y1-y0, lenSq = dx*dx + dy*dy;
+  if (lenSq === 0) return Math.hypot(px-x0, py-y0);
+  const t = Math.max(0, Math.min(1, ((px-x0)*dx + (py-y0)*dy) / lenSq));
+  return Math.hypot(px - (x0+t*dx), py - (y0+t*dy));
+}
+
+function hitTestEdge(wx, wy) {
+  const tol = 8 / zoom;
+  for (let i = drawEdges.length - 1; i >= 0; i--) {
+    const e = drawEdges[i];
+    if (e.isParamEdge && !showParamEdges) continue;
+    const s = NODES[e.source], t = NODES[e.target];
+    if (!s._visible || !t._visible) continue;
+    const outTotal = e._outTotal || 1, outPort = e._outPort || 0;
+    const inTotal = e._inTotal || 1, inPort = e._inPort || 0;
+    const spW = s.w * 0.7;
+    const sx = s.x + (s.w - spW)/2 + (outTotal > 1 ? (outPort/(outTotal-1))*spW : spW/2);
+    const sy = s.y + s.h;
+    const spWT = t.w * 0.7;
+    const tx = t.x + (t.w - spWT)/2 + (inTotal > 1 ? (inPort/(inTotal-1))*spWT : spWT/2);
+    const ty = t.y;
+
+    const dy = ty - sy;
+    const layerGap = nodeH + padY;
+    const layerSpan = Math.max(1, Math.round(dy / layerGap));
+    let dist = Infinity;
+
+    let routed = false;
+    if (layerSpan > 1 && s._layer !== undefined && t._layer !== undefined) {
+      const sL = s._layer, tL = t._layer;
+      let rBound = -Infinity, lBound = Infinity;
+      for (let l = sL + 1; l < tL && l < layerBounds.length; l++) {
+        const lb = layerBounds[l];
+        if (lb.maxX !== -Infinity) { rBound = Math.max(rBound, lb.maxX); lBound = Math.min(lBound, lb.minX); }
+      }
+      if (rBound !== -Infinity) {
+        routed = true;
+        const exitY = sy + padY * 0.42;
+        const enterY = ty - padY * 0.42;
+        const rCh = rBound + padX * 0.45;
+        const lCh = lBound - padX * 0.45;
+        const mid = (sx + tx) / 2;
+        const baseCh = (Math.abs(rCh - mid) <= Math.abs(lCh - mid)) ? rCh : lCh;
+        const spread = ((e._outPort || 0) + (e._inPort || 0)) * 7;
+        const chX = baseCh + spread * (baseCh >= mid ? 1 : -1);
+        dist = Math.min(
+          ptToSeg(wx, wy, sx, sy, sx, exitY),
+          ptToSeg(wx, wy, sx, exitY, chX, exitY),
+          ptToSeg(wx, wy, chX, exitY, chX, enterY),
+          ptToSeg(wx, wy, chX, enterY, tx, enterY),
+          ptToSeg(wx, wy, tx, enterY, tx, ty)
+        );
+      }
+    }
+
+    if (!routed) {
+      const midX = (sx+tx)/2, midY = (sy+ty)/2;
+      dist = Math.min(
+        ptToQuadBez(wx, wy, sx, sy, sx, midY, midX, midY),
+        ptToQuadBez(wx, wy, midX, midY, tx, midY, tx, ty)
+      );
+    }
+
+    if (dist < tol) return e;
+  }
+  return null;
+}
+
+function draw() {
+  ensureDeps();
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W/2, H/2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-camX - W/2, -camY - H/2);
+
+  // Draw module group backgrounds
+  if (showGroups && !isolatedGroupNodes) {
+    const grpPalette = ['#7AA2F718','#9ECE6A18','#E0AF6818','#BB9AF718','#F7768E18','#43D9AD18','#FF9E6418','#636DA618'];
+    GROUPS.forEach((g, gi) => {
+      if (!g._visible) return;
+      const gc = grpPalette[gi % grpPalette.length];
+      const rects = g._rects || [{ x: g._x, y: g._y, w: g._w, h: g._h }];
+      rects.forEach(r => {
+        ctx.fillStyle = gc;
+        ctx.beginPath();
+        ctx.roundRect(r.x, r.y, r.w, r.h, 6);
+        ctx.fill();
+      });
+      ctx.fillStyle = gc.slice(0, 7) + '70';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'left';
+      const label = g.name.length > 60 ? g.name.slice(0, 58) + '..' : g.name;
+      rects.forEach(r => {
+        if (r.first === false) return;
+        ctx.fillText(label, r.x + 8, r.y + 12);
+      });
+    });
+  }
+
+  // Draw kernel group outlines when "Color by kernel" is active
+  if (colorByKernel && KERNEL_GROUPS.length > 0 && !isolatedGroupNodes) {
+    KERNEL_GROUPS.forEach((g, gi) => {
+      if (!g._visible) return;
+      const kc = kernelColors[g.name] || '#8b949e';
+      ctx.strokeStyle = kc + '50';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.roundRect(g._x, g._y, g._w, g._h, 6);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Label at top
+      ctx.fillStyle = kc + '90';
+      ctx.font = '8px sans-serif';
+      ctx.textAlign = 'left';
+      const ktl = g.type === 'extern' ? '\u25a0 ' : '\u25b2 ';
+      const shortN = g.name.replace(/^triton_\w+?_fused_/, '').replace(/^extern_kernels\./, 'ext:');
+      const kLabel = shortN.length > 40 ? shortN.slice(0, 38) + '..' : shortN;
+      ctx.fillText(ktl + kLabel, g._x + 4, g._y + 10);
+    });
+  }
+
+  // Compute 2-inputs-up highlight set
+  const directInputIds = new Set();
+  if (selectedNode !== null) {
+    drawEdges.forEach(e => {
+      if (e.target === selectedNode.id) directInputIds.add(e.source);
+    });
+  }
+
+  // The world rectangle on screen, with a margin: 80 world units for labels that run past their node,
+  // and 30 screen pixels for glows, whose blur is in screen pixels at any zoom. Nothing outside it is
+  // drawn, which keeps a frame of a whole-model graph (tens of thousands of nodes) quick once zoomed in.
+  const viewM = 80 + 30 / zoom;
+  const viewX0 = camX + W / 2 - W / (2 * zoom) - viewM, viewX1 = camX + W / 2 + W / (2 * zoom) + viewM;
+  const viewY0 = camY + H / 2 - H / (2 * zoom) - viewM, viewY1 = camY + H / 2 + H / (2 * zoom) + viewM;
+
+  // Draw edges with port spreading
+  drawEdges.forEach(e => {
+    if (e.isParamEdge && !showParamEdges) return;
+    const s = NODES[e.source], t = NODES[e.target];
+    if (!s._visible || !t._visible) return;
+    // an edge stays within padY of its ends vertically (a routed one may swing far sideways)
+    if (Math.max(s.y + s.h, t.y) + padY < viewY0 || Math.min(s.y + s.h, t.y) - padY > viewY1) return;
+
+    // Port spreading: distribute attachment points across node width
+    const outTotal = e._outTotal || 1;
+    const outPort = e._outPort || 0;
+    const inTotal = e._inTotal || 1;
+    const inPort = e._inPort || 0;
+
+    // Spread ports across the middle 70% of node width
+    const spreadW = s.w * 0.7;
+    const sx = s.x + (s.w - spreadW) / 2 + (outTotal > 1 ? (outPort / (outTotal - 1)) * spreadW : spreadW / 2);
+    const sy = s.y + s.h;
+
+    const spreadWT = t.w * 0.7;
+    const tx = t.x + (t.w - spreadWT) / 2 + (inTotal > 1 ? (inPort / (inTotal - 1)) * spreadWT : spreadWT / 2);
+    const ty = t.y;
+
+    const isHighlighted = selectedNode !== null &&
+      (s.id === selectedNode.id || t.id === selectedNode.id);
+    const is2Up = selectedNode !== null && !isHighlighted && directInputIds.has(t.id);
+    const isHoverHL = hoveredNode !== null &&
+      (s.id === hoveredNode.id || t.id === hoveredNode.id);
+
+    if (e.isParamEdge) {
+      ctx.setLineDash([4, 4]);
+      ctx.globalAlpha = isHighlighted ? 0.8 : (is2Up ? 0.5 : 0.15);
+    } else {
+      ctx.setLineDash([]);
+      ctx.globalAlpha = isHighlighted ? 1 : (is2Up ? 0.7 : (isHoverHL ? 0.9 : 0.5));
+    }
+    // an edge off every path through the picked node fades with the nodes it joins
+    if (depRel && !_onDepPath(s.id, t.id)) ctx.globalAlpha *= 0.25;
+
+    ctx.strokeStyle = isHighlighted ? '#7AA2F7' : (is2Up ? '#7AA2F770' : (isHoverHL ? '#7AA2F790' : '#3B4261'));
+    ctx.lineWidth = isHighlighted ? 2.5 : (is2Up ? 1.8 : (isHoverHL ? 1.5 : 1));
+
+    const dy = ty - sy;
+    const layerGap = nodeH + padY;
+    const layerSpan = Math.max(1, Math.round(dy / layerGap));
+
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+
+    let routed = false;
+    if (layerSpan > 1 && s._layer !== undefined && t._layer !== undefined) {
+      // Multi-layer edge: find intermediate-layer bounds to route around
+      const sL = s._layer, tL = t._layer;
+      let rBound = -Infinity, lBound = Infinity;
+      for (let l = sL + 1; l < tL && l < layerBounds.length; l++) {
+        const lb = layerBounds[l];
+        if (lb.maxX !== -Infinity) {
+          rBound = Math.max(rBound, lb.maxX);
+          lBound = Math.min(lBound, lb.minX);
+        }
+      }
+
+      if (rBound !== -Infinity) {
+        routed = true;
+        const r = 14;
+        const exitY = sy + padY * 0.42;
+        const enterY = ty - padY * 0.42;
+        const rCh = rBound + padX * 0.45;
+        const lCh = lBound - padX * 0.45;
+        const mid = (sx + tx) / 2;
+        const baseCh = (Math.abs(rCh - mid) <= Math.abs(lCh - mid)) ? rCh : lCh;
+        const spread = ((e._outPort || 0) + (e._inPort || 0)) * 7;
+        const chX = baseCh + spread * (baseCh >= mid ? 1 : -1);
+
+        ctx.arcTo(sx, exitY, chX, exitY, r);
+        ctx.arcTo(chX, exitY, chX, enterY, r);
+        ctx.arcTo(chX, enterY, tx, enterY, r);
+        ctx.arcTo(tx, enterY, tx, ty, r);
+        ctx.lineTo(tx, ty);
+      }
+    }
+
+    if (!routed) {
+      // Adjacent layer or no obstacles: smooth S-curve via midpoint
+      const midX = (sx + tx) / 2;
+      const midY = (sy + ty) / 2;
+      ctx.quadraticCurveTo(sx, midY, midX, midY);
+      ctx.quadraticCurveTo(tx, midY, tx, ty);
+    }
+
+    ctx.stroke();
+
+    // Arrow at target
+    if (!e.isParamEdge || isHighlighted || is2Up) {
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - 4, ty - 7);
+      ctx.lineTo(tx + 4, ty - 7);
+      ctx.fillStyle = isHighlighted ? '#7AA2F7' : (is2Up ? '#7AA2F770' : '#3B4261');
+      ctx.fill();
+    }
+
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  });
+
+  // Draw nodes
+  NODES.forEach(n => {
+    if (!n._visible) return;
+    if (n.x + n.w < viewX0 || n.x > viewX1 || n.y + n.h < viewY0 || n.y > viewY1) return;
+
+    const isSelected = selectedNode && selectedNode.id === n.id;
+    const isHovered = hoveredNode && hoveredNode.id === n.id;
+    const matchesSearch = searchPos.has(n.id);
+    const activeHL = highlightedNodes || hoveredLineNodes || hoveredModuleNodes;
+    const isHighlighted = activeHL && activeHL.has(n.id);
+    const layerMiss = layerFilter !== null && _nodeLayer(n) !== layerFilter;
+    const recordedMiss = onlyRecorded && !recordedSet.has(n.name);
+    const targetMiss = targetUnion !== null && !targetUnion.has(n.id);
+    const rel = depRel ? depRel[n.id] : DEP_NONE;
+    const dimmed = (searchTerm && !matchesSearch) || (activeHL && !isHighlighted && !isSelected)
+      || layerMiss || recordedMiss || targetMiss || _depFaded(n);
+
+    ctx.globalAlpha = dimmed ? 0.15 : 1;
+
+    const nColor = (colorByKernel && nodeKernelColor[n.id]) ? nodeKernelColor[n.id] : n.color;
+
+    // Node box
+    const r = 8;
+    ctx.beginPath();
+    ctx.roundRect(n.x, n.y, n.w, n.h, r);
+
+    // Fill - subtle tint from node colour
+    if (isHighlighted) ctx.fillStyle = nColor + '28';
+    else if (isSelected) ctx.fillStyle = nColor + '30';
+    else if (isHovered) ctx.fillStyle = nColor + '18';
+    else ctx.fillStyle = nColor + '0a';
+    ctx.fill();
+
+    // Glow for highlighted nodes
+    if (isHighlighted) {
+      ctx.save();
+      ctx.shadowColor = nColor;
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = nColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Border
+    ctx.strokeStyle = isSelected ? nColor : (matchesSearch ? '#E0AF68' : nColor + '50');
+    ctx.lineWidth = isSelected ? 2.5 : (matchesSearch ? 2 : 1);
+    ctx.stroke();
+
+    // Gold glow: the search match that Prev/Next or the match list focused
+    if (isSelected && matchesSearch) {
+      ctx.save();
+      ctx.shadowColor = '#E0AF68';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = '#E0AF68';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(n.x - 4, n.y - 4, n.w + 8, n.h + 8, r + 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Blue ring: the picked node depends on this one; dashed pink ring: this one depends on the picked node
+    if (rel === DEP_UP || rel === DEP_DOWN) {
+      ctx.save();
+      ctx.strokeStyle = rel === DEP_UP ? '#7DCFFF' : '#FF79C6';
+      ctx.lineWidth = 2;
+      if (rel === DEP_DOWN) ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.roundRect(n.x - 7, n.y - 7, n.w + 14, n.h + 14, r + 7);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Amber ring: two or more selected target kernels share this op
+    if (targetOverlap && targetOverlap.has(n.id)) {
+      ctx.save();
+      ctx.strokeStyle = '#E0AF68';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.roundRect(n.x - 3, n.y - 3, n.w + 6, n.h + 6, r + 3);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Gold corner dot: this node's tensor is in the embedded H5
+    if (recordedSet.has(n.name)) {
+      ctx.beginPath();
+      ctx.arc(n.x + n.w - 8, n.y + 8, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#E0AF68';
+      ctx.fill();
+    }
+
+    // Coloured left accent bar
+    ctx.fillStyle = nColor + 'cc';
+    ctx.beginPath();
+    ctx.roundRect(n.x, n.y, 4, n.h, [r, 0, 0, r]);
+    ctx.fill();
+
+    // Name label (bold)
+    ctx.fillStyle = '#e6edf3';
+    ctx.font = 'bold 11px "SF Mono", monospace';
+    ctx.textAlign = 'left';
+    const avail = n.w - 22;
+    const nameMax = Math.max(8, Math.floor(avail / 6.6));
+    const dispName = _dn(n);
+    const nameStr = dispName.length > nameMax ? dispName.slice(0, nameMax - 1) + '\u2026' : dispName;
+    ctx.fillText(nameStr, n.x + 10, n.y + 20);
+
+    // Target label
+    ctx.font = '10px sans-serif';
+    ctx.fillStyle = nColor;
+    let targetStr = n.target;
+    if (n._mergedTranspose) targetStr += ' .T';
+    const targetMax = Math.max(8, Math.floor(avail / 6));
+    targetStr = targetStr.length > targetMax ? targetStr.slice(0, targetMax - 1) + '\u2026' : targetStr;
+    ctx.fillText(targetStr, n.x + 10, n.y + 35);
+
+    // Shape annotation (right-aligned, small)
+    if (n.meta && n.meta.shape) {
+      ctx.font = '9px monospace';
+      ctx.fillStyle = '#565F89';
+      ctx.textAlign = 'right';
+      const shapeMax = Math.max(6, Math.floor(avail / 5.4));
+      const shapeStr = n.meta.shape.length > shapeMax ? n.meta.shape.slice(0, shapeMax - 1) + '\u2026' : n.meta.shape;
+      ctx.fillText(shapeStr, n.x + n.w - 6, n.y + 46);
+    }
+
+    // Tensor data indicator — small dot top-right when stats are recorded
+    // Only show when not all nodes have stats (otherwise it's visual noise)
+    if (n.stats && !dimmed && !_allHaveStats) {
+      ctx.beginPath();
+      ctx.arc(n.x + n.w - 8, n.y + 8, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#43D9AD';
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+  });
+
+  ctx.restore();
+}
+
+draw();
+
+// Groups panel (collapsible) with click-to-isolate
+const gPanel = document.getElementById('groups-panel');
+let sectionExpanded = { module: true, line: true };
+function buildGroupSection(title, groups, type) {
+  const expanded = sectionExpanded[type] !== false;
+  const titleColor = type === 'kernel' ? '#8b949e' : '';
+  const titleStyle = titleColor ? ` style="margin:0;color:${titleColor}"` : ' style="margin:0"';
+  let h = `<div style="margin-top:10px"><div class="group-header" onclick="toggleSection(this, '${type}')"><span class="group-toggle${expanded ? ' open' : ''}">\u25b6</span><h3${titleStyle}>${title} (${groups.length})</h3></div>`;
+  const leaveAttr = (type === 'line' || type === 'module' || type === 'kernel') ? ` onmouseleave="unhoverGroup('${type}')"` : '';
+  h += `<div class="group-list" style="display:${expanded ? 'block' : 'none'}"${leaveAttr}>`;
+  groups.forEach((g, i) => {
+    let label, fullTitle;
+    if (type === 'kernel') {
+      const kcolor = kernelColors[g.name] || '#8b949e';
+      const ktypeLabel = g.type === 'extern' ? 'cuBLAS' : g.type === 'native' ? 'CUDA' : 'Triton';
+      const ktypeBg = g.type === 'extern' ? '#da3633' : g.type === 'native' ? '#d29922' : '#238636';
+      const opsPreview = (g.atenOps && g.atenOps.length > 0)
+        ? g.atenOps.slice(0, 3).map(o => o.replace('aten.', '')).join('+') + (g.atenOps.length > 3 ? '+\u2026' : '')
+        : '';
+      // Short name: strip common prefix for readability
+      const shortName = g.name.replace(/^triton_\w+?_fused_/, '').replace(/^extern_kernels\./, 'ext:');
+      label = `<span class="op-badge" style="background:${ktypeBg}30;color:${ktypeBg};font-size:9px;padding:1px 5px;margin-right:4px">${ktypeLabel}</span>`
+        + `<span style="color:${kcolor}">${_esc(shortName)}</span>`
+        + (opsPreview ? ` <span style="color:#484f58;font-size:10px">${_esc(opsPreview)}</span>` : '');
+      fullTitle = g.name + ' [' + ktypeLabel + '] — ' + (g.atenOps || []).join(', ');
+    } else if (type === 'line' && g.code) {
+      label = `<span style="color:#58a6ff">${_esc(g.name)}</span> <span style="color:#636da6">${_esc(g.code)}</span>`;
+      fullTitle = g.name + ' ' + g.code;
+    } else {
+      label = _esc(g.name);
+      fullTitle = g.name;
+    }
+    const hoverAttr = (type === 'line' || type === 'module' || type === 'kernel') ? ` onmouseenter="hoverGroup('${type}', ${i})"` : '';
+    h += `<div class="source-group" title="${_esc(fullTitle)}" data-gtype="${type}" data-gidx="${i}" onclick="event.stopPropagation();toggleIsolate('${type}',${i})"${hoverAttr}>${label} <span style="color:#58a6ff;white-space:nowrap">(${g.nodes.length})</span></div>`;
+  });
+  h += '</div></div>';
+  return h;
+}
+function toggleSection(header, type) {
+  const toggle = header.querySelector('.group-toggle');
+  const list = header.nextElementSibling;
+  const open = list.style.display !== 'none';
+  list.style.display = open ? 'none' : 'block';
+  toggle.classList.toggle('open', !open);
+  sectionExpanded[type] = !open;
+}
+function hoverGroup(type, idx) {
+  if (isolatedGroupKey || highlightedGroupKey) return;
+  if (type === 'line') {
+    hoveredLineNodes = new Set(LINE_GROUPS[idx].nodes);
+    hoveredModuleNodes = null;
+  } else if (type === 'module') {
+    hoveredModuleNodes = new Set(GROUPS[idx]._allNodes || GROUPS[idx].nodes);
+    hoveredLineNodes = null;
+  } else if (type === 'kernel') {
+    hoveredLineNodes = new Set(KERNEL_GROUPS[idx].nodes);
+    hoveredModuleNodes = null;
+  }
+  draw();
+}
+function unhoverGroup(type) {
+  if ((type === 'line' || type === 'kernel') && hoveredLineNodes) {
+    hoveredLineNodes = null;
+    draw();
+  } else if (type === 'module' && hoveredModuleNodes) {
+    hoveredModuleNodes = null;
+    draw();
+  }
+}
+function rebuildGroupsPanel() {
+  let gpHtml = '';
+  if (GROUPS.length > 0) gpHtml += buildGroupSection('Module Groups', GROUPS, 'module');
+  if (LINE_GROUPS.length > 0) gpHtml += buildGroupSection('Line Groups', LINE_GROUPS, 'line');
+  if (KERNEL_GROUPS.length > 0) gpHtml += buildGroupSection('Kernel Groups', KERNEL_GROUPS, 'kernel');
+  gPanel.innerHTML = gpHtml;
+  updateGroupHighlight();
+  rebuildRecordedSet();
+  rebuildLayerChips();
+  rebuildRecordedPanel();
+  refreshTargetKernels();
+}
+rebuildGroupsPanel();
+
+function toggleIsolate(type, idx) {
+  const key = type + ':' + idx;
+  let activated = false;
+  if (type === 'module') {
+    if (isolatedGroupKey === key) {
+      isolatedGroupNodes = null;
+      isolatedGroupKey = null;
+    } else {
+      isolatedGroupNodes = new Set(GROUPS[idx]._allNodes || GROUPS[idx].nodes);
+      isolatedGroupKey = key;
+      activated = true;
+    }
+    updateGroupHighlight();
+    layout();
+    fitView();
+  } else if (type === 'kernel') {
+    if (highlightedGroupKey === key) {
+      highlightedNodes = null;
+      highlightedGroupKey = null;
+    } else {
+      highlightedNodes = new Set(KERNEL_GROUPS[idx].nodes);
+      highlightedGroupKey = key;
+      activated = true;
+    }
+    updateGroupHighlight();
+    draw();
+  } else {
+    if (highlightedGroupKey === key) {
+      highlightedNodes = null;
+      highlightedGroupKey = null;
+    } else {
+      highlightedNodes = new Set(LINE_GROUPS[idx].nodes);
+      highlightedGroupKey = key;
+      activated = true;
+    }
+    updateGroupHighlight();
+    draw();
+  }
+  if (activated) selectGroupLastOutput(type, idx);
+}
+
+function selectGroupLastOutput(type, idx) {
+  const ids = type === 'module' ? (GROUPS[idx]._allNodes || GROUPS[idx].nodes)
+            : type === 'kernel' ? KERNEL_GROUPS[idx].nodes
+            : LINE_GROUPS[idx].nodes;
+  let lastNode = null, lastId = -1;
+  for (const nid of ids) {
+    if (nid > lastId && NODES[nid]) { lastId = nid; lastNode = NODES[nid]; }
+  }
+  if (lastNode) {
+    selectedNode = lastNode;
+    showNodeInfo(lastNode, type);
+    updateSearchNav();
+    draw();
+  }
+}
+function updateGroupHighlight() {
+  gPanel.querySelectorAll('.source-group').forEach(el => {
+    const k = el.dataset.gtype + ':' + el.dataset.gidx;
+    el.classList.toggle('isolated', k === isolatedGroupKey || k === highlightedGroupKey);
+  });
+  // Clear node-match when a group is active (it takes precedence)
+  if (isolatedGroupKey || highlightedGroupKey) {
+    _matchedLineIdx = -1; _matchedKernelIdx = -1;
+    gPanel.querySelectorAll('.source-group.node-match').forEach(el => el.classList.remove('node-match'));
+  }
+}
+
+// Subtle sidebar highlight for line/kernel/module groups matching the hovered/selected node
+let _matchedLineIdx = -1, _matchedKernelIdx = -1, _matchedModuleIdx = -1;
+function updateNodeGroupMatch(node) {
+  let newLine = -1, newKernel = -1, newModule = -1;
+  if (node && !isolatedGroupKey && !highlightedGroupKey) {
+    const li = _nodeToLine[node.id];
+    if (li !== undefined) newLine = li;
+    const ki = _nodeToKernel[node.id];
+    if (ki !== undefined) newKernel = ki;
+    const mi = _nodeModuleGrp[node.id];
+    if (mi !== undefined) newModule = mi;
+  }
+  if (newLine === _matchedLineIdx && newKernel === _matchedKernelIdx && newModule === _matchedModuleIdx) return;
+  _matchedLineIdx = newLine;
+  _matchedKernelIdx = newKernel;
+  _matchedModuleIdx = newModule;
+  gPanel.querySelectorAll('.source-group').forEach(el => {
+    const t = el.dataset.gtype, idx = parseInt(el.dataset.gidx);
+    const match = (t === 'line' && idx === _matchedLineIdx)
+               || (t === 'kernel' && idx === _matchedKernelIdx)
+               || (t === 'module' && idx === _matchedModuleIdx);
+    el.classList.toggle('node-match', match);
+  });
+}
+
+// Interaction
+let dragging = false, dragStartX, dragStartY, didDrag = false;
+canvas.addEventListener('mousedown', e => {
+  dragging = true; didDrag = false;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+});
+canvas.addEventListener('mouseleave', () => {
+  document.getElementById('canvas-tooltip').style.display = 'none';
+  updateNodeGroupMatch(selectedNode);
+  if (hoveredModuleNodes) { hoveredModuleNodes = null; draw(); }
+});
+canvas.addEventListener('mousemove', e => {
+  if (dragging) {
+    document.getElementById('canvas-tooltip').style.display = 'none';
+    const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) didDrag = true;
+    camX -= dx / zoom;
+    camY -= dy / zoom;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    draw();
+  } else {
+    const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+    hoveredNode = null;
+    for (const n of NODES) {
+      if (!n._visible) continue;
+      if (wx >= n.x && wx <= n.x + n.w && wy >= n.y && wy <= n.y + n.h) {
+        hoveredNode = n;
+        break;
+      }
+    }
+    // Check if over a module group rect (for hover highlight)
+    let newHoveredModule = null;
+    if (showGroups && !isolatedGroupNodes && !isolatedGroupKey && !highlightedGroupKey && GROUPS.length) {
+      for (let gi = GROUPS.length - 1; gi >= 0 && !newHoveredModule; gi--) {
+        const g = GROUPS[gi];
+        if (!g._visible) continue;
+        const rects = g._rects || [{ x: g._x, y: g._y, w: g._w, h: g._h }];
+        for (const r of rects) {
+          if (wx >= r.x && wx <= r.x + r.w && wy >= r.y && wy <= r.y + r.h) {
+            newHoveredModule = new Set(g._allNodes || g.nodes);
+            break;
+          }
+        }
+      }
+    }
+    hoveredModuleNodes = newHoveredModule;
+    if (hoveredModuleNodes) hoveredLineNodes = null;
+    updateNodeGroupMatch(selectedNode || hoveredNode);
+    const hoveredEdge = !hoveredNode ? hitTestEdge(wx, wy) : null;
+    canvas.style.cursor = (hoveredNode || hoveredEdge) ? 'pointer' : 'grab';
+    const tt = document.getElementById('canvas-tooltip');
+    if (hoveredNode) {
+      const n = hoveredNode;
+      const si = n.sourceInfo || {};
+      let lines = `<span class="tt-label">Name:</span> <span class="tt-val">${_esc(_dn(n))}</span>`;
+      lines += `\n<span class="tt-label">Target:</span> <span class="tt-val">${_esc(n.target)}</span>`;
+      if (n.meta.shape) lines += `\n<span class="tt-label">Shape:</span> <span class="tt-val">${_esc(n.meta.shape)}</span>`;
+      if (n.meta.dtype) lines += `\n<span class="tt-label">Dtype:</span> <span class="tt-val">${_esc(n.meta.dtype)}</span>`;
+      if (si.sourceFn) lines += `\n<span class="tt-label">Source:</span> <span class="tt-val">${_esc(si.sourceFn)}</span>`;
+      if (n.srcTimingUs) {
+        const _t = n.srcTimingUs;
+        lines += `\n<span class="tt-label">CUDA:</span> <span class="tt-val" style="color:#f85149">${_t >= 1000 ? (_t/1000).toFixed(2)+'ms' : _t.toFixed(0)+'\u00b5s'}</span>`;
+      }
+      if (n.kernelGroup) {
+        const _kg = KERNEL_GROUPS.find(k => k.name === n.kernelGroup);
+        const _kt = _kg ? (_kg.type === 'extern' ? ' [cuBLAS]' : _kg.type === 'native' ? ' [CUDA]' : ' [Triton]') : '';
+        const _kops = _kg && _kg.atenOps ? ' \u2014 ' + _kg.atenOps.slice(0,3).map(o => o.replace('aten.','')).join('+') : '';
+        const _ktm = _kg && _kg.timingUs ? ` ${_kg.timingUs >= 1000 ? (_kg.timingUs/1000).toFixed(2)+'ms' : _kg.timingUs.toFixed(0)+'\u00b5s'}` : '';
+        lines += `\n<span class="tt-label">Kernel:</span> <span class="tt-val">${_esc(n.kernelGroup)}${_esc(_kt)}${_esc(_kops)}${_esc(_ktm)}</span>`;
+      }
+      tt.innerHTML = lines;
+      tt.style.display = 'block';
+      const tx = Math.min(e.clientX + 14, window.innerWidth - tt.offsetWidth - 10);
+      const ty = Math.min(e.clientY + 14, window.innerHeight - tt.offsetHeight - 10);
+      tt.style.left = tx + 'px';
+      tt.style.top = ty + 'px';
+    } else {
+      tt.style.display = 'none';
+    }
+    draw();
+  }
+});
+canvas.addEventListener('mouseup', e => {
+  if (dragging && !didDrag) {
+    const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+    selectedNode = null;
+    for (const n of NODES) {
+      if (!n._visible) continue;
+      if (wx >= n.x && wx <= n.x + n.w && wy >= n.y && wy <= n.y + n.h) {
+        selectedNode = n;
+        break;
+      }
+    }
+    if (selectedNode) {
+      showNodeInfo(selectedNode);
+    } else {
+      const edge = hitTestEdge(wx, wy);
+      if (edge) {
+        const srcNode = NODES[edge.source];
+        selectedNode = srcNode;
+        showNodeInfo(srcNode);
+      } else {
+        showNodeInfo(null);
+      }
+    }
+    updateNodeGroupMatch(selectedNode);
+    updateSearchNav();
+    draw();
+  }
+  dragging = false;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+  const factor = e.deltaY > 0 ? 0.9 : 1.1;
+  const newZoom = Math.max(0.03, Math.min(8, zoom * factor));
+  // Zoom towards the cursor: keep the world point under it where it is. A screen point is
+  // (world - cam - size/2) * zoom + size/2 (see screenToWorld), so the size/2 terms stay in.
+  camX = wx - W / 2 - (wx - camX - W / 2) * (zoom / newZoom);
+  camY = wy - H / 2 - (wy - camY - H / 2) * (zoom / newZoom);
+  zoom = newZoom;
+  draw();
+}, { passive: false });
+
+function selectNodeByName(name, graphName) {
+  const targetGraph = graphName || activeGraph;
+  if (targetGraph !== activeGraph) switchGraph(targetGraph);
+  const node = NODES.find(n => n.name === name);
+  if (!node) return false;
+  focusNode(node);
+  return true;
+}
+
+// Select a node and centre the view on it.
+function focusNode(node) {
+  selectedNode = node;
+  hoveredNode = null;
+  camX = node.x + node.w / 2 - W / 2;
+  camY = node.y + node.h / 2 - H / 2;
+  showNodeInfo(node);
+  updateNodeGroupMatch(node);
+  updateSearchNav();
+  draw();
+}
+
+function _jsq(value) {
+  // For onclick="..." attributes built via innerHTML: escape HTML entities
+  // (& before " < > ') so literal &quot; in names cannot decode back to a
+  // bare attribute-closing or string-breaking quote.
+  return JSON.stringify(value == null ? '' : String(value))
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function _nodeLink(label, name, graphName, color) {
+  const linkColor = color || '#58a6ff';
+  return `<a href="#" onclick="event.preventDefault();selectNodeByName(${_jsq(name)}, ${_jsq(graphName)})" style="color:${linkColor};text-decoration:none">${_esc(label || name)}</a>`;
+}
+
+function _renderLinkRow(label, items, graphName, color) {
+  if (!items || !items.length) return '';
+  const links = items.map(item => {
+    if (item && typeof item === 'object') {
+      return _nodeLink(item.label || item.name, item.name || item.label, graphName, color);
+    }
+    return _nodeLink(item, item, graphName, color);
+  }).join(', ');
+  return `<div class="info-row"><span class="info-label">${_esc(label)}</span><span class="info-value">${links}</span></div>`;
+}
+
+function _renderValueRow(label, value) {
+  if (value == null || value === '') return '';
+  return `<div class="info-row"><span class="info-label">${_esc(label)}</span><span class="info-value">${_esc(value)}</span></div>`;
+}
+
+function showNodeInfo(node, groupType) {
+  const info = document.getElementById('node-info');
+  if (!node) {
+    info.innerHTML = '<p style="color:#8b949e;font-size:12px;">Click a node to inspect it</p>';
+    return;
+  }
+  const si = node.sourceInfo || {};
+  let html = `<div class="info-row"><span class="info-label">Name</span><span class="info-value">${_esc(_dn(node))}</span></div>`;
+  if (node.displayName) html += `<div class="info-row"><span class="info-label">FX name</span><span class="info-value" style="font-size:10px;color:#8b949e">${_esc(node.name)}</span></div>`;
+  html += `<div class="info-row"><span class="info-label">Aten Op</span><span class="op-badge" style="background:${node.color}30;color:${node.color}">${_esc(node.target)}</span></div>`;
+  html += `<div class="info-row"><span class="info-label">FX Node Kind</span><span class="info-value">${_esc(node.op)}</span></div>`;
+  if (si.sourceFn) {
+    const ftype = si.sourceFnType ? ` <span style="color:#8b949e">(${_esc(si.sourceFnType)})</span>` : '';
+    html += `<div class="info-row"><span class="info-label">Op Source</span><span class="info-value">${_esc(si.sourceFn)}${ftype}</span></div>`;
+  }
+  if (si.modulePath) {
+    const mtype = si.moduleType ? ` <span style="color:#8b949e">(${_esc(si.moduleType)})</span>` : '';
+    html += `<div class="info-row"><span class="info-label">Module</span><span class="info-value">${_esc(si.modulePath)}${mtype}</span></div>`;
+  }
+  if (si.sourceCode) {
+    html += `<div style="margin:4px 0;padding:6px 8px;background:#0d1117;border:1px solid #30363d;border-radius:4px;font-family:monospace;font-size:11px;color:#e6edf3;word-break:break-all;">${_esc(si.sourceCode)}</div>`;
+  }
+  if (si.sourceFile) {
+    const fname = si.sourceFile.split('/').pop();
+    html += `<div class="info-row"><span class="info-label">File</span><span class="info-value" style="font-size:10px">${_esc(fname)}:${_esc(si.sourceLine || '?')}</span></div>`;
+    html += `<div style="font-size:9px;color:#484f58;word-break:break-all;padding:2px 0;">${_esc(si.sourceFile)}</div>`;
+  } else if (!si.sourceFn && !si.modulePath && node.sourceGroup) {
+    html += `<div class="info-row"><span class="info-label">Source</span><span class="info-value">${_esc(node.sourceGroup)}</span></div>`;
+  }
+  if (si.sourceFn || si.modulePath || si.sourceCode || si.sourceFile) {
+    html += `<div style="border-bottom:1px solid #21262d;margin:8px 0;"></div>`;
+  }
+  html += `<div class="info-row"><span class="info-label">Target</span><span class="info-value">${_esc(node.target)}</span></div>`;
+  if (node.meta.shape) html += `<div class="info-row"><span class="info-label">Shape</span><span class="info-value">${_esc(node.meta.shape)}</span></div>`;
+  if (node.meta.dtype) html += `<div class="info-row"><span class="info-label">Dtype</span><span class="info-value">${_esc(node.meta.dtype)}</span></div>`;
+  html += _renderValueRow('Forward Identity', node.param_display || node.param_name);
+  html += _renderValueRow('Forward Kind', node.param_kind);
+  html += _renderValueRow('Gradient Target', node.grad_of_display || node.grad_of_param || node.grad_of);
+  html += _renderValueRow('Gradient Kind', node.grad_of_kind);
+  html += _renderLinkRow('Backward Saved', node.backward_users, 'backward', '#7AA2F7');
+  html += _renderLinkRow('Backward Grads', node.backward_grads, 'backward', '#7AA2F7');
+  html += _renderLinkRow('Optimizer Params', node.optimizer_users, 'optimizer', '#9ECE6A');
+  html += _renderLinkRow('Optimizer Grads', node.optimizer_grad_users, 'optimizer', '#9ECE6A');
+  html += _renderLinkRow('Optimizer State', node.optimizer_state_users, 'optimizer', '#9ECE6A');
+  html += _renderLinkRow('Optimizer Param', node.optimizer_param_users, 'optimizer', '#9ECE6A');
+  html += _renderLinkRow('Forward Param', node.forward_param ? [node.forward_param] : null, 'forward', '#43D9AD');
+  html += _renderLinkRow('Backward Grad', node.backward_grad ? [node.backward_grad] : null, 'backward', '#7AA2F7');
+  if (node.optimizer_role || node.optimizer_state_key) {
+    const slot = node.optimizer_state_key
+      ? `${node.optimizer_role || 'slot'} (${node.optimizer_state_key})`
+      : (node.optimizer_role || '');
+    html += _renderValueRow('Optimizer Slot', slot);
+  }
+
+  // Source-line timing from profiling
+  if (node.srcTimingUs) {
+    const us = node.srcTimingUs;
+    const timeStr = us >= 1000 ? (us / 1000).toFixed(2) + ' ms' : us.toFixed(1) + ' \u00b5s';
+    const totalSrcUs = NODES.reduce((s, n) => s + (n.srcTimingUs || 0), 0);
+    const pctStr = totalSrcUs > 0 ? ' (' + (us / totalSrcUs * 100).toFixed(1) + '% of total)' : '';
+    html += `<h3>Profiling</h3>`;
+    html += `<div class="info-row"><span class="info-label">Source line CUDA</span><span class="op-badge" style="background:#da363330;color:#f85149;font-size:10px">${timeStr}${pctStr}</span></div>`;
+    const si = node.sourceInfo || {};
+    if (si.sourceFile && si.sourceLine) {
+      const shortFile = si.sourceFile.split('/').slice(-2).join('/');
+      html += `<div class="info-row"><span class="info-label">Source</span><span class="info-value" style="font-size:10px">${_esc(shortFile)}:${_esc(si.sourceLine)}</span></div>`;
+    }
+    if (si.sourceCode) {
+      html += `<div class="info-row"><span class="info-label">Code</span><span class="info-value" style="font-size:10px;font-family:monospace">${_esc(si.sourceCode)}</span></div>`;
+    }
+  }
+
+  // Kernel badge
+  if (node.kernelGroup) {
+    const kcolor = kernelColors[node.kernelGroup] || '#58a6ff';
+    const kg = KERNEL_GROUPS.find(k => k.name === node.kernelGroup);
+    const ktypeLabel = kg ? (kg.type === 'extern' ? 'cuBLAS' : kg.type === 'native' ? 'CUDA' : 'Triton') : '';
+    const ktypeBg = kg ? (kg.type === 'extern' ? '#da3633' : kg.type === 'native' ? '#d29922' : '#238636') : '#58a6ff';
+    html += `<h3>Kernel Fusion</h3>`;
+    html += `<div class="info-row"><span class="info-label">Kernel</span><span class="op-badge" style="background:${kcolor}30;color:${kcolor}">${_esc(node.kernelGroup)}</span></div>`;
+    if (kg) {
+      html += `<div class="info-row"><span class="info-label">Type</span><span class="op-badge" style="background:${ktypeBg}30;color:${ktypeBg};font-size:10px">${ktypeLabel}</span></div>`;
+      if (kg.atenOps && kg.atenOps.length) {
+        html += `<div class="info-row"><span class="info-label">Fused ops</span><span class="info-value">${_esc(kg.atenOps.map(o => o.replace('aten.', '')).join(', '))}</span></div>`;
+      }
+      html += `<div class="info-row"><span class="info-label">Fusion</span><span class="info-value">${kg.nodes.length} aten ops \u2192 1 kernel</span></div>`;
+      if (kg.timingUs != null) {
+        const us = kg.timingUs;
+        const timeStr = us >= 1000 ? (us / 1000).toFixed(2) + ' ms' : us.toFixed(1) + ' \u00b5s';
+        const pctStr = _totalCudaUs > 0 ? ' (' + (us / _totalCudaUs * 100).toFixed(1) + '%)' : '';
+        html += `<div class="info-row"><span class="info-label">CUDA time</span><span class="op-badge" style="background:#da363330;color:#f85149;font-size:10px">${timeStr}${pctStr}</span></div>`;
+        if (kg.callCount != null && kg.callCount > 1) {
+          html += `<div class="info-row"><span class="info-label">Calls</span><span class="info-value">${kg.callCount}\u00d7 (${(us / kg.callCount).toFixed(1)} \u00b5s avg)</span></div>`;
+        }
+      }
+      // Clickable link to isolate this kernel's nodes
+      const kIdx = KERNEL_GROUPS.indexOf(kg);
+      if (kIdx >= 0) {
+        html += `<div style="margin:4px 0"><a href="#" onclick="event.preventDefault();toggleIsolate('kernel',${kIdx})" style="color:#58a6ff;font-size:11px;text-decoration:none">\u25b6 Isolate this kernel's nodes</a></div>`;
+      }
+      // Expandable source code
+      if (kg.sourceCode) {
+        const codeId = 'kernel-src-' + kIdx;
+        html += `<div style="margin-top:6px"><a href="#" onclick="event.preventDefault();var el=document.getElementById('${codeId}');el.style.display=el.style.display==='none'?'block':'none'" style="color:#58a6ff;font-size:11px;text-decoration:none">\u25b6 View kernel source (${kg.sourceCode.split('\\n').length} lines)</a>`;
+        html += `<pre id="${codeId}" style="display:none;margin-top:4px;padding:8px;background:#0d1117;border:1px solid #30363d;border-radius:6px;font-size:10px;color:#c9d1d9;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all">${_esc(kg.sourceCode)}</pre></div>`;
+      }
+    }
+  }
+
+  const inputs = EDGES.filter(e => e.target === node.id).map(e => NODES[e.source]);
+  const paramInputs = inputs.filter(n => n.isParam);
+  const compInputs = inputs.filter(n => !n.isParam);
+  const outputs = EDGES.filter(e => e.source === node.id).map(e => NODES[e.target]);
+
+  if (compInputs.length) {
+    html += `<h3>Inputs</h3>`;
+    compInputs.forEach(n => {
+      html += `<div class="info-row"><span class="info-value" style="color:${n.color}">%${_esc(_dn(n))}</span><span class="info-label">${_esc(n.target)}</span></div>`;
+    });
+  }
+  if (paramInputs.length) {
+    html += `<h3>Parameters (${paramInputs.length})</h3>`;
+    paramInputs.forEach(n => {
+      const shape = n.meta.shape || '';
+      html += `<div class="info-row"><span class="info-value" style="color:#4CAF50;font-size:10px">%${_esc(_dn(n))}</span><span class="info-label">${_esc(shape)}</span></div>`;
+    });
+  }
+  if (outputs.length) {
+    html += `<h3>Consumers</h3>`;
+    outputs.forEach(n => {
+      html += `<div class="info-row"><span class="info-value" style="color:${n.color}">%${_esc(_dn(n))}</span><span class="info-label">${_esc(n.target)}</span></div>`;
+    });
+  }
+
+  if (node.stats) {
+    html += `<h3>Tensor Values</h3>`;
+    html += `<div style="margin:6px 0;padding:8px;background:#0d1117;border:1px solid #30363d;border-radius:4px;font-family:'SF Mono',monospace;font-size:11px;color:#e6edf3;line-height:1.8;">`;
+    const s = node.stats;
+    const fmt = v => v == null ? '\u2014' : (typeof v === 'number' ? (Number.isInteger(v) ? v.toString() : v.toFixed(4)) : _esc(String(v)));
+    const pct = v => v == null ? '\u2014' : (v * 100).toFixed(1) + '%';
+    const bool = v => v ? '<span style="color:#f85149">Yes</span>' : '<span style="color:#3fb950">No</span>';
+    html += `<span style="color:#8b949e">mean:</span> ${fmt(s.mean)}&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#8b949e">std:</span> ${fmt(s.std)}<br>`;
+    html += `<span style="color:#8b949e">min:</span> ${fmt(s.min)}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#8b949e">max:</span> ${fmt(s.max)}<br>`;
+    html += `<span style="color:#8b949e">abs_mean:</span> ${fmt(s.abs_mean)}&nbsp;&nbsp;<span style="color:#8b949e">%zeros:</span> ${pct(s.pct_zero)}<br>`;
+    if (s.has_nan !== undefined || s.has_inf !== undefined) {
+      html += `<span style="color:#8b949e">has_nan:</span> ${bool(s.has_nan)}&nbsp;&nbsp;&nbsp;<span style="color:#8b949e">has_inf:</span> ${bool(s.has_inf)}<br>`;
+    }
+    if (s.numel !== undefined) {
+      html += `<span style="color:#8b949e">numel:</span> ${fmt(s.numel)}`;
+    }
+    html += `</div>`;
+  }
+
+  info.innerHTML = html;
+
+  // Navigate H5Web to this node's tensor (or group output link).
+  // No hit → keep the current dataset and say so, instead of navigating
+  // the viewer to a path that does not exist in a curated dump.
+  if (window.h5webNavigate && node.name) {
+    const maps = window.H5_NODE_MAPS || {};
+    const map = maps[activeGraph] || maps.forward || {};
+    const sec = { module: 'module', kernel: 'triton', line: 'line' }[groupType || 'line'];
+    const path = map[activeGraph + '/' + sec + ':' + node.name]
+              || map[sec + ':' + node.name]
+              || map[activeGraph + ':' + node.name]
+              || map[node.name];
+    if (path) {
+      window.h5webNavigate(path);
+    } else {
+      const st = document.getElementById('h5web-status');
+      if (st) { st.textContent = 'not in H5: ' + _dn(node); st.className = 'h5w-status'; }
+    }
+  }
+}
+
+// Search. The matches are the visible nodes whose name, op or source contains the term, in graph
+// order. The focused match is simply the selected node when it is a match, so a click on the canvas,
+// a row of the list and Prev/Next all move the same position.
+function _matchesSearch(n) {
+  return n.name.toLowerCase().includes(searchTerm) ||
+    _dn(n).toLowerCase().includes(searchTerm) ||
+    n.target.toLowerCase().includes(searchTerm) ||
+    !!(n.sourceGroup && n.sourceGroup.toLowerCase().includes(searchTerm));
+}
+
+// Called by layout(), which decides what is visible, and when the term changes.
+function refreshSearchMatches() {
+  const all = searchTerm ? NODES.filter(_matchesSearch) : [];
+  searchMatches = all.filter(n => n._visible);
+  searchHidden = all.length - searchMatches.length;
+  searchPos = new Map(searchMatches.map((n, i) => [n.id, i]));
+  updateSearchNav();
+}
+
+function _searchIndex() {
+  const i = selectedNode ? searchPos.get(selectedNode.id) : undefined;
+  return i === undefined ? -1 : i;
+}
+
+function updateSearchNav() {
+  const total = searchMatches.length, i = _searchIndex();
+  document.getElementById('search-nav').style.display = searchTerm ? 'flex' : 'none';
+  let text = total ? (i >= 0 ? `${i + 1} of ${total}` : `${total} match${total > 1 ? 'es' : ''}`) : 'no matches';
+  if (searchHidden) text += ` (+${searchHidden} hidden by the view options)`;
+  document.getElementById('search-count').textContent = text;
+  document.getElementById('search-prev').disabled = !total;
+  document.getElementById('search-next').disabled = !total;
+  document.getElementById('search-list-btn').classList.toggle('active', searchListOpen);
+  renderSearchList(true);
+}
+
+// A hidden list keeps no rows, so nothing reads a row of what it showed before.
+function hideNodeRows(host) {
+  host.style.display = 'none';
+  host.firstElementChild.innerHTML = '';
+}
+
+// Fill a list with one row per node. Only the rows in view exist in the page, so a list of tens of
+// thousands of nodes stays cheap. A row's data-i is its index in items, and current (-1 for none) is
+// the index of the marked row.
+function renderNodeRows(host, items, current, showCurrent) {
+  const rows = host.firstElementChild, total = items.length;
+  host.style.display = 'block';
+  rows.style.height = total * SEARCH_ROW_H + 'px';
+  // a list that got shorter (a view option hid matches) keeps the old scroll position past its end;
+  // a row of slack, because at a fractional zoom the bottom of the list is a fraction past this bound
+  if (host.scrollTop > Math.max(0, total * SEARCH_ROW_H - host.clientHeight) + SEARCH_ROW_H) host.scrollTop = 0;
+  if (showCurrent && current >= 0) {
+    const top = current * SEARCH_ROW_H;
+    if (top < host.scrollTop || top + SEARCH_ROW_H > host.scrollTop + host.clientHeight) {
+      host.scrollTop = top - (host.clientHeight - SEARCH_ROW_H) / 2;
+    }
+  }
+  const first = Math.max(0, Math.floor(host.scrollTop / SEARCH_ROW_H) - 5);
+  const last = Math.min(total, Math.ceil((host.scrollTop + host.clientHeight) / SEARCH_ROW_H) + 5);
+  let html = '';
+  for (let i = first; i < last; i++) {
+    const n = items[i];
+    const shape = n.meta && n.meta.shape ? n.meta.shape : '';
+    html += `<div class="recorded-row search-row${i === current ? ' current' : ''}" data-i="${i}"` +
+      ` title="${_esc(_dn(n))} | ${_esc(n.target)}${shape ? ' | ' + _esc(shape) : ''}">` +
+      `<span class="legend-dot" style="background:${n.color}"></span>` +
+      `<span class="recorded-name">${_esc(_dn(n))}</span>` +
+      `<span class="recorded-op">${_esc(n.target.split('\n')[0])}</span>` +
+      `<span class="search-shape">${_esc(shape)}</span></div>`;
+  }
+  rows.style.paddingTop = first * SEARCH_ROW_H + 'px';
+  rows.innerHTML = html;
+}
+
+function renderSearchList(showCurrent) {
+  const host = document.getElementById('search-list');
+  if (!searchListOpen || !searchTerm || !searchMatches.length) { hideNodeRows(host); return; }
+  // a hidden list, or one in a hidden sidebar, ignores scrollTop, so a reset waits until it is on screen
+  host.style.display = 'block';
+  if (searchListToTop && host.offsetParent) { host.scrollTop = 0; searchListToTop = false; }
+  renderNodeRows(host, searchMatches, _searchIndex(), showCurrent);
+}
+
+function focusSearchMatch(i) {
+  const n = searchMatches[i];
+  if (!n) return;
+  // a whole-model graph fits the window at a zoom where no label is readable
+  if (zoom < SEARCH_READABLE_ZOOM) zoom = SEARCH_READABLE_ZOOM;
+  focusNode(n);
+}
+
+// dir = 1 for the next match and -1 for the previous one, wrapping at both ends. When the selected
+// node is not a match, the step goes to the nearest match after (or before) it in graph order.
+function stepSearch(dir) {
+  const total = searchMatches.length;
+  if (!total) return;
+  const i = _searchIndex();
+  if (i >= 0) { focusSearchMatch((i + dir + total) % total); return; }
+  const from = selectedNode ? selectedNode.id : (dir > 0 ? -1 : Infinity);
+  let j = dir > 0 ? searchMatches.findIndex(n => n.id > from) : searchMatches.findLastIndex(n => n.id < from);
+  if (j < 0) j = dir > 0 ? 0 : total - 1;
+  focusSearchMatch(j);
+}
+
+function toggleSearchList() {
+  searchListOpen = !searchListOpen;
+  updateSearchNav();
+}
+
+document.getElementById('search').addEventListener('input', e => {
+  searchTerm = e.target.value.toLowerCase();
+  searchListToTop = true;
+  refreshSearchMatches();
+  draw();
+});
+document.getElementById('search').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); stepSearch(e.shiftKey ? -1 : 1); }
+  // the box's own Escape only leaves the box; it must not reach the page's Escape (end isolation)
+  if (e.key === 'Escape') { e.stopPropagation(); e.target.blur(); }
+});
+document.getElementById('search-list').addEventListener('scroll', () => renderSearchList(false));
+document.getElementById('search-list').addEventListener('click', e => {
+  const row = e.target.closest('.search-row');
+  if (row) focusSearchMatch(Number(row.dataset.i));
+});
+
+// Dependencies. A pick walks the graph's edges up and down from the picked node, once per pick; the
+// panel counts what the walk reached by op kind, and its list shows the nodes of one count.
+function _kindOf(n) {
+  if (n.isParam || n.op === 'get_attr') return KIND_INPUT;   // get_attr reads a parameter, buffer or constant
+  if (n.op !== 'call_function') return KIND_OTHER;    // the legend's colours are those of call_function nodes
+  const k = _KIND_BY_COLOR.get(n.color);
+  return k === undefined ? KIND_OTHER : k;
+}
+
+// A node's operation, as its op label reads without the shape line; only an operation node has a row of
+// nodes with the same operation (an input's label names the input itself).
+function _opOf(n) { return n.target.split('\n')[0]; }
+function _isOperation(n) {
+  return !n.isParam && (n.op === 'call_function' || n.op === 'call_method' || n.op === 'call_module');
+}
+
+// Whether the drawn edge from node s to node t lies on a path through the picked node. A drawn edge may
+// stand for a path through hidden nodes (layout() joins them up), so while the pick itself is hidden, an
+// edge from upstream to downstream passes through it when both its ends reach the pick through hidden
+// nodes alone; any other edge from upstream to downstream goes past the pick.
+function _onDepPath(s, t) {
+  const a = depRel[s], b = depRel[t];
+  if (a === DEP_UP && b === DEP_DOWN) return depNear.throughPick && depNear.up[s] === 1 && depNear.down[t] === 1;
+  return a !== DEP_NONE && b !== DEP_NONE && (a === b || a === DEP_PICKED || b === DEP_PICKED);
+}
+
+// Marks the shown nodes with no shown node between them and the pick, along the lists: its shown
+// neighbours and the shown nodes it reaches through hidden nodes alone. While layout() joins paths through
+// hidden nodes, these are the other ends of the drawn edges at a shown pick (a parameter's edge counts even
+// while "Show parameter edges" leaves its line undrawn).
+function _shownNear(start, list) {
+  const near = new Uint8Array(NODES.length), seen = new Uint8Array(NODES.length);
+  const stack = [selectedNode.id];
+  while (stack.length) {
+    const v = stack.pop();
+    for (let k = start[v]; k < start[v + 1]; k++) {
+      const u = list[k];
+      if (NODES[u]._visible) near[u] = 1;
+      else if (!seen[u]) { seen[u] = 1; stack.push(u); }
+    }
+  }
+  return near;
+}
+
+// A node with no path to or from the pick fades, but never while a search is on: then the search decides
+// what fades, and the rings alone show the dependencies, so no match is hidden.
+function _depFaded(n) {
+  return depRel !== null && !searchTerm && depRel[n.id] === DEP_NONE;
+}
+
+// The graph's edges as compressed lists (preds[predStart[i] .. predStart[i+1]] are node i's inputs), and
+// each node's kind and operation. An operation is the node's op type with its label, because a label alone
+// can read like another node's: a module named OUTPUT has the output node's label, and one named relu has
+// torch.relu's. An input, a get_attr or the output has none. Node ids are indices into NODES.
+function _depAdjacency() {
+  if (depAdj && depAdj.nodes === NODES && depAdj.edges === EDGES) return depAdj;
+  const n = NODES.length, m = EDGES.length;
+  const predStart = new Int32Array(n + 1), succStart = new Int32Array(n + 1);
+  for (const e of EDGES) { predStart[e.target + 1]++; succStart[e.source + 1]++; }
+  for (let i = 0; i < n; i++) { predStart[i + 1] += predStart[i]; succStart[i + 1] += succStart[i]; }
+  const preds = new Int32Array(m), succs = new Int32Array(m);
+  const predFill = predStart.slice(0, n), succFill = succStart.slice(0, n);
+  for (const e of EDGES) { preds[predFill[e.target]++] = e.source; succs[succFill[e.source]++] = e.target; }
+  const kinds = new Uint8Array(n);
+  NODES.forEach((node, i) => { kinds[i] = _kindOf(node); });
+  const ops = NODES.map(node => _isOperation(node) ? node.op + ' ' + _opOf(node) : null);
+  depAdj = { nodes: NODES, edges: EDGES, predStart, preds, succStart, succs, kinds, ops };
+  return depAdj;
+}
+
+// Marks every node reachable from `from` through the lists with `mark`. A graph is acyclic, so the walk
+// up and the walk down never meet.
+function _walkDeps(rel, from, start, list, mark) {
+  const stack = [from];
+  while (stack.length) {
+    const v = stack.pop();
+    for (let k = start[v]; k < start[v + 1]; k++) {
+      const u = list[k];
+      if (rel[u] === DEP_NONE) { rel[u] = mark; stack.push(u); }
+    }
+  }
+}
+
+
+function ensureDeps() {
+  const on = showDeps && selectedNode !== null && NODES[selectedNode.id] === selectedNode;
+  const key = on ? { node: selectedNode, nodes: NODES, gen: layoutGen, term: _typedTerm() } : null;
+  const same = (a, b) => a === b || (a && b && a.node === b.node && a.nodes === b.nodes
+                                     && a.gen === b.gen && a.term === b.term);
+  if (same(key, depKey)) return;
+  const repicked = !key || !depKey || key.node !== depKey.node || key.nodes !== depKey.nodes;
+  const newCell = repicked || key.term !== depKey.term;
+  depKey = key;
+  document.querySelectorAll('.deps-legend').forEach(el => { el.style.display = on ? '' : 'none'; });
+  if (!on) {
+    depRel = null; depNear = null; depCell = null; depCounts = null; depItems = [];
+    hideNodeRows(document.getElementById('deps-list'));
+    document.getElementById('deps-panel').style.display = 'none';
+    return;
+  }
+  const adj = _depAdjacency();
+  if (repicked) {
+    depRel = new Uint8Array(NODES.length);
+    depRel[selectedNode.id] = DEP_PICKED;
+    _walkDeps(depRel, selectedNode.id, adj.predStart, adj.preds, DEP_UP);
+    _walkDeps(depRel, selectedNode.id, adj.succStart, adj.succs, DEP_DOWN);
+  }
+  // throughPick: while the pick is hidden, a drawn edge from depNear.up to depNear.down stands for a path through it
+  depNear = { up: _shownNear(adj.predStart, adj.preds), down: _shownNear(adj.succStart, adj.succs),
+              throughPick: _edgesSkipHiddenNodes() && !selectedNode._visible };
+  const sel = selectedNode.id, op = adj.ops[sel];
+  const sameOp = _isOperation(selectedNode);
+  depCounts = Array.from({ length: ROW_SAME_OP + 1 }, () => [0, 0, 0]);
+  depDirect = [0, 0, 0];
+  depHidden = 0;
+  NODES.forEach((n, i) => {
+    if (!n._visible) { depHidden++; return; }    // the pick too, when it is hidden
+    if (i === sel) return;
+    const r = depRel[i];
+    depCounts[adj.kinds[i]][r]++;
+    if (searchPos.has(i)) depCounts[ROW_SEARCH][r]++;
+    if (sameOp && adj.ops[i] === op) depCounts[ROW_SAME_OP][r]++;
+    depDirect[DEP_UP] += depNear.up[i];
+    depDirect[DEP_DOWN] += depNear.down[i];
+  });
+  // a new pick or term opens the list on the search's matches, else on the pick's exact operation, else on
+  // its kind, and so does a re-layout that takes the chosen row out of the table
+  const rows = _depRows();
+  if (newCell || !rows.includes(depCell.row)) {
+    depCell = { row: searchTerm || sameOp ? rows[0] : adj.kinds[sel], dir: DEP_UP };
+  }
+  renderDepsPanel();
+}
+
+// The table's rows: the search's matches while a search is on, the pick's exact operation for an operation,
+// then the pick's own kind and every other kind that holds a shown node.
+function _depRows() {
+  const own = depAdj.kinds[selectedNode.id];
+  return (searchTerm ? [ROW_SEARCH] : []).concat(_isOperation(selectedNode) ? [ROW_SAME_OP] : [],
+    KIND_LABELS.map((_, k) => k).filter(k => k === own || depCounts[k].some(c => c > 0)));
+}
+
+function pickDepCell(row, dir) {
+  depCell = { row, dir };
+  renderDepsPanel();
+}
+
+// The search term as typed; searchTerm is its lower case, which the matching uses.
+function _typedTerm() { return document.getElementById('search').value; }
+function _fmtCount(v) { return v.toLocaleString('en-US'); }
+function _countOf(v, one, many) { return `${_fmtCount(v)} ${v === 1 ? one : many}`; }
+function _depRowLabel(row) {
+  if (row === ROW_SEARCH) return `Matches for "${_typedTerm()}"`;
+  if (row === ROW_SAME_OP) return `Same operation as ${_dn(selectedNode)} (${_opOf(selectedNode)})`;
+  return KIND_LABELS[row];
+}
+
+// The panel's first sentence. total[relation] counts the shown nodes in each relation to the pick, and
+// direct[relation] those of them one edge from it.
+function _depSummary(name, total, direct) {
+  const near = rel => total[rel] ? ` (${_fmtCount(direct[rel])} directly)` : '';
+  return `${name} depends on ${_countOf(total[DEP_UP], 'node', 'nodes')}${near(DEP_UP)},` +
+    ` ${_countOf(total[DEP_DOWN], 'depends', 'depend')} on it${near(DEP_DOWN)},` +
+    ` and ${_countOf(total[DEP_NONE], 'has', 'have')} no path to or from it.`;
+}
+function _depHiddenLine(hidden) {
+  return `These counts leave out the ${_countOf(hidden, 'hidden node', 'hidden nodes')}.`;
+}
+
+// The sentence under the table: how many nodes of the chosen row stand in the chosen relation.
+function _depCaption(row, dir, count, name) {
+  const many = count ? _fmtCount(count) : 'none';
+  const what = dir === DEP_UP ? `that ${name} depends on`
+             : dir === DEP_DOWN ? `that ${count === 1 ? 'depends' : 'depend'} on ${name}`
+             : `with no path to or from ${name}`;
+  return `${_depRowLabel(row)}: ${many} ${what}`;
+}
+
+function renderDepsPanel() {
+  const adj = depAdj, sel = selectedNode.id, name = _dn(selectedNode);
+  const total = [0, 0, 0];
+  depCounts.slice(0, ROW_SEARCH).forEach(c => { for (let d = 0; d < 3; d++) total[d] += c[d]; });
+  let html = `<h3>Dependencies</h3><div class="deps-line">${_esc(_depSummary(name, total, depDirect))}</div>`;
+  if (depHidden) html += `<div class="deps-line">${_esc(_depHiddenLine(depHidden))}</div>`;
+  const rows = _depRows();
+  const cell = (row, dir) => {
+    const v = depCounts[row][dir];
+    if (!v) return '<td>0</td>';
+    const cur = depCell.row === row && depCell.dir === dir ? ' current' : '';
+    return `<td><span class="deps-cell${cur}" onclick="pickDepCell(${row}, ${dir})">${_fmtCount(v)}</span></td>`;
+  };
+  html += '<table class="deps-table"><tr><th>Kind</th><th>It depends on</th><th>Depend on it</th><th>Neither</th></tr>';
+  rows.forEach(row => {
+    const color = row === ROW_SEARCH ? null : KIND_COLORS[row === ROW_SAME_OP ? adj.kinds[sel] : row];
+    const dot = color ? `<span class="legend-dot" style="background:${color}"></span>` : '';
+    html += `<tr><td>${dot}${_esc(_depRowLabel(row))}</td>` +
+      cell(row, DEP_UP) + cell(row, DEP_DOWN) + cell(row, DEP_NONE) + '</tr>';
+  });
+  html += '</table>';
+  const { row, dir } = depCell;
+  const inRow = row === ROW_SEARCH ? (i => searchPos.has(i))
+              : row === ROW_SAME_OP ? (i => adj.ops[i] === adj.ops[sel]) : (i => adj.kinds[i] === row);
+  depItems = NODES.filter((n, i) => n._visible && i !== sel && depRel[i] === dir && inRow(i));
+  depCurrent = -1;
+  depListToTop = true;
+  html += `<div class="deps-caption">${_esc(_depCaption(row, dir, depItems.length, name))}</div>`;
+  document.getElementById('deps-info').innerHTML = html;
+  document.getElementById('deps-panel').style.display = 'block';
+  renderDepsList(false);
+}
+
+function renderDepsList(showCurrent) {
+  const host = document.getElementById('deps-list');
+  if (!depItems.length) { hideNodeRows(host); return; }
+  host.style.display = 'block';
+  // a list in a hidden sidebar has no box and ignores scrollTop, so the reset waits until it is on screen
+  if (depListToTop && host.offsetParent) { host.scrollTop = 0; depListToTop = false; }
+  renderNodeRows(host, depItems, depCurrent, showCurrent);
+}
+
+// A row of the list brings its node to the middle of the view and leaves the pick as it is.
+function focusDepRow(i) {
+  const n = depItems[i];
+  if (!n) return;
+  depCurrent = i;
+  if (zoom < SEARCH_READABLE_ZOOM) zoom = SEARCH_READABLE_ZOOM;
+  camX = n.x + n.w / 2 - W / 2;
+  camY = n.y + n.h / 2 - H / 2;
+  renderDepsList(true);
+  draw();
+}
+
+document.getElementById('deps-list').addEventListener('scroll', () => renderDepsList(false));
+document.getElementById('deps-list').addEventListener('click', e => {
+  const row = e.target.closest('.search-row');
+  if (row) focusDepRow(Number(row.dataset.i));
+});
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  const btn = document.getElementById('btn-sidebar');
+  const visible = sb.style.display !== 'none';
+  sb.style.display = visible ? 'none' : '';
+  btn.classList.toggle('active', !visible);
+  resize(); draw();
+  renderSearchList(true);   // a hidden list has no height, so it was drawn without rows
+  if (depRel) renderDepsList(true);   // and so was the dependency list
+}
+
+let h5Pos = 'left';
+const H5_POS_CYCLE = ['left', 'bottom', 'right', 'top'];
+
+function setH5Position(pos) {
+  h5Pos = pos;
+  const outer = document.getElementById('outer');
+  const panel = document.getElementById('h5web-panel');
+  const drag = document.getElementById('h5web-drag');
+  const container = document.getElementById('container');
+  const isH = (pos === 'left' || pos === 'right');
+
+  outer.style.flexDirection = isH ? 'row' : 'column';
+
+  if (pos === 'left' || pos === 'top') {
+    panel.style.order = -2;
+    drag.style.order = -1;
+    container.style.order = 0;
+  } else {
+    container.style.order = 0;
+    drag.style.order = 1;
+    panel.style.order = 2;
+  }
+
+  if (isH) {
+    const w = panel.style.width;
+    panel.style.height = '';
+    panel.style.width = w || '42vw';
+    drag.style.width = '5px';
+    drag.style.height = 'auto';
+    drag.style.cursor = 'ew-resize';
+  } else {
+    const h = panel.style.height;
+    panel.style.width = '';
+    panel.style.height = h || '35vh';
+    drag.style.width = 'auto';
+    drag.style.height = '5px';
+    drag.style.cursor = 'ns-resize';
+  }
+
+  panel.style.borderLeft = '';
+  panel.style.borderRight = '';
+  panel.style.borderTop = '';
+  panel.style.borderBottom = '';
+  const bside = { left:'borderRight', right:'borderLeft', top:'borderBottom', bottom:'borderTop' }[pos];
+  panel.style[bside] = '1px solid #30363d';
+
+  const lbl = document.getElementById('h5pos-btn');
+  if (lbl) lbl.textContent = '\u25a7 ' + pos[0].toUpperCase() + pos.slice(1);
+  resize(); fitView();
+}
+
+function cycleH5Position() {
+  setH5Position(H5_POS_CYCLE[(H5_POS_CYCLE.indexOf(h5Pos) + 1) % 4]);
+}
+
+function toggleH5Panel() {
+  const panel = document.getElementById('h5web-panel');
+  const drag = document.getElementById('h5web-drag');
+  const btn = document.getElementById('btn-h5web');
+  const visible = panel.style.display !== 'none' && panel.style.display !== '';
+  panel.style.display = visible ? 'none' : 'block';
+  drag.style.display = visible ? 'none' : 'block';
+  if (!visible) {
+    const isH = (h5Pos === 'left' || h5Pos === 'right');
+    if (isH && !panel.style.width) panel.style.width = '42vw';
+    if (!isH && !panel.style.height) panel.style.height = '35vh';
+  }
+  btn.classList.toggle('active', !visible);
+  resize(); fitView();
+}
+</script>
+
+<!--__H5WEB_BUNDLE_JS__-->
+<script type="module">
+const H5WEB_ENABLED = __H5WEB_ENABLED__;
+const EMBEDDED_H5 = __EMBEDDED_H5_JSON__;
+window.H5_NODE_MAPS = __H5_NODE_MAPS_JSON__;
+if (window.H5_NODE_MAPS && typeof window.H5_NODE_MAPS === 'object') {
+  for (const [k, v] of Object.entries(window.H5_NODE_MAPS)) {
+    if (typeof v !== 'string') continue;
+    const seen = new Set([k]);
+    let cur = v;
+    while (typeof cur === 'string' && !seen.has(cur)) {
+      seen.add(cur);
+      cur = window.H5_NODE_MAPS[cur];
+    }
+    window.H5_NODE_MAPS[k] = (cur && typeof cur === 'object') ? cur : {};
+  }
+}
+// The initial rebuildGroupsPanel() ran before this assignment existed —
+// rebuild the recorded-tensor set and panel now that the map is known.
+rebuildRecordedSet();
+rebuildRecordedPanel();
+draw();
+
+if (H5WEB_ENABLED) {
+  const panel = document.getElementById('h5web-panel');
+  const drag = document.getElementById('h5web-drag');
+  const status = document.getElementById('h5web-status');
+  const navEl = document.getElementById('h5web-nav');
+  panel.style.display = 'block';
+  drag.style.display = 'block';
+  const h5btn = document.getElementById('btn-h5web');
+  h5btn.style.display = '';
+  h5btn.classList.add('active');
+  if (typeof setH5Position === 'function') setH5Position('left');
+  status.textContent = window.__h5bundle ? 'Loading H5Web\u2026' : 'Loading H5Web from CDN\u2026';
+
+  // Resizable drag handle (position-aware)
+  let h5drag = false, h5startX = 0, h5startY = 0, h5startW = 0, h5startH = 0;
+  drag.addEventListener('mousedown', e => {
+    h5drag = true;
+    h5startX = e.clientX; h5startY = e.clientY;
+    h5startW = panel.offsetWidth; h5startH = panel.offsetHeight;
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!h5drag) return;
+    const isH = (h5Pos === 'left' || h5Pos === 'right');
+    if (isH) {
+      const sign = h5Pos === 'left' ? 1 : -1;
+      panel.style.width = Math.max(200, h5startW + (e.clientX - h5startX) * sign) + 'px';
+    } else {
+      const sign = h5Pos === 'top' ? 1 : -1;
+      panel.style.height = Math.max(120, h5startH + (e.clientY - h5startY) * sign) + 'px';
+    }
+    if (typeof resize === 'function') { resize(); draw(); }
+  });
+  document.addEventListener('mouseup', () => { h5drag = false; });
+
+  let React, ReactDOM, H5App, H5WasmBufferProvider, H5WasmLocalFileProvider;
+  let h5Root = null, h5File = null, h5Buffer = null, currentPath = '/';
+  let embeddedBuffers = {};
+  let currentEmbeddedGraph = null;
+
+  function render() {
+    if (!h5Root || (!h5Buffer && !h5File)) return;
+    const key = currentPath + '_' + Date.now();
+    let provider;
+    if (h5Buffer) {
+      const embeddedName = currentEmbeddedGraph ? currentEmbeddedGraph + '.h5' : 'embedded.h5';
+      provider = React.createElement(H5WasmBufferProvider, { buffer: h5Buffer, filename: embeddedName },
+        React.createElement(H5App, { key, initialPath: currentPath, sidebarOpen: true }));
+    } else {
+      provider = React.createElement(H5WasmLocalFileProvider, { file: h5File },
+        React.createElement(H5App, { key, initialPath: currentPath, sidebarOpen: true }));
+    }
+    h5Root.render(provider);
+  }
+
+  function resolveEmbeddedKey(graphName) {
+    if (!EMBEDDED_H5) return null;
+    const seen = new Set();
+    let cur = graphName;
+    while (cur && !seen.has(cur)) {
+      seen.add(cur);
+      const entry = EMBEDDED_H5[cur];
+      if (entry && typeof entry === 'object' && typeof entry.ref === 'string') {
+        cur = entry.ref;
+        continue;
+      }
+      return entry ? cur : null;
+    }
+    return null;
+  }
+
+  async function decodeEmbedded(graphName) {
+    const canon = resolveEmbeddedKey(graphName);
+    if (!canon) return null;
+    if (!embeddedBuffers[canon]) {
+      const entry = EMBEDDED_H5[canon];
+      const b64 = (typeof entry === 'object' && entry) ? entry.data : entry;
+      if (!b64) return null;
+      const bin = atob(b64);
+      const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      if (typeof entry === 'object' && entry && entry.gzip) {
+        // browser-native gunzip of the whole embedded H5
+        const stream = new Blob([buf]).stream()
+          .pipeThrough(new DecompressionStream('gzip'));
+        embeddedBuffers[canon] = await new Response(stream).arrayBuffer();
+      } else {
+        embeddedBuffers[canon] = buf.buffer;
+      }
+    }
+    return embeddedBuffers[canon];
+  }
+
+  async function setEmbeddedGraph(graphName) {
+    if (!EMBEDDED_H5) return false;
+    const available = Object.keys(EMBEDDED_H5);
+    if (!available.length) return false;
+    const selectedGraph = EMBEDDED_H5[graphName] ? graphName : available[0];
+    const nextBuffer = await decodeEmbedded(selectedGraph);
+    if (!nextBuffer) return false;
+    currentEmbeddedGraph = selectedGraph;
+    h5File = null;
+    h5Buffer = nextBuffer;
+    currentPath = '/';
+    navEl.textContent = '';
+    status.textContent = `Embedded H5 loaded (${selectedGraph})`;
+    status.className = 'h5w-status ok';
+    render();
+    return true;
+  }
+
+  window.h5webNavigate = function(path) {
+    if (!h5Root || (!h5Buffer && !h5File)) return;
+    currentPath = path;
+    navEl.textContent = path;
+    render();
+  };
+
+  window.h5webSetGraph = function(graphName) {
+    if (!EMBEDDED_H5) return;
+    if (h5File) return;
+    if (currentEmbeddedGraph === graphName && h5Buffer) return;
+    setEmbeddedGraph(graphName);
+  };
+
+  try {
+    // Use inline bundle if available, fall back to CDN
+    if (window.__h5bundle) {
+      React = window.__h5bundle.React;
+      ReactDOM = { createRoot: window.__h5bundle.createRoot };
+      H5App = window.__h5bundle.App;
+      H5WasmBufferProvider = window.__h5bundle.H5WasmBufferProvider;
+      H5WasmLocalFileProvider = window.__h5bundle.H5WasmLocalFileProvider;
+    } else {
+      // Offline h5web_bundle takes precedence whenever embedded; fallback CDN URLs are exact-version pinned.
+      const CDN = 'https://esm.sh';
+      const shared = 'react@18.3.1,react-dom@18.3.1,three@0.181.0,@react-three/fiber@8.18.0';
+      const [reactMod, reactDomMod, appMod, wasmMod] = await Promise.all([
+        import(CDN + '/react@18.3.1'),
+        import(CDN + '/react-dom@18.3.1/client'),
+        import(CDN + '/@h5web/app@16.0.1?deps=' + shared),
+        import(CDN + '/@h5web/h5wasm@16.0.1?deps=' + shared),
+      ]);
+      React = reactMod.default || reactMod;
+      ReactDOM = reactDomMod;
+      H5App = appMod.App;
+      H5WasmBufferProvider = wasmMod.H5WasmBufferProvider;
+      H5WasmLocalFileProvider = wasmMod.H5WasmLocalFileProvider;
+
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.crossOrigin = 'anonymous';
+      link.href = 'https://cdn.jsdelivr.net/npm/@h5web/app@16.0.1/dist/styles.css';
+      document.head.appendChild(link);
+    }
+
+    h5Root = ReactDOM.createRoot(document.getElementById('h5web-root'));
+    status.textContent = 'Ready';
+    status.className = 'h5w-status ok';
+
+    // Handle embedded H5
+    if (EMBEDDED_H5 && Object.keys(EMBEDDED_H5).length > 0) {
+      const initialGraph = EMBEDDED_H5[activeGraph] ? activeGraph : Object.keys(EMBEDDED_H5)[0];
+      await setEmbeddedGraph(initialGraph);
+      // Open the first recorded tensor (execution order) instead of the
+      // "Nothing to display" empty state.
+      const map = (window.H5_NODE_MAPS || {})[initialGraph] || {};
+      const n0 = (typeof NODES !== 'undefined')
+        ? NODES.find(n => map[n.name] || map['line:' + n.name]) : null;
+      const p0 = n0 ? (map[n0.name] || map['line:' + n0.name])
+                    : Object.values(map)[0];
+      if (p0) window.h5webNavigate(p0);
+    }
+
+    // Handle user file upload
+    document.getElementById('h5web-file').addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      h5File = f;
+      h5Buffer = null;
+      currentEmbeddedGraph = null;
+      status.textContent = f.name;
+      status.className = 'h5w-status ok';
+      currentPath = '/';
+      navEl.textContent = '';
+      render();
+    });
+
+  } catch (err) {
+    console.error('H5Web load failed:', err);
+    status.textContent = 'H5Web unavailable (requires internet)';
+    status.className = 'h5w-status err';
+  }
+}
+</script>
+</body>
+</html>

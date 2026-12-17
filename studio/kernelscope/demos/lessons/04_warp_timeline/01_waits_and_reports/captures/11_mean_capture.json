@@ -1,0 +1,293 @@
+{
+ "call": {
+  "args": {
+   "function": "masked_mean",
+   "gpu_type": "L4",
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/counts": "15 of 15 points fired; 9 of 9 wait points measured",
+  "/brief/headline": "wait at ISETP.GE.AND (0xc0) for LDG.E.CONSTANT (0x80) \u2014 median 1413 cy exposed, 2.3% of median kernel time; 1431.5 cy total from the producer's issue, 12 cy hidden under other work (9 of 9 wait points measured) \u2014 loops \"last\": 93.8% of warp life is in loop iterations this capture did not record (ea\u2026",
+  "/brief/loops_warning": "loops \"last\": 93.8% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\" or \"ring\" every firing",
+  "/brief/warp_lifetime_median_cy": 60847,
+  "/points": [
+   {
+    "fired": 4096,
+    "id": 0,
+    "kind": "entry",
+    "pc": "0x0",
+    "row": 0,
+    "text": "MOV R1, c[0x0][0x28]",
+    "warps": 4096
+   },
+   {
+    "fired": 4096,
+    "id": 1,
+    "kind": "exit",
+    "pc": "0x340",
+    "row": 52,
+    "text": "EXIT",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 4096,
+    "hidden": 12,
+    "id": 2,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 6397,
+    "med": 1404.5,
+    "n": 4096,
+    "p95": 3148,
+    "pc": "0x1d0",
+    "producer": "LDG.E.CONSTANT R3, [R2.64]",
+    "producer_class": "vmem",
+    "producer_line": 271,
+    "producer_pc": "0x180",
+    "row": 29,
+    "scope": "last_firing",
+    "text": "FADD R0, R3, R0",
+    "total": 1417.5,
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 4096,
+    "hidden": 12,
+    "id": 3,
+    "kind": "sb_wait",
+    "max": 4349,
+    "med": 1413,
+    "n": 4096,
+    "p95": 1797,
+    "pc": "0xc0",
+    "producer": "LDG.E.CONSTANT R9, [R2.64]",
+    "producer_class": "vmem",
+    "producer_line": 260,
+    "producer_pc": "0x80",
+    "row": 12,
+    "share": 0.0232,
+    "text": "ISETP.GE.AND P0, PT, R4, R9, PT",
+    "total": 1431.5,
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 4096,
+    "id": 4,
+    "kind": "sb_wait",
+    "max": 37,
+    "med": 0,
+    "n": 4096,
+    "p95": 1,
+    "pc": "0x250",
+    "producer": "SHFL.BFLY PT, R3, R0, 0x10, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x200",
+    "row": 37,
+    "share": 0.0,
+    "text": "FADD R3, R3, R0",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 4096,
+    "id": 5,
+    "kind": "sb_wait",
+    "max": 68,
+    "med": 24,
+    "n": 4096,
+    "p95": 26,
+    "pc": "0x280",
+    "producer": "SHFL.BFLY PT, R2, R3, 0x8, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x270",
+    "row": 40,
+    "share": 0.0004,
+    "text": "FADD R2, R3, R2",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 4096,
+    "id": 6,
+    "kind": "sb_wait",
+    "max": 66,
+    "med": 23,
+    "n": 4096,
+    "p95": 25,
+    "pc": "0x2a0",
+    "producer": "SHFL.BFLY PT, R5, R2, 0x4, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x290",
+    "row": 42,
+    "share": 0.0004,
+    "text": "FADD R5, R2, R5",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 4096,
+    "id": 7,
+    "kind": "sb_wait",
+    "max": 61,
+    "med": 22,
+    "n": 4096,
+    "p95": 26,
+    "pc": "0x2e0",
+    "producer": "SHFL.BFLY PT, R4, R5, 0x2, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x2c0",
+    "row": 46,
+    "share": 0.0004,
+    "text": "FADD R4, R5, R4",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 4096,
+    "id": 8,
+    "kind": "sb_wait",
+    "max": 63,
+    "med": 23,
+    "n": 4096,
+    "p95": 25,
+    "pc": "0x300",
+    "producer": "SHFL.BFLY PT, R9, R4, 0x1, 0x1f",
+    "producer_class": "sync",
+    "producer_line": 448,
+    "producer_pc": "0x2f0",
+    "row": 48,
+    "share": 0.0004,
+    "text": "FADD R9, R4, R9",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 4096,
+    "id": 9,
+    "kind": "sb_wait",
+    "max": 124,
+    "med": 35,
+    "n": 4096,
+    "p95": 52,
+    "pc": "0x50",
+    "producer": "S2R R0, SR_CTAID.X",
+    "producer_class": "sreg",
+    "producer_line": 253,
+    "producer_pc": "0x10",
+    "producer_texts": [
+     "S2R R0, SR_CTAID.X",
+     "S2R R5, SR_TID.X"
+    ],
+    "producers": 2,
+    "row": 5,
+    "share": 0.0006,
+    "text": "IMAD R0, R0, c[0x0][0x0], R5",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 4096,
+    "id": 10,
+    "kind": "sb_wait",
+    "max": 2,
+    "med": 0,
+    "n": 4096,
+    "p95": 0,
+    "pc": "0x320",
+    "producer": "MUFU.RCP R6, R6",
+    "producer_class": "alu",
+    "producer_line": 278,
+    "producer_pc": "0x260",
+    "row": 50,
+    "share": 0.0,
+    "text": "FMUL R9, R6, R9",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 4096,
+    "id": 11,
+    "kind": "region",
+    "loop": "last",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x160",
+    "row": 22,
+    "text": "IMAD.MOV.U32 R3, RZ, RZ, R6",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 4096,
+    "id": 12,
+    "kind": "region",
+    "pc": "0xe0",
+    "row": 14,
+    "text": "MOV R5, RZ",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 4096,
+    "id": 13,
+    "kind": "region",
+    "note": "partial coverage: row is control flow AND a branch target, so taken entries skip the stamp",
+    "pc": "0x1f0",
+    "row": 31,
+    "text": "BSYNC B0",
+    "warps": 4096
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 4096,
+    "id": 14,
+    "kind": "region",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x200",
+    "row": 32,
+    "text": "SHFL.BFLY PT, R3, R0, 0x10, 0x1f",
+    "warps": 4096
+   }
+  ],
+  "/run_id": "rn_3813621fa2ba8cc61e0bd6f0"
+ },
+ "step": "mean_capture",
+ "what": "one detailed capture of every warp: the run_id the other steps read"
+}

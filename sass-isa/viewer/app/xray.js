@@ -4,8 +4,9 @@ import { archCapability, archEntry, escapeHtml, lifecycle, offSentence, state, x
 import { buildOpHash, fetchJson, makeNavLink, postJson, pushNav, reapplyHash, replaceNav,
   searchUnderDrawerParts } from './nav.js';
 import { hoverLatch } from './cutile.js';
-import { archBody, displayArch } from './arch.js';
+import { archBody, attestHeadline, displayArch, proofDetail, proofLabel } from './arch.js';
 import { formatBitWindows } from './detail.js';
+import { evidenceSuppressedPillsHtml } from './evidence.js';
 import { corpusState, kernelKey } from './corpus.js';
 import { corpusQueryRegex } from './results.js';
 import { kernelDataForScroll } from './kernel.js';
@@ -13,31 +14,309 @@ import { exitVizFullscreen, vizFsState } from './ptx.js';
 import { renderBitLayout } from './bitedit.js';
 import { diffSassHtml } from './decode.js';
 
+// Missing artifacts never turn into zero coverage.
 function renderCoverage() {
   const target = document.getElementById('coverageGrid');
   if (!target) return;
+  const arch = escapeHtml(displayArch(state.arch));
+  const att = attestHeadline();
+  const totals = state.coverage?.totals;
+  const rows = totals ? Object.entries(totals).filter(([, n]) => Number.isFinite(n) && n > 0) : [];
+  const labels = {
+    PASS: 'Exact decode agreement', BRANCH_PC_DIFF_ONLY: 'Branch target differs only',
+    MISMATCH: 'Decode mismatch', LOOKUP_FAIL: 'No matching variant',
+    CODE_ERR: 'Decode error', NOT_ACCEPTED_BY_PTXAS: 'Probe rejected by ptxas',
+    NO_SASS_CAPTURED: 'Probe produced no SASS',
+  };
+  const capabilities = [['schema', 'ISA model'], ['decode', 'Schema decode'], ['disasm', 'nvdisasm'],
+    ['assemble', 'Assemble'], ['corpus', 'Corpus Search'], ['ptx_lines', 'PTX line mappings'],
+    ['ptx', 'PTX ↔ SASS'], ['coverage', 'Compiler probe coverage']];
   target.innerHTML = `<div class="about-page">
     <h2>About the ISA Viewer</h2>
-    <p class="page-lead">Explore instruction encodings, compiler output and timing values on ${escapeHtml(displayArch(state.arch))}.</p>
+    <p class="page-lead">Explore NVIDIA SASS instructions, encodings, compiler output, and hardware evidence.</p>
     <div class="about-block">
-      <p>Use Corpus Search to find a kernel, inspect its control words and follow annotations to PTX or CUDA source.</p>
-      <p>Copy the address bar to share an instruction, architecture or search. Press <kbd>Esc</kbd> to close an instruction drawer.</p>
-      <p>Timing depends on the architecture and instruction form. An unavailable value is unknown.</p>
-      <p>The ISA model is reverse engineered and is independent of NVIDIA.</p>
+      <h3>Reading the evidence</h3>
+      <dl class="evidence-definitions">
+        <div><dt>Schema</dt><dd>The learned encoding model for ${arch}. A declared form alone does not establish hardware support.</dd></div>
+        <div><dt>Decoder agreement</dt><dd>Our decode compared with nvdisasm for the same bytes and architecture.</dd></div>
+        <div><dt>Corpus use</dt><dd>An instruction or modifier observed in compiled kernels. Unobserved does not mean illegal.</dd></div>
+        <div><dt>Silicon</dt><dd>A hardware result for the tested encoding and setup. Measurements do not apply to every form of an opcode.</dd></div>
+      </dl>
+      <p class="landing-note">Unknown, untested, and unavailable are not passing results.</p>
     </div>
-    <details class="detailed-report" id="detailedReport"><summary>Reference and examples</summary>
-      <div id="coverageReport">
-        <p>Try these SM 89 examples.</p>
-        <div class="help-grid">
-          <code><a href="#arch:sm_89/view:browse/FFMA">Instruction Atlas</a></code><span>Inspect a fused multiply-add.</span>
-          <code><a href="#arch:sm_89/view:search/q:FFMA/qd:demos">CUDA demos</a></code><span>Trace an instruction to source.</span>
-          <code><a href="#arch:sm_89/view:search/q:FFMA/q2:FFMA">Adjacent instructions</a></code><span>Find two consecutive multiply-adds.</span>
-          <code><a href="#arch:sm_89/view:isa/iq:FFMA">ISA Search</a></code><span>Find it in the instruction set.</span>
-        </div>
-        <p>List the examples in your checkout with <code>uv run sass-isa/search.py --stats</code>.</p>
-      </div>
+    <div class="about-block">
+      <h3>Evidence on ${arch}</h3>
+      <p>${state.opList.length} opcodes · ${state.opList.reduce((n, op) => n + op.variants.length, 0).toLocaleString()} encoding variants.</p>
+      ${att ? `<p><b>${att.text}</b> ${att.strict ? 'corpus rows agree with nvdisasm' : 'corpus rows route to a variant'}.</p>
+        <details class="view-help"><summary>Corpus audit details</summary><p>${escapeHtml(att.tip)}</p></details>`
+        : state.publicInstall ? '' : `<p class="landing-note">Corpus audit ${archEntry()?.suppressed?.attestation ? 'withheld: ' + escapeHtml(archEntry().suppressed.attestation) : 'unavailable for this architecture'}.</p>`}
+      <details class="about-details"><summary>Architecture status &amp; capabilities</summary>
+        <p>${archEntry()?.proof
+          ? `<b>${escapeHtml(proofLabel())}</b>${proofDetail() ? ' · ' + escapeHtml(proofDetail()) : ''}`
+          : '<b>Proof not published</b>'}</p>
+        <table class="about-table"><tbody>${capabilities.map(([cap, name]) => `<tr><td>${name}</td><td>${!archEntry() ? 'Status not loaded' : archCapability(cap) ? 'Available' : 'Unavailable'}</td></tr>`).join('')}</tbody></table>
+      </details>
+      <p><a href="silicon.html#tab=coverage&arch=${encodeURIComponent(state.arch || '')}">Silicon coverage →</a></p>
+      ${rows.length ? `<details class="about-details"><summary>Compiler probe outcomes</summary>
+        <p class="landing-note">${state.publicInstall ? '' : 'Separate from the corpus audit above. '}A rejected or empty probe never reached decode comparison.</p>
+        <table class="about-table"><thead><tr><th>Outcome</th><th>Rows</th></tr></thead><tbody>${rows.map(([key, n]) => `<tr><td>${escapeHtml(labels[key] || key)}</td><td>${n.toLocaleString()}</td></tr>`).join('')}</tbody></table>
+      </details>` : '<p class="landing-note">No compiler probe rollup is loaded.</p>'}
+
+    </div>
+    <details class="about-details detailed-report" id="detailedReport"><summary>Detailed probe report &amp; reference</summary>
+      <div id="coverageReport"></div>
     </details>
+    <div class="about-block">
+      <h3>Navigate and share</h3>
+      <p>Copy the address bar to share an instruction, variant, or encoding. Viewer links preserve the selected architecture.</p>
+      <p>Instruction links open a detail drawer while you explore other views. Use <b>Open instruction page</b> for the full page, or <kbd>Esc</kbd> to close the drawer.</p>
+      <p class="landing-note">The ISA model is reverse engineered. NVIDIA's nvdisasm is the comparison reference; the viewer is not an official NVIDIA specification.</p>
+    </div>
   </div>`;
+  lifecycle.listen(document.getElementById('detailedReport'), 'toggle', e => {
+    if (e.currentTarget.open && !document.getElementById('coverageReport').hasChildNodes()) renderCoverageReport();
+  });
+}
+
+function renderProjectStats() {
+  const n_ops = state.opList.length;
+  const n_var = state.opList.reduce((t, o) => t + o.variants.length, 0);
+  const vars_pass = state.perVariantCov ? Object.values(state.perVariantCov).filter(c => {
+        if (!c || !Object.values(c).some(x => x)) return false;
+        const p = (c.PASS || 0) + (c.BRANCH_PC_DIFF_ONLY || 0);
+        return p > 0 && !(c.MISMATCH || 0);
+      }).length : 0;
+  const uv_total = state.unverified?.total_unverified || 0;
+  const uv_heads = state.unverified?.heads_with_unverified || 0;
+  const ptx_heads = state.ptxCorr?.ptx_to_sass ? Object.keys(state.ptxCorr.ptx_to_sass).length : 0;
+  const sass_heads = state.ptxCorr?.sass_to_ptx ? Object.keys(state.ptxCorr.sass_to_ptx).length : 0;
+  const rows = [
+    ['opcodes', n_ops],
+    ['variants (total)', n_var.toLocaleString()],
+    ['variants (all-pass)', state.perVariantCov && n_var > 0
+      ? `${vars_pass} / ${n_var.toLocaleString()} (${((vars_pass / n_var) * 100).toFixed(1)}%)`
+      : `— ${evidenceSuppressedPillsHtml() || '<span style="color: var(--fg-2)" title="Per-variant evidence is not loaded for this arch. This is NOT a claim that nothing passes.">(no coverage evidence loaded)</span>'}`],
+    ['unverified ins_keys', state.unverified ? `${uv_total.toLocaleString()} across ${uv_heads} head${uv_heads === 1 ? '' : 's'}` : 'unavailable'],
+    ['PTX ↔ SASS correlation', state.ptxCorr ? `${ptx_heads} PTX heads ↔ ${sass_heads} SASS heads` : 'unavailable'],
+  ];
+  return `
+    <div class="section">
+      <h3>Project snapshot</h3>
+      <div class="table-grid">
+        ${rows.map(([k, v]) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span><span class="b"></span></div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// In an external assembler reference but never seen in any cubin or ptxas evidence: inferred, not cross-checked.
+function renderUnverified() {
+  const uv = state.unverified;
+  if (!uv) return '';
+  const heads = Object.entries(uv.by_head || {}).sort((a, b) => b[1].length - a[1].length);
+  const cards = heads.slice(0, 30).map(([head, keys]) => {
+    const op = state.opList.find(o => o.name === head);
+    const hasDetail = !!op;
+    const link = hasDetail ? `<a href="${buildOpHash(head)}" class="uv-head-link">${head}</a>` : `<span>${head}</span>`;
+    let sev = 'soft';
+    if (op) {
+      const anyPass = op.variants.some(v => {
+        const c = state.perVariantCov?.[v.key];
+        if (!c) return false;
+        return (c.PASS || 0) + (c.BRANCH_PC_DIFF_ONLY || 0) > 0;
+      });
+      if (!anyPass) sev = 'hard';
+    }
+    return `<div class="uv-card uv-${sev}" title="${sev === 'hard' ? 'no passing siblings anywhere' : 'cross-checked through sibling variants'}">
+      <span class="uv-head">${link}</span>
+      <span class="uv-count">${keys.length} variant${keys.length === 1 ? '' : 's'}</span>
+    </div>`;
+  }).join('');
+  return `
+    <div class="section">
+      <h3>Unverified ins_keys (${uv.total_unverified.toLocaleString()} across ${uv.heads_with_unverified} head${uv.heads_with_unverified === 1 ? '' : 's'})</h3>
+      <div class="cov-axes-note" style="margin: 0 0 10px">
+        These ins_keys come from an external SASS-assembler reference list but no
+        cubin in the attestation corpus — and no PTX enumerator probe — has
+        produced them. Their encodings
+        are inferred from the linear solver + modifier masks but lack an external
+        ground-truth check. Top 30 heads by variant count shown; click to inspect.
+      </div>
+      <div class="uv-grid">${cards}</div>
+    </div>
+  `;
+}
+
+function renderCoverageReport() {
+  const target = document.getElementById('coverageReport');
+  const totals = state.coverage?.totals || {};
+  const passStrict = totals.PASS || 0;
+  const branchPc = totals.BRANCH_PC_DIFF_ONLY || 0;
+  const pass = passStrict + branchPc;
+  const mm = totals.MISMATCH || 0;
+  const lf = totals.LOOKUP_FAIL || 0;
+  const ce = totals.CODE_ERR || 0;
+  const att = pass + mm + lf + ce;
+  const pct = att ? (pass / att) : 0;
+  // Probe-only outcomes never reached a decode comparison: reported, but out of the pass-rate denominator.
+  const naptx = totals.NOT_ACCEPTED_BY_PTXAS || 0;
+  const nosass = totals.NO_SASS_CAPTURED || 0;
+
+  const summary = `
+    <div class="cov-summary">
+      <div class="cov-summary-big">
+        <span class="cov-pct">${att ? (pct * 100).toFixed(4) + '%' : '—'}</span>
+        <span class="cov-pct-label">effective pass-rate</span>
+      </div>
+      <div class="cov-summary-small">
+        <div><span class="stat-val ok">${passStrict.toLocaleString()}</span><span class="stat-label">PASS (exact)</span></div>
+        <div><span class="stat-val">${branchPc.toLocaleString()}</span><span class="stat-label">branch PC</span></div>
+        <div><span class="stat-val warn">${mm.toLocaleString()}</span><span class="stat-label">MISMATCH</span></div>
+        <div><span class="stat-val">${ce.toLocaleString()}</span><span class="stat-label">CODE_ERR</span></div>
+        <div><span class="stat-val">${lf.toLocaleString()}</span><span class="stat-label">LOOKUP_FAIL</span></div>
+        <div><span class="stat-val">${att.toLocaleString()}</span><span class="stat-label">attempted</span></div>
+      </div>
+    </div>
+
+    <div class="cov-axes-banner${mm ? ' has-mismatch' : ''}">
+      <div class="cov-axes-title">
+        Decode outcomes — computed live from <code>coverage.json</code>
+        <a class="doc-link" href="docs/METRICS.md" target="_blank"
+           title="Corpus, fixture and held-out numbers: the single source of truth">↗ docs/METRICS.md</a>
+      </div>
+      <div class="cov-axes-grid">
+        <div class="cov-axis headline">
+          <div class="cov-axis-name">PASS (exact decode)</div>
+          <div class="cov-axis-sub">our decode === nvdisasm, byte for byte</div>
+          <div class="cov-axis-val">${passStrict.toLocaleString()}</div>
+        </div>
+        <div class="cov-axis">
+          <div class="cov-axis-name">Branch-PC-diff-only</div>
+          <div class="cov-axis-sub">differs solely in a relative branch target</div>
+          <div class="cov-axis-val">${branchPc.toLocaleString()}</div>
+        </div>
+        <div class="cov-axis${mm ? ' cov-axis-bad' : ''}">
+          <div class="cov-axis-name">MISMATCH</div>
+          <div class="cov-axis-sub">decode disagrees with nvdisasm — the real gap</div>
+          <div class="cov-axis-val${mm ? ' bad' : ''}">${mm.toLocaleString()}</div>
+        </div>
+        <div class="cov-axis">
+          <div class="cov-axis-name">Not accepted by ptxas</div>
+          <div class="cov-axis-sub">probe SASS rejected before any decode</div>
+          <div class="cov-axis-val">${naptx.toLocaleString()}</div>
+        </div>
+        <div class="cov-axis">
+          <div class="cov-axis-name">No SASS captured</div>
+          <div class="cov-axis-sub">ptxas emitted nothing we could compare</div>
+          <div class="cov-axis-val">${nosass.toLocaleString()}</div>
+        </div>
+        <div class="cov-axis">
+          <div class="cov-axis-name">Effective pass-rate</div>
+          <div class="cov-axis-sub">(PASS + branch-PC) / attempted decodes</div>
+          <div class="cov-axis-val">${att ? (pct * 100).toFixed(4) + '%' : '—'}</div>
+        </div>
+      </div>
+      <div class="cov-axes-note">
+        ${mm
+          ? `${mm.toLocaleString()} instruction${mm === 1 ? '' : 's'} still decode differently from nvdisasm across the corpus — these are the residual schema gaps, not zero. `
+          : att ? `No decode mismatches against nvdisasm in this rollup. ` : `No decode comparisons are available in this rollup. `}
+        Per-corpus and held-out numbers (and what each metric actually means)
+        live in <a class="doc-link" href="docs/METRICS.md" target="_blank">docs/METRICS.md</a>;
+        this tab only reports the totals shipped in <code>coverage.json</code>.
+      </div>
+    </div>
+    <div class="section deep-links">
+      <h3>Deep links</h3>
+      <div class="cov-axes-note" style="margin: 0 0 10px">
+        Every state of this viewer is addressable by URL fragment — copy the
+        address bar (or middle-click any in-app link) to share it. Links the
+        app emits always pin the browsed SM via <code>arch:</code>.
+      </div>
+      <div class="help-grid">
+        <code>#OP</code><span>open opcode detail</span>
+        <code>#arch:sm_120a/…</code><span>pin every view, opcode, and encoding to one SM</span>
+        <code>#OP/v:KEY</code><span>+ specific variant</span>
+        <code>#OP/view:bits</code><span>+ view mode</span>
+        <code>#view:search/q:LDG/q2:IMAD/qd:SRC/qf:FILE/scope:all/qo:100</code><span>Corpus Search: pattern, next instruction, source and file filters, all SMs, the page's first kernel (a <code>/</code> or <code>%</code> in a value is written <code>%252F</code>, <code>%2525</code>)</span>
+        <code>#view:archdiff/sms:sm_100a,sm_103a/adtab:vocab</code><span>ISA SM Versions — exact SM set + matrix/vocab/attest tab</span>
+        <code>#view:cutile/ctm:source/ctk:K/cta:A/ctl:N</code><span>linked cuTile kernel, architecture, and source line</span>
+      </div>
+      <h3>Examples</h3>
+      <div class="help-grid">
+        <code><a href="#arch:sm_89/view:browse/FFMA">Instruction Atlas</a></code><span>Inspect a fused multiply-add.</span>
+        <code><a href="#arch:sm_89/view:search/q:FFMA/qd:demos">CUDA demos</a></code><span>Trace an instruction to source.</span>
+        <code><a href="#arch:sm_89/view:search/q:FFMA/q2:FFMA">Adjacent instructions</a></code><span>Find two consecutive multiply-adds.</span>
+        <code><a href="#arch:sm_89/view:isa/iq:FFMA">ISA Search</a></code><span>Find it in the instruction set.</span>
+      </div>
+      <p>List the examples in your checkout with <code>uv run sass-isa/search.py --stats</code>.</p>
+    </div>
+    <p><a href="silicon.html#tab=pipelines">Explore fresh pipeline measurements</a>. Associations without current evidence are unknown.</p>
+    ${renderUnverified()}
+    ${renderProjectStats()}
+    <a href="#" id="backToTop" class="back-to-top" aria-label="Back to top">↑</a>
+  `;
+
+  const fam = state.coverage?.per_family || {};
+  // A family with only NOT_ACCEPTED_BY_PTXAS looks like a coverage failure when its real evidence lives
+  // under another corpus key.
+  const isProbeOnly = s => {
+    const p = (s.PASS || 0) + (s.BRANCH_PC_DIFF_ONLY || 0);
+    const m = s.MISMATCH || 0;
+    return p === 0 && m === 0;
+  };
+  const famReal = {};
+  const famProbeOnly = {};
+  for (const [name, s] of Object.entries(fam)) { (isProbeOnly(s) ? famProbeOnly : famReal)[name] = s; }
+  const famHeader = Object.keys(famReal).length
+    ? `<div class="cov-family-header">Per-family coverage <span class="cov-family-hint">— ${Object.keys(famReal).length} opcode families · sorted alphabetically · bar = pass/(pass+mismatch)</span></div>`
+    : '';
+  const cardFor = ([name, s]) => {
+    const p = (s.PASS || 0) + (s.BRANCH_PC_DIFF_ONLY || 0);
+    const a = p + (s.MISMATCH || 0);
+    const pc = a ? (p / a) : 0;
+    const cls = pc > 0.9 ? 'ok' : pc > 0.5 ? 'mid' : 'low';
+    const total = Object.values(s).reduce((x, y) => x + y, 0);
+    return `<div class="cov-card ${cls}">
+      <div class="cov-name">${name}</div>
+      <div class="cov-stats">${p} / ${a} pass · ${total} total</div>
+      <div class="cov-bar"><div class="cov-bar-fill" style="width: ${(pc * 100).toFixed(1)}%"></div></div>
+    </div>`;
+  };
+  const cards = Object.entries(famReal).sort((a, b) => a[0].localeCompare(b[0])).map(cardFor).join('');
+  // Collapsed, so probe-only families do not outweigh real evidence.
+  let probeOnlyBlock = '';
+  if (Object.keys(famProbeOnly).length) {
+    const probeCards = Object.entries(famProbeOnly).sort((a, b) => a[0].localeCompare(b[0])).map(([name, s]) => {
+        const total = Object.values(s).reduce((x, y) => x + y, 0);
+        const breakdown = Object.entries(s).filter(([, n]) => n > 0).map(([k, n]) => `${k}=${n}`).join(' · ');
+        return `<div class="cov-card low cov-card-probe">
+          <div class="cov-name">${name}</div>
+          <div class="cov-stats cov-stats-probe">probe-only · ${breakdown || 'no data'}</div>
+        </div>`;
+      }).join('');
+    probeOnlyBlock = `<details class="cov-probe-details">
+      <summary>
+        ${Object.keys(famProbeOnly).length} ${Object.keys(famProbeOnly).length === 1 ? 'family' : 'families'} with probe-only evidence
+        (no PASS/MISMATCH)
+        <span class="cov-probe-hint"> — these families have no PASS/MISMATCH decode
+        evidence in this rollup: no corpus or library row reached a decode comparison,
+        so a family whose real evidence lives elsewhere (e.g. <code>tcgen05_mma</code>)
+        still shows its counts in the per-family coverage above.</span>
+      </summary>
+      <div class="cov-grid">${probeCards}</div>
+    </details>`;
+  }
+  target.innerHTML = summary + famHeader + cards + probeOnlyBlock;
+  if (!state.coverage?.totals) {
+    target.querySelector('.cov-summary')?.remove();
+    target.querySelector('.cov-axes-banner')?.remove();
+    target.insertAdjacentHTML('afterbegin', '<p class="landing-note">Detailed compiler probe outcomes are unavailable for this architecture.</p>');
+  }
+  const btt = target.querySelector('#backToTop');
+  if (btt) lifecycle.listen(btt, 'click', (e) => {
+    e.preventDefault();
+    target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
 }
 
 // X-ray: the bit grid is renderBitLayout, observed through _onDecodeSettle. A flip across a routing

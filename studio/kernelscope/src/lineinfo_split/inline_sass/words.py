@@ -304,7 +304,7 @@ def pin(text: str, functions: Iterable[Sequence[dict]], *, line: Optional[int] =
                 skipped.append({"line": ln, "why": "it ships as several rows"})
             elif not got:
                 skipped.append({"line": ln, "why": NO_ROW})
-            # a copy with no row for the line leaves the span to the copies that ship it, as before dd9e3682a6
+            # a copy with no row for the line leaves the span to the copies that ship it
             # (the tutorials' partial pins in tests/test_inline_sass_words.py build that pinned text back)
             elif -1 in got:
                 skipped.append({"line": ln, "why": "its shipped row has no instruction word"})

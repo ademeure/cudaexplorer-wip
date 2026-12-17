@@ -34,7 +34,7 @@ SCHEMA = "kernelbox/compileiq@1"
 TERMINAL = {"completed", "failed", "cancelled", "timed_out", "interrupted"}
 MAX_PTX_BYTES = 8 * 1024 * 1024
 # What an operator does to offer CompileIQ.
-SETUP_HINT = ("Install the optional compileiq package and CUDA ptxas 13.3+ on the "
+SETUP_HINT = ("Install the optional compileiq package and the CUDA 13.5 ptxas on the "
               "MCP server (KBOX_PTXAS names the ptxas); on Modal, deploy with "
               "KBOX_MCP_COMPILEIQ=1 (an operator change; kbox_help('compileiq') "
               "says what it runs)")
@@ -204,7 +204,7 @@ def ptxas_path():
     path = toolkit.resolve("ptxas", lambda: os.environ.get("KBOX_PTXAS") or shutil.which("ptxas"),
                            override="KBOX_PTXAS")       # under an epoch the root's, KBOX_PTXAS held to it
     if not path:
-        raise ValueError("ptxas is unavailable on the MCP server; install CUDA 13.3+ or set KBOX_PTXAS")
+        raise ValueError("ptxas is unavailable on the MCP server; install CUDA 13.5 or set KBOX_PTXAS")
     return str(Path(path).resolve())
 
 

@@ -1,0 +1,39 @@
+# the kernel's SASS grouped by part, with the same part ids as the trace
+# sass_provenance {"format": "text", "function": "softplus", "rows": false, "top": 14}
+# recorded 2026-10-16 (sm_89 build)
+
+SASS provenance of softplus: 181 instructions, grouped by sub-expression (by part)
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+11 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 14, the 14 largest:
+     105  l:03_traces/01_values_and_loops/values_and_loops.cu:56  values_and_loops.cu:56  direct 105, via inlining 0  | }
+          idx 76..180
+      31  p:17  values_and_loops.cu:53  direct 31, via inlining 0  | log1pf(expf(bx))
+          idx 18,20..21,29..38,40..49,51,53..59
+      17  p:18  values_and_loops.cu:53  direct 17, via inlining 0  | log1pf(expf(bx)) / beta
+          idx 16,39,50,52,60..72
+      10  p:16  values_and_loops.cu:53  direct 10, via inlining 0  | expf(bx)
+          idx 15,17,19,22..28
+       6  p:9  values_and_loops.cu:50  direct 6, via inlining 0  | x[i]
+          idx 6..11
+       3  p:20  values_and_loops.cu:55  direct 3, via inlining 0  | y[i] = r
+          idx 73..75
+       2  p:14  values_and_loops.cu:52  direct 2, via inlining 0  | bx <= threshold
+          idx 13..14
+       1  l:03_traces/01_values_and_loops/values_and_loops.cu:46  values_and_loops.cu:46  direct 1, via inlining 0  | extern "C" __global__ void softplus(const float* __restrict__ x, float*…
+          idx 0
+       1  p:0  values_and_loops.cu:48  direct 1, via inlining 0  | blockIdx.x
+          idx 1
+       1  p:10  values_and_loops.cu:50  direct 1, via inlining 0  | beta * x[i]
+          idx 12
+       1  p:3  values_and_loops.cu:48  direct 1, via inlining 0  | threadIdx.x
+          idx 2
+       1  p:4  values_and_loops.cu:48  direct 1, via inlining 0  | blockIdx.x * blockDim.x + threadIdx.x
+          idx 3
+       1  p:6  values_and_loops.cu:49  direct 1, via inlining 0  | i >= n
+          idx 4
+       1  p:8  values_and_loops.cu:49  direct 1, via inlining 0  | return
+          idx 5
+
+groups only: {key: <a group key>} lists that group's instructions, {rows: [lo, hi]} a window of them (idx, hi exclusive)

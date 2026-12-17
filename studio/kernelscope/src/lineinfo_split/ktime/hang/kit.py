@@ -395,24 +395,41 @@ def section_untimed(selection) -> Tuple[str, ...]:
     return tuple(out)
 
 
+def slot_width(q) -> int:
+    """The u64 clock slots a body point takes in a warp's record: two (pre, post) or one."""
+    return 2 if q.kind in PAIR_KINDS else 1
+
+
+def _meta_words(n_exits: int) -> int:
+    """The u32 words before the first clock slot: the fixed ones and one lanes word per EXIT (the
+    same one REDG, and the analysis can say where lanes left), even so the u64 slots stay
+    8-aligned."""
+    meta = META_FIXED + n_exits
+    return meta + meta % 2
+
+
+def record_words(body_slots: int, n_exits: int) -> int:
+    """A warp's record in u32 words for ``body_slots`` clock slots of body points and ``n_exits``
+    EXITs, in 16-byte records: it depends on nothing else, which lets capture._fit_points count
+    a fit instead of laying it out per point."""
+    words = _meta_words(n_exits) + 2 * (GT_SLOT + 1 + body_slots + n_exits)
+    return -(-words // 4) * 4
+
+
 def plan_layout(points: Sequence[Any], facts, block=None, sections: Sequence[Tuple[str, str]] = (),
                 sections_untimed: Sequence[str] = ()) -> HangLayout:
     body = sorted((q for q in points if q.kind not in ("entry", "exit")), key=lambda q: q.pid)
     slots: Dict[int, Tuple[int, ...]] = {}
     nxt = GT_SLOT + 1
     for q in body:
-        width = 2 if q.kind in PAIR_KINDS else 1
+        width = slot_width(q)
         slots[q.pid] = tuple(range(nxt, nxt + width))
         nxt += width
     exit_rows = tuple(facts.exit_rows)
     exit_slot = {x: nxt + e for e, x in enumerate(exit_rows)}
-    nxt += len(exit_rows)
-    # one lanes word per EXIT: the same one REDG, and the analysis can say where lanes left
     left_word = {x: META_FIXED + e for e, x in enumerate(exit_rows)}
-    meta = META_FIXED + len(exit_rows)
-    meta += meta % 2                              # u64 slots stay 8-aligned
-    words = meta + 2 * nxt                        # u64 slots
-    words = -(-words // 4) * 4                    # 16-byte records
+    meta = _meta_words(len(exit_rows))
+    words = record_words(nxt - GT_SLOT - 1, len(exit_rows))
     entry = next((q.pid for q in points if q.kind == "entry"), None)
     exits = {q.row: q.pid for q in points if q.kind == "exit"}
     threads = None

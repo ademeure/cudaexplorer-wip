@@ -1,0 +1,614 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Every register write of a warp, and the last ones before a fault",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "SASS trace (sass_trace): warps {first, count} and {cta, warp}",
+    "sass_trace_get as hex, auto, i32, f32 and bf16x2",
+    "filters: opcode, dest, rows, lanes, collapse_uniform",
+    "format table and rows, offset and limit",
+    "the identity and numeric gates, and the register cost",
+    "a faulting run's refusal (REFUSED_RUN, CUDA error 700)",
+    "capture_mode crash: stopped warps, last row, suspects",
+    "run sanitize: memcheck mapped to the SASS row and source line",
+    "sanitize initcheck: clean on a faulting run",
+    "A/B kernels in one file: the faulting kernel and its fix",
+    "plan shapes for sanitizer runs"
+  ],
+  "hardware": [
+    "bf16 to f32 is a 16-bit shift (PRMT)",
+    "an f32 pair to bf16x2 is one F2FP.BF16.F32.PACK_AB",
+    "unsigned index arithmetic wraps at 2^32 (IMAD.WIDE.U32)",
+    "an overrun into a neighbouring buffer does not fault"
+  ],
+  "steps": [
+    {
+      "id": "embed_trace",
+      "what": "sass_trace of warp 0: the capture, its gates, and what it cost in registers",
+      "tool": "sass_trace",
+      "args": {
+        "function": "embed_scale",
+        "warps": {
+          "first": 0,
+          "count": 1
+        },
+        "limit": 1,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/summary/records",
+          "equals": 27
+        },
+        {
+          "at": "/sasstrace/traces/0/lost",
+          "equals": 0
+        },
+        {
+          "at": "/sasstrace/numeric/compared",
+          "equals": 3
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/warps",
+          "/capture_mode",
+          "/ring_bytes",
+          "/sasstrace/summary",
+          "/sasstrace/profile",
+          "/sasstrace/identity/kept",
+          "/sasstrace/identity/inserted",
+          "/sasstrace/identity/regcount",
+          "/sasstrace/numeric",
+          "/sasstrace/plan/rows",
+          "/sasstrace/plan/slots",
+          "/sasstrace/plan/warp_limits"
+        ]
+      }
+    },
+    {
+      "id": "embed_hex",
+      "what": "the whole warp on lanes 0 to 3, every word as hex, which is what the registers literally hold",
+      "tool": "sass_trace_get",
+      "args": {
+        "run_id": {
+          "$from": "embed_trace",
+          "at": "/run_id"
+        },
+        "format": "table",
+        "as": "hex",
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/page/total",
+          "equals": 27
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "embed_auto",
+      "what": "as auto: each record read by its opcode (FMUL as f32, F2FP.BF16 as bf16x2, the rest as hex)",
+      "tool": "sass_trace_get",
+      "args": {
+        "run_id": {
+          "$from": "embed_trace",
+          "at": "/run_id"
+        },
+        "format": "table",
+        "as": "auto",
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "rows": [
+          17,
+          24
+        ],
+        "detail": "full"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "embed_index_math",
+      "what": "rows 9 to 16 as i32 with collapse_uniform: the index arithmetic, one number where all lanes agree",
+      "tool": "sass_trace_get",
+      "args": {
+        "run_id": {
+          "$from": "embed_trace",
+          "at": "/run_id"
+        },
+        "format": "table",
+        "as": "i32",
+        "collapse_uniform": true,
+        "rows": [
+          9,
+          17
+        ],
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/page/matched",
+          "equals": 10
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "embed_loads_bf16",
+      "what": "the LDG and F2FP records as bf16x2: the gathered word and the packed result, two bf16 each",
+      "tool": "sass_trace_get",
+      "args": {
+        "run_id": {
+          "$from": "embed_trace",
+          "at": "/run_id"
+        },
+        "format": "table",
+        "as": "bf16x2",
+        "opcode": [
+          "LDG",
+          "F2FP"
+        ],
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/page/matched",
+          "equals": 3
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "embed_floats",
+      "what": "registers R0, R2 and R9 in rows 19 to 23 as f32: the widened bf16 values, the products, and the packed word misread",
+      "tool": "sass_trace_get",
+      "args": {
+        "run_id": {
+          "$from": "embed_trace",
+          "at": "/run_id"
+        },
+        "format": "table",
+        "as": "f32",
+        "dest": "R0,R2,R9",
+        "rows": [
+          19,
+          24
+        ],
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/page/matched",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "embed_json_rows",
+      "what": "format rows: the record of row 17 (the table load) for lanes 0 and 1, as an object",
+      "tool": "sass_trace_get",
+      "args": {
+        "run_id": {
+          "$from": "embed_trace",
+          "at": "/run_id"
+        },
+        "format": "rows",
+        "as": "bf16x2",
+        "rows": [
+          17,
+          18
+        ],
+        "lanes": [
+          0,
+          1
+        ],
+        "detail": "full"
+      },
+      "capture": {
+        "keep": [
+          "/page"
+        ]
+      }
+    },
+    {
+      "id": "embed_page",
+      "what": "a page of 2 records from offset 24, of the 27",
+      "tool": "sass_trace_get",
+      "args": {
+        "run_id": {
+          "$from": "embed_trace",
+          "at": "/run_id"
+        },
+        "format": "table",
+        "offset": 24,
+        "limit": 2,
+        "lanes": [
+          0,
+          1
+        ],
+        "as": "auto",
+        "detail": "full"
+      },
+      "capture": {
+        "keep": [
+          "/page/offset",
+          "/page/count",
+          "/page/total",
+          "/page/limit",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "embed_other_warp",
+      "what": "another warp by block and warp (block 5, warp 3, which is global warp 43 and token 21), loads only, as i32",
+      "tool": "sass_trace",
+      "args": {
+        "function": "embed_scale",
+        "warps": {
+          "cta": 5,
+          "warp": 3
+        },
+        "format": "table",
+        "as": "i32",
+        "opcode": "LDG",
+        "collapse_uniform": true,
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/traces/0/lost",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/warps",
+          "/sasstrace/warps",
+          "/page/matched",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "crash_fault",
+      "what": "the plain run: the kernel faults, and the refusal says only that",
+      "tool": "run",
+      "args": {
+        "function": "blur5",
+        "detail": "standard"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_RUN"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "crash_trace",
+      "what": "sass_trace in crash mode on all 8 warps of block 0: what each warp wrote before the fault",
+      "tool": "sass_trace",
+      "args": {
+        "function": "blur5",
+        "capture_mode": "crash",
+        "warps": {
+          "cta": 0,
+          "warp": "all"
+        },
+        "format": "table",
+        "as": "hex",
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/stopped/trigger",
+          "equals": "error"
+        },
+        {
+          "at": "/sasstrace/stopped/warps/0/state",
+          "equals": "stopped"
+        },
+        {
+          "at": "/sasstrace/stopped/warps/0/last/next/sass",
+          "equals": "LDG.E.CONSTANT R0, [R2.64]"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/capture_mode",
+          "/warps",
+          "/sasstrace/summary",
+          "/sasstrace/stopped/trigger",
+          "/sasstrace/stopped/error",
+          "/sasstrace/stopped/reads",
+          "/sasstrace/stopped/warps/0",
+          "/sasstrace/warnings",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "crash_addresses",
+      "what": "the address rows of warp 0 on lanes 0 to 3: i - 2 and i - 1 wrap, and the addresses land 16 GB past x",
+      "tool": "sass_trace_get",
+      "args": {
+        "run_id": {
+          "$from": "crash_trace",
+          "at": "/run_id"
+        },
+        "warp": 0,
+        "rows": [
+          5,
+          13
+        ],
+        "dest": "R2,R3,R4,R5",
+        "format": "table",
+        "as": "hex",
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "detail": "full"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "crash_memcheck",
+      "what": "run with sanitize true: memcheck names the access, the threads and the addresses, with the SASS row and the source line",
+      "tool": "run",
+      "args": {
+        "function": "blur5",
+        "shape": "small",
+        "sanitize": true,
+        "detail": "standard",
+        "wait_s": 120
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "sanitizer_found"
+        },
+        {
+          "at": "/sanitizer/error_count",
+          "equals": 2
+        },
+        {
+          "at": "/sanitizer/faults/0/sass/text",
+          "equals": "LDG.E.CONSTANT R0, [R2.64]"
+        },
+        {
+          "at": "/sanitizer/faults/0/source/line",
+          "equals": 243
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/sanitizer_headline",
+          "/sanitizer/sanitizer_tool",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/sanitizer/faults/0",
+          "/sanitizer/faults/1/thread",
+          "/sanitizer/faults/1/address",
+          "/sanitizer/faults/1/detail",
+          "/sanitizer/line_note"
+        ]
+      }
+    },
+    {
+      "id": "crash_initcheck",
+      "what": "the wrong tool: initcheck on the same faulting run says clean, and the run still fails",
+      "tool": "run",
+      "args": {
+        "function": "blur5",
+        "shape": "small",
+        "sanitize": {
+          "tool": "initcheck"
+        },
+        "detail": "standard",
+        "wait_s": 120
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_RUN"
+        },
+        {
+          "at": "/sanitizer/status",
+          "equals": "clean"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/sanitizer_headline",
+          "/sanitizer/sanitizer_tool",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/outcome/note"
+        ]
+      }
+    },
+    {
+      "id": "edge_trace",
+      "what": "the last warp of the small shape (block 3, warp 7) on lanes 28 to 31: the right edge reads past x into y",
+      "tool": "sass_trace",
+      "args": {
+        "function": "blur5",
+        "shape": "small",
+        "capture_mode": "crash",
+        "warps": {
+          "cta": 3,
+          "warp": 7
+        },
+        "opcode": "IMAD.WIDE",
+        "format": "table",
+        "as": "hex",
+        "lanes": [
+          28,
+          29,
+          30,
+          31
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/stopped/trigger",
+          "equals": "error"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/warps",
+          "/sasstrace/summary/headline",
+          "/sasstrace/stopped/warps/0/state",
+          "/sasstrace/stopped/warps/0/last",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "fix_memcheck",
+      "what": "blur5_fixed under memcheck: clean, and the run completes",
+      "tool": "run",
+      "args": {
+        "function": "blur5_fixed",
+        "shape": "small",
+        "sanitize": {
+          "tool": "memcheck"
+        },
+        "detail": "standard",
+        "wait_s": 120
+      },
+      "expect": [
+        {
+          "at": "/sanitizer/status",
+          "equals": "clean"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/sanitizer_headline",
+          "/sanitizer/sanitizer_tool",
+          "/sanitizer/status",
+          "/sanitizer/error_count"
+        ]
+      }
+    },
+    {
+      "id": "fix_trace",
+      "what": "the fix in the SASS trace: warp 0's clamped indices (IMNMX) on lanes 0 to 3, as i32",
+      "tool": "sass_trace",
+      "args": {
+        "function": "blur5_fixed",
+        "shape": "small",
+        "warps": {
+          "first": 0,
+          "count": 1
+        },
+        "rows": [
+          6,
+          18
+        ],
+        "format": "table",
+        "as": "i32",
+        "lanes": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/traces/0/lost",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sasstrace/summary",
+          "/sasstrace/numeric",
+          "/text"
+        ]
+      }
+    }
+  ]
+}

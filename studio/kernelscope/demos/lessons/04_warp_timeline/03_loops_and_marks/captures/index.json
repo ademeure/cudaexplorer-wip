@@ -1,0 +1,430 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "gpu_type": "RTX-PRO-6000",
+     "loops": "immediate"
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "01_spmv_check_immediate.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "spmv_check_immediate",
+   "what": "loops immediate on sm_120a: ktime_check refuses it before any build, and names the modes that work"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "gpu_type": "RTX-PRO-6000",
+     "loops": "last",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "02_spmv_last.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "spmv_last",
+   "what": "loops last (the default): every loop point keeps its last firing; the headline says how much of a warp's life that leaves out"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "run_id": "rn_cd345c81c5a4262405a4132b",
+     "sql": "SELECT p.pc, p.loop, s.mark, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med_wait, max(s.wait) AS max_wait, t.n AS trips, t.wait AS sum_wait FROM stamps s JOIN points p ON p.id = s.point LEFT JOIN loop_totals t ON t.warp = s.warp AND t.point = s.point WHERE s.warp = 16 AND p.pc IN ('0x2b0', '0x300') GROUP BY p.pc, s.mark ORDER BY p.pc, min(s.fire)"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "03_spmv_last_sql.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "spmv_last_sql",
+   "what": "warp 16 (a 37-trip row) under last: one kept firing per loop wait, no trip count"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "gpu_type": "RTX-PRO-6000",
+     "loops": "ring",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "09_spmv_ring.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "spmv_ring",
+   "what": "loops ring: every firing into a per-warp shared-memory ring, sized by the plan"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "run_id": "rn_77f7fc09e6834faf528b436d",
+     "sql": "SELECT p.pc, p.loop, s.mark, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med_wait, max(s.wait) AS max_wait, t.n AS trips, t.wait AS sum_wait FROM stamps s JOIN points p ON p.id = s.point LEFT JOIN loop_totals t ON t.warp = s.warp AND t.point = s.point WHERE s.warp = 16 AND p.pc IN ('0x2b0', '0x300') GROUP BY p.pc, s.mark ORDER BY p.pc, min(s.fire)"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "10_spmv_ring_sql.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "spmv_ring_sql",
+   "what": "warp 16 under ring: 32 of its 37 firings kept, without firing numbers (the ring wrapped)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "run_id": "rn_77f7fc09e6834faf528b436d",
+     "sql": "SELECT code, text FROM warnings WHERE code IN ('ring_size', 'ring_wrapped')"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "11_spmv_ring_why.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "spmv_ring_why",
+   "what": "why: the auto ring size, and the warps it wrapped on"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "gpu_type": "RTX-PRO-6000",
+     "loops": "ring",
+     "plan_only": true,
+     "ring_bytes": 4096
+    },
+    "tool": "ktime"
+   },
+   "device": null,
+   "file": "12_spmv_ring_4k_plan.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "spmv_ring_4k_plan",
+   "what": "ring_bytes 4096 under the default register_mode: the plan shrinks it back (no GPU)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "gpu_type": "RTX-PRO-6000",
+     "loops": "ring",
+     "register_mode": "lower-occupancy",
+     "ring_bytes": 4096,
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "13_spmv_ring_4k.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "spmv_ring_4k",
+   "what": "ring_bytes 4096 with register_mode lower-occupancy: the ring keeps every firing"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "run_id": "rn_3e4dd98cdc8f9aed25d2a0e9",
+     "sql": "SELECT p.pc, p.loop, s.mark, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med_wait, max(s.wait) AS max_wait, t.n AS trips, t.wait AS sum_wait FROM stamps s JOIN points p ON p.id = s.point LEFT JOIN loop_totals t ON t.warp = s.warp AND t.point = s.point WHERE s.warp = 16 AND p.pc IN ('0x2b0', '0x300') GROUP BY p.pc, s.mark ORDER BY p.pc, min(s.fire)"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "14_spmv_ring_4k_sql.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "spmv_ring_4k_sql",
+   "what": "warp 16 under the 4 KiB ring: all 37 firings, numbered 0 to 36"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "csr_spmv",
+     "gpu_type": "RTX-PRO-6000",
+     "log_overflow": "cap",
+     "loops": "ring"
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "15_spmv_log_overflow.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "spmv_log_overflow",
+   "what": "log_overflow belongs to direct capture's firing log: here it is refused by name"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv"
+    },
+    "tool": "ktime_marks"
+   },
+   "device": null,
+   "file": "16_stage_marks.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_marks",
+   "what": "where each __mark__ landed: its SASS row, or why it has none"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv",
+     "gpu_type": "RTX-PRO-6000",
+     "loops": "ring",
+     "points": {
+      "kinds": [
+       "entry",
+       "exit"
+      ],
+      "marks": true
+     },
+     "summary_only": true,
+     "wait_s": 300,
+     "warps": {
+      "ctas": [
+       0,
+       0
+      ]
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "17_stage_cta0.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "stage_cta0",
+   "what": "the marks of one CTA (warps filter), every firing kept in the ring"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv",
+     "limit": 100,
+     "run_id": "rn_9183a9de18a5729903c0efe1",
+     "sql": "SELECT name, warp, fire, at, cycles FROM mark_ticks WHERE warp IN (0, 1) ORDER BY t"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "18_stage_ticks.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_ticks",
+   "what": "mark_ticks: every firing of every mark, the producer (warp 0) and one consumer (warp 1)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv",
+     "run_id": "rn_9183a9de18a5729903c0efe1",
+     "sql": "SELECT * FROM mark_intervals"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "19_stage_intervals.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_intervals",
+   "what": "mark_intervals: consecutive marks by median arrival, per warp that fired both"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv",
+     "limit": 100,
+     "run_id": "rn_9183a9de18a5729903c0efe1",
+     "sql": "SELECT warp, from_mark, from_fire, to_mark, to_fire, cycles FROM mark_steps WHERE warp = 0 ORDER BY t"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "20_stage_steps.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_steps",
+   "what": "mark_steps: the producer's own steps, tile by tile"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "gpu_type": "RTX-PRO-6000",
+     "name": "lesson_04_03_mark_rules",
+     "source": {
+      "$source": [
+       {
+        "new": "            asm volatile(\"bar.arrive 1, 256;\" ::: \"memory\");              // say so\n            __mark__(\"staged >x\");                      // tile t is in xs\n",
+        "old": "            __mark__(\"staged >x\");                      // tile t is in xs\n            asm volatile(\"bar.arrive 1, 256;\" ::: \"memory\");              // say so\n"
+       }
+      ]
+     }
+    },
+    "tool": "propose_version"
+   },
+   "device": null,
+   "file": "21_stage_mark_at_block_end.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_mark_at_block_end",
+   "what": "a mark must come before a statement in its block: one at a block's end is refused"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "gpu_type": "RTX-PRO-6000",
+     "name": "lesson_04_03_mark_rules",
+     "source": {
+      "$source": [
+       {
+        "new": "        float r;\n        __trace_diff__(in(acc), out(r)) {\n            __mark__(\"store\");\n            r = acc;\n        } else {\n            r = acc;\n        }\n        if (lane == 0) y[row] = r;\n",
+        "old": "        if (lane == 0) y[row] = acc;\n"
+       }
+      ]
+     }
+    },
+    "tool": "propose_version"
+   },
+   "device": null,
+   "file": "22_stage_mark_in_trace_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_mark_in_trace_diff",
+   "what": "a mark inside a __trace_diff__ body is refused: the body is one of two paths"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "both",
+     "function": "staged_gemv",
+     "run_id": "rn_9183a9de18a5729903c0efe1"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "23_stage_report.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_report",
+   "what": "the digest: the marks, the dependency edges, the critical chain"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv",
+     "limit": 100,
+     "run_id": "rn_9183a9de18a5729903c0efe1",
+     "sql": "SELECT * FROM edge_iters ORDER BY edge, iter"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "24_stage_edge_iters.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_edge_iters",
+   "what": "edge_iters: per edge and tile, its producers' ticks and the last one"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv",
+     "limit": 100,
+     "run_id": "rn_9183a9de18a5729903c0efe1",
+     "sql": "SELECT consumer, iter, count(*) AS firings, median(slack) AS med_slack, min(slack) AS min_slack, max(slack) AS max_slack FROM consumer_slack GROUP BY consumer, iter ORDER BY consumer, iter"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "25_stage_slack.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_slack",
+   "what": "consumer_slack, per consumer and tile: entered - inputs ready (< 0: it waited)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv",
+     "run_id": "rn_9183a9de18a5729903c0efe1",
+     "sql": "SELECT * FROM critical_chain WHERE iter = 2 ORDER BY seg"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "26_stage_chain.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_chain",
+   "what": "critical_chain of tile 2: what the iteration waited on, segment by segment"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv",
+     "gpu_type": "RTX-PRO-6000",
+     "loops": "ring",
+     "points": {
+      "kinds": [
+       "entry",
+       "exit"
+      ],
+      "marks": true
+     },
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "27_stage_grid.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "stage_grid",
+   "what": "the same marks over the whole grid (no warps filter)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "staged_gemv",
+     "run_id": "rn_c0d7ccfc20e77692cc412ff3",
+     "sql": "SELECT edge, iter, n, lateness, last_cta, last_warp, last_sm FROM edge_iters WHERE edge = 'x' ORDER BY iter"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "28_stage_grid_edges.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "stage_grid_edges",
+   "what": "over the grid, an iteration's producers are all 32 CTAs' warp 0: the last one is in any CTA"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "04-03_loops_and_marks",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

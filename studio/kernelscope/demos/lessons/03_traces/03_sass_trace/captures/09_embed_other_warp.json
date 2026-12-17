@@ -1,0 +1,41 @@
+{
+ "call": {
+  "args": {
+   "as": "i32",
+   "collapse_uniform": true,
+   "detail": "full",
+   "format": "table",
+   "function": "embed_scale",
+   "gpu_type": "L4",
+   "lanes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "opcode": "LDG",
+   "warps": {
+    "cta": 5,
+    "warp": 3
+   }
+  },
+  "tool": "sass_trace"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/page/matched": 2,
+  "/sasstrace/warps": {
+   "count": 1,
+   "first": 43
+  },
+  "/text": "warp 43: 2 of 2 matching record(s) (27 held) from offset 0\n  seq  row     pc dest      exec           l0          l1          l2          l3  sass\n   13   12   0xc0 R2    0xffffffff  = 1021 (4 lanes)                                 LDG.E.CONSTANT R2, [R2.64]\n   19   17  0x110 R4    0xffffffff   1051704723 -1088143820  1047576427  1037057870  LDG.E.CONSTANT R4, [R4.64]\n",
+  "/warps": {
+   "count": 1,
+   "first": 43
+  }
+ },
+ "step": "embed_other_warp",
+ "what": "another warp by block and warp (block 5, warp 3, which is global warp 43 and token 21), loads only, as i32"
+}

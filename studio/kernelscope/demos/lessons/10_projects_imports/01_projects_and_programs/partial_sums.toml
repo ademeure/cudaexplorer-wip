@@ -1,0 +1,14 @@
+# Stage 1 alone: 16 Mi floats holding 0, 1, ..., 15 over and over; 256 blocks.
+# Each block's partial is 491520 (65536 elements of mean 7.5); the program
+# sum_chain judges all 256 of them, by sha256 (a plan's [expected] would
+# need the 256 values written out).
+grid = 256
+block = 256
+
+[dims]
+n = 16777216
+
+[args]
+x = { fill = "seq", wrap = 16, n = "n" }
+partial = { fill = "zero", n = 256 }
+n = "n"

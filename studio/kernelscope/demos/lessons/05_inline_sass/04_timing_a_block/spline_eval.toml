@@ -1,0 +1,20 @@
+# Launch plan for spline_eval: 262144 points on a 1024-segment spline
+# (16 KB of coefficients, which stay in L2). seg[i] is the point's segment,
+# pos[i] its place in it.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+n = 262144
+segments = 1024
+
+[args]
+seg = { fill = "randint", n = "n", lo = 0, hi = "segments - 1", seed = 5 }
+pos = { fill = "rand", n = "n" }
+coef = { fill = "randn", n = "4 * segments" }
+y = { fill = "zero", n = "n" }
+n = "n"

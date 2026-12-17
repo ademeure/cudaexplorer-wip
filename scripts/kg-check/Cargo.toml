@@ -1,0 +1,19 @@
+# kg-check, the repository's secret judge: its own workspace, outside every other crate's.
+[workspace]
+
+[package]
+name = "kg-check"
+version = "0.1.0"
+edition = "2021"
+description = "The repository's secret judge (scripts/secret_lint.py)."
+
+# One dependency, the secret judge's regex engine, at the versions sass-isa/regen-rs/Cargo.lock already locks
+# (regex 1.13.0, regex-automata 0.4.15, regex-syntax 0.8.11, aho-corasick 1.1.4, memchr 2.8.0), so the crate
+# builds offline from the cargo cache of any box that builds regen-rs.
+[dependencies]
+regex = "1.13"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

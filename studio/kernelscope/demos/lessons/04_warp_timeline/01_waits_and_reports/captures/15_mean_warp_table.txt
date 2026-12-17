@@ -1,0 +1,35 @@
+# the 8 slowest and 4 median warps as TSV; each cell the gap since the previous point
+# ktime_report {"run_id": "rn_3813621fa2ba8cc61e0bd6f0", "warp_table": "slowest:8,median:4"}
+# recorded 2026-10-16 (sm_89 build)
+
+# masked_mean L4 sm_89 grid 512x1x1 block 256x1x1, detailed: 4096 warps (4096 timed) of 4096
+# cycles @2.004 GHz; t0,end = entry/exit stamp from the grid's first entry stamp (globaltimer x clock, 1024 ns tick across SMs); cy = exit - entry; blank = none
+# p<id> = gap: the previous p column's last stamp (entry first) to this point's last stamp, its wait inside; columns by median last stamp, exits last, so a row sums to its exit stamp; <0: this warp got there first. p50 = column medians (need not sum)
+# a loop point's cell is its LAST firing (every loop mode); the earlier iterations fall in the gap of the loop's first column. p<id>n = firings (stats: the loop's trips); p<id>w = wait over every firing: the capture's sum word (totals) or a ring that kept every firing; blank otherwise; every kept firing: --warp-long
+# w_<class> = the warp's recorded waits summed (post - pre - const; a point of several classes counts in each: do not add them); PARTIAL: loop points [2] add only their kept firing; after the exit stamp runs the exit store block (40 rows, instrumentation, in no column); report medians: exit stamp->block start 110, block start->end stamp 131
+# p9 r5 0x50 sb_wait IMAD R0, R0, c[0x0][0x0], R5 [other]
+# p3 r12 0xc0 sb_wait ISETP.GE.AND P0, PT, R4, R9, PT [global-load]
+# p12 r14 0xe0 region MOV R5, RZ
+# p11 r22 0x160 region IMAD.MOV.U32 R3, RZ, RZ, R6 [loop last]
+# p2 r29 0x1d0 sb_wait FADD R0, R3, R0 [global-load; loop last]
+# p5 r40 0x280 sb_wait FADD R2, R3, R2 [other]
+# p6 r42 0x2a0 sb_wait FADD R5, R2, R5 [other]
+# p7 r46 0x2e0 sb_wait FADD R4, R5, R4 [other]
+# p8 r48 0x300 sb_wait FADD R9, R4, R9 [other]
+# p1 r52 0x340 exit EXIT
+# cols: 10 of 14 points, the exits + largest median gaps (--warp-points all|ids). rows: slowest:8,median:4 = 12 (sel: slow med fast samp late sm cta all id); more: --warp-table sample:N|latest:N|sm:K|cta:A-B|all|all@OFFSET|ids, --by-sm
+# past 256 rows, or any other question: lineinfo-split ktime-sql DOC "SELECT ..." or /mcp ktime_query {run_id, sql}
+sel	warp	cta	sm	t0	end	cy	p9	p3	p12	p11	p2	p5	p6	p7	p8	p1	w_gld	w_oth
+p50						60847	833	1541.5	36	57267	1425.5	101	30	36	28	14	2897.5	129.5
+slow	1466	183	6	24	142588	142564	888	1718	34	138893	819	104	30	36	28	14	2370	145
+slow	1892	236	40	660	142588	141928	849	1734	60	138373	706	87	30	45	30	14	2387	155
+slow	2387	298	25	861	140511	139650	804	1804	26	136099	707	100	32	36	28	14	2304	146
+slow	735	91	3	1313	138484	137171	922	1598	68	133629	739	106	31	36	28	14	2178	125
+slow	720	90	3	402	136425	136023	941	1544	46	132586	678	117	30	39	28	14	2078	122
+slow	2331	291	21	942	136432	135490	833	1707	63	130014	2678	87	30	36	28	14	4217	143
+slow	723	90	3	1614	136432	134818	937	1547	30	131313	770	113	30	36	28	14	2163	142
+slow	2288	286	17	1674	136432	134758	804	1363	18	130975	1376	104	30	36	29	23	2687	144
+med	2907	363	25	85793	146690	60897	45	758	259	58315	1308	104	30	36	28	14	2013	114
+med	2898	362	24	85833	146686	60853	46	808	36	59087	660	106	32	36	28	14	1403	122
+med	328	41	26	1727	62568	60841	1008	1688	34	56213	1703	87	30	36	28	14	3224	137
+med	3628	453	21	98166	158996	60830	82	678	28	59271	559	104	30	36	28	14	1176	156

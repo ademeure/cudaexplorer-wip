@@ -276,7 +276,7 @@ def _verify_walk_off() -> bool:
 
 
 def _regflow_off() -> bool:
-    """regflow's legacy switch REGFLOW_NATIVE=0 (#5824), parsed as regflow_native.mode parses it. It promises
+    """regflow's legacy switch REGFLOW_NATIVE=0, parsed as regflow_native.mode parses it. It promises
     the legacy Python passes alone, with neither ctypes nor native_lib imported (test_regflow_native.py), and
     regflow classifies through sass_rw, so libsassrw is off too unless SASSRW_NATIVE asks for it."""
     return (os.environ.get("REGFLOW_NATIVE") or "").strip().lower() == "0"

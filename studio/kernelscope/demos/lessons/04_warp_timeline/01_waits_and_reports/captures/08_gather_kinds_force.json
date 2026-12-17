@@ -1,0 +1,106 @@
+{
+ "call": {
+  "args": {
+   "function": "embed_gather",
+   "gpu_type": "L4",
+   "points": {
+    "force": [
+     "0x260"
+    ],
+    "kinds": [
+     "bar"
+    ]
+   },
+   "quick": true,
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/headline": "wait at BAR.SYNC.DEFER_BLOCKING (0xd0) \u2014 median 1967 cy, 22.1% of median kernel time (2 of 2 wait points measured) [NVIDIA L4 <board>]",
+  "/points": [
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 3883,
+    "id": 0,
+    "kind": "sb_wait",
+    "max": 10149,
+    "med": 264,
+    "n": 8192,
+    "p95": 3312,
+    "pc": "0x260",
+    "producer": "LDG.E.CONSTANT R10, [R10.64]",
+    "producer_class": "vmem",
+    "producer_line": 72,
+    "producer_pc": "0x1b0",
+    "row": 38,
+    "share": 0.0297,
+    "text": "FMUL R15, R10, c[0x0][0x178]",
+    "total": 4403,
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 1,
+    "kind": "entry",
+    "pc": "0x0",
+    "row": 0,
+    "text": "MOV R1, c[0x0][0x28]",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 2,
+    "kind": "exit",
+    "pc": "0x2d0",
+    "row": 45,
+    "text": "EXIT",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "barsync"
+    ],
+    "fired": 8192,
+    "id": 3,
+    "kind": "bar",
+    "max": 10844,
+    "med": 1967,
+    "n": 8192,
+    "p95": 6105,
+    "pc": "0xd0",
+    "row": 13,
+    "share": 0.2212,
+    "text": "BAR.SYNC.DEFER_BLOCKING 0x0",
+    "warps": 8192
+   }
+  ],
+  "/summary/key_metrics/waits_planned": 2,
+  "/summary/selection": {
+   "anchors": {
+    "loop_exits": false,
+    "pcs": [],
+    "top_waits": 3
+   },
+   "classes": [],
+   "force": [
+    "0x260"
+   ],
+   "kinds": [
+    "entry",
+    "exit",
+    "bar"
+   ],
+   "quick": true,
+   "skip": []
+  }
+ },
+ "step": "gather_kinds_force",
+ "what": "points.kinds [bar] plus force 0x260: the barrier, and one wait asked for by its pc"
+}

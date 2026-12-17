@@ -71,10 +71,6 @@ STUDIO_POSTURE = {"KBOX_MCP_POSTURE": "trusted"}
 PY_ENV = {"PYTHONPATH": f"{R}/core:{R}/studio/kernelbox/python:{R}/studio/kerneltools/python:"
                         f"{R}/studio/cloud:{PY_ROOT}",
           "PYTHONDONTWRITEBYTECODE": "1", "KG_INSTALLER_ROOT": str(R)}
-# CUDA 13.5 throughout: the images' disassembler is 13.5.37 like their compilers, as scripts/dedicated.py
-# sets it for local servers (rsi_core.toolkit). A toolkit epoch already names its own.
-if not os.environ.get("KG_TOOLKIT_EPOCH"):
-    PY_ENV["KG_ORACLE_BUILD"] = os.environ.get("KG_ORACLE_BUILD") or "13.5.37"
 CONF = Path("/tmp/kgconf")                     # the token files deploy.py reads, this run only
 PENDING_URL = "https://kernelbox-not-deployed-yet.invalid/mcp"    # set once KernelBox is up
 PACKAGES = ("fast", "full")
@@ -1083,7 +1079,7 @@ def _install(a, ph, env, inf, kbox_secret, studio_secret, apps, state, modal, Th
     if getattr(a, "region", None) is None and recorded is not None:
         region = recorded
     region_said = ("" if region == DEFAULT_REGION else
-                   f", region {region}" if region else ", region unpinned (Modal picks it)")
+                   f", region {region}" if region else ", region unpinned (Modal picks it; requests still enter in us-east)")
     region_from = ("; the region" + ("" if region_said else f" {region}")
                    + " is the one the installer's record keeps for this studio"
                    if own_region and getattr(a, "region", None) is None else "")
@@ -1971,8 +1967,10 @@ def parser() -> argparse.ArgumentParser:
                          "KernelBox. A GPU studio made cpu-only leaves KernelBox as it is")
     ap.add_argument("--region", type=region_name, default=None, metavar="R",
                     help="the studio container's Modal region (default us-east; \"\" leaves it to "
-                         "Modal, since a pinned region costs 1.15-1.75x on the Starter plan; an "
-                         "update keeps the last run's)")
+                         "Modal, since a pinned region costs 1.15-1.75x on the Starter plan, but every "
+                         "request still enters Modal in us-east and travels on to wherever the container "
+                         "landed: for one in eu-west, about 70 ms more per small request and 270 ms more per "
+                         "CUDA edit; an update keeps the last run's)")
     ap.add_argument("--rotate-tokens", dest="rotate_tokens", choices=ROTATE, default=None,
                     help="install: replace these tokens of an installation before its redeploy (rotate_tokens)")
     ap.add_argument("--take-lease", action="store_true",

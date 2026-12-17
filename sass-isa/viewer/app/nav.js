@@ -1,6 +1,6 @@
 // Navigation: the hash in and out, views, the sidebar and the instruction drawer, correlation loading.
 import { decoderRequests } from '../hex.mjs';
-import { hashParts as timingHashParts, hideTimingLaw, isTimingPart, parseParts as timingParseParts } from '../timing_law.js?v=timing_law_v1';
+import { hashParts as timingHashParts, hideTimingLaw, isTimingPart, parseParts as timingParseParts } from '../timing_law.js?v=timing_law_v2';
 import { _internals as atlasPure } from '../atlas.js?v=atlas_v1';
 import { DATA_VER, FETCH_TIMEOUT_MS, archAssetUrl, archCapability, archManifestFirst, bestViewForArch,
   escapeHtml, lifecycle, lsGet, lsSet, ptxCorrCache, state, tileirCache, viewAvailable, xrayState } from './core.js';

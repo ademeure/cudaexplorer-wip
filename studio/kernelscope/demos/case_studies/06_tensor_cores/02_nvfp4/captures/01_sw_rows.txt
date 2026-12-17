@@ -1,0 +1,7 @@
+# the software encoder by opcode: the compares (FSETP) and the adds that count them
+# sass_range {"function": "nvfp4_quant_sw", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 469, both included (the UI's #1 -> #470) · 470 insns · 761 stall cy · SB waits 4 global load · 10 other · bank +2 cy on 2 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: IADD 192 · FSETP.GT.AND 64 · FSETP.GE.AND 48 · FMNMX 32 · LOP3.LUT 25 · FMUL 18 · SEL 16 · SHF.R.U32.HI 14 · IMAD.SHL.U32 12 · HFMA2 9 · MOV 8 · LDG.E.128.CONSTANT 4 · EXIT 2 · IMAD.U32 2 · IMAD.WIDE 2 · LDC 2 · LDC.64 2 · LDCU 2 · LDCU.64 2 · MUFU.RCP 2 · F2FP.F16.E4M3.UNPACK_B 1 · F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C 1 · HADD2.F32 1 · IADD.64 1 · IMAD 1 · ISETP.GE.AND 1 · S2R 1 · S2UR 1 · SHF.R.S32.HI 1 · STG.E.64 1 · STG.E.U8 1 · UFMUL 1

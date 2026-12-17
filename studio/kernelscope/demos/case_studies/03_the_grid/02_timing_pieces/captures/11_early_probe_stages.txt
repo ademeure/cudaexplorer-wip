@@ -1,0 +1,10 @@
+# its stages: the epilogue shrinks, the dot stage grows
+# ktime_query {"run_id": "rn_a49bc9fbb77393961c001020", "sql": "WITH t AS (SELECT warp, name, at FROM mark_ticks WHERE kind = 'mark' AND home = 1 UNION ALL SELECT warp, '(entry)', 0 FROM warps UNION ALL SELECT warp, '(exit)', cy FROM warps), s AS (SELECT warp, name, at, lead(at) OVER (PARTITION BY warp ORDER BY at, name = '(exit)') AS nxt FROM t) SELECT name AS stage_from, count(*) AS warps, median(nxt - at) AS med_cy, round(100.0 * sum(nxt - at) / (SELECT sum(cy) FROM warps), 1) AS pct_of_life FROM s WHERE nxt IS NOT NULL GROUP BY name ORDER BY median(at)"}
+# recorded 2026-10-19 (sm_89 build)
+
+stage_from	warps	med_cy	pct_of_life
+(entry)	11008	1361	1.2
+stage_x	11008	10503	7.5
+dot	11008	126521.5	88.4
+reduce	11008	1959	2
+epilogue	11008	791	0.9

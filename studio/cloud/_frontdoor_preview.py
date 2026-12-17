@@ -123,8 +123,8 @@ class _DoorPreviewMixin:
         preview lets visitors build (``snap``, the preview _route checked, Snapshot.takes_builds). The visitor's address
         is counted first, as for any preview request. Nothing is read of a request that is not a same-origin JSON POST
         (_own_page_post) of one plain length of at most door_preview.MAX_BUILD_BODY, which is read once; a build or a SASS
-        pane read over that comes gzipped, and is unpacked within door_preview.unpack_body's bounds. The snapshot
-        answers what it holds, the demo's own SASS columns; anything else goes to the serve, but never for a network the
+        pane read over that comes gzipped, up to door_preview.MAX_PACKED_BODY, and is unpacked within
+        door_preview.unpack_body's bounds. The snapshot answers what it holds, the demo's own SASS columns; anything else goes to the serve, but never for a network the
         door cannot tell (door_seen.client_network: a loopback peer with no forwarded address, which would count
         everyone as one), and nothing but the compiler's status ask while the box is busy (door_load.py). A network
         has door_preview.BUILDS builds in each window. It goes signed as a visitor of that network
@@ -143,10 +143,14 @@ class _DoorPreviewMixin:
         codings = self.headers.get_all("Content-Encoding") or []
         packable = path in door_preview.PACKED_PATHS
         packed = packable and codings == ["gzip"]
+        most = door_preview.MAX_PACKED_BODY if packed else door_preview.MAX_BUILD_BODY
         if self.command != "POST" or not self._own_page_post() or length is None \
-                or not 0 < length <= door_preview.MAX_BUILD_BODY or (packable and codings and not packed):
-            # a page's own build over the size says so in a few words (2026-12-16); any other request is not one
-            too_big = self.command == "POST" and length is not None and length > door_preview.MAX_BUILD_BODY
+                or not 0 < length <= most or (packable and codings and not packed):
+            # a page's own build over the size says so in a few words, a length too long for body_length
+            # too; any other request is not one
+            declared = (self.headers.get("Content-Length") or "").strip()
+            too_big = self.command == "POST" and (length > most if length is not None
+                                                  else declared.isascii() and declared.isdigit() and int(declared) > most)
             return refuse(400, door_preview.TOO_BIG if too_big else
                           f"A build in this preview is one JSON request of this page's, of at most "
                           f"{door_preview.MAX_BUILD_BODY >> 10} KiB.", "visitor_build_refused")
@@ -181,10 +185,11 @@ class _DoorPreviewMixin:
             network, refused = turn()
             if network is None:
                 return refused
-            # the whole cap is counted before unpacking, so builds unpacked at once never hold more than the room
-            room = self.body_room.take(door_preview.VISITOR_BUILD_SENDER, door_preview.VISITOR_BUILD_ROOM,
-                                       door_preview.MAX_UNPACKED_BUILD)
-            if room is None or not room.grow(door_preview.MAX_UNPACKED_BUILD):
+            # the whole cap and the gzip itself are counted before unpacking, so builds unpacked at once never hold
+            # more than the room
+            cap = door_preview.MAX_UNPACKED_BUILD + length
+            room = self.body_room.take(door_preview.VISITOR_BUILD_SENDER, door_preview.VISITOR_BUILD_ROOM, cap)
+            if room is None or not room.grow(cap):
                 return refuse(503, BODIES_BUSY, BODIES_BUSY_CODE, [("Retry-After", "5")])
         try:
             body = self._read(length)
@@ -193,7 +198,7 @@ class _DoorPreviewMixin:
                 if body is None:
                     return refuse(400, door_preview.TOO_BIG if why == "big" else
                                   "A build in this preview is one JSON request of this page's.", "visitor_build_refused")
-                room.grow(len(body) - door_preview.MAX_UNPACKED_BUILD)     # what it holds now, less than the cap
+                room.grow(len(body) - cap)                    # what it holds now, the JSON alone, less than the cap
                 del self.headers["Content-Encoding"]      # the serve gets the JSON itself (_relay copies the rest)
             else:
                 reply = snap.reply("POST", self.path, body)
@@ -224,7 +229,9 @@ class _DoorPreviewMixin:
         door_preview.isa_visitor_search takes, or a same-origin JSON POST of at most door_preview.MAX_BODY to one of
         door_preview.ISA_POSTS. The visitor's address is counted first, as for any preview request, and
         at most VISITOR_ISA_AT_ONCE visitors' reads go to the viewer at once, VISITOR_ISA_PER_ADDRESS of them from one
-        address. The snapshot answers what it holds (the Atlas pane's reads), as _preview does, and
+        address; the viewer's scripts and styles (door_preview.isa_code_file) take turns of their own kind,
+        VISITOR_ISA_FILES_AT_ONCE and VISITOR_ISA_FILES_PER_ADDRESS. The snapshot answers what it holds (the Atlas
+        pane's reads), as _preview does, and
         anything else goes unsigned, as an anonymous fetch does, to the viewer, which holds the ISA's schemas and its
         corpus and no person's kernels, files or searches."""
         length = door_preview.body_length(self.headers)
@@ -267,10 +274,14 @@ class _DoorPreviewMixin:
             return True
         # '' when the door cannot tell clients apart (_client_addr), and then only the count of all visitors holds
         addr = self._client_addr()
+        # a script or a style of the viewer's takes a turn of its own kind: an Atlas pane's frame loads about 30 of them
+        # before it can say ready, and behind other visitors' reads of the viewer's API they took it past the pane's
+        # 5 s, where it said "an older build"
+        files = body == b"" and door_preview.isa_code_file(route)
 
         def gone() -> bool:
             return _client_closed(self.connection)
-        if not _fd()._visitor_isa_take(addr, gone):
+        if not _fd()._visitor_isa_take(addr, gone, files):
             if gone():
                 self.close_connection = True             # its client left the line: there is nobody to tell
             else:
@@ -279,7 +290,7 @@ class _DoorPreviewMixin:
         try:
             self._proxy(_fd().VIEWER, target, ("public", ""), VIEWER_BASE, body)
         finally:
-            _fd()._visitor_isa_give(addr)
+            _fd()._visitor_isa_give(addr, files=files)
         return True
 
     def _visitor_isa_busy(self) -> None:

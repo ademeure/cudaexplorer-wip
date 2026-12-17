@@ -227,8 +227,9 @@ function initialArchSelection(params, schemaArchs, stored) {
    allEqual, spread, uniqueTo: archIdx|-1, missingFrom: archIdx|-1 } */
 /* Form-level status of one opcode id per arch: for every FORM some other arch
    models and this one does not, the oracle artifact says whether this arch prints
-   those bits under the same mnemonic ('covered'), does not ('no'), or was not
-   asked ('unverified'); null when neither applies. */
+   those bits under the same mnemonic ('covered'), does not ('no'), prints them
+   though this schema lacks the form ('gap'), or was not asked ('unverified');
+   null when neither applies. */
 function formStatuses(deriveds, op, shape, adj) {
   const per = deriveds.map(d => { const e = d.opcodes.get(op); return e && e.forms ? e.forms.get(shape) || null : null; });
   const union = new Set();
@@ -239,9 +240,10 @@ function formStatuses(deriveds, op, shape, adj) {
     for (const sig of union) {
       if (per[i].has(sig)) continue;
       const row = adj ? adj.get(adjKey('forms', op, sig, d.arch)) : null;
-      const st = !row ? 'unverified' : row.verdict === 'COVERED' ? 'covered'
+      const st = !row ? 'unverified' : row.verdict === 'COVERED' ? 'covered' : row.verdict === 'SCHEMA-GAP' ? 'gap'
         : CHAIN_REAL_VERDICTS.has(row.verdict) ? 'no' : 'unverified';
-      if (st === 'no' || (st === 'unverified' && worst !== 'no') || (st === 'covered' && worst === null)) worst = st;
+      const rank = { no: 3, gap: 2, unverified: 1, covered: 0 };
+      if (worst === null || rank[st] > rank[worst]) worst = st;
     }
     return worst;
   });
@@ -353,7 +355,7 @@ function computeOpcodeDetail(deriveds, op, adj = null) {
   const chains = mkTokens(chainUnion, 'chains');
   for (const c of chains) {
     c.status = deriveds.map(d => chainStatus(d, op, c.token, adj));
-    c.real = c.status.some(st => st === 'no' || st === 'unverified');
+    c.real = c.status.some(st => st === 'no' || st === 'gap' || st === 'unverified');
   }
   return { shapes,
            tokens: mkTokens(tokenUnion, 'tokens'),
@@ -366,22 +368,26 @@ function computeOpcodeDetail(deriveds, op, adj = null) {
    tone classes the label. A Map, never an object literal indexed by a status
    string — that inherits Object.prototype, so a status named 'toString' would
    read back a function. 'has', 'absent-op' and 'tok' are decided by the schemas;
-   'covered', 'no' and 'unverified' are the oracle's, because the page does NOT
-   infer printability from the schema's own tables (docs/VERIFY_THE_ARTEFACT.md)
-   — it consumes /api/xarch_adjudication from xarch_vocab_adjudicate.py. */
+   'covered', 'no', 'gap' and 'unverified' are the oracle's, because the page does
+   NOT infer printability from the schema's own tables: it reads
+   /api/xarch_adjudication. */
 const CHAIN_STATUS = new Map([
   ['covered', { cls: 'expr', glyph: '≈', tone: 'dim', word: 'spelled via separate fields on (nvdisasm prints it)',
     why: 'nvdisasm prints this combination here too (oracle artifact: COVERED) — the schema only spells it via separate fields' }],
   ['unverified', { cls: 'unv', glyph: '?', tone: 'unv', word: 'no oracle verdict yet for',
-    why: 'no oracle verdict for this combination yet (run tools/xarch_vocab_adjudicate.py --kind combos --artifact …) — shown, not hidden' }],
+    why: 'no oracle verdict for this combination yet — shown, not hidden' }],
   ['absent-op', { cls: 'absop', glyph: '·', tone: 'dim', word: 'instruction not modeled on',
     why: 'instruction not modeled — an opcode difference, not a vocabulary one' }],
   ['tok', { cls: 'off', glyph: '–', tone: 'dim', word: 'an atom is missing on',
     why: 'an atom of this combination is not in its vocabulary for this instruction — a token difference (see the token table), not a combination one' }],
+  ['gap', { cls: 'unv', glyph: '!', tone: 'neg', word: 'printed by nvdisasm but missing from the schema on',
+    why: 'nvdisasm prints this combination here, but this schema does not model it (oracle artifact: SCHEMA-GAP)' }],
   ['no', { cls: 'off', glyph: '–', tone: 'neg', word: 'not printed there per nvdisasm',
     why: 'nvdisasm does not print this combination for the witness word (oracle artifact)' }],
 ]);
-const CHAIN_REAL_VERDICTS = new Set(['SCHEMA-GAP', 'ORACLE-DIFFERS', 'ROUTES-ELSEWHERE', 'ORACLE-REJECTS']);
+// Verdicts that the other SM does not print the combination or form; SCHEMA-GAP is the opposite
+// finding (nvdisasm prints it, the schema lacks it), a real difference of the tables, shown as 'gap'.
+const CHAIN_REAL_VERDICTS = new Set(['ORACLE-DIFFERS', 'ROUTES-ELSEWHERE', 'ORACLE-REJECTS']);
 function adjKey(kind, opcode, token, arch) { return [kind, opcode, token, arch].join('\u0001'); }
 /* Rows for a stale arch (its served schema changed after the run) are dropped, so
    a stale artifact can never hide a row. */
@@ -415,6 +421,7 @@ function chainStatus(d, base, chain, adj) {
   const row = adj ? adj.get(adjKey('combos', base, chain, d.arch)) : null;
   if (!row) return 'unverified';
   if (row.verdict === 'COVERED') return 'covered';
+  if (row.verdict === 'SCHEMA-GAP') return 'gap';
   if (CHAIN_REAL_VERDICTS.has(row.verdict)) return 'no';
   return 'unverified';                        // NO-WORD: nothing to hand the oracle
 }
@@ -453,7 +460,7 @@ function computeVocabDiff(deriveds, field = 'vocab', includeCommon = false, adj 
       });
       // A row whose every absent SM simply lacks the INSTRUCTION is the opcode
       // difference again (·), for tokens and combinations alike.
-      row.real = row.status.some(st => st === 'no' || st === 'unverified');
+      row.real = row.status.some(st => st === 'no' || st === 'gap' || st === 'unverified');
       rows.push(row);
     }
   }
@@ -524,6 +531,124 @@ function hasSchema(entry) {
 }
 function displayArch(arch) { return String(arch || '').replace(/^sm_/, 'SM '); }
 
+function modifierWitnessKey(arch, op, token, absent) {
+  return JSON.stringify([arch, op, token, absent.slice().sort()]);
+}
+
+/* published cross-arch modifier evidence — api/modifier_xarch_evidence is the
+   publication-time proof inventory: unlike the interactive endpoint it covers
+   EVERY schema-derived claim, including the ones that failed certification, and
+   its _meta.status may itself say "incomplete". An unproven claim is displayed
+   with an explicit warning — never hidden, never allowed to look like "no data".
+   Absent artifact ⇒ null store ⇒ every path below degrades to live behaviour. */
+function modifierWitnessClaimKey(arch, op, token) {
+  return JSON.stringify([String(arch || '').toLowerCase(), String(op || ''),
+                         String(token || '')]);
+}
+
+/* Index by (arch, op, token) — ALL statuses, so the unproven population is
+   queryable. The server envelope is preferred where it carries numbers, but every
+   count is ALSO derived from the delivered rows: a disagreement between the two
+   is reported rather than smoothed over. */
+function modifierXarchIndex(payload) {
+  const claims = payload && Array.isArray(payload.claims) ? payload.claims : [];
+  const index = new Map();
+  const seen = { claims: claims.length, verified: 0, rejected: 0, inconclusive: 0 };
+  for (const row of claims) {
+    if (!row || typeof row !== 'object') continue;
+    const status = String(row.status || 'inconclusive');
+    if (status === 'verified') seen.verified++;
+    else if (status === 'rejected') seen.rejected++;
+    else seen.inconclusive++;
+    const key = modifierWitnessClaimKey(row.arch, row.op, row.token);
+    const bucket = index.get(key);
+    if (bucket) bucket.push(row); else index.set(key, [row]);
+  }
+  const meta = (payload && payload._meta) || {};
+  const env = (payload && payload.counts) || {};
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+  const counts = {};
+  let mismatch = false;
+  for (const field of ['claims', 'verified', 'rejected', 'inconclusive']) {
+    const declared = num(env[field]);
+    counts[field] = declared == null ? seen[field] : declared;
+    if (declared != null && declared !== seen[field]) mismatch = true;
+  }
+  counts.unproven = counts.rejected + counts.inconclusive;
+  const label = (payload && payload.publication) || meta.publication || null;
+  return {
+    index, meta, counts, seen, mismatch,
+    publication: (label && typeof label === 'object') ? label : null,
+    incomplete: payload?.incomplete === true
+             || String(meta.status || '') === 'incomplete',
+  };
+}
+
+/* The artifact row covering a rendered claim. A row covers the claim when every
+   architecture it claims absent-from includes the ones this render asks about. An
+   UNPROVEN row outranks a verified one: the warning is the fact that must not be
+   hidden, and a broader verified cohort cannot un-fail this claim. */
+function modifierXarchLookup(store, arch, op, token, absent) {
+  const rows = store && store.index
+    ? store.index.get(modifierWitnessClaimKey(arch, op, token)) : null;
+  if (!rows || !rows.length) return null;
+  const want = (absent || []).map(a => String(a).toLowerCase());
+  const covers = rows.filter(row => {
+    const have = (row.absent_archs || []).map(a => String(a).toLowerCase());
+    return want.every(a => have.includes(a));
+  });
+  if (!covers.length) return null;
+  return covers.find(row => String(row.status || '') !== 'verified') || covers[0];
+}
+
+/* Short badge-sized class for a failure: the FIRST clause of the server's
+   ';'-joined reason trail, which serve.py caps at 1024 chars. */
+function witnessErrorClass(error, limit = 96) {
+  const first = String(error == null ? '' : error).split(';')[0].trim();
+  if (!first) return 'no reason recorded';
+  return first.length > limit ? first.slice(0, limit - 1) + '…' : first;
+}
+
+/* Namespace-scoped absence: the token IS still decodable on that SM, under a
+   DIFFERENT mnemonic. The difference is real only inside this instruction's
+   namespace, and the row must say so. */
+function witnessRendersAs(result) {
+  const rows = result && Array.isArray(result.absent) ? result.absent : [];
+  return rows.filter(r => r && r.renders_as)
+             .map(r => ({ arch: String(r.arch || ''), rendersAs: String(r.renders_as) }));
+}
+
+/* How each verdict kind reads on a token link, keyed by the kind classifyModifier-
+   Evidence returns (plus 'unverified', its pre-artifact live form). A Map, never an
+   object literal indexed by a kind string — that inherits Object.prototype. */
+function classifyModifierEvidence(published, live) {
+  const pubStatus = published ? String(published.status || 'inconclusive') : null;
+  const liveStatus = live ? String(live.status || 'inconclusive') : null;
+  const proof = liveStatus === 'verified' ? live
+              : (pubStatus === 'verified' ? published : null);
+  const failed = (liveStatus !== null && liveStatus !== 'verified') ? live
+               : ((pubStatus !== null && pubStatus !== 'verified') ? published : null);
+  if (!proof && !failed) return { kind: 'pending', source: null, rendersAs: [] };
+  const link = row => (row && row.ic_hex && row.vk)
+    ? { vk: row.vk, ic_hex: row.ic_hex } : null;
+  if (proof) {
+    const base = {
+      source: liveStatus === 'verified' ? 'live' : 'published',
+      status: 'verified', link: link(proof), rendersAs: witnessRendersAs(proof),
+      proof, failed,
+    };
+    if (!failed) return { kind: 'verified', ...base };
+    return { ...base, kind: 'disputed', status: String(failed.status || 'inconclusive'),
+             errorClass: witnessErrorClass(failed.error) };
+  }
+  return {
+    kind: 'unproven',
+    source: (liveStatus !== null && liveStatus !== 'verified') ? 'live' : 'published',
+    status: String(failed.status || 'inconclusive'),
+    errorClass: witnessErrorClass(failed.error),
+    link: link(failed), rendersAs: [], proof: null, failed,
+  };
+}
 function pairFilterForComparison(currentMode, previousKey, pairRoute) {
   const key = Array.isArray(pairRoute) && pairRoute.length === 2
     ? pairRoute.join('\x1f') : '';
@@ -626,7 +751,17 @@ function vocabTokenRowHtml(r, linked, groupOp) {
   let ins = '—';
   let token = esc(r.token);
   if (disp.length) {
+    const arch0 = linked ? vocabLinkArch(r, disp[0]) : null;
+    // The family label is deliberately inert. The token becomes a deep link only
+    // after the server certifies exact bits on the owning SM and a different
+    // decode on every selected SM where the claim is absent.
     ins = esc(disp[0]);
+    if (arch0) {
+      const absent = state.order.filter((a, i) => !r.has[i] && a !== arch0);
+      token = `<a data-modifier-witness="1" data-witness-arch="${esc(arch0)}" ` +
+        `data-witness-op="${esc(disp[0])}" data-witness-token="${esc(r.token)}" ` +
+        `data-witness-absent="${esc(JSON.stringify(absent))}">${esc(r.token)}</a>`;
+    }
     if (disp.length > 1)
       ins += `<span class="op-more" title="${esc(disp.join(', '))}">+${disp.length - 1}</span>`;
   }

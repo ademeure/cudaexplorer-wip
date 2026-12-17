@@ -388,11 +388,30 @@ _PIPE_KEYS = ("pipe", "pipe_label", "subpipe", "subpipe_detail", "peak_inst_per_
               "latency_cy", "latency_kind", "status", "peak_evidence")
 
 
+# Where a pipe label comes from, as the page words it (atlas/timing.js pipeFrom): its basis, the arch
+# whose evidence gives it, and whether a copied label was assumed or confirmed. Its free text, method and
+# evidence stay out, because they can name records that do not ship.
+_PIPE_PROVENANCE_KEYS = ("basis", "from_arch", "assumed", "confirmed")
+
+
+def _pipe_provenance(pv):
+    return {k: pv[k] for k in _PIPE_PROVENANCE_KEYS if k in pv} if isinstance(pv, dict) else None
+
+
 def _timing_values(value):
-    """Retain the value, the unit and its applicability to this instruction."""
+    """Retain the value, the unit and its applicability to this instruction, and where it was measured
+    (the GPU, date and method timing/law_evidence.json gives it)."""
     if isinstance(value, dict):
         row = {}
         for key, child in value.items():
+            if key == "source" and isinstance(child, dict):
+                where = {k: child[k] for k in ("gpu", "date", "method") if isinstance(child.get(k), str)}
+                if where:
+                    row["source"] = where
+                continue
+            if key == "pipe_provenance" and _pipe_provenance(child):
+                row[key] = _pipe_provenance(child)
+                continue
             if key in {"evidence", "evidence_detail", "source", "record", "note", "experiment",
                        "provenance", "pipe_provenance", "subpipe_source", "method", "rounds",
                        "rounds_detail", "controls", "law", "batch", "flips", "samples", "_prov"}:
@@ -429,7 +448,9 @@ def build_op(inp: Inputs, mnemonic: str, *, with_rw: bool = True) -> "dict | Non
         "title": inp.descriptions.get(mnemonic) or gop.get("title") or "",
         "formula": gop.get("formula"), "summary": gop.get("text"),
         "category": pipe.get("category") or gop.get("category") or "Other",
-        "pipe": {k: pipe.get(k) for k in _PIPE_KEYS if pipe.get(k) is not None},
+        "pipe": {**{k: pipe.get(k) for k in _PIPE_KEYS if pipe.get(k) is not None},
+                 **({"pipe_provenance": _pipe_provenance(pipe.get("pipe_provenance"))}
+                    if _pipe_provenance(pipe.get("pipe_provenance")) else {})},
         "timing": _timing_values(timing),
         "timing_heads": _timing_values(timing_heads),
         "rows": int((inp.attest.get("mnemonics") or {}).get(mnemonic) or 0),

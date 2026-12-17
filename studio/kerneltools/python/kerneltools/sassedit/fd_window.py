@@ -123,6 +123,8 @@ def _open_window() -> bool:
     and else each at its own. False when either fd is closed or a step fails, and then the fds are as they
     were, or, when they cannot be pointed back, the window waits for the next block to close it. The caller
     has just flushed Python's streams (``written``)."""
+    if not hasattr(os, "memfd_create"):
+        return False    # an interpreter built without it (some uv-managed CPython builds): no window
     made: list = []
     swaps: list = []
     caps: dict = {}

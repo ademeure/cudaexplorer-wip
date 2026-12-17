@@ -1,0 +1,65 @@
+# Build artifacts (all go to build/)
+build/
+
+# Local example fixtures generated from the checked-in .h5 data, which is the tracked source
+examples/data/*.pt
+examples/data/mlp_cases/
+
+# Compiler intermediates (shouldn't exist outside build/, but just in case)
+*.o
+*.d
+*.i
+*.ii
+*.gpu
+*.ptx
+*.cubin
+*.fatbin
+
+# Python / uv
+__pycache__/
+*.egg-info/
+*.egg
+.pytest_cache/
+*.pyc
+dist/
+.venv/
+
+# IDE / editor
+compile_commands.json
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+
+# committed test fixtures: the sched_adv gate needs the exact ptxas bytes
+!tests/fixtures/sched_adv/**/*.cubin
+# committed test fixtures: forensic replay + inline-SASS probe bytes
+!tests/fixtures/*.cubin
+!tests/fixtures/inline_sass_probes/*.cubin
+# the sm_120a agent-audit cubins the text-edit tests read
+!tests/fixtures/sm120a_agent/*.cubin
+# the long-kernel-name fixture (a copy of cudaparsers' k_longname.sm_90a.cubin)
+!tests/workflow/data/k_longname.sm_90a.cubin
+# the MCP goldens' input kernel; fixtures/build.sh rebuilds it from add_one.cu
+!tests/mcp/golden/fixtures/add_one.sm_103a.cubin
+!tests/mcp/golden/fixtures/add_one.sm_120a.cubin
+
+# The MCP client's bearer token (scripts/_kbox_mcp.py DEFAULT_TOKEN_FILE) and
+# the transient Modal registry pulls land here. Never commit either.
+.kbox_mcp_token
+.modal_registry/
+.modal_registry_f64/
+# the pinned stress-validator noise cubin ships (plan.py checks its sha256)
+!python/kernelbox/stress/noise_sm_120a.cubin
+!python/kernelbox/stress/noise_sm_103a.cubin
+# KernelBox's generated fatbins ship (_fatbins.py; each one's record checks it)
+!python/kernelbox/seed_mix_fill.fatbin
+!python/kernelbox/bytes_check.fatbin
+!python/kernelbox/worker_l2.fatbin
+# the MCP goldens' tracked fixture cubins
+!tests/mcp/golden/fixtures/add_one.sm_75.cubin
+!tests/mcp/golden/fixtures/add_one.sm_80.cubin

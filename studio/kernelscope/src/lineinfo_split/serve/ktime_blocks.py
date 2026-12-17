@@ -275,7 +275,7 @@ def own_runs(ctx: dict, k: int, bound: Optional[int],
 def reported_runs(ctx: dict, k: int, found: List[Tuple[int, int]],
                   own: Optional[Dict[int, List[Dict[Tuple[int, str], int]]]]
                   ) -> set:
-    """#4994: the runs of ``found`` (block ``k``'s, from :func:`own_runs`) whose rows are exactly
+    """The runs of ``found`` (block ``k``'s, from :func:`own_runs`) whose rows are exactly
     one instance's rows in the apply's bind report (``own``, :func:`declared_rows`), by line
     and opcode, plus NOPs: own_runs' own test. Only their spans are the person's own code, so
     only they earn the NOP workaround (:func:`mark_served`). A block with no report, or one
@@ -562,7 +562,7 @@ def asks_every_block(body: dict) -> bool:
 
 
 def mark_served(selection, served: tuple):
-    """#4994: ``selection`` with the SassSpans at indices ``served`` marked ``served``: the
+    """``selection`` with the SassSpans at indices ``served`` marked ``served``: the
     spans :func:`expand_request` wrote for ``points.sass_blocks: true`` whose rows are exactly
     one instance's rows in the bind report (:func:`reported_runs`), so the person's own code.
     Only such spans earn the NOP workaround (ktime/points.py:_mark_nop_fix), and no request key

@@ -1,0 +1,310 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "scale_shift_sass",
+     "rows": [
+      36,
+      52
+     ]
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "01_ffma_marker_loop.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "ffma_marker_loop",
+   "what": "B's marker loop as nvcc compiled it: one marker store or load per binder"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "scale_shift_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "02_ffma_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "ffma_bind",
+   "what": "the dry run: each binder's register and the row the block will become"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "scale_shift_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "03_ffma_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "ffma_patch",
+   "what": "the patch: the control word the scheduler of record gave the FFMA, and the proof"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "scale_shift_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "04_ffma_patched_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "ffma_patched_sass",
+   "what": "the patched function: the marker rows are one FFMA"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "scale_shift_sass",
+     "idx": 40
+    },
+    "tool": "sass_deps"
+   },
+   "device": null,
+   "file": "05_ffma_deps.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "ffma_deps",
+   "what": "why the FFMA waits on scoreboards 0, 1 and 5"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "scale_shift_cuda",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "06_ffma_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "ffma_cuda",
+   "what": "A, the CUDA kernel: its outputs' digests and its time"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "scale_shift_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_2c9e0b638eabb44cbbefa7b2"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "07_ffma_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "ffma_same_as",
+   "what": "B, the SASS kernel, held to A's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "scale_shift_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "08_ffma_block_trace.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "ffma_block_trace",
+   "what": "the block trace: every binder's value, SASS side and else side, one warp"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "sigmoid_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "09_sigmoid_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sigmoid_bind",
+   "what": "the dry run: every binder's and every scratch name's register, where each scratch register came from, and the count it needs"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "sigmoid_sass",
+     "on_pressure": "strict"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "10_sigmoid_strict.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sigmoid_strict",
+   "what": "on_pressure strict: the count may not grow, so the sixth scratch register has nowhere to go; the refusal lists the pool"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "sigmoid_sass",
+     "on_pressure": "grow"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "11_sigmoid_grow.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sigmoid_grow",
+   "what": "on_pressure grow: the same placement as the default, the count raised from 10 to 11"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sigmoid_sass",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "12_sigmoid_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sigmoid_patch",
+   "what": "the patch (on_pressure auto, the default), verified before the reply: the new count is written into the cubin"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "sigmoid_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "13_sigmoid_patched_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sigmoid_patched_sass",
+   "what": "B patched: the block's rows with their registers (R8 is the grown one) and control spans"
+  },
+  {
+   "call": {
+    "args": {
+     "columns": [
+      "live"
+     ],
+     "dump_only": true,
+     "function": "sigmoid_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "14_sigmoid_live.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sigmoid_live",
+   "what": "nvdisasm's count of occupied registers on every row of B, and its declared count"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "sigmoid_cuda"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "15_sigmoid_cuda_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sigmoid_cuda_sass",
+   "what": "A, the same math as ptxas compiled it from CUDA"
+  },
+  {
+   "call": {
+    "args": {
+     "columns": [
+      "live"
+     ],
+     "dump_only": true,
+     "function": "sigmoid_cuda"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "16_sigmoid_cuda_live.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "sigmoid_cuda_live",
+   "what": "A's occupied registers per row and its declared count"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "sigmoid_cuda",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "17_sigmoid_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "sigmoid_cuda",
+   "what": "A, the CUDA kernel: its output's digest"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "sigmoid_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_017c525c026d04b302b3a4aa"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "18_sigmoid_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "sigmoid_same_as",
+   "what": "B, the SASS kernel, held to A's output bit for bit"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "05-01_first_blocks",
+ "recorded": "2026-10-17",
+ "schema": "kscope-lesson-captures@1"
+}

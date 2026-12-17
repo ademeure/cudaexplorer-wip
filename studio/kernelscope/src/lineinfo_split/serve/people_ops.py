@@ -127,5 +127,7 @@ def _op_workspaces(cfg, body: dict) -> Tuple[int, dict]:
                  "ttl_hours": pol["ttl_hours"], "max_mib": pol["max_mib"],
                  "results_hours": pol["results_hours"],
                  "workspaces": keeper.listing(), "likely_groups": keeper.likely_listing(),
+                 # whether each person's serve gets its own filesystem view and caps, which the owner's console warns of
+                 "person_isolation": "required" if keeper.require_person_isolation else "off",
                  # the owner's access log, by person, a removed workspace's person's included (person_usage.py)
                  "usage": keeper.usage.rows()}

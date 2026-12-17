@@ -705,6 +705,7 @@ function doIsaSearch() {
   if (q.length < 2) {
     if (status) status.textContent = q ? 'type at least 2 characters' : '';
     updateIsaComboBand('');
+    updateIsaFormsBand('');
     results.innerHTML = renderIsaLanding();
     return;
   }
@@ -723,7 +724,7 @@ function renderIsaResults(res, ms) {
   const status = document.getElementById('isaStatus');
   const results = document.getElementById('isaResults');
   const q = _isaState.lastQuery || '';
-  queueMicrotask(lifecycle.guard(() => updateIsaComboBand(q)));
+  queueMicrotask(lifecycle.guard(() => { updateIsaComboBand(q); updateIsaFormsBand(q); }));
   const kept = res.ops.items.length + res.tokens.items.length + res.vkeys.items.length;
   const filtered = res.ops.filtered + res.tokens.filtered + res.vkeys.filtered;
   const clearBtn = filtered && isaFiltersActive()
@@ -743,4 +744,91 @@ function renderIsaResults(res, ms) {
     : `<div class="isa-empty">All ${filtered} match${filtered === 1 ? '' : 'es'} for <code>${escapeHtml(q)}</code> are hidden by the active filters.${clearBtn}</div>`;
 }
 
-export { doIsaSearch, initIsaSearch };
+function _isaFormsBandEl() {
+  let band = document.getElementById('isaFormsBand');
+  if (!band) {
+    const results = document.getElementById('isaResults');
+    if (!results || !results.parentNode) return null;
+    band = document.createElement('div');
+    band.id = 'isaFormsBand';
+    results.parentNode.insertBefore(band, results.nextSibling);
+  }
+  return band;
+}
+
+function updateIsaFormsBand(q) {
+  const band = _isaFormsBandEl();
+  if (!band) return;
+  // an answer stays for the same query on the same architecture only; a cleared field forgets it
+  if (!q || !q.trim()) { band.innerHTML = ''; band.dataset.q = ''; band.dataset.fired = ''; return; }
+  const key = `${state.arch || state.archPrimary}\n${q}`;
+  if (band.dataset.q === key && band.dataset.fired === '1') return;
+  band.dataset.q = key; band.dataset.fired = '';
+  const label = state.publicInstall ? 'find plain text in all schema-legal forms' : 'search all schema-legal forms';
+  const hint = state.publicInstall
+    ? 'Try FFMA. “Any order” matches each word as plain text anywhere in the form.'
+    : `regex over every router-attributed form of the ${escapeHtml(displayArch(state.arch))} schema — including forms no compiler ever emitted`;
+  band.innerHTML =
+    `<div class="isa-forms-offer">` +
+    `<button type="button" class="ptx-toolbar-btn" id="isaFormsGo">⌕ ${label}</button>` +
+    ` <label class="isa-forms-anyorder"><input type="checkbox" id="isaFormsAnyOrder"> any order</label>` +
+    ` <span class="isa-forms-hint">${hint}</span>` +
+    `</div><div id="isaFormsOut"></div>`;
+  const go = band.querySelector('#isaFormsGo');
+  if (go) lifecycle.listen(go, 'click', () => runIsaFormsSearch(q, 0));
+}
+
+async function runIsaFormsSearch(q, offset) {
+  const band = _isaFormsBandEl();
+  const out = band && band.querySelector('#isaFormsOut');
+  if (!out) return;
+  const anyOrder = !!band.querySelector('#isaFormsAnyOrder')?.checked;
+  band.dataset.fired = '1';
+  out.innerHTML = `<div class="isa-forms-pending">searching the form index…</div>`;
+  let d;
+  try {
+    const r = await lifecycle.fetch(`/api/isa_forms?arch=${encodeURIComponent(state.arch || state.archPrimary)}`
+      + `&q=${encodeURIComponent(q)}&any_order=${anyOrder ? 1 : 0}&offset=${offset}&limit=50`);
+  if (!lifecycle.alive) return;
+    if (r.status === 404) {
+      out.innerHTML = `<div class="isa-forms-refused">This viewer does not serve the form search. The command line does: <code>uv run sass-isa/tools/isa_forms.py search --arch ${escapeHtml(state.arch || '')} --q '${escapeHtml(q)}'</code></div>`;
+      return;
+    }
+    d = await r.json();
+  if (!lifecycle.alive) return;
+  } catch (e) {
+  if (!lifecycle.alive) return;
+    out.innerHTML = `<div class="isa-forms-refused">form search unreachable: ${escapeHtml(String(e))}</div>`;
+    return;
+  }
+  if (!d.ok) {
+    out.innerHTML = `<div class="isa-forms-refused">REFUSED: ${escapeHtml(d.error || 'unknown')}`
+      + (d.remedy ? `<br>remedy: <code>${escapeHtml(d.remedy)}</code>` : '') + `</div>`;
+    return;
+  }
+  const badge = (r) => {
+    if (r.oracle === 'illegal' || r.oracle === 'mismatch')
+      return `<span class="form-badge form-defect" title="The schema calls this legal but nvdisasm ${r.oracle === 'illegal' ? 'refuses the word' : 'renders it differently'}: a schema defect, surfaced, not hidden">DEFECT:${r.oracle}</span>`;
+    if (r.prov === 'corpus')
+      return `<span class="form-badge form-corpus" title="Seen ${r.corpus_n.toLocaleString()} times in the historical sample. The count is per (variant, head); operand-modifier combinations are not jointly counted.">corpus ${r.corpus_n.toLocaleString()}</span>`;
+    if (r.prov === 'offcorpus' || r.oracle === 'ok')
+      return `<span class="form-badge form-oracle" title="Absent from the historical sample, but nvdisasm decodes it">oracle-verified</span>`;
+    return `<span class="form-badge form-hypothesis" title="Schema-legal, never witnessed, not yet oracle-checked: a hypothesis, not a fact">hypothesis</span>`;
+  };
+  const rows = (d.rows || []).map(r =>
+    `<div class="form-row">${badge(r)}<a class="form-vk" href="${buildOpHash(r.base, r.vk.split('|')[0])}">${escapeHtml(r.vk)}</a><code class="form-text">${escapeHtml(r.text)}</code></div>`).join('');
+  const shown = offset + (d.rows || []).length;
+  const more = d.total_matches > shown ? ` <button type="button" class="ptx-toolbar-btn" id="isaFormsMore">next 50</button>` : '';
+  const capNote = (d.capped && d.capped.length)
+    ? `<div class="isa-forms-caps">⚠ ${d.capped.length} variant${d.capped.length === 1 ? '' : 's'} exceeded the enumeration cap and are NOT searched: ${d.capped.map(c => escapeHtml(c.vk)).join(', ')}</div>` : '';
+  const zeroNote = (d.zero_legal && d.zero_legal.length)
+    ? `<div class="isa-forms-zero">${d.zero_legal.length} variants have ZERO router-legal forms (schema findings — see meta.json)</div>` : '';
+  const enumV = d.enumerator_version ? `enumerator v${d.enumerator_version}` : 'enumerator unversioned (pre-v3 build)';
+  out.innerHTML =
+    `<div class="isa-forms-head">showing <b>${(d.rows || []).length ? (offset + 1) + '–' + shown : 0}</b> of <b>${d.total_matches.toLocaleString()}</b> matches — searched <b>${d.total_forms.toLocaleString()}</b> forms exactly <span class="form-badge" title="Counts compare only between indexes built by the same enumerator version: what counts as a form changes between versions">${enumV}</span>${more}</div>`
+    + rows + capNote + zeroNote + `<div class="isa-forms-foot">${escapeHtml(d.granularity_note || '')}</div>`;
+  const moreBtn = out.querySelector('#isaFormsMore');
+  if (moreBtn) lifecycle.listen(moreBtn, 'click', () => runIsaFormsSearch(q, shown));
+}
+
+export { _isaFormsBandEl, doIsaSearch, initIsaSearch, updateIsaFormsBand };

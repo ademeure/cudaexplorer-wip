@@ -1,0 +1,38 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "splitk_atomic",
+    "shape": "shallow"
+   },
+   "b": {
+    "function": "splitk_bulk",
+    "shape": "shallow"
+   },
+   "bench": true,
+   "gpu_type": "RTX-PRO-6000",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 96.89600020647049,
+  "/b/median_us": 90.7519981265068,
+  "/gpu": {
+   "device": "RTX PRO 6000 Blackwell Server Edition",
+   "gpu_type": "RTX-PRO-6000",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -6.486217245254095,
+  "/timing/noise_pct": 2.111368753549383
+ },
+ "step": "shallow_pair",
+ "what": "atomics against the bulk reducer at shallow (8192 CTAs, 1024 adds into every output), in one dispatch, the bulk kernel's y held to the atomic kernel's within the plan's tolerance"
+}

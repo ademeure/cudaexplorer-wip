@@ -31,6 +31,11 @@ function forgetFailedPick(file) {
   } catch (e) {}
 }
 
+// A kernel of index.json by its artifact file, its file without .json, or its kernel name, else null.
+function kernelNamed(w) {
+  const ks = Object.values(KINDEX);
+  return ks.find(k => k.file === w) || ks.find(k => k.file === w + ".json") || ks.find(k => k.kernel === w) || null;
+}
 // #kernel=<x>: an artifact file, extensionless file, kernel name or source_sha16, resolved against index.json.
 // A failed deep link must not look like success, but a bare `#word` matching nothing is ignored (any anchor).
 function kernelFromHash() {
@@ -41,16 +46,12 @@ function kernelFromHash() {
     try { want = decodeURIComponent(raw); } catch (e) { want = raw; }
   }
   if (!want) return { file: null, status: "none" };
-  const ks = Object.values(KINDEX);
-  const named = (w) => ks.find(k => k.file === w)
-    || ks.find(k => k.file === w + ".json")
-    || ks.find(k => k.kernel === w);
-  const hit = named(want) || (bare && /^kernel[-:]./.test(want)
-    ? named(want.replace(/^kernel[-:]/, "")) : null);
+  const hit = kernelNamed(want) || (bare && /^kernel[-:]./.test(want)
+    ? kernelNamed(want.replace(/^kernel[-:]/, "")) : null);
   if (hit) return { file: hit.file, status: "ok" };
   if (bare) return { file: null, status: "none" };
   // sha256(source)[:16], kernelbox's viewer_url key: one source can build several entries, so only one match picks.
-  const shaHits = ks.filter(k => k.source_sha16 === want);
+  const shaHits = Object.values(KINDEX).filter(k => k.source_sha16 === want);
   if (shaHits.length === 1) return { file: shaHits[0].file, status: "ok" };
   if (shaHits.length > 1) return { file: null, status: "ambiguous", count: shaHits.length };
   return { file: null, status: "not-found", want };
@@ -272,6 +273,12 @@ function subjectFromHash() {
   }
   const hr = kernelFromHash();
   if (ph) { hr.func = ph.k; hr.version = ph.v; hr.look = ph.s || null; hr.pane = ph.pane; }
+  // A lone #k= names a function. While the page opens (the boot has not navigated, navSeen, and no kernel is on
+  // screen, which a share link's boot puts there without navigating), one that names a kernel is that kernel's link,
+  // and its load writes the canonical address (a script's "#k=<kernel>" once opened the default kernel instead); any
+  // other binds to the kernel the page opens (app.js navigateBoot). An edit after that does nothing, as before.
+  const lone = !navSeen && !DATA && hr.status === "none" && hr.func && !(ph && ph.share) ? kernelNamed(hr.func) : null;
+  if (lone) Object.assign(hr, { file: lone.file, func: null, status: "ok" });
   return hr;
 }
 

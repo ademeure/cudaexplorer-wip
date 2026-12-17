@@ -1,0 +1,280 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "class_stats_global",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "01_digest_first.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "digest_first",
+   "what": "the first run: no [expected], so it only ran; every buffer's whole-buffer digest"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "class_stats_global",
+     "gpu_type": "L4",
+     "same_as": "rn_d8d08f5cbd4ce719e68a899b"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "02_digest_again.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "digest_again",
+   "what": "the same run again, held to the first by same_as: the float sums differ"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "class_stats_global",
+     "gpu_type": "L4",
+     "same_as": "rn_d8d08f5cbd4ce719e68a899b",
+     "same_as_outputs": [
+      "count"
+     ]
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_digest_counts_only.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "digest_counts_only",
+   "what": "same_as_outputs: [\"count\"]: the integer counts are bit-identical"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "class_stats_global",
+     "gpu_type": "L4",
+     "input": {
+      "per_buffer": {
+       "val": {
+        "pattern": "randn",
+        "seed": 5
+       }
+      }
+     },
+     "same_as": "rn_d8d08f5cbd4ce719e68a899b"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_digest_other_inputs.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "digest_other_inputs",
+   "what": "other inputs (val drawn with seed 5): not comparable, never a match"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "class_stats_smem",
+     "gpu_type": "L4",
+     "same_as": "rn_d8d08f5cbd4ce719e68a899b",
+     "same_as_outputs": [
+      "count"
+     ]
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_across_smem.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "across_smem",
+   "what": "B, the shared-memory histogram, held to A's first run on count: identical across two kernels"
+  },
+  {
+   "call": {
+    "args": {
+     "version": "current"
+    },
+    "tool": "ref_set"
+   },
+   "device": null,
+   "file": "06_across_pin.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "across_pin",
+   "what": "pin this build as the kernel's reference"
+  },
+  {
+   "call": {
+    "args": {
+     "compare": true,
+     "detail": "standard",
+     "function": "class_stats_global",
+     "gpu_type": "L4",
+     "ref": "ref"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_across_compare.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "across_compare",
+   "what": "a compare run, the build against itself on one GPU: count identical, sum only within tolerance"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gelu_erf",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "08_gelu_erf_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "gelu_erf_rows",
+   "what": "A, the erf GELU, by opcode: a polynomial, about twice the rows"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gelu_tanh",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "09_gelu_tanh_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "gelu_tanh_rows",
+   "what": "B, the tanh GELU, by opcode: 4 MUFU.TANH, two 128-bit loads"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "gelu_erf",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_gelu_erf_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gelu_erf_run",
+   "what": "A at the check shape: every output stored in the run's .h5"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "gelu_tanh",
+     "gpu_type": "L4",
+     "same_as": "rn_6ce0a640ed3b1aba49e7de8c"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_gelu_tanh_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gelu_tanh_run",
+   "what": "B at the check shape, held to A by same_as: the bytes differ, as they must"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0.001,
+     "dataset_a": "out_y",
+     "path_a": "lessons__01-03_same_answer_9db57aa8/runs/rn_cbc36b99ae3ec86992515aab.h5",
+     "path_b": "lessons__01-03_same_answer_9db57aa8/runs/rn_6ce0a640ed3b1aba49e7de8c.h5",
+     "rtol": 0,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "12_gelu_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gelu_diff",
+   "what": "h5_diff of the two runs' out_y, erf as the reference (side b): every element within atol 1e-3"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "gelu_erf",
+     "gpu_type": "L4",
+     "shape": "big",
+     "sol": {
+      "bytes": 536870912
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "13_speed_erf_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "speed_erf_big",
+   "what": "A at shape big, timed, with sol: the share of the DRAM roof"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "gelu_tanh",
+     "gpu_type": "L4",
+     "shape": "big",
+     "sol": {
+      "bytes": 536870912
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_speed_tanh_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "speed_tanh_big",
+   "what": "B at shape big, timed, with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "vs": [
+      "rn_1c03b0663a1e1b637f9e32f7",
+      "rn_0beaaf543483c725518f9110"
+     ]
+    },
+    "tool": "bench_ledger"
+   },
+   "device": null,
+   "file": "15_speed_vs.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "speed_vs",
+   "what": "bench_ledger vs: the tanh run's time against the erf run's"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "01-03_same_answer",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

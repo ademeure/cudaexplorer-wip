@@ -1,0 +1,23 @@
+# Launch plan for alu_only (alu_only, alu_moves and fma_moves share it): one block per
+# SM (the L4 has 58 SMs), `warps` warps a block. The default, 4, is one warp per
+# scheduler; [sweep] runs 1 to 32. Every thread ends with r = 0.
+grid = "sms"
+block = "warps * 32"
+outputs = ["cycles", "wrong"]
+saved = { cycles = "n" }    # the .h5 keeps every thread's cycles, whose h5_stats the lesson reads
+
+[dims]
+sms = 58
+warps = 4
+n = "sms * warps * 32"
+
+[args]
+cycles = { fill = "zero", n = "n" }     # each thread's t1 - t0
+wrong = { fill = "zero", n = 1 }        # threads whose r is not 0
+
+[expected]
+wrong = [0]
+
+[sweep]
+points = []
+product = { warps = [1, 2, 4, 8, 16, 32] }

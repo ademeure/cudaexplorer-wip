@@ -543,7 +543,7 @@ def record_judgeable(rows) -> Tuple[bool, Optional[str]]:
     return True, None
 
 
-#: the record-only keys a reply leaves out: the basis, and its name before review round 1
+#: the record-only keys a reply leaves out: the basis, and its older name
 _RECORD_ONLY = (BASIS, "ref_basis")
 
 

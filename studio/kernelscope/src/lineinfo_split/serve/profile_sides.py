@@ -1,5 +1,5 @@
 """The ``sides`` profile preset: the counters that show whether a B200 or B300 kernel's L2 traffic
-crossed between the two die sides (LOCALITY_FULL.md at tag archive-tier1-20261129 row L15).
+crossed between the two die sides.
 
 ``profile {..., preset: "sides"}`` adds ``SIDES_METRICS`` to what the profile collects, and the
 reply's ``sides`` block reads them back: the L2 sectors that came over the LTC fabric (the link

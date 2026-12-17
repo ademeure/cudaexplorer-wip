@@ -1,0 +1,11 @@
+# registers R0, R2 and R9 in rows 19 to 23 as f32: the widened bf16 values, the products, and the packed word misread
+# sass_trace_get {"as": "f32", "dest": "R0,R2,R9", "detail": "full", "format": "table", "lanes": [0, 1, 2, 3], "rows": [19, 24], "run_id": "rn_0bd72978efc87c5a986cb071"}
+# recorded 2026-10-16 (sm_89 build)
+
+warp 0: 5 of 5 matching record(s) (27 held) from offset 0
+  seq  row     pc dest      exec            l0           l1           l2           l3  sass
+   22   19  0x130 R0    0xffffffff     -1.046875    -1.421875 -0.091308594    0.2265625  PRMT R0, RZ, 0x5410, R4.reuse
+   23   20  0x140 R2    0xffffffff     1.4765625  -0.28320312   -1.8984375       0.5625  PRMT R2, RZ, 0x7610, R4
+   24   21  0x150 R0    0xffffffff    -11.844038    -16.08668   -1.0330389     2.563262  FMUL R0, R0, c[0x0][0x178]
+   25   22  0x160 R9    0xffffffff     16.705397   -3.2040775   -21.478369    6.3639607  FMUL R9, R2, c[0x0][0x178]
+   26   23  0x170 R9    0xffffffff     16.844357   -3.2149355   -21.593513    6.3828297  F2FP.BF16.F32.PACK_AB R9, R9, R0

@@ -1,0 +1,7 @@
+# the reference's SASS by opcode: the decode (F2FP, HADD2.F32) beside the FFMAs
+# sass_range {"function": "fp8_tile_ffma", "opcodes": true}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 0 -> 250, both included (the UI's #1 -> #251) · 251 insns + 2 labels · 469 stall cy · SB waits 14 global load · 6 other · bank +60 cy on 55 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FFMA 64 · HADD2.F32 40 · F2FP.F16.E4M3.UNPACK_B 20 · SHF.R.U32.HI 12 · IMAD.WIDE 10 · LDG.E.CONSTANT 10 · IADD3 9 · LOP3.LUT 9 · CS2R 8 · STG.E.64 8 · IMAD 7 · LEA 6 · MOV 6 · S2R 6 · SHF.L.U32 6 · SHF.R.S32.HI 6 · IADD3.X 4 · IMAD.WIDE.U32 3 · LEA.HI 3 · BRA 2 · LEA.HI.X 2 · UIADD3 2 · ULDC.64 2 · EXIT 1 · ISETP.GE.AND 1 · ISETP.LE.AND 1 · SHF.L.U64.HI 1 · UIADD3.X 1 · UMOV 1

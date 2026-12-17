@@ -487,7 +487,7 @@ def _launch_signature(cfg, name, base, function, nthreads, body, plan_wire, *, p
         if body.get("version_id") and isinstance(err[1], dict) \
                 and err[1].get("code") == "unknown_function" \
                 and "matches no entry" in str(err[1].get("error") or ""):
-            # kernel-lab 003 small: a saved state is measured with the working
+            # a saved state is measured with the working
             # copy's launch, so its function is looked up in the working build (look_measure)
             err = (err[0], dict(err[1], hint=(
                 f"If the name is spelled right: version_id {body['version_id']} measures that "
@@ -1751,6 +1751,11 @@ def _prepare_launch(cfg: _OpConfig, body: dict, *, query=False, context=None, ar
     if mismatch:
         plan_reply = {**plan_reply, "launch_plan_mismatch": mismatch}
 
+    if not compare and not expected_map:
+        # a single run's worker hashes its output buffers whole even where it reads back a selection,
+        # so a later run's same_as can judge this one; a compare's verdict reads its digests as they
+        # were, and a plan's [expected] judges its outputs whole already
+        args_spec = run_digests.digest_outputs(args_spec, meta)
     return LaunchPreparation(
         cfg=cfg, context=context, default_launch=_default_dl, reference_default_launch=_ref_dl,
         reference_smem_reach=reference_reach,

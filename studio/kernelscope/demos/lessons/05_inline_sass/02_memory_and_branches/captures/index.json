@@ -1,0 +1,337 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "bias_residual_sass_ptr"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_ptr_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "ptr_bind",
+   "what": "the pointer kernel's dry run: four pointers in register pairs, three quads of scratch, and the descriptor the block has to make for itself"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bias_residual_sass_ptr",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "02_ptr_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "ptr_patch",
+   "what": "the pointer kernel's patch, verified before the reply: the count grows from 16 to 22"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "bias_residual_sass_ptr"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "03_ptr_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "ptr_sass",
+   "what": "the pointer kernel patched: the inserted LDCU.64 of the descriptor, three 128-bit loads, eight FADDs and two 128-bit stores"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "bias_residual_cuda",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "04_bias_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "bias_cuda",
+   "what": "bias_residual_cuda: the digests of y and h"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "bias_residual_sass_ptr",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_22e70ea6f0aeffcd46451757"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "05_ptr_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "ptr_same_as",
+   "what": "the pointer kernel held to bias_residual_cuda's y and h bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "bias_residual_sass_alias"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "06_alias_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "alias_bind",
+   "what": "the alias kernel's dry run: alias binders as 128-bit quads, and desc[AUTO] reusing the function's own descriptor"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bias_residual_sass_alias",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "07_alias_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "alias_patch",
+   "what": "the alias kernel's patch, verified before the reply: the count grows from 26 to 30"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "bias_residual_sass_alias"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "08_alias_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "alias_sass",
+   "what": "the alias kernel patched: nvcc's loads before the block, its stores after, and the block's LDG on the function's own descriptor"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "bias_residual_sass_alias",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_22e70ea6f0aeffcd46451757"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "09_alias_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "alias_same_as",
+   "what": "the alias kernel held to bias_residual_cuda's y and h bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "leaky_relu_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "10_leaky_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "leaky_bind",
+   "what": "leaky_relu_sass's dry run: VP_keep becomes P0, and the guard @!VP_keep becomes @!P0"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "leaky_relu_sass",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "11_leaky_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "leaky_patch",
+   "what": "leaky_relu_sass's patch, verified before the reply: the count stays at 10"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "leaky_relu_cuda",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "12_leaky_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "leaky_cuda",
+   "what": "leaky_relu_cuda: the digest of y"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "leaky_relu_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_ac4cf3233e3802b3ba054ba2"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "13_leaky_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "leaky_same_as",
+   "what": "leaky_relu_sass held to leaky_relu_cuda's y bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "masked_powi_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "14_powi_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "powi_bind",
+   "what": "masked_powi_sass's dry run: the predicates, the uniform loop counter, and the labels turned into branch distances"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "masked_powi_sass",
+     "rows": [
+      15,
+      34
+     ]
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "15_powi_marker_loop.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "powi_marker_loop",
+   "what": "masked_powi_sass's marker loop: the block holds an EXIT, so its marker code is fenced (MEMBAR.SC.CTA at both ends)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "masked_powi_sass",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "16_powi_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "powi_patch",
+   "what": "masked_powi_sass's patch, verified before the reply: the count stays at 10"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "masked_powi_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "17_powi_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "powi_sass",
+   "what": "masked_powi_sass patched: the guarded EXIT, R2UR, and the loop with its two BRA.U as nvdisasm labels them"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "masked_powi_cuda",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "18_powi_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "powi_cuda",
+   "what": "masked_powi_cuda (a masked thread returns): the digest of y"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "masked_powi_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_067e81c022681bc28d091ac3"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "19_powi_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "powi_same_as",
+   "what": "masked_powi_sass, whose masked threads EXIT inside the block, held to masked_powi_cuda's y bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "blocks": [
+      3
+     ],
+     "function": "masked_powi_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": null,
+   "file": "20_powi_trace_exit.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "powi_trace_exit",
+   "what": "a block trace of masked_powi_sass's block (block 3): refused, because an exiting thread never reaches the out-probes"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "05-02_memory_and_branches",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

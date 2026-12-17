@@ -1,0 +1,82 @@
+{
+ "call": {
+  "args": {
+   "function": "csr_spmv",
+   "gpu_type": "RTX-PRO-6000",
+   "loops": "immediate"
+  },
+  "tool": "ktime_check"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/blockers": [
+   {
+    "class": "plan",
+    "code": "ktime_arch",
+    "detail": {},
+    "fix": "the message names the fix",
+    "n_rows": 0,
+    "rows": [],
+    "severity": "refuses",
+    "why": "loops='immediate' stores every firing with USTGR, the uniform store, and sm_120a has none (its schema carries no USTGR form). Fix: use loops='ring' (every firing into a shared-memory ring, D14), or 'totals' / 'stats' / 'last'"
+   }
+  ],
+  "/code": "ktime_check_blocked",
+  "/facts/registers/loops": [
+   {
+    "chain": [],
+    "free_in_body": {
+     "P": 6,
+     "R": 3,
+     "UP": 7,
+     "UR": 59
+    },
+    "free_to_exit": {
+     "P": 6,
+     "R": 2,
+     "UP": 7,
+     "UR": 59
+    },
+    "idx": 40,
+    "line_table": "loops_and_marks.cu:84",
+    "pc": "0x280",
+    "rows": 10,
+    "source": "loops_and_marks.cu:71",
+    "text": "LDG.E.CONSTANT R11, desc[UR6][R8.64]"
+   },
+   {
+    "chain": [],
+    "free_in_body": {
+     "P": 7,
+     "R": 17,
+     "UP": 7,
+     "UR": 61
+    },
+    "free_to_exit": {
+     "P": 7,
+     "R": 17,
+     "UP": 7,
+     "UR": 61
+    },
+    "idx": 68,
+    "line_table": "loops_and_marks.cu:93",
+    "pc": "0x440",
+    "rows": 1,
+    "source": "loops_and_marks.cu:74",
+    "text": "BRA 0x440"
+   }
+  ],
+  "/facts/smem/ring": {
+   "allocation_with_min_ring": 1664,
+   "fits": true,
+   "min_bytes_per_cta": 512,
+   "min_bytes_per_warp": 64,
+   "plans_on_arch": true
+  },
+  "/summary": "1 blocker(s) refuse every build: 1 plan (refuses)"
+ },
+ "step": "spmv_check_immediate",
+ "what": "loops immediate on sm_120a: ktime_check refuses it before any build, and names the modes that work"
+}

@@ -38,6 +38,7 @@ def test_notice_links_point_to_files_in_the_tree():
             assert (path.parent / target).exists(), f"{path.name} links to {target}, which is missing"
 
 
+@pytest.mark.tree_scan
 def test_every_license_text_is_listed_in_the_notices():
     linked = {(ROOT / t).resolve() for t in local_links(NOTICES)}
     for name in tracked():
@@ -45,6 +46,7 @@ def test_every_license_text_is_listed_in_the_notices():
             assert (ROOT / name).resolve() in linked, f"THIRD_PARTY_NOTICES.md does not link {name}"
 
 
+@pytest.mark.tree_scan
 def test_vendored_components_carry_their_license_and_a_notice():
     linked = [(ROOT / t).resolve() for t in local_links(NOTICES)]
     components = {}
@@ -61,6 +63,7 @@ def test_vendored_components_carry_their_license_and_a_notice():
             f"THIRD_PARTY_NOTICES.md does not mention {component}"
 
 
+@pytest.mark.tree_scan
 def test_minified_bundles_sit_beside_their_notices():
     for name in tracked():
         if name.suffix in (".js", ".mjs", ".css") and "vendor" not in name.parts:

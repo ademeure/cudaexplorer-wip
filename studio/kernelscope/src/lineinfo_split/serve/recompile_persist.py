@@ -913,7 +913,7 @@ def _finish(cfg: _OpConfig, prep: dict, done: _Committed, elapsed_ms: int, merge
         phase_a_outcome = _phase_a_outcome(prep, art)
     with stages.span("persist:panes_compare"):
         early_view = prep.pop("_parts_art", None)
-        panes_same = _panes_unchanged(early_view, art)
+        panes_same, compared_view = _panes_verdict(early_view, art, prep.pop("_preview_published", False))
         asked_held = panes_same is True and prep.get("panes_if_changed") is True
         held_view = _first_view(early_view, prep.pop("_partial_art", None)) if asked_held else None
     with stages.span("persist:kernels"):
@@ -965,6 +965,7 @@ def _finish(cfg: _OpConfig, prep: dict, done: _Committed, elapsed_ms: int, merge
         **({"phase_a_outcome": phase_a_outcome} if phase_a_outcome else {}),
         **({"verdict_unrecorded": True} if prep.get("_verdict_unrecorded") else {}),
         **({"panes_unchanged": panes_same} if panes_same is not None else {}),
+        **({"panes_unchanged_view": compared_view} if compared_view else {}),
         # what verified/identical claim about: "all", or the symbols compared
         "verify_scope": art.get("verify_scope", "all"),
         "parse_mode": art.get("parse_mode"),
@@ -1187,8 +1188,22 @@ def _first_view(whole: dict, partial: Optional[dict]) -> Optional[dict]:
     return partial if same else None
 
 
+def _panes_verdict(early_view, art: dict, preview_published: bool) -> Tuple[Optional[bool], Optional[str]]:
+    """The reply's ``panes_unchanged`` and ``panes_unchanged_view``: whether the panes equal the early
+    parts view, and that view's id, which the page must be showing to adopt the verdict in place
+    (webui/app.js adoptVerdict). A build that published NVRTC's preview claims neither: a page that
+    predates the view id (a tab left open across a deploy) adopted the verdict over whatever parts
+    view it held, the preview's rows too, so such a build sends the panes whole and every page
+    replaces its rows."""
+    if preview_published:
+        return None, None
+    same = _panes_unchanged(early_view, art)
+    return same, (early_view.get("view_id") if same is True else None)
+
+
 def _panes_unchanged(early_view, art: dict) -> Optional[bool]:
-    """Did the panes change from the early parts view? None when there was none to compare.
+    """Did the panes change from the early parts view? None when there was none to compare, and
+    for a view of one function or NVRTC's preview, which are not what the artifact is compared with.
 
     The panes are compared as Python values, in C. On JSON data that is the comparison of their
     sorted JSON text, except that 1 and 1.0, which the page parses to the same number, compare
@@ -1196,7 +1211,7 @@ def _panes_unchanged(early_view, art: dict) -> Optional[bool]:
     other, since both views come from the same row and flow writers, and a NaN compares unequal
     (a changed answer, which costs the page only a read). Serializing both sides took 1.7 s on
     the live megakernel and 3.9 s on a loaded box, and this takes 0.3 s."""
-    if not isinstance(early_view, dict) or "partial" in early_view:
+    if not isinstance(early_view, dict) or "partial" in early_view or early_view.get("preview"):
         return None
     try:
         return all(early_view.get(k) == art.get(k) for k in _PANE_KEYS)

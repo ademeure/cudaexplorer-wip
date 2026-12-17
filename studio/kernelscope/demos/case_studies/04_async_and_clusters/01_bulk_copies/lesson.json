@@ -1,0 +1,839 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "The copy engine: cp.async.bulk and TMA, counted by an mbarrier",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "build reply: registers, shared memory",
+    "sass_textedit columns: bytes in flight",
+    "plan shapes",
+    "run {same_as, same_as_outputs} at big",
+    "bench with sol",
+    "bench_pair: one dispatch, ABBA rounds, 32 chained launches a sample, outputs \"same\"",
+    "bench_pair's no-call gate: a tensor map is other work (pair_work_differs)",
+    "ktime (mbar_wait)",
+    "tensor_map plan args and [buffers]",
+    "plan refusal: a box row not a multiple of 16 bytes"
+  ],
+  "hardware": [
+    "cp.async.bulk (UBLKCP.S.G)",
+    "mbarrier transaction counts (SYNCS.ARRIVE.TRANS64, SYNCS.PHASECHK)",
+    "uniform-register issue loop (ELECT, R2UR)",
+    "TMA tensor loads (UTMALDG.2D)",
+    "out-of-bounds zero fill",
+    "16-byte aligned box start",
+    "bytes in flight vs registers"
+  ],
+  "steps": [
+    {
+      "id": "kv_build",
+      "what": "the target's build: each kernel's registers and shared memory",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels"
+        ]
+      }
+    },
+    {
+      "id": "kv_ldg_sass",
+      "what": "the plain gather by opcode: one LDG.E.128 for the keys, inside a loop that is not unrolled",
+      "tool": "sass_range",
+      "args": {
+        "function": "kv_scores_ldg",
+        "opcodes": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "kv_ldg_ktime",
+      "what": "the plain gather's Warp Timeline at check: a wait per key",
+      "tool": "ktime",
+      "args": {
+        "function": "kv_scores_ldg",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "kv_bulk_sass",
+      "what": "the bulk gather by opcode: one UBLKCP, one expect_tx, one mbarrier wait, inside an ELECT loop",
+      "tool": "sass_range",
+      "args": {
+        "function": "kv_scores_bulk",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/UBLKCP.S.G",
+          "equals": 1
+        },
+        {
+          "at": "/opcodes/SYNCS.ARRIVE.TRANS64",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "kv_check_pair",
+      "what": "the bulk gather against the plain one at check (64 CTAs), in one dispatch on one board, 32 chained launches a sample, the bulk scores held to the plain ones",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "kv_scores_ldg"
+        },
+        "b": {
+          "function": "kv_scores_bulk"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 32
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "kv_bulk_ktime",
+      "what": "the bulk gather's Warp Timeline at check: one mbarrier wait",
+      "tool": "ktime",
+      "args": {
+        "function": "kv_scores_bulk",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "kv_wide_pair",
+      "what": "the same pair at wide (512 CTAs), 32 chained launches a sample",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "kv_scores_ldg",
+          "shape": "wide"
+        },
+        "b": {
+          "function": "kv_scores_bulk",
+          "shape": "wide"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 32
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "kv_ldg_big",
+      "what": "the plain gather at big (8192 CTAs, 256 MB of keys), timed with sol",
+      "tool": "run",
+      "args": {
+        "function": "kv_scores_ldg",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 270532608,
+          "gbps": 1541
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/digests",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec",
+          "/timing/sol/roof"
+        ]
+      }
+    },
+    {
+      "id": "kv_bulk_big",
+      "what": "the bulk gather at big, held to the plain one, timed with sol",
+      "tool": "run",
+      "args": {
+        "function": "kv_scores_bulk",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 270532608,
+          "gbps": 1541
+        },
+        "same_as": {
+          "$from": "kv_ldg_big",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec",
+          "/timing/sol/roof"
+        ]
+      }
+    },
+    {
+      "id": "kv_big_pair",
+      "what": "the same pair at big (8192 CTAs, 256 MB of keys), one launch a sample from a clean L2",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "kv_scores_ldg",
+          "shape": "big"
+        },
+        "b": {
+          "function": "kv_scores_bulk",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "unrolled_sass",
+      "what": "the unrolled plain gather by opcode: all 16 key loads",
+      "tool": "sass_range",
+      "args": {
+        "function": "kv_scores_ldg_unrolled",
+        "opcodes": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "ldg_bif",
+      "what": "the plain gather's global-load bytes in flight per warp, row by row: one key at a time",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "kv_scores_ldg",
+        "dump_only": true,
+        "columns": [
+          "bif"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "text": "/columns"
+      }
+    },
+    {
+      "id": "unrolled_bif",
+      "what": "the unrolled gather's bytes in flight per warp, row by row",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "kv_scores_ldg_unrolled",
+        "dump_only": true,
+        "columns": [
+          "bif"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "text": "/columns"
+      }
+    },
+    {
+      "id": "unrolled_ldg_pair",
+      "what": "the unrolled plain gather against the plain one at check, 32 chained launches a sample, held to its scores",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "kv_scores_ldg"
+        },
+        "b": {
+          "function": "kv_scores_ldg_unrolled"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 32
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "unrolled_bulk_pair",
+      "what": "the unrolled plain gather against the bulk one at check, 32 chained launches a sample",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "kv_scores_bulk"
+        },
+        "b": {
+          "function": "kv_scores_ldg_unrolled"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 32
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "SLOWER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "halo_ldg_sass",
+      "what": "the bounds-checked halo by opcode: the four edge tests",
+      "tool": "sass_range",
+      "args": {
+        "function": "halo_ldg",
+        "opcodes": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "halo_ldg_ktime",
+      "what": "the bounds-checked filter's Warp Timeline at check",
+      "tool": "ktime",
+      "args": {
+        "function": "halo_ldg",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "halo_tma_sass",
+      "what": "the TMA halo by opcode: one UTMALDG.2D and no edge test",
+      "tool": "sass_range",
+      "args": {
+        "function": "halo_tma",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/UTMALDG.2D",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "halo_tma_box66",
+      "what": "a 66-wide box (the halo exactly): refused by the plan, because a box row must be a multiple of 16 bytes",
+      "tool": "plan",
+      "args": {
+        "function": "halo_tma",
+        "source": "# Launch plan for halo_tma (docs/LAUNCH_PLAN.md): the same filter as halo_ldg,\n# with the image read through a tensor map (section 1.7). The kernel has no\n# pointer to the image, so [buffers] declares img, with the same fill as\n# halo_ldg's img. img_map describes it: 2-D, W x H floats, rows W * 4 bytes\n# apart, a 72 x 10 box. KernelBox encodes the map against img's buffer at\n# launch.\n#   check (the default shape): 1024 x 256; every output is read back.\n#   big: 8192 x 8192, 256 MB each way.\ngrid = \"(W / 64, H / 8, 1)\"\nblock = [64, 8, 1]\natol = 0\nrtol = 0\nreadback = { out = 262144 }\nbench = { benchtime = 0.3 }\ntrace = { warp = 0 }\n\n[buffers]\nimg = { dtype = \"float32\", fill = \"randn\", n = \"W * H\", seed = 5 }\n\n[dims]\nW = 1024\nH = 256\n\n[args]\nimg_map = { tensor_map = \"img\", dtype = \"float32\", global_dim = [\"W\", \"H\"], global_strides = [\"W * 4\"], box_dim = [66, 10] }\nw = { fill = \"randn\", n = 9, seed = 7 }\nout = { fill = \"zero\", n = \"W * H\" }\nW = \"W\"\nH = \"H\"\n\n[shapes.check]\nW = 1024\n\n[shapes.big]\nW = 8192\nH = 8192\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_broken"
+        },
+        {
+          "at": "/saved",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/error",
+          "/saved"
+        ]
+      }
+    },
+    {
+      "id": "halo_check_pair",
+      "what": "the TMA filter against the bounds-checked one at check, 32 chained launches a sample: both times, out held to out, and no call, because the work key counts a tensor map where the other side has a buffer",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "halo_ldg"
+        },
+        "b": {
+          "function": "halo_tma"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 32
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/why_code",
+          "equals": "pair_work_differs"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/why_code",
+          "/timing/why"
+        ]
+      }
+    },
+    {
+      "id": "halo_tma_ktime",
+      "what": "the TMA filter's Warp Timeline at check: one mbarrier wait",
+      "tool": "ktime",
+      "args": {
+        "function": "halo_tma",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "halo_ldg_big",
+      "what": "the bounds-checked filter at big (8192 x 8192), timed with sol",
+      "tool": "run",
+      "args": {
+        "function": "halo_ldg",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 536870912,
+          "gbps": 1541
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/digests",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec",
+          "/timing/sol/roof"
+        ]
+      }
+    },
+    {
+      "id": "halo_tma_big",
+      "what": "the TMA filter at big, held to the bounds-checked one, timed with sol",
+      "tool": "run",
+      "args": {
+        "function": "halo_tma",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 536870912,
+          "gbps": 1541
+        },
+        "same_as": {
+          "$from": "halo_ldg_big",
+          "at": "/run_id"
+        },
+        "same_as_outputs": [
+          "out"
+        ],
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec",
+          "/timing/sol/roof"
+        ]
+      }
+    },
+    {
+      "id": "halo_big_pair",
+      "what": "the same pair at big (8192 x 8192), one launch a sample from a clean L2, and no call for the same reason",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "halo_ldg",
+          "shape": "big"
+        },
+        "b": {
+          "function": "halo_tma",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/why_code",
+          "equals": "pair_work_differs"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/why_code",
+          "/timing/why"
+        ]
+      }
+    },
+    {
+      "id": "halo_x1_build",
+      "what": "this file with halo_tma's box starting at x - 1 instead of x - 4, built as a new version of the target",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "    const int x0 = blockIdx.x * TW - 4, y0 = blockIdx.y * TH - 1;\n    if (tx == 0 && ty == 0) {",
+                "new": "    const int x0 = blockIdx.x * TW - 1, y0 = blockIdx.y * TH - 1;\n    if (tx == 0 && ty == 0) {"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "04_async_and_clusters/01_bulk_copies/bulk_copies.cu"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/write_back"
+        ]
+      }
+    },
+    {
+      "id": "halo_x1_run",
+      "what": "the x - 1 box on the GPU: the TMA faults, so the run is refused",
+      "tool": "run",
+      "args": {
+        "function": "halo_tma",
+        "detail": "standard"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_RUN"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/code",
+          "/error",
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "halo_restore",
+      "what": "this file's text posted back: the project holds the lesson as written",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "04_async_and_clusters/01_bulk_copies/bulk_copies.cu"
+        }
+      ]
+    }
+  ]
+}

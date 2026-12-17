@@ -1,4 +1,7 @@
-"""Per-architecture timing results for the viewer."""
+"""The measured-silicon census: /api/measured and /api/measured_matrix, from measured/data/isa/<arch>/:
+solo-warp cadence, saturated 32-warp rate, NCU pipe attribution and producer->consumer latency pairs,
+each bound to the served schema, with the conditions each was measured under and when and on which GPU
+its batch ran (runs.json). State lives on `app.measured`."""
 from __future__ import annotations
 
 import functools
@@ -19,11 +22,36 @@ from viewer.server.http import _qs
 # Cadence (solo cy/op) is not a pipe peak. Stale legacy keys lose cadence; pipe may rekey only 1:1.
 # Encoded records bind by their exact 128-bit word.
 MEASURED_FILES = ("throughput.json", "pipeline.json", "latency.jsonl.gz",
-                  "manifest.summary.json")
-_THR_KEEP = ("variant", "base", "text", "mode", "cyop", "occ_cyop_agg", "occ_ops_per_cy")
-_PIPE_KEEP = ("variant", "base", "attributed", "attributed_ports", "multi_pipe", "fallback")
-_PIPE_CLASSIFY_KEEP = ("primary_pipe", "status")
-_LAT_KEEP = ("arch", "producer_op", "consumer_class", "latency_cy")
+                  "manifest.summary.json", "runs.json")
+
+_THR_KEEP = (
+    "variant", "base", "text", "unit", "batch", "mode", "block", "n_warps",
+    "n_warps_live", "cyop", "r2", "intercept", "steps", "M", "elapsed",
+    "expected_min_cyop", "pipe_floor_prior", "pipe_prior", "rate_vs_expected",
+    "reuse", "rf_parity_cost", "rf_parity_cost_reuse", "rf_parity_min",
+    "rf_reads", "y_cadence_floor", "parity_bound", "below_parity_bound",
+    "quality", "ops_measured_region", "occ_cyop_agg", "occ_ops_per_cy",
+    "occ_elapsed", "cyop_pooled_unreliable", "r2_pooled_unreliable",
+    "arch", "encoding", "encoding_unbound",
+)
+
+_PIPE_KEEP = (
+    "variant", "base", "text", "unit", "batch", "kernel", "attributed",
+    "attributed_ports", "q_corrected", "fractional", "multi_pipe", "fallback",
+    "prior", "prior_verdict", "n_warps", "copies", "ncu_profile_s",
+    "encoding", "encoding_unbound",
+)
+
+_PIPE_CLASSIFY_KEEP = ("primary_pipe", "status", "dispatch_ipc_smsp",
+                       "dispatch_ipc_sm", "throughput_inst_per_sm_cy",
+                       "total_inst")
+
+_LAT_KEEP = (
+    "unit", "arch", "gpu", "producer", "consumer", "producer_op",
+    "consumer_class", "dest", "latency_cy", "clean_cy", "island_cy",
+    "partial_cy", "max_gap_cy", "method", "block", "n_threads", "warm_steps",
+    "scoreboard", "note", "expect_kind",
+)
 
 
 def _pick(rec: dict, keys) -> dict:
@@ -87,6 +115,9 @@ def _measured_build(app, arch: str, dirpath: str) -> dict:
         vk_stale = EV._legality_schema_sha_reason(schema_path, want_sha)
     elif schema_path:
         vk_stale = "census declares no schema hash"
+
+    runs = _load_json_or_none(os.path.join(dirpath, "runs.json"), "run ledger",
+                              arch)
 
     by_vk: dict = {}
     by_base: dict = {}
@@ -181,14 +212,48 @@ def _measured_build(app, arch: str, dirpath: str) -> dict:
                     if not isinstance(rec, dict):
                         continue
                     out = _pick(rec, _LAT_KEEP)
-                    op = rec.get("producer_op", "")
+                    sw = rec.get("sweep")
+                    if isinstance(sw, list):
+                        # The gap ladder: each rung's gap, and how many of its lanes read the new value.
+                        out["ladder"] = [
+                            [s.get("gap_cy"), (s.get("verdict") or {}).get("ok"),
+                             (s.get("verdict") or {}).get("n")]
+                            for s in sw if isinstance(s, dict)]
+                    op = rec.get("producer_op") or str(
+                        rec.get("unit") or "").split("->")[0]
                     n_lat += 1
                     base_ent(str(op).split(".")[0])["latency"].append(out)
         except (OSError, json.JSONDecodeError, EOFError) as e:
             print(f"measured[{arch}]: latency unreadable ({e}) — absent",
                   file=sys.stderr)
 
-    meta = {"schema_sha": want_sha}
+    meta = {"arch": arch,
+            "path": os.path.relpath(dirpath, app.viewer_dir),
+            "schema_sha": want_sha,
+            "n_units": summary.get("n_units"),
+            "phases": summary.get("phases")}
+    # The latest batch says when, and on which GPU, the census last ran.
+    if isinstance(runs, list):
+        dated = [r for r in runs if isinstance(r, dict) and r.get("batch")]
+        if dated:
+            last = max(dated, key=lambda r: (str(r.get("date") or ""), str(r["batch"])))
+            meta["batch"] = last["batch"]
+            for k in ("gpu", "driver", "date"):
+                if last.get(k) is not None:
+                    meta[k] = last[k]
+    if not meta.get("gpu"):
+        for e in by_base.values():
+            for r in e["latency"]:
+                if r.get("gpu"):
+                    meta["gpu"] = r["gpu"]
+                    break
+            if meta.get("gpu"):
+                break
+    if vk_stale:
+        meta["variant_keys_suppressed"] = vk_stale
+    if enc_records or enc_refused:
+        meta["encoding"] = {"records": len(enc_records),
+                            "refused": len(enc_refused)}
     # Stale legacy pipe stays for verified rekeying, never cadence.
     pipe_by_census_vk = ({vk: v["pipe"] for vk, v in by_vk.items()
                           if isinstance(v, dict) and v.get("pipe")}
@@ -603,43 +668,84 @@ def _pipe_rekey(app, arch: str) -> dict:
 
 
 def _measured_entry(app, arch: str, vk: str, base: str) -> dict:
-    """Return only timings for the requested variant or opcode."""
+    """One per_arch answer; `available:false` (no census) is unknown, never fast or slow."""
     reg = census_view(app, arch)
     if reg is None:
         return {"available": False}
-    out = {"available": True}
-    if vk:
-        linked = _encoding_bind(app, reg, arch)["by_vk"].get(vk, {})
-        current = reg["by_vk"].get(vk, {})
+    out: dict = {"available": True}
+    if reg.get("vk_stale"):
+        out["variant_keys_suppressed"] = reg["vk_stale"]
+    bind = _encoding_bind(app, reg, arch)
+    v = (reg.get("by_vk") or {}).get(vk) if vk else None
+    bv = bind["by_vk"].get(vk) if vk else None
+    if v or bv:
         for slot in ("throughput", "saturated", "pipe"):
-            rec = linked.get(slot) or current.get(slot)
-            if not rec and slot == "pipe" and reg.get("vk_stale"):
-                rec = _pipe_rekey(app, arch)["map"].get(vk)
-            if not rec or base and rec.get("base") != base:
-                continue
-            if slot == "pipe":
-                item = _pick(rec, _PIPE_KEEP)
-                item["classify"] = _pick(rec.get("classify", {}), _PIPE_CLASSIFY_KEEP)
-                item["variant"] = vk
-                out[slot] = item
-            else:
-                recs = dict(current.get(slot + "_by_text") or {})
-                recs.update(linked.get(slot + "_by_text") or {})
-                selected = [_pick(row, _THR_KEEP) for row in recs.values()
-                            if not base or row.get("base") == base]
-                if len(selected) > 1:
-                    out[slot + "_records"] = selected
-                else:
-                    out[slot] = _pick(rec, _THR_KEEP)
-    pairs = reg["by_base"].get(base, {}).get("latency")
-    if pairs:
-        out["latency_pairs"] = pairs
-    out["has_any"] = len(out) > 1
+            rec = (bv or {}).get(slot) or (v or {}).get(slot)
+            # A record of another opcode than the one asked for is not this instruction's.
+            if rec is not None and not (base and rec.get("base") != base):
+                out[slot] = rec
+        for slot in ("throughput", "saturated"):
+            per = dict((v or {}).get(slot + "_by_text") or {})
+            per.update((bv or {}).get(slot + "_by_text") or {})
+            recs = [r for r in per.values() if not base or r.get("base") == base]
+            if len(recs) > 1:
+                out[slot + "_records"] = sorted(
+                    recs, key=lambda r: str(r.get("text") or ""))
+        if not base:
+            base = str((out.get("throughput") or out.get("saturated")
+                        or out.get("pipe") or {}).get("base") or "")
+    if bind.get("router_error"):
+        out["binding_router_error"] = bind["router_error"]
+    # Stale legacy pipe may rekey 1:1.
+    if reg.get("vk_stale") and vk and out.get("pipe") is None:
+        rk = _pipe_rekey(app, arch)
+        rec = (rk.get("map") or {}).get(vk)
+        if rec:
+            out["pipe"] = rec
+            if not base:
+                base = str(rec.get("base") or "")
+        elif rk.get("refused"):
+            out["pipe_rekey_refused"] = rk["refused"]
+    # Refusal diagnostics deduplicated by identity, bounded.
+    hits = [bind["refused"].get(vk) or ()] if vk else []
+    if base:
+        hits += [[r for r in rows if r.get("base") == base]
+                 for rows in bind["refused"].values()]
+    hits.append([r for r in (reg.get("enc_refused") or ())
+                 if (vk and r.get("census_vk") == vk)
+                 or (base and r.get("base") == base)])
+    refused, seen = [], set()
+    for r in (r for rows in hits for r in rows):
+        if id(r) not in seen:
+            seen.add(id(r))
+            refused.append(r)
+    if refused:
+        out["binding_refused"] = refused[:_ENC_REFUSED_MAX]
+        if len(refused) > _ENC_REFUSED_MAX:
+            out["binding_refused_total"] = len(refused)
+    b = (reg.get("by_base") or {}).get(base) if base else None
+    bb = bind["by_base"].get(base) if base else None
+    if b or bb:
+        if b and b.get("latency"):
+            out["latency_pairs"] = b["latency"]
+        sib = [p for p in ((b or {}).get("pipe") or [])
+               + ((bb or {}).get("pipe") or [])
+               if not out.get("pipe") or p.get("unit") != out["pipe"].get("unit")]
+        if sib:
+            out["pipe_siblings"] = sib
+        out["base_variants_measured"] = len(
+            set((b or {}).get("vks") or ()) | set((bb or {}).get("vks") or ()))
+    out["has_any"] = any(k in out for k in
+                         ("throughput", "saturated", "pipe", "latency_pairs",
+                          "pipe_siblings"))
     return out
 
 
 def api_measured(app, query_string: str) -> dict:
-    """Final per-variant cadence and pipeline, or per-opcode latency."""
+    """Measured silicon evidence for a variant key and/or an opcode.
+
+    Query — at least one of: vk=<variant_key> (throughput + pipe);
+    base=<OPCODE> (latency pairs). Optional arch=<sm> narrows to one arch."""
     q = _qs(query_string)
     vk, base = EV._q1(q, "vk"), EV._q1(q, "base")
     arch_q, archs, err = EV._axis_archs(app, q)
@@ -661,7 +767,103 @@ def api_measured(app, query_string: str) -> dict:
         return out
     per_arch = {a: _measured_entry(app, a, vk, base) for a in archs}
     return {"ok": True, "available": True, "vk": vk or None, "base": base or None,
-            "per_arch": per_arch}
+            "per_arch": per_arch,
+            "measured_on": [a for a, e in per_arch.items() if e.get("has_any")],
+            "quantities": {
+                "throughput.cyop":
+                    "solo-warp issue CADENCE, cy/op: one warp, block 32, warm "
+                    "lap, no other resident warp. NOT the unit's peak rate — a "
+                    "single warp cannot prove saturation.",
+                "saturated.occ_cyop_agg":
+                    "aggregate cy/op with 32 warps resident (1024-thread "
+                    "block), scope = per SM. A different physical quantity "
+                    "from cadence; the two are never combined.",
+                "pipe.attributed":
+                    "NCU port attribution measured on this variant; served "
+                    "beside pipes.json's inherited value, not instead of it.",
+                "latency_pairs.latency_cy":
+                    "producer->consumer resolve gap, cycles: the first stall "
+                    "gap at which the consumer reads the new value. Only "
+                    "meaningful as a PAIR.",
+                "latency_pairs.ladder":
+                    "the gap ladder: [gap_cy, lanes that read the new value, "
+                    "lanes] for each stall gap tried."},
+            "binding_states": _ENC_BINDING_STATES,
+            "meta": {a: (r.get("meta") or {}) for a in archs
+                     if (r := census_view(app, a)) is not None}}
+
+
+def api_measured_matrix(app, query_string: str = "") -> dict:
+    """Bulk UI feed, the /api/legality_matrix twin. Per-vk and per-base flag
+    strings aligned with `archs` (null = that arch published no census, so
+    unknown): c solo-warp cadence, s saturated 32-warp rate, p pipe attributed
+    (NCU), l producer->consumer latency pair.
+    """
+    def build(archs: list, regs: dict) -> dict:
+        variants: dict = {}
+        bases: dict = {}
+        binding: dict = {}
+        for ai, a in enumerate(archs):
+            reg = regs[a]
+            if reg is None:
+                continue
+            # Sibling binding stays pending until requested; completing it bumps the matrix version.
+            bind = _encoding_bind(app, reg, a, resident_only=True)
+            pending = bind is None
+            if pending:
+                bind = _empty_binding()
+            if reg.get("enc_records") or reg.get("enc_refused"):
+                counts = dict(bind["counts"])
+                if pending:
+                    counts["pending"] = len(reg["enc_records"])
+                for r in reg.get("enc_refused") or ():
+                    counts[r["state"]] = counts.get(r["state"], 0) + 1
+                binding[a] = {"counts": counts, "served_schema_sha256":
+                              bind["served_schema_sha256"]}
+                if pending:
+                    binding[a]["pending"] = _ENC_BINDING_STATES["pending"]
+                if bind.get("router_error"):
+                    binding[a]["router_error"] = bind["router_error"]
+            legacy = reg.get("by_vk") or {}
+            for vk in set(legacy) | set(bind["by_vk"]):
+                v, w = legacy.get(vk) or {}, bind["by_vk"].get(vk) or {}
+                row = variants.setdefault(vk, [None] * len(archs))
+                f = ""
+                if ((w.get("throughput") or v.get("throughput") or {})
+                        .get("cyop") is not None):
+                    f += "c"
+                if ((w.get("saturated") or v.get("saturated") or {})
+                        .get("occ_cyop_agg") is not None):
+                    f += "s"
+                if w.get("pipe") or v.get("pipe"):
+                    f += "p"
+                row[ai] = f
+            lb = reg.get("by_base") or {}
+            for b in set(lb) | set(bind["by_base"]):
+                e, w = lb.get(b) or {}, bind["by_base"].get(b) or {}
+                row = bases.setdefault(b, [None] * len(archs))
+                f = ""
+                if e.get("vks") or w.get("vks"):
+                    f += "c"
+                if e.get("pipe") or w.get("pipe"):
+                    f += "p"
+                if e.get("latency"):
+                    f += "l"
+                row[ai] = f
+        return {
+            "ok": True, "available": True, "archs": archs,
+            "available_archs": [a for a in archs if regs[a] is not None],
+            "flags": {"c": "solo-warp cadence", "s": "saturated 32-warp rate",
+                      "p": "NCU pipe attribution", "l": "latency pair"},
+            "variants": variants, "bases": bases,
+            "counts": {a: (regs[a] or {}).get("counts") for a in archs
+                       if regs[a] is not None},
+            "meta": {a: (regs[a] or {}).get("meta") or {} for a in archs
+                     if regs[a] is not None},
+            **({"binding": binding} if binding else {}),
+        }
+
+    return app.measured.reg.matrix_payload(functools.partial(census_view, app), build)
 
 
 class State:

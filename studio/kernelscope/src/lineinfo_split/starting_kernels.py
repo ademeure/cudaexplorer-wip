@@ -508,14 +508,31 @@ def _arch_refusal(r: Row, arch: str):
         if spec.get("arches") and target not in spec["arches"]:
             return TutorialError("arch_unavailable", f"{r.name} builds for {' and '.join(spec['arches'])} only. "
                                  f"This workspace builds for {target}", op="min_sm")
-        inline = "inline_sass" in spec.get("needs", ())
     else:
         low = below_floor(r.source, target)
         if low:
             return TutorialError("arch_too_old", low, op="min_sm")
-        inline = "__sass__(" in (r.source / f"{r.source.name}.cu").read_text(encoding="utf-8")
-    ok, why = arch_supported(target) if inline else (True, None)
+    ok, why = arch_supported(target) if _inline_sass(r) else (True, None)
     return None if ok else TutorialError("build_failed", why, op="inline_sass")
+
+
+def _inline_sass(r: Row) -> bool:
+    """Whether starting kernel ``r`` is built with an inline SASS patch: its template needs one, or its source holds
+    a ``__sass__`` block. A kernel a DSL built elsewhere is imported as it is."""
+    if r.builds:
+        return False
+    if r.template is not None:
+        from .tutorial import _catalog_ops
+        return "inline_sass" in _catalog_ops().template_spec(r.template).get("needs", ())
+    return r.source is not None and "__sass__(" in (r.source / f"{r.source.name}.cu").read_text(encoding="utf-8")
+
+
+def patched_starters(arch: str, manifest=None, root=None) -> List[str]:
+    """The starting kernels a whole install builds for ``arch`` with an inline SASS patch: neither a guest nor
+    retired, buildable there (_arch_refusal), and patched. An image's gallery check needs each to end with a
+    judged patch version (scripts/install_examples.py)."""
+    return [r.name for r in rows(manifest, root)
+            if not r.guest and not r.retired and _arch_refusal(r, arch) is None and _inline_sass(r)]
 
 
 def _seed_recorded(data_dir: str, workdir: str, arch: str, r: Row) -> dict:
@@ -749,17 +766,64 @@ def _nvrtc_files(env: dict) -> dict:
             for p in sorted(glob.glob(os.path.join(d, "libnvrtc*.so*"))) if os.path.isfile(p)}
 
 
-def bake_inputs(arch: str, settings: dict, env: dict, manifest=None, root=None) -> dict:
+def release_spellings(env: dict, extra=()) -> list:
+    """The spellings of the self-host release a build runs, longest first, which a bake's key names alike
+    (_release_neutral): its real folder (the folder of LINEINFO_SPLIT_RELEASE_PCH, which the supervisor names by its
+    real path), each folder on the way of an absolute path in ``env`` that resolves to it (KG_HOME/current, as the
+    supervisor spells the release's other paths), and ``extra``: an update's bake before its switch names
+    KG_HOME/current and the live release's folder, which still resolve to the live release then
+    (serve/starting_bake.py:Bake.make_ahead). None outside a self-host release, and none for one whose stamps
+    name no commit, since that commit, which the key keeps, is then what tells two releases apart."""
+    pch = env.get("LINEINFO_SPLIT_RELEASE_PCH")
+    if not (pch and env.get("KSCOPE_RELEASE_SHA") and os.path.isabs(pch)):
+        return []
+    real = os.path.realpath(os.path.dirname(pch))
+    if real.count("/") < 2 or not os.path.isdir(os.path.join(real, "repo")):
+        return []
+    found = {real, *[e for e in extra if e and os.path.isabs(e) and e.count("/") >= 2]}
+    for value in env.values():
+        for part in str(value).split(os.pathsep):
+            p = os.path.normpath(part) if part.startswith("/") and not part.startswith("//") else ""
+            while p.count("/") >= 2:
+                if p not in found and os.path.realpath(p) == real:
+                    found.add(p)
+                parent = os.path.dirname(p)
+                if parent == p:                     # a root that is its own folder ends the walk
+                    break
+                p = parent
+    return sorted(found, key=len, reverse=True)
+
+
+def _release_neutral(inputs: dict, spellings: list) -> dict:
+    """``inputs`` with each of ``spellings`` (release_spellings) named alike wherever a path starts with it, so that the
+    new front of a release after its switch and that release's bake before it, which spell its paths apart, work out
+    one key."""
+    text = json.dumps(inputs, sort_keys=True, default=str)
+    for spelling in spellings:
+        text = re.sub(re.escape(json.dumps(spelling)[1:-1]) + r'(?=/|:|"|$)', lambda _m: "<release>", text)
+    return json.loads(text)
+
+
+def _nvcc_identity() -> str:
+    """nvcc as a bake's key names it: toolchain_identity.nvcc_release, which names each file nvcc's plan runs by its
+    stat, less those files' ctime, which a release's prune moves between an update's bake and its switch: an update
+    removes an older release whose hard links the toolkit's files share, which changes neither their inode, size nor
+    mtime."""
+    from . import toolchain_identity
+    return re.sub(r" ctime=\d+", "", toolchain_identity.nvcc_release())
+
+
+def bake_inputs(arch: str, settings: dict, env: dict, manifest=None, root=None, release_as=()) -> dict:
     """What a bake's key covers, which is everything an install's result can depend on but the Python code it runs:
     the starting files' bytes, the arch, the person's build settings as their serve writes them (``settings``), the
-    build child's environment (``env``, less _KEY_ENV_LEFT_OUT), nvcc and every file its plan runs
-    (toolchain_identity.nvcc_release), the NVRTC libraries (_nvrtc_files), and the SASS tools and the inline SASS
+    build child's environment (``env``, less _KEY_ENV_LEFT_OUT), nvcc and every file its plan runs (_nvcc_identity),
+    the NVRTC libraries (_nvrtc_files), and the SASS tools and the inline SASS
     verifier's identity. A tool that is not in CUDA_BIN is named by the file PATH finds. The bake records the code's
-    map instead, and a front reuses a bake only while that code holds (starting_bake._ready)."""
+    map instead, and a front reuses a bake only while that code holds (starting_bake._ready). The release's folder
+    is named alike however it is spelled (release_spellings, with ``release_as``)."""
     import shutil
     from rsi_core import identity
     from .nvtools import tool_path
-    from .toolchain_identity import nvcc_release
     from .inline_sass.patch import verifier_identity
     tools = {}
     for name in ("nvdisasm", "cuobjdump"):
@@ -770,10 +834,10 @@ def bake_inputs(arch: str, settings: dict, env: dict, manifest=None, root=None) 
     extra_arches = sorted({r.arch for r in rows(manifest, root) if r.arch and not r.guest and r.arch != arch})
     out = {"schema": BAKE_SCHEMA, "arch": arch, "files": _set_files(manifest, root), "settings": settings,
            "env": {k: v for k, v in sorted(env.items()) if k not in _KEY_ENV_LEFT_OUT},
-           "nvcc": nvcc_release(), "nvrtc": _nvrtc_files(env), "tools": tools, "verifier": verifier_identity(arch)}
+           "nvcc": _nvcc_identity(), "nvrtc": _nvrtc_files(env), "tools": tools, "verifier": verifier_identity(arch)}
     if extra_arches:
         out["extra_verifiers"] = {a: verifier_identity(a) for a in extra_arches}
-    return out
+    return _release_neutral(out, release_spellings(env, release_as))
 
 
 def bake_key(inputs: dict) -> str:

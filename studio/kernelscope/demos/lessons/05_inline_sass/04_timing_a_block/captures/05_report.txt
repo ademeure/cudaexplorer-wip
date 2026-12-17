@@ -1,0 +1,172 @@
+# ktime_report on that run: the marks section, and the waits inside the brackets
+# ktime_report {"run_id": "rn_6fa3a3057e1c2fb67fac63ab"}
+# recorded 2026-10-16 (sm_120a build)
+
+# spline_eval on RTX-PRO-6000 [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>] (sm_120a), grid 1024x1x1 block 256x1x1, detailed capture, L2 start full-clean
+captured 8192 of 8192 warps; SM clock 2.321 GHz (measured from this run's timer over 8192 warps)
+headline: wait at FFMA (0x120) for LDG.E.128.CONSTANT (0x110) — median 5362 cy exposed, 51.9% of median kernel time; 5366 cy total from the producer's issue, 4 cy hidden under other work (9 of 9 wait points measured) [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>]
+points: 16 of 17 points fired; 9 of 9 wait points measured; 6 of 6 marks timed; on 8192 warp(s); 1 shard(s); 8 free / 9 paid capture(s); warp lifetime median 10329 cy
+marks: stg issued 10280 cy, read inputs 551 cy, store 10250 cy, coefficients requested 4897.5 cy (median arrival); load 281 cy, horner 5373 cy (bracket)
+overhead: not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)
+wait point 10: median 5362 cy (51.9%) <- LDG.E.128.CONSTANT R12, desc[UR6][R6.64] (line 77)
+wait point 8: median 3439.5 cy (33.3%) <- join of 3 producers: LDC.64 0xb0, LDG.E.CONSTANT 0xd0, LDG.E.CONSTANT 0xf0 (lines 68, 70, 72)
+wait point 9: median 279 cy (2.7%) <- LDG.E.CONSTANT R4, desc[UR6][R4.64] (line 70)
+wait point 11: median 61 cy (0.6%) <- join of 3 producers: S2R 0x10, S2UR 0x20, LDC 0x40 (lines 59, 60, 62)
+wait point 13: median 26 cy (0.2%) <- LDC.64 R2, c[0x0][0x380] (line 68)
+wait point 16: median 24 cy (0.2%) <- LDC.64 R2, c[0x0][0x398] (line 90)
+wait point 15: median 5 cy (0.1%) <- LDC.64 R4, c[0x0][0x388] (line 68)
+wait point 14: median 3 cy (0.0%) <- LDCU.64 UR6, c[0x0][0x358] (line 68)
+note: 10 row(s) are unreachable from #1 (trailing padding or dead code) and got no point: a capture there cannot fire
+note: register ceiling 40: selected declaration 40 from 4 evaluated home-order candidates; 1 planned measurement shard(s). Register-limited warps per SM: 48 -> 48.
+note: memory headroom is 0.0 GiB (0.0 GiB for builds after 3 GiB kept for the driver), below one shard build's estimate of 2.8 GiB (35 rows): building one shard at a time, which may still be killed. Raise the container's memory, or build fewer shards (max_shards, quick)
+3 more note(s): the JSON form (--json) has them all
+
+## per-point waits (the engine's numbers over the captured warps; share = median wait / median warp time; min / mean over the stored warps when they are all the engine measured; span = a bracket's or block's own cycles)
+ id  row      pc    min    med    mean    p95    max  share  waiting instruction  <-  producer
+ 10   18   0x120   2011   5362  5226.7   6352   7408  51.9%  sb_wait: FFMA R3, R15, R4, R14  <-  LDG.E.128.CONSTANT R12, desc[UR6][R6.64] (line 77)  | pred: not modelled (wait)
+  8   16   0x100   1480 3439.5    3563   5726   7320  33.3%  sb_wait: IMAD.WIDE R6, R3, 0x10, R6  <-  LDC.64 R6, c[0x0][0x390] (line 72) +2 more  | pred: not modelled (wait)
+  9   17   0x110      2    279   715.1   2796   4728   2.7%  sb_wait: LDG.E.128.CONSTANT R12, desc[UR6][R6.64]  <-  LDG.E.CONSTANT R4, desc[UR6][R4.64] (line 70)  | pred: not modelled (wait)
+ 11    5    0x50     33     61   134.9    304    358   0.6%  sb_wait: IMAD R9, R9, UR4, R0  <-  S2R R0, SR_TID.X (line 62) +2 more  | pred: not modelled (wait)
+ 13   12    0xc0      1     26    40.8    127    192   0.2%  sb_wait: IMAD.WIDE R2, R9, 0x4, R2  <-  LDC.64 R2, c[0x0][0x380] (line 68)  | pred: not modelled (wait)
+ 16   22   0x160     24     24    25.1     30     67   0.2%  sb_wait: IMAD.WIDE R2, R9, 0x4, R2  <-  LDC.64 R2, c[0x0][0x398] (line 90)  | pred: not modelled (wait)
+ 15   14    0xe0      1      5     8.5     34     94   0.1%  sb_wait: IMAD.WIDE R4, R9, 0x4, R4  <-  LDC.64 R4, c[0x0][0x388] (line 68)  | pred: not modelled (wait)
+ 14   13    0xd0      2      3     3.5      6     23   0.0%  sb_wait: LDG.E.CONSTANT R3, desc[UR6][R2.64]  <-  LDCU.64 UR6, c[0x0][0x358] (line 68)  | pred: not modelled (wait)
+ 12    6    0x60      0      0     0.8      4     14   0.0%  sb_wait: ISETP.GE.AND P0, PT, R9, UR5, PT  <-  LDCU UR5, c[0x0][0x3a0] (line 65)  | pred: not modelled (wait)
+  0    8    0x80      -      -       -      -      -      -  mark: LDC.64 R2, c[0x0][0x380]  [mark 'read inputs': one clock read at 0x80]
+  1   17   0x110      4    281   717.1   2798   4730   span  bracket: LDG.E.128.CONSTANT R12, desc[UR6][R6.64]  | pred: another ktime point inside (point 9, sb_wait, row 17): the span holds its inserted rows, the walk does not
+  2   18   0x120   2022   5373  5238.6   6364   7423   span  bracket: FFMA R3, R15, R4, R14  | pred: another ktime point inside (point 10, sb_wait, row 18): the span holds its inserted rows, the walk does not
+  3   21   0x150      -      -       -      -      -      -  mark: LDC.64 R2, c[0x0][0x398]  [mark 'store': one clock read at 0x150]
+  4   23   0x170      -      -       -      -      -      -  mark: STG.E desc[UR6][R2.64], R5  [mark 'stg issued': one clock read at 0x170]
+  5    0     0x0      -      -       -      -      -      -  entry: LDC R1, c[0x0][0x37c]
+  6    7    0x70      -      -       -      -      -      -  exit: @P0 EXIT
+  7   24   0x180      -      -       -      -      -      -  exit: EXIT
+pred (model) column: KernelScope pipeline model (sass_pipe): at p > 1 warps per SMSP: a loop body (its last row the latch) the block's span (mw.span: the p warps through it, in steady state a warp's pass takes about that long), any other block the median warp's one-shot window (mw.window.median: warps that pass once, spread out); either plus the last row's own stall (pred_span and pred_window carry both); one warp: the walk's first row's issue to its last row's issue plus its stall; the first row's own wait is in none of them; validation: none stated by the model; this column: rough: close at one warp per SMSP; at several warps per SMSP often far off, since other CTAs' traffic on the SM, store drains and warps' start spread are not modelled; 0 point(s) predicted; err = (pred - med) / med
+
+## marks (arrival = cycles from the warp's entry to the mark; a bracket's or a SASS block's cycles = its last stamp - first - its clock constant; med/p5/p95/min/max over the warps)
+mark    stg issued row 23 0x170       arrival med 10280 p5 8413 p95 11747 min 7537 max 12544 (n 8192)
+mark    read inputs row 8 0x80         arrival med 551 p5 310 p95 722 min 247 max 822 (n 8192)  [05_inline_sass/04_timing_a_block/timing_a_block.cu:61]
+mark    store      row 21 0x150       arrival med 10250 p5 8385 p95 11719 min 7509 max 12515 (n 8192)  [05_inline_sass/04_timing_a_block/timing_a_block.cu:80]
+mark    coefficients requested row 18 0x120       arrival med 4897.5 p5 2781 p95 6945 min 2353 max 7909 (n 8192)  [05_inline_sass/04_timing_a_block/timing_a_block.cu:70]
+bracket load       rows 17-17 (1)     cycles med 281 p5 4 p95 2798 min 4 max 4730 mean 717.1 (n 8192)  [05_inline_sass/04_timing_a_block/timing_a_block.cu:67]
+bracket horner     rows 18-20 (3)     cycles med 5373 p5 3787 p95 6364 min 2022 max 7423 mean 5238.6 (n 8192)  [05_inline_sass/04_timing_a_block/timing_a_block.cu:71]
+read inputs -> coefficients requested: med 4395 (p5 2358, p95 6486, min 1809, max 7482) over 8192 warps
+coefficients requested -> store: med 5375 (p5 3789, p95 6366, min 2024, max 7425) over 8192 warps
+store -> stg issued: med 28 (p5 28, p95 34, min 28, max 71) over 8192 warps
+first -> last: read inputs -> stg issued: med 9757.5 (min 7111, max 12128) over 8192 warps
+
+## median warp timeline (cycles from the warp's entry; each point at the median of its first stamp over the warps that fired it)
+     at   wait    p95  share   row      pc  point
+      0                          0     0x0  entry: LDC R1, c[0x0][0x37c]
+    410     61    304   0.6%     5    0x50  sb_wait: IMAD R9, R9, UR4, R0  <- S2R R0, SR_TID.X
+    505      0      4   0.0%     6    0x60  sb_wait: ISETP.GE.AND P0, PT, R9, UR5, PT  <- LDCU UR5, c[0x0][0x3a0]
+    551                          8    0x80  mark: LDC.64 R2, c[0x0][0x380]
+    581     26    127   0.2%    12    0xc0  sb_wait: IMAD.WIDE R2, R9, 0x4, R2  <- LDC.64 R2, c[0x0][0x380]
+    610      3      6   0.0%    13    0xd0  sb_wait: LDG.E.CONSTANT R3, desc[UR6][R2.64]  <- LDCU.64 UR6, c[0x0][0x358]
+    620      5     34   0.1%    14    0xe0  sb_wait: IMAD.WIDE R4, R9, 0x4, R4  <- LDC.64 R4, c[0x0][0x388]
+    637 3439.5   5726  33.3%    16   0x100  sb_wait: IMAD.WIDE R6, R3, 0x10, R6  <- LDC.64 R6, c[0x0][0x390]
+   4119                         17   0x110  bracket: LDG.E.128.CONSTANT R12, desc[UR6][R6.64]
+   4119    279   2796   2.7%    17   0x110  sb_wait: LDG.E.128.CONSTANT R12, desc[UR6][R6.64]  <- LDG.E.CONSTANT R4, desc[UR6][R4.64]
+ 4897.5                         18   0x120  bracket: FFMA R3, R15, R4, R14
+ 4897.5   5362   6352  51.9%    18   0x120  sb_wait: FFMA R3, R15, R4, R14  <- LDG.E.128.CONSTANT R12, desc[UR6][R6.64]
+  10250                         21   0x150  mark: LDC.64 R2, c[0x0][0x398]
+  10252     24     30   0.2%    22   0x160  sb_wait: IMAD.WIDE R2, R9, 0x4, R2  <- LDC.64 R2, c[0x0][0x398]
+  10280                         23   0x170  mark: STG.E desc[UR6][R2.64], R5
+  10329                         24   0x180  exit: EXIT
+warp time entry->exit: median 10329 cy, p5 8433, p95 11880, max 12919 (n 8192)
+then the exit store block (33 rows; instrumentation, not the kernel): its first rows run from the exit stamp to the block's start stamp (median 81 cy), then its slice from the start stamp to the end stamp (median 172 cy, the report's exit_block_cost)
+never fired on any warp: points [6]
+
+## warps over time: 24 buckets of 0.2361 us over 5.668 us; per-SM average over 188 SMs (8192 timed warps)
+   #    t_us    alive alive_min alive_max    ctas waiting global-load constant-load   other
+   0    0.00    29.96      0.01     43.57    4.00    9.04        0.00          9.04    8.34
+   1    0.24    43.57     43.57     43.57    5.45   29.57       23.64         29.57    2.39
+   2    0.47    43.57     43.57     43.57    5.45   43.56       43.55         43.56    0.00
+   3    0.71    43.57     43.57     43.57    5.45   43.57       43.57         43.57    0.00
+   4    0.94    43.57     43.57     43.57    5.45   43.49       43.49         41.92    0.00
+   5    1.18    43.57     43.57     43.57    5.45   43.46       43.46         35.24    0.00
+   6    1.42    43.57     43.57     43.57    5.45   43.47       43.47         29.25    0.00
+   7    1.65    43.57     43.57     43.57    5.45   43.47       43.47         23.64    0.00
+   8    1.89    43.57     43.57     43.57    5.45   43.44       43.44         17.74    0.00
+   9    2.12    43.57     43.57     43.57    5.45   43.50       43.50         11.90    0.00
+  10    2.36    43.57     43.57     43.57    5.45   43.46       43.46          7.71    0.00
+  11    2.60    43.57     43.57     43.57    5.45   43.51       43.51          3.05    0.00
+  12    2.83    43.57     43.57     43.57    5.45   43.54       43.54          1.55    0.00
+  13    3.07    43.57     43.57     43.57    5.45   43.56       43.56          0.39    0.00
+  14    3.31    43.46     43.23     43.57    5.45   43.44       43.42          0.07    0.00
+  15    3.54    41.65     39.68     43.23    5.39   41.43       41.25          0.18    0.00
+  16    3.78    37.46     35.00     39.68    4.99   36.96       36.74          0.22    0.00
+  17    4.01    32.32     29.58     35.00    4.55   31.73       31.48          0.25    0.00
+  18    4.25    26.39     22.96     29.57    4.02   25.64       25.34          0.30    0.00
+  19    4.49    19.33     15.34     22.96    3.33   18.42       18.07          0.35    0.00
+  20    4.72    11.30      7.43     15.34    2.39   10.25        9.87          0.38    0.00
+  21    4.96     4.61      2.29      7.43    1.34    3.56        3.32          0.23    0.00
+  22    5.20     1.12      0.40      2.29    0.43    0.49        0.43          0.06    0.00
+  23    5.43     0.14      0.01      0.40    0.08    0.00        0.00          0.00    0.00
+(alive = warps between their entry and exit stamps; the exit store block is NOT included (--exit-block, exit_block: true, includes it))
+(alive_min / alive_max = the fewest and the most warps alive on the whole grid at any instant of the bucket (the Timeline window readout's min and max), divided by the SM count like alive, so an edge bucket's min can read about 1 / SMs)
+(ctas = CTAs from their first captured warp's entry to their last captured warp's end)
+(waiting = warps inside a measured wait (the clock constant taken off its start; one warp counts once per type); by wait class, the 3 largest of 3)
+(GPU-wide peaks: 8192 warps, 1024 CTAs; first SM to finish 120, last 64)
+
+## load returns: LDG bytes per bucket from the captured warps (8192 of 8192), summed over the grid, aligned timing (24 buckets of 0.2361 us; roll max = the rolling bandwidth over 548.2 cycles at its highest in the bucket, the bucket width)
+   #    t_us      bytes     GB/s  roll max
+   0    0.00          0        0         0
+   1    0.24          0        0         0
+   2    0.47          0        0         0
+   3    0.71          0        0         0
+   4    0.94     149504    633.1     633.1
+   5    1.18     224640    951.3      1054
+   6    1.42     240896     1020      1029
+   7    1.65     258048     1093      1101
+   8    1.89     327424     1387      1389
+   9    2.12     200576    849.4      1394
+  10    2.36     313088     1326      1327
+  11    2.60     198912    842.3      1435
+  12    2.83     112640      477     842.3
+  13    3.07      59264      251     511.1
+  14    3.31      59776    253.1     253.1
+  15    3.54     379904     1609      1609
+  16    3.78     475136     2012      2012
+  17    4.01     531968     2253      2313
+  18    4.25     653312     2767      2769
+  19    4.49     759808     3218      3222
+  20    4.72     764416     3237      3452
+  21    4.96     462336     1958      3246
+  22    5.20     118272    500.8      1962
+  23    5.43       1536    6.504     500.8
+(no ramp / body / tail reading: 933 ambiguous waits (no load proven complete) end in the ramp or the tail, where one load changes the reading (the table holds only what the capture proves))
+(the busiest 548.2-cycle window ending at 4.886 us: 3452 GB/s (captured warps only); above the roof 1501 GB/s: the window and 7 bucket(s); wait ends bunch the returns and L1/L2 hits count too, so this is no DRAM rate)
+(bytes = 32 lanes x the load's width per warp (1:1 coalescing: LDG.E.128 returns 512 B, no width modifier 32 bits), counted once per warp for a load outside loops and once per kept firing inside one, at its consumer wait's end (not the memory's completion); only loads the capture proves complete at that wait count; nothing is scaled up for uncaptured warps or loads; GB/s = 1e9 B/s = bytes x GHz / cycles)
+(24576 samples, 6291456 B from 8192 of 8192 warps, 3 of 3 load sites; not counted: 8192 ambiguous)
+
+## speed
+bandwidth: no bytes given: pass --bytes (bytes: N), the bytes the kernel reads from and writes to DRAM in one launch
+reference latency per load wait (one warp, nothing queued, issue to write-barrier clear (sass-isa/timing/law.json load_level)):
+  point 10 (row 18, LDG.E.128.CONSTANT): median wait 5362 cy, p95 6352; L2 365 cy (inferred), DRAM 1010 cy (inferred): at or above one lone DRAM access: the loads queued
+  point 8 (row 16, LDG.E.CONSTANT): median wait 3439.5 cy, p95 5726; L2 348 cy (measured), DRAM 938 cy (measured): at or above one lone DRAM access: the loads queued
+  point 9 (row 17, LDG.E.CONSTANT): median wait 279 cy, p95 2796; L2 348 cy (measured), DRAM 938 cy (measured): below one L2 hit: most of the latency is hidden
+
+## occupancy accounting (8192 warps on 188 SMs over 5.799 us; capacity 48 warps/SM, the plan's register limit (register_warp_limit); peak seen 48)
+achieved occupancy 69.1% (warp-live time between entry and exit stamps / capacity x span)
+idle warp-slot time, % of capacity x span:
+  ramp          0.7%  SMs waiting for their first warp
+  tail         11.0%  SMs done while others still run
+  turnover     16.9%  empty slots inside each SM's busy span: CTA turnover and wave edges, plus unmeasured exit rows (below)
+  exit lead     0.6%  the exit block's first rows, exit stamp to block start stamp (instrumentation, not the kernel)
+  exit block    1.7%  the exit block's slice, start stamp to end stamp (instrumentation, not the kernel)
+  (the exit block is measured per warp as two terms: its lead-in, from the exit stamp to the block's start stamp (the block's first rows: the slot address math), and its slice, from the start stamp to the end stamp (the Timeline's hatched slice); the rows after the end stamp (the last stores and the EXIT) are counted as idle: in turnover up to its SM's last block end stamp, in tail after it, and outside the span (which ends at the grid's last block end stamp) after that)
+CTA fragmentation 3.3% of capacity x span: exited warps whose CTA still runs; an SM that hands such a slot on before the CTA ends does not lose it (proven on 0 of 188 SMs: holding each CTA's slots to its last exit would need more than 48 warps at once)
+SM finish (last exit stamp, us from the first entry): first 4.211  p10 4.611  median 5.049  p90 5.445  last 5.668  (spread 1.457)
+SM start (first entry, us): median 0.045  last 0.067
+CTAs per SM: min 5  median 5  max 6  (total 1024)
+per-SM CTA rate (CTAs/us over its busy span): min 0.87  median 1.053  max 1.323; slowest SMs [143, 112, 95, 164, 131, 116], fastest [25, 74, 49, 3, 1, 24]; even-SM mean 1.068 vs odd 1.068
+
+## shards (the launches that measured the points: anchor drift = the anchors' shift against shard 0, residual = the alignment error into shard 0's frame)
+shard 0: 17 points; anchor drift 0 cy (tolerance 32, ok); residual 0 cy
+
+## warnings (the engine's codes; the lens notes carry each text)
+coverage x1 (informational): Some rows or warps cannot be measured; rows 0. Those rows got no point or those warps report nothing. The other numbers stand.
+registers x1 (informational): How the stamps were placed in registers. Nothing to do. This records the register plan the run used.
+other x1 (informational): Other engine notes (first: memory headroom is 0.0 GiB (0.0 GiB for builds after 3 GiB kept for the driver), below one shard build's estimate of 2.8 GiB (35 rows): building one shard at a time, which may still be killed. Raise the container's memory, or build fewer shards (max_shards, quick))
+
+(any other question, warp by warp and firing by firing: lineinfo-split ktime-sql DOC "SELECT ..." or /mcp ktime_query {run_id, sql})

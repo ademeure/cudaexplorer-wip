@@ -9,12 +9,12 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "cuda-python; sys_platform == 'linux'",
-    # DELIBERATELY LOOSE, and do not tighten it. kernelbox compiles with CUDA 13.4, but
-    # NO torch build exists for 13.4: torch 2.12.x+cu132 hard-requires
-    # cuda-toolkit==13.2.1 -> nvidia-cuda-nvrtc==13.2.78.*, so an exact 13.4 pin
+    # DELIBERATELY LOOSE, and do not tighten it. kernelbox compiles with CUDA 13.5, but
+    # NO torch build exists for it: torch 2.12.x+cu132 hard-requires
+    # cuda-toolkit==13.2.1 -> nvidia-cuda-nvrtc==13.2.78.*, so an exact toolkit pin
     # here makes the environment unsatisfiable for every resolver (it used to,
     # and `make setup` had to lie with --override).
-    # The 13.4 compile path is enforced where it can actually be enforced --
+    # The 13.5 compile path is enforced where it can actually be enforced --
     # kerneltools.cuda_toolchain.ensure_nvrtc() dlopens the SYSTEM toolkit's
     # libnvrtc before cuda-python resolves one, and raises if the loaded
     # library is not the pin. This range only guarantees a same-major fallback

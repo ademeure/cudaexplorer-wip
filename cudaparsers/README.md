@@ -27,6 +27,21 @@ The list includes `vadd_kernel`. With no edits, `cmp` should print nothing.
 Next, try the [offset map example](TOOLCHAIN.md), see [which edits need
 metadata changes](EDITING.md), or [encode an instruction](../docs/assembler.md).
 
+The `examples/` folder holds small programs that use the library directly. Each
+one reads a cubin and runs offline.
+
+```sh
+cargo run --example inspect      -- file.cubin               # summarize kernels and metadata
+cargo run --example edit_sites   -- file.cubin kernel        # the editor's text-offset checklist
+cargo run --example inject_nop   -- file.cubin k out.cubin   # prepend a NOP, fixing all offsets
+cargo run --example rewrite      -- file.cubin k out.cubin   # the provenance-based rewrite API
+cargo run --example fatbin_check -- file.fatbin              # list and decompress fatbin entries
+```
+
+`fuzz/` holds a coverage-guided fuzz target for every parser that reads bytes
+from a user. It needs nightly Rust and `cargo install cargo-fuzz`, and then
+runs with `cd fuzz && cargo +nightly fuzz run parse`.
+
 This fork of [Vivek Panyam's cudaparsers](https://github.com/VivekPanyam/cudaparsers)
 changes how the parser handles ELF sections, fatbins and NVIDIA metadata, and adds
 the editor. It is distributed under the [Apache License 2.0](LICENSE).

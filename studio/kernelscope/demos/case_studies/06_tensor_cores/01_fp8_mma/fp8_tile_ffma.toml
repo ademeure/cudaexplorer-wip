@@ -1,0 +1,34 @@
+# Launch plan for fp8_tile_ffma, the CUDA-core reference.
+# C = A x B^T, A (M x K) and B (N x K) e4m3 codes, k-contiguous, C f32. One
+# 64 x 64 tile of C per CTA of 8 warps. All three fp8_tile_* plans fill the
+# same A and B (the codes a block quantizer gives N(0, 1) data), so their
+# outputs compare element by element.
+#   check (the default): 512 x 512 x 512. All of C is read back and stored.
+#   big: 2048 x 2048 x 4096, 34.4 GFLOP, for timing; K must be a multiple
+#     of 128 (fp8_tile_qmma_promote works in chunks of 128).
+grid = "(N / 64, M / 64, 1)"
+block = 256
+readback = { C = "judged" }
+saved = { C = "judged" }      # the .h5 keeps every judged C, which h5_diff compares
+bench = { benchtime = 0.3 }
+
+[dims]
+M = 512
+N = 512
+K = 512
+judged = 262144
+
+[args]
+A = { fill = "e4m3_randn", n = "M * K", dtype = "uint8", cols = "K", seed = 41 }
+B = { fill = "e4m3_randn", n = "N * K", dtype = "uint8", cols = "K", seed = 42 }
+C = { fill = "zero", n = "M * N" }
+K = "K"
+
+[shapes.check]
+M = 512
+
+[shapes.big]
+M = 2048
+N = 2048
+K = 4096
+judged = 1024

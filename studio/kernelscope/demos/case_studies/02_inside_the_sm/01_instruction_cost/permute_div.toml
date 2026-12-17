@@ -1,0 +1,45 @@
+# Launch plan for permute_div: y[b, h, s, d] = x[b, s, h, d], f32, one thread
+# per output element. The shape is a Phi-2-like attention layer: 32 heads of
+# 80, 1000 tokens, B sequences. The two permute kernels take the same
+# parameters and the same plan (permute_fastdiv.toml), so their runs do the
+# same work on the same bytes. permute_div ignores the magic numbers and
+# divides with / and %.
+#   l2 (the default shape): B = 1, 10.24 MB in and 10.24 MB out, fits L2.
+#   dram: B = 16, 164 MB each way, far past the L4's 48 MB L2.
+grid = "ceil_div(total, 256)"
+block = 256
+readback = { y = 4096 }
+bench = { benchtime = 0.3 }
+
+[dims]
+B = 1
+S = 1000
+H = 32
+D = 80
+total = "B * S * H * D"
+D_shr = 7
+S_shr = 10
+H_shr = 5
+D_mul = "4294967296 * (128 - D) // D + 1"
+S_mul = "4294967296 * (1024 - S) // S + 1"
+H_mul = "4294967296 * (32 - H) // H + 1"
+
+[args]
+x = { fill = "randn", n = "total", seed = 5 }
+y = { fill = "zero", n = "total" }
+total = "total"
+D = "D"
+S = "S"
+H = "H"
+D_mul = "D_mul"
+D_shr = "D_shr"
+S_mul = "S_mul"
+S_shr = "S_shr"
+H_mul = "H_mul"
+H_shr = "H_shr"
+
+[shapes.l2]
+B = 1
+
+[shapes.dram]
+B = 16

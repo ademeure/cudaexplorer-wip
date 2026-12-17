@@ -1,0 +1,237 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Latency: what one instruction costs on the L4, and how many warps hide it",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "a CS2R clock harness in a __sass__ block, with ten out binders",
+    "scratch names reused across a block's sections (V_x, D_t0, D_t1)",
+    "__sass__ loops: a label, BRA and a scratch counter",
+    "EV and OV scratch: an even or an odd register",
+    "control words in the SASS dump: stalls versus scoreboards (W, B)",
+    "run {detail: full, readback: all} of a small output",
+    "plan [expected] on a counter of wrong threads",
+    "h5_stats of a run's output",
+    "plan [sweep] over warps per SM, sweep {bench}"
+  ],
+  "hardware": [
+    "the latency of FFMA, IMAD, IADD3, HFMA2, MUFU, SHFL, LDS and DFMA on sm_89",
+    "fixed-latency rows are not interlocked; variable-latency results are scoreboarded",
+    "four schedulers an SM, one instruction a cycle each",
+    "latency hiding by Little's law: occupancy versus independent work (ILP)",
+    "fp64 on an L-series or GeForce-class GPU"
+  ],
+  "steps": [
+    {
+      "id": "patch",
+      "what": "every block in the file patched and proved, with each kernel's register count before and after",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/verification",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "table_sass",
+      "what": "the chains with their control words: stalls for fixed rows, scoreboards for variable ones",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "latency_table",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "table_run",
+      "what": "the ten cycle counts of warp 0",
+      "tool": "run",
+      "args": {
+        "function": "latency_table",
+        "detail": "full",
+        "readback": "all"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outputs/0/values"
+        ]
+      }
+    },
+    {
+      "id": "chain_sass",
+      "what": "ffma_chain's patched loop with its control words",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "ffma_chain",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "chain_run",
+      "what": "ffma_chain with one warp per scheduler: the math is right on every thread",
+      "tool": "run",
+      "args": {
+        "function": "ffma_chain",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "chain_cycles",
+      "what": "what every warp of ffma_chain read on its clock, for 1024 passes",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "chain_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_cycles",
+        "bins": 4
+      },
+      "capture": {
+        "keep": [
+          "/numel",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "chain_sweep",
+      "what": "ffma_chain at 1 to 32 warps an SM, one dispatch, each point timed",
+      "tool": "sweep",
+      "args": {
+        "function": "ffma_chain",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "spread_sass",
+      "what": "ffma_spread's patched loop with its control words",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "ffma_spread",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "spread_run",
+      "what": "ffma_spread with one warp per scheduler: the math is right on every thread",
+      "tool": "run",
+      "args": {
+        "function": "ffma_spread",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "spread_cycles",
+      "what": "what every warp of ffma_spread read on its clock, for 1024 passes",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "spread_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_cycles",
+        "bins": 4
+      },
+      "capture": {
+        "keep": [
+          "/numel",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "spread_sweep",
+      "what": "ffma_spread at 1 to 32 warps an SM, one dispatch, each point timed",
+      "tool": "sweep",
+      "args": {
+        "function": "ffma_spread",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    }
+  ]
+}

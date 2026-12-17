@@ -217,8 +217,7 @@ _RECOUNT = ("UPDATE store_state SET generation=generation+1,logical_bytes=(SELEC
 # an upgraded one. A step runs on an existing store only at a serve's start, while it holds the
 # store's gate exclusively, so no request in flight sees the change (items._upgrade), and before
 # the reconcile, so it may drop an index or trigger in its way. Version 1's stamp is the one the
-# store carried before it had numbered versions (31 bits of the SHA-256 of its whole DDL text at
-# b66ed02539), so that older code still opens a store this code laid or reconciled. A store with a
+# store carried before it had numbered versions (31 bits of the SHA-256 of its whole DDL text then), so that older code still opens a store this code laid or reconciled. A store with a
 # stamp this code does not know, such as a newer version's, refuses with store_schema. An existing
 # step is never edited, since stores have run it already and the release loop's guard compares only
 # these two lists: a change of the schema is always a new step.

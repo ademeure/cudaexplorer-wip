@@ -1,0 +1,131 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "spline_eval"
+    },
+    "tool": "ktime_marks"
+   },
+   "device": null,
+   "file": "01_marks.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "marks",
+   "what": "ktime_marks: where every mark and bracket landed in the patched kernel"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "spline_eval",
+     "patch_id": 0
+    },
+    "tool": "ktime_marks"
+   },
+   "device": null,
+   "file": "02_marks_twin.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "marks_twin",
+   "what": "the same marks on patch 0, the marker build: the block's marks are not placed, and say why"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "spline_eval",
+     "mark": {
+      "at": "0x170",
+      "kind": "mark",
+      "name": "stg issued"
+     },
+     "op": "add",
+     "sass_sha256": "8ac29ec2f47f80ab24f964734e08bcffd381323b39555441775c84b7602377cd"
+    },
+    "tool": "ktime_marks"
+   },
+   "device": null,
+   "file": "03_pane_add.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "pane_add",
+   "what": "a SASS-pane mark, added by the MCP op: at the STG row, on the listing the list step read"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "spline_eval",
+     "gpu_type": "RTX-PRO-6000",
+     "points": {
+      "marks": true
+     },
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "04_ktime.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "ktime",
+   "what": "ktime with points.marks: true: every mark's arrival and every bracket's cycles, over every warp"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_6fa3a3057e1c2fb67fac63ab"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "05_report.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "report",
+   "what": "ktime_report on that run: the marks section, and the waits inside the brackets"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "spline_eval",
+     "idx": 17
+    },
+    "tool": "sass_deps"
+   },
+   "device": null,
+   "file": "06_deps.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "deps",
+   "what": "why the load bracket is not empty: the LDG.E.128 waits on scoreboard 5 (the pos load) before it issues"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "spline_eval",
+     "gpu_type": "RTX-PRO-6000",
+     "points": {
+      "marks": [
+       "horner",
+       "store"
+      ]
+     },
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "07_only_some.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "only_some",
+   "what": "points.marks as a list of names: only those marks get clock reads"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "05-04_timing_a_block",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

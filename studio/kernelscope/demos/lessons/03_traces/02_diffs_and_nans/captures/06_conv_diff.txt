@@ -1,0 +1,33 @@
+# trace_diff of A's and B's traces: the same comparison thread by thread, stored as a tdiff@1
+# trace_diff {"a": "tr_c2a1e654d3f52a7f6301", "b": "tr_7640ea05ec7bb72fc61f", "threads": 6}
+# recorded 2026-10-16 (sm_89 build)
+
+# trace diff: A = causal_conv1d (sm_89)   vs   B = causal_conv1d_fixed (sm_89)
+# grid=[256, 1, 1] block=[256, 1, 1]  ·  aligned by function position (causal_conv1d vs causal_conv1d_fixed)  ·  subexprs matched 19 (A-only 1, B-only 1)
+
+## sub-expressions changed (kernel edited) — not value-compared:
+  - line 68: `t - k > 0`  (A only)
+  - line 112: `t - k >= 0`  (B only)
+
+## FIRST DIVERGENCE — thread 0, line 72: `y[i] = acc` (=)
+     A = 0.0      B = -0.04446518421173096      [float]
+     4 of 32 threads diverge; 1472/1476 matched records equal overall.
+
+### context — thread 0 dataflow into the divergence (= equal in both, ! diverges, ~ changed):
+   ~ t10   t - k > 0                      changed vs B (not compared)
+   = k     k                              3
+   = ?     k < K                          True
+   = t9    t - k                          -3
+   ~ t10   t - k > 0                      changed vs B (not compared)
+   = k     k                              4
+   = ?     k < K                          False
+   ! =     y[i] = acc                     A=0.0  B=-0.04446518421173096
+
+## per-thread
+  thread   0: 23/24 equal — first diff line 72 `y[i] = acc`  A=0.0 B=-0.04446518421173096  (+0 A-only, +6 B-only)
+  thread   1: 29/30 equal — first diff line 72 `y[i] = acc`  A=-0.13010726869106293 B=-0.3211764693260193  (+0 A-only, +6 B-only)
+  thread   2: 35/36 equal — first diff line 72 `y[i] = acc`  A=-0.6083272695541382 B=-0.4101831912994385  (+0 A-only, +6 B-only)
+  thread   3: 41/42 equal — first diff line 72 `y[i] = acc`  A=0.4365224838256836 B=0.6759481430053711  (+0 A-only, +6 B-only)
+  thread   4: 48/48 equal — identical
+  thread   5: 48/48 equal — identical
+  … 26 more thread(s) not shown (the diverging ones come first)

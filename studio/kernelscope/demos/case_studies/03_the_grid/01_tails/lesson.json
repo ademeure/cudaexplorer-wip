@@ -1,0 +1,710 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Waves, tails and stragglers: when imbalance costs time",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "build reply: registers and reg_cap",
+    "sass_range opcode counts",
+    "plan [sweep] product and sweep {bench}",
+    "symbolic grid num_sms in a shape",
+    "named plan with exact [expected]",
+    "ktime capture_mode lifetime",
+    "ktime_report by_sm",
+    "ktime_query SQL (sms, warps, a VALUES table joined to the warps)",
+    "run {bench, sol}",
+    "bench_pair: one dispatch, ABBA rounds, outputs \"each\" and \"same\"",
+    "bench_pair work: \"differs\" (a scalar that cuts the same work differently)",
+    "h5_diff within atol/rtol"
+  ],
+  "hardware": [
+    "waves of CTAs (58 SMs on the L4)",
+    "occupancy: one 1024-thread CTA per SM (1536-thread limit)",
+    "ALU-bound integer loop (LOP3, SHF, LEA.HI.SX32)",
+    "persistent CTAs vs finer work units",
+    "one work item's speed limit: loads in flight over latency",
+    "float atomics (RED.E.ADD.F32) and non-associative sums"
+  ],
+  "steps": [
+    {
+      "id": "wave_build",
+      "what": "the build reply: registers and the register cap __launch_bounds__(1024, 1) allows, which with the 1024-thread block set how many CTAs fit an SM",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/verified",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels"
+        ]
+      }
+    },
+    {
+      "id": "wave_opcodes",
+      "what": "wave_tail by opcode: the walk's step unrolled 16 times, nearly all of it integer ALU work",
+      "tool": "sass_range",
+      "args": {
+        "function": "wave_tail",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LEA.HI.SX32",
+          "equals": 16
+        },
+        {
+          "at": "/opcodes/REDUX.SUM.S32",
+          "min": 1
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "wave_sweep",
+      "what": "the [sweep]: 7 option counts at split 1 and 4, one dispatch, a time per point (the staircase)",
+      "tool": "sweep",
+      "args": {
+        "function": "wave_tail",
+        "bench": true,
+        "limit": 14
+      },
+      "expect": [
+        {
+          "at": "/aggregate/points",
+          "equals": 14
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "wave_ktime",
+      "what": "every warp of the 59-option launch, entry and exit only (capture_mode lifetime)",
+      "tool": "ktime",
+      "args": {
+        "function": "wave_tail",
+        "shape": "tail",
+        "capture_mode": "lifetime",
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/warps",
+          "equals": 1888
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage"
+        ]
+      }
+    },
+    {
+      "id": "wave_by_sm",
+      "what": "one row per SM: 57 SMs ran one CTA, one SM ran two",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "wave_ktime",
+          "at": "/run_id"
+        },
+        "by_sm": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "wave_sms",
+      "what": "the SMs grouped by how many CTAs they ran: busy share and last exit",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "wave_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT ctas, count(*) AS sms, round(avg(busy), 1) AS busy_pct, round(us(max(t_exit)), 1) AS last_exit_us FROM sms GROUP BY ctas ORDER BY ctas"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "split4_pair",
+      "what": "the check plan's quarters (236 CTAs) against one CTA per option (59 CTAs) in one dispatch, both judged on all 59 exact counts; the scalar split differs, so the pair opts in with work: \"differs\"",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "wave_tail",
+          "plan": "check",
+          "shape": "one_per_item"
+        },
+        "b": {
+          "function": "wave_tail",
+          "plan": "check",
+          "shape": "split4"
+        },
+        "outputs": "each",
+        "work": "differs",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/timing/work_differs",
+          "equals": [
+            "split"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/work_differs",
+          "/timing/work_caveat",
+          "/timing/launch_differs",
+          "/timing/caveat",
+          "/a/launch",
+          "/b/launch",
+          "/a/outcome",
+          "/b/outcome"
+        ]
+      }
+    },
+    {
+      "id": "persistent_pair",
+      "what": "the check plan's persistent CTAs (58, grid num_sms, looping over the 59 options) against one CTA per option in one dispatch, both exact",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "wave_tail",
+          "plan": "check",
+          "shape": "one_per_item"
+        },
+        "b": {
+          "function": "wave_tail",
+          "plan": "check",
+          "shape": "persistent"
+        },
+        "outputs": "each",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/b/launch/grid/0",
+          "equals": 58
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/launch_differs",
+          "/timing/caveat",
+          "/a/launch",
+          "/b/launch",
+          "/a/outcome",
+          "/b/outcome"
+        ]
+      }
+    },
+    {
+      "id": "cut_ktime",
+      "what": "every warp of the quartered launch (shape tail_split4), entry and exit only",
+      "tool": "ktime",
+      "args": {
+        "function": "wave_tail",
+        "shape": "tail_split4",
+        "capture_mode": "lifetime",
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/warps",
+          "equals": 7552
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage"
+        ]
+      }
+    },
+    {
+      "id": "cut_sms",
+      "what": "the quartered launch's SMs grouped by how many quarter CTAs they ran",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "cut_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT ctas, count(*) AS sms, round(avg(busy), 1) AS busy_pct, round(us(max(t_exit)), 1) AS last_exit_us FROM sms GROUP BY ctas ORDER BY ctas"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "seq_narrow",
+      "what": "one CTA per sequence at D = 128 (one warp a CTA), timed, with sol over the valid tokens' bytes",
+      "tool": "run",
+      "args": {
+        "function": "pool_per_sequence",
+        "shape": "narrow",
+        "bench": true,
+        "sol": {
+          "bytes": 34844160
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "seq_ktime",
+      "what": "every warp of the narrow launch, entry and exit only",
+      "tool": "ktime",
+      "args": {
+        "function": "pool_per_sequence",
+        "shape": "narrow",
+        "capture_mode": "lifetime",
+        "register_mode": "lower-occupancy",
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/warps",
+          "equals": 64
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage"
+        ]
+      }
+    },
+    {
+      "id": "seq_summary",
+      "what": "warp lives, when the warps and the SMs finished, and how busy the median SM was",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "seq_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT count(*) AS warps, round(us(median(cy)), 1) AS med_life_us, round(us(max(cy)), 1) AS max_life_us, round(us(pctl(t_exit, 50)), 1) AS half_done_us, round(us(pctl(t_exit, 90)), 1) AS p90_done_us, round(us(max(t_exit)), 1) AS last_done_us, (SELECT count(*) FROM sms) AS sms_used, (SELECT round(us(min(t_exit)), 1) FROM sms) AS first_sm_done_us, (SELECT round(us(median(t_exit)), 1) FROM sms) AS med_sm_done_us, (SELECT median(busy) FROM sms) AS med_sm_busy_pct FROM warps"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "seq_speed",
+      "what": "each sequence's own speed: the lengths as a VALUES table joined to the warps, the slowest first",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "seq_ktime",
+          "at": "/run_id"
+        },
+        "sql": "WITH len(seq, n) AS (VALUES (0, 1705), (1, 1749), (2, 1173), (3, 1768), (4, 1080), (5, 1177), (6, 809), (7, 1010), (8, 1810), (9, 1073), (10, 557), (11, 315), (12, 1392), (13, 536), (14, 1817), (15, 1677), (16, 1892), (17, 1160), (18, 1318), (19, 573), (20, 1887), (21, 321), (22, 1838), (23, 1701), (24, 393), (25, 894), (26, 1703), (27, 730), (28, 581), (29, 149), (30, 1115), (31, 2010), (32, 1633), (33, 757), (34, 1396), (35, 1194), (36, 32), (37, 627), (38, 68), (39, 1501), (40, 796), (41, 447), (42, 1075), (43, 1506), (44, 916), (45, 261), (46, 312), (47, 1451), (48, 937), (49, 985), (50, 467), (51, 1843), (52, 1944), (53, 410), (54, 109), (55, 404), (56, 1471), (57, 752), (58, 985), (59, 1398), (60, 1511), (61, 1332), (62, 1134), (63, 488)) SELECT len.seq, len.n AS tokens, round(us(w.cy), 1) AS life_us, round(len.n * 512.0 / us(w.cy) / 1000, 2) AS gb_per_s FROM warps w JOIN len ON len.seq = CAST(w.cta AS INTEGER) ORDER BY w.cy DESC LIMIT 6"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "seq_speed_all",
+      "what": "the same speed over all 64 sequences: one sequence's top speed",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "seq_ktime",
+          "at": "/run_id"
+        },
+        "sql": "WITH len(seq, n) AS (VALUES (0, 1705), (1, 1749), (2, 1173), (3, 1768), (4, 1080), (5, 1177), (6, 809), (7, 1010), (8, 1810), (9, 1073), (10, 557), (11, 315), (12, 1392), (13, 536), (14, 1817), (15, 1677), (16, 1892), (17, 1160), (18, 1318), (19, 573), (20, 1887), (21, 321), (22, 1838), (23, 1701), (24, 393), (25, 894), (26, 1703), (27, 730), (28, 581), (29, 149), (30, 1115), (31, 2010), (32, 1633), (33, 757), (34, 1396), (35, 1194), (36, 32), (37, 627), (38, 68), (39, 1501), (40, 796), (41, 447), (42, 1075), (43, 1506), (44, 916), (45, 261), (46, 312), (47, 1451), (48, 937), (49, 985), (50, 467), (51, 1843), (52, 1944), (53, 410), (54, 109), (55, 404), (56, 1471), (57, 752), (58, 985), (59, 1398), (60, 1511), (61, 1332), (62, 1134), (63, 488)), s AS (SELECT len.n * 512.0 / us(w.cy) / 1000 AS gbps FROM warps w JOIN len ON len.seq = CAST(w.cta AS INTEGER) WHERE len.n >= 256) SELECT count(*) AS seqs, round(min(gbps), 2) AS min_gbps, round(median(gbps), 2) AS med_gbps, round(max(gbps), 2) AS max_gbps FROM s"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "seq_sms",
+      "what": "the SMs grouped by how many sequences they ran",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "seq_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT ctas, count(*) AS sms, round(avg(busy), 1) AS busy_pct, round(us(max(t_exit)), 1) AS last_exit_us FROM sms GROUP BY ctas ORDER BY ctas"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "seq_wide",
+      "what": "one CTA per sequence at D = 1024 (8 warps a CTA), timed, with sol",
+      "tool": "run",
+      "args": {
+        "function": "pool_per_sequence",
+        "shape": "wide",
+        "bench": true,
+        "sol": {
+          "bytes": 278753280
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "chunk_opcodes",
+      "what": "pool_chunked by opcode: four float REDs add the partial means",
+      "tool": "sass_range",
+      "args": {
+        "function": "pool_chunked",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/RED.E.ADD.F32.FTZ.RN.STRONG.GPU",
+          "equals": 4
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "chunk_narrow",
+      "what": "chunks at D = 128, timed, with sol",
+      "tool": "run",
+      "args": {
+        "function": "pool_chunked",
+        "shape": "narrow",
+        "bench": true,
+        "sol": {
+          "bytes": 34844160
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "chunk_diff",
+      "what": "h5_diff of the two narrow outputs: the same means within 1e-5, not the same bits",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "chunk_narrow",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "seq_narrow",
+          "at": "/h5_path"
+        },
+        "atol": 1e-05,
+        "rtol": 1e-05,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        },
+        {
+          "at": "/n",
+          "equals": 8192
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/exact",
+          "/max_abs",
+          "/max_rel",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "narrow_pair",
+      "what": "chunks against one CTA per sequence at D = 128 in one dispatch, the chunks' y held to the per-sequence y within the plan's tolerance",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "pool_per_sequence",
+          "shape": "narrow"
+        },
+        "b": {
+          "function": "pool_chunked",
+          "shape": "narrow"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/launch_differs",
+          "/timing/caveat",
+          "/outputs/compare"
+        ]
+      }
+    },
+    {
+      "id": "chunk_ktime",
+      "what": "every warp of the chunked narrow launch, entry and exit only",
+      "tool": "ktime",
+      "args": {
+        "function": "pool_chunked",
+        "shape": "narrow",
+        "capture_mode": "lifetime",
+        "register_mode": "lower-occupancy",
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/warps",
+          "equals": 2048
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage"
+        ]
+      }
+    },
+    {
+      "id": "chunk_summary",
+      "what": "the chunked launch's warp lives and SM finishing times, the same query as seq_summary",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "chunk_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT count(*) AS warps, round(us(median(cy)), 1) AS med_life_us, round(us(max(cy)), 1) AS max_life_us, round(us(pctl(t_exit, 50)), 1) AS half_done_us, round(us(pctl(t_exit, 90)), 1) AS p90_done_us, round(us(max(t_exit)), 1) AS last_done_us, (SELECT count(*) FROM sms) AS sms_used, (SELECT round(us(min(t_exit)), 1) FROM sms) AS first_sm_done_us, (SELECT round(us(median(t_exit)), 1) FROM sms) AS med_sm_done_us, (SELECT median(busy) FROM sms) AS med_sm_busy_pct FROM warps"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "chunk_wide",
+      "what": "chunks at D = 1024, timed, with sol",
+      "tool": "run",
+      "args": {
+        "function": "pool_chunked",
+        "shape": "wide",
+        "bench": true,
+        "sol": {
+          "bytes": 278753280
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "wide_pair",
+      "what": "chunks against one CTA per sequence at D = 1024 in one dispatch, the same comparison at the wide shape",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "pool_per_sequence",
+          "shape": "wide"
+        },
+        "b": {
+          "function": "pool_chunked",
+          "shape": "wide"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "SLOWER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/launch_differs",
+          "/timing/caveat",
+          "/outputs/compare"
+        ]
+      }
+    }
+  ]
+}

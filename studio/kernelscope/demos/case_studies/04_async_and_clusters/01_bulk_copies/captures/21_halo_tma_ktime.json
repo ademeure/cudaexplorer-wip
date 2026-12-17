@@ -1,0 +1,44 @@
+{
+ "call": {
+  "args": {
+   "function": "halo_tma",
+   "gpu_type": "RTX-PRO-6000",
+   "quick": true,
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "every warp",
+   "captured": 8192,
+   "pct": 100.0,
+   "total": 8192
+  },
+  "/brief/top_waits": [
+   "SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R3+URZ], R0 (0x280) <- SYNCS.ARRIVE.TRANS64 RZ, [UR9], R0 (line 50 of bulk_copies.cu): median 2703 cy, 48.9% of the median warp",
+   "BAR.SYNC.DEFER_BLOCKING 0x0 (0x250) <- the CTA's other warps (barrier BAR.SYNC.DEFER_BLOCKING (0x250)): median 273 cy, 4.9% of the median warp",
+   "SYNCS.ARRIVE.TRANS64 RZ, [UR9], R0 (0x190) <- SYNCS.EXCH.64 URZ, [UR9], UR4 (line 46 of bulk_copies.cu): median 31 cy, 0.6% of the median warp"
+  ],
+  "/brief/warp_lifetime_median_cy": 5525.5,
+  "/launch": {
+   "block": [
+    64,
+    8,
+    1
+   ],
+   "grid": [
+    16,
+    32,
+    1
+   ],
+   "shmem": 0
+  }
+ },
+ "step": "halo_tma_ktime",
+ "what": "the TMA filter's Warp Timeline at check: one mbarrier wait"
+}

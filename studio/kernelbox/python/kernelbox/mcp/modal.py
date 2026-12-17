@@ -204,7 +204,7 @@ def _build_fastmcp_app():
                    module_ready=_MODULE_READY_AT, body_start=body_start)
     # An id on both lists, which the Secret can add after the deploy's check, takes the single-use
     # lane on every call (_refuse_shared_trust). A count, never the ids, as every caller sees boot;
-    # the deploy's smoke fails on it, so that deploy rolls back (ops/mcp/modal_smoke.py:judge_status).
+    # the deploy's smoke check fails on it, so that deploy rolls back.
     shared = s.trusted_posture_agents & s.studio_agents
     if shared:
         st.boot["trusted_studio_overlap"] = len(shared)

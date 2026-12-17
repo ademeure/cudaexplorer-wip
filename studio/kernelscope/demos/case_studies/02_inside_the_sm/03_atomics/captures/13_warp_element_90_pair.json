@@ -1,0 +1,56 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "args": {
+     "thr": {
+      "value": 0.9
+     }
+    },
+    "function": "compact_per_element",
+    "shape": "big"
+   },
+   "b": {
+    "args": {
+     "thr": {
+      "value": 0.9
+     }
+    },
+    "function": "compact_per_warp",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "each",
+   "vouch": {
+    "shape": "check"
+   }
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 1160.1920127868652,
+  "/b/median_us": 384.0000033378601,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 10,
+   "same_gpu": true
+  },
+  "/outputs/state": "ran",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -66.86185000039204,
+  "/timing/noise_pct": 0.4429347818211116,
+  "/timing/vouch_caveat": "a's and b's outputs were checked at shape check (out_idx: 1,048,576 elements, count: 1 elements) by the same cubins, untimed, in this dispatch, not at the timed shape big (out_idx: 16,777,216 elements, count: 1 elements)",
+  "/timing/vouched": [
+   "a",
+   "b"
+  ]
+ },
+ "step": "warp_element_90_pair",
+ "what": "per warp against per element with thr 0.9 (10% kept); the vouch keeps the check shape's own thr, where its count holds"
+}

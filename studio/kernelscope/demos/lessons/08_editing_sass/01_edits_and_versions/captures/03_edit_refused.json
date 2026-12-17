@@ -1,0 +1,72 @@
+{
+ "call": {
+  "args": {
+   "base_sha256": "b6bcf1e16652efef0b91c7b4eafb37a9cffe5d952ee2bc2adf0ab4b029d26d29",
+   "check_only": true,
+   "ctrl": {
+    "mode": "manual"
+   },
+   "function": "pos_add",
+   "text": "[0x0] {S1 W- R- B-} LDC R1, c[0x0][0x37c];\n[0x10] {S7 W0 R- B-} S2R R7, SR_TID.X;\n[0x20] {S1 W0 R- B-} S2UR UR4, SR_CTAID.X;\n[0x30] {S1 W1 R- B-} LDCU UR5, c[0x0][0x398];\n[0x40] {S1 W2 R- B-} S2R R3, SR_CTAID.Y;\n[0x50] {S5 W3 R- B-} LDCU.64 UR6, c[0x0][0x390];\n[0x60] {S8 W0 R- B-} LDC R6, c[0x0][0x360];\n[0x70] {S8 W4 R- B-} LDC.64 R8, c[0x0][0x380];\n[0x80] {S1 W5 R- B-} LDC.64 R10, c[0x0][0x388];\n[0x90] {S1 W- R- B0} IMAD R6, R6, UR4, R7;\n[0xa0] {S4 Y W- R- B1} USHF.R.S32.HI UR4, URZ, 0x1f, UR5;\n[0xb0] {S3 Y W- R- B-} SHF.R.S32.HI R7, RZ, 0x1f, R6;\n[0xc0] {S4 Y W- R- B2} IMAD.WIDE.U32 R4, R3, UR5, R6;\n[0xd0] {S1 W- R- B-} IMAD R3, R3, UR4, RZ;\n[0xe0] {S1 W0 R- B-} LDCU.64 UR4, c[0x0][0x358];\n[0xf0] {S1 W- R- B-} SHF.L.U32 R2, R4, 0x4, RZ;\n[0x100] {S2 W- R- B5} IMAD.WIDE R6, R6, 0x10, R10;\n[0x110] {S5 Y W- R- B-} IADD R3, R5, R3;\n[0x120] {S5 Y W- R- B-} SHF.L.U64.HI R3, R4, 0x4, R3;\n[0x130] {S2 W- R- B4} IADD.64 R4, R2.reuse, R8;\n[0x140] {S4 W2 R- B0} LDG.E.128.CONSTANT R12, desc[UR4][R6.64];\n[0x150] {S1 W2 R- B-} LDG.E.128.CONSTANT R8, desc[UR4][R4.64];\n[0x160] {S2 W- R- B3} IADD.64 R2, R2, UR6;\n[0x170] {S1 W- R- B-} FADD R8, R8, R12;\n[0x180] {S1 W- R- B-} FADD R9, R9, R13;\n[0x190] {S1 W- R- B-} FADD R10, R10, R14;\n[0x1a0] {S5 Y W- R- B-} FADD R11, R11, R15;\n[0x1b0] {S1 W- R- B-} STG.E.128 desc[UR4][R2.64], R8;\n[0x1c0] {S5 W- R- B-} EXIT;\nL_01d0:\n[0x1d0] {S0 Y W- R- B-} BRA L_01d0;\n[0x1e0] {S0 Y W- R- B-} NOP;\n[0x1f0] {S0 Y W- R- B-} NOP;\n[0x200] {S0 Y W- R- B-} NOP;\n[0x210] {S0 Y W- R- B-} NOP;\n[0x220] {S0 Y W- R- B-} NOP;\n[0x230] {S0 Y W- R- B-} NOP;\n[0x240] {S0 Y W- R- B-} NOP;\n[0x250] {S0 Y W- R- B-} NOP;\n[0x260] {S0 Y W- R- B-} NOP;\n[0x270] {S0 Y W- R- B-} NOP;\n"
+  },
+  "tool": "sass_textedit"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-18",
+ "reply": {
+  "/check/summary": {
+   "barrier_advisories": 1,
+   "cycles_scheduler": 86,
+   "cycles_yours": 83,
+   "illegal": 0,
+   "ok": 39,
+   "over": 0,
+   "short": 1,
+   "unset": 0,
+   "verdict": "short"
+  },
+  "/code": "hazard",
+  "/ctrl_changed": 1,
+  "/ctrl_mode": "manual",
+  "/detail/hazards": [
+   "[20] LDG.E.128.CONSTANT -> [23] FADD on R12: no scoreboard wait covers the variable-latency result; [23] does not wait on SB2 (S1: cls=R); fix: make [23] wait on SB2, the scoreboard [20] sets (B2), or drain SB2 on a row between them (a B2 wait, DEPBAR.LE SB2, 0x0)",
+   "[21] LDG.E.128.CONSTANT -> [23] FADD on R8: no scoreboard wait covers the variable-latency result; [23] does not wait on SB2 (S1: cls=R); fix: make [23] wait on SB2, the scoreboard [21] sets (B2), or drain SB2 on a row between them (a B2 wait, DEPBAR.LE SB2, 0x0)"
+  ],
+  "/detail/rows": [
+   {
+    "addr": 368,
+    "idx": 23,
+    "origin": "0x170",
+    "scheduler": {
+     "B": [
+      0
+     ],
+     "R": null,
+     "S": 1,
+     "W": null,
+     "Y": false
+    },
+    "text": "FADD R8, R8, R12;",
+    "verdict": "short",
+    "why": [
+     "advisory: scheduler would add wait B2",
+     "scoreboard S1: [SCOREBOARD] dep 20->23: no wait of the words as written covers it \u2014 uncovered scoreboard dep (verify_barriers S1): cls=R",
+     "scoreboard S1: [SCOREBOARD] dep 21->23: no wait of the words as written covers it \u2014 uncovered scoreboard dep (verify_barriers S1): cls=R"
+    ],
+    "yours": {
+     "B": [],
+     "R": null,
+     "S": 1,
+     "W": null,
+     "Y": false
+    }
+   }
+  ],
+  "/error": "refused: [20] LDG.E.128.CONSTANT -> [23] FADD on R12: no scoreboard wait covers the variable-latency result; [23] does not wait on SB2 (S1: cls=R); fix: make [23] wait on SB2, the scoreboard [20] sets (B2), or drain SB2 on a row between them (a B2 wait, DEPBAR.LE SB2, 0x0) (+1 more in detail.hazards). An apply of this text in 'manual' mode would refuse (the check wrote nothing)",
+  "/ok": false,
+  "/verdict": "refuse"
+ },
+ "step": "edit_refused",
+ "what": "a refused edit: the FADD's wait on scoreboard 2 dropped, control words as written (ctrl mode manual)"
+}

@@ -124,7 +124,7 @@ jobs:
       - run: uv run --python 3.12 --with playwright==1.60.0 playwright install --with-deps --only-shell chromium
       - name: Offline editor
         run: |
-          uv run local.py --port 8764 > editor.log 2>&1 &
+          uv run local.py --editor --port 8764 > editor.log 2>&1 &
           trap 'kill $! || true' EXIT
           timeout 60 bash -c 'until curl -sf -m 5 http://127.0.0.1:8764/ > /dev/null; do sleep 1; done' ||
             { cat editor.log; exit 1; }

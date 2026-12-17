@@ -20,6 +20,7 @@ import json
 import os
 import threading
 import time
+import uuid
 from typing import Optional, Tuple
 
 
@@ -44,7 +45,10 @@ def _prewarm_entries(prep: dict) -> None:
 
     Parses as the run op will (run/entry.py; the includes, root and defines are in the memo key):
     a tree's include dirs and root, the build's defines. Saves the post-build run 80-100 ms of
-    ``resolve``.
+    ``resolve``. The parse is in-process libclang, which nothing can stop once it runs, so a
+    phased build starts it only once phase A's view is out (:func:`start_held_prewarm`). It is a
+    cache keyed by what it read itself (entries._main_identity), so reading later cannot make
+    it answer for bytes it did not read.
     """
     src_path, defines = prep["src_path"], prep.get("defines")
     tree = ({"includes": verify.search_dirs(prep.get("includes_abs"), prep.get("project_root")),
@@ -56,6 +60,22 @@ def _prewarm_entries(prep: dict) -> None:
             entries.list_global_entries(src_path, defines=defines, **tree)
     with contextlib.suppress(Exception):
         threading.Thread(target=_go, daemon=True, name="kscope-entries-prewarm").start()
+
+
+def _prewarm_after_view() -> bool:
+    """Whether a phased build holds its run-entries prewarm until phase A's view is out;
+    ``KSCOPE_BESIDE_AFTER_A=0`` starts it with the build, as before. The build's dependency scans
+    are never held: they start with the request (buildmemo.AsyncDepScan)."""
+    return os.environ.get("KSCOPE_BESIDE_AFTER_A", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def start_held_prewarm(prep: Optional[dict], cfg: Optional[_OpConfig] = None) -> None:
+    """Start the run-entries prewarm that a phased build held until phase A's view was out, unless
+    the build was stopped or a newer edit superseded it (``cfg`` given). Safe to call more than
+    once and for a build that held nothing."""
+    if prep and prep.pop("entries_held", False) and not (
+            cfg is not None and (op_stop.asked(op_stop.of(cfg)) or _superseded(cfg, prep["name"], prep))):
+        _prewarm_entries(prep)
 
 
 #: counters.first_view when no first-view compile ran: the proof's compile of the source as written
@@ -151,6 +171,10 @@ def _parts_publisher(cfg: _OpConfig, prep: dict, entry: dict, verify_state: str)
             if "partial" in art:
                 art = _trimmed(art, prep.get("fast_sections"))
             art.update({"phase": "parts",
+                        # which view this is, so the upgrade can say which one it compared with
+                        # the verified artifact and a page adopts that verdict only over that
+                        # view (recompile_persist._finish panes_unchanged_view)
+                        "view_id": uuid.uuid4().hex[:16],
                         # a collect is still to come: the proof's, or the save of a build that
                         # proves nothing ("off", "quick"); manual mode's side view waits for the
                         # person's verify
@@ -166,6 +190,8 @@ def _parts_publisher(cfg: _OpConfig, prep: dict, entry: dict, verify_state: str)
                 prev = entry.get("parts_art")
                 if "partial" in art and isinstance(prev, dict) and "partial" not in prev:
                     return          # a partial view never follows the whole one
+                if art.get("preview") and isinstance(prev, dict) and not prev.get("preview"):
+                    return          # nor NVRTC's preview nvcc's view (nvrtc_preview.py)
                 # consumers must match it to their own token: stale views linger
                 art["upgrade_token"] = entry.get("token")
                 # Stash first: the phase-A fast-view write races this one and its re-publish guard
@@ -179,6 +205,10 @@ def _parts_publisher(cfg: _OpConfig, prep: dict, entry: dict, verify_state: str)
                 views["parts"] = art
                 if "partial" in art:
                     views["partial"] = art
+                if art.get("preview"):
+                    # a page may show NVRTC's rows: the upgrade then claims no unchanged panes
+                    # (recompile_persist._panes_verdict)
+                    views["preview_published"] = True
                 evt = entry.get("parts_evt")
                 if evt is not None:
                     evt.set()           # split-first: the phase-A reply waits here
@@ -420,7 +450,10 @@ class _PhasedStart:
             self.stop.on_stop(pb.request_cancel)
             if self.stop.is_set():
                 raise _Abandon("a cancel stopped the build before it started")
-        _prewarm_entries(prep)
+        if self.synchronous or not _prewarm_after_view():
+            _prewarm_entries(prep)
+        else:
+            prep["entries_held"] = True       # until phase A's view is out (start_held_prewarm)
         # Phase B stops at its next checkpoint once a newer edit is admitted. Not in the sync flow,
         # whose cancel would fall through to a full rebuild of the same stale source.
         seq = prep.get("supersede_seq")
@@ -464,6 +497,12 @@ class _PhasedStart:
             if self.stop_asked():
                 # phase B ended on the stop without a view: no phase A compile to start and kill
                 raise _Abandon("a cancel stopped the build")
+            job = entry.get("job")
+            if (not self.synchronous and job is not None and job.stopped_by_cancel
+                    and _superseded(cfg, self.name, prep)):
+                # a newer edit's stamp stopped phase B: no phase A compiles the stale source, so the
+                # newer build gets the worker and the CPUs now
+                raise _Superseded()
             art = pb.phase_a()
         return art, split_first
 
@@ -537,6 +576,9 @@ class _PhasedStart:
         if split_first:
             # the phase-A reply waits for the first view, so it may hold the shown function alone
             pb.parts_first = _parts_first(self.prep)
+            # or NVRTC's preview of the split, which nvcc's view checks and replaces (nvrtc_preview.py);
+            # not in slice mode, whose page keeps the slice it drew on the verdict's word alone
+            pb.preview = not self.prep.get("inline_slice")
             # and for the original's failed compile, the first proof that the source does not
             # compile, which wakes it while the parse is still running
             pb.on_orig_failed = _orig_failed_signal(entry)
@@ -565,6 +607,16 @@ def start_phased(cfg: _OpConfig, prep: dict, pipeline, t0: float,
     PhasedBuild = getattr(pipeline, "PhasedBuild", None)
     if PhasedBuild is None or (_synchronous and not phased.eager_enabled()):
         return None
+    try:
+        return _start_phased(cfg, prep, pipeline, t0, want_ptx, lk, _synchronous, stop, PhasedBuild)
+    finally:
+        # phase A's view is out, or the start ended without one: the held prewarm may start
+        start_held_prewarm(prep, cfg)
+
+
+def _start_phased(cfg: _OpConfig, prep: dict, pipeline, t0: float, want_ptx: bool,
+                  lk: Optional[BuildLockHandle], _synchronous: bool, stop: Optional[op_stop.OpStop],
+                  PhasedBuild) -> Optional[Tuple[int, dict]]:
     # the idle parked entry's memo scope must not outlive its build
     phased.drop_name(prep["name"])
     kw = _phase_a_kwargs(prep, want_ptx)
@@ -898,6 +950,8 @@ def _phase_a_reply(run: _PhasedStart, art: dict, split_first: bool, tok, fast_fi
         "name": name, "arch": prep["arch"], "elapsed_ms": elapsed_ms,
         "math": launch_spec.math_record(prep.get("nvcc_flags")),
         "compiler": nvrtc_path.build_record(prep["src_path"]),
+        # the view is NVRTC's preview, which nvcc's whole view checks and replaces (nvrtc_preview.py)
+        **({"preview": art["preview"]} if art.get("preview") else {}),
         "verified": False, "identical": None,
         "parse_mode": art.get("parse_mode", ""),
         "stmts_transformed": art.get("stmts_transformed", 0),
@@ -1103,6 +1157,7 @@ def _upgrade_taken(cfg: _OpConfig, body: dict, name: str, publish, token, ent) -
                 prep["_parts_art"] = early
             if isinstance(views.get("partial"), dict):
                 prep["_partial_art"] = views["partial"]
+            prep["_preview_published"] = bool(views.get("preview_published"))
             code, payload = persist_artifact(cfg, prep, art, elapsed_ms)
         if code == 200 and payload.get("ok"):
             committed = True

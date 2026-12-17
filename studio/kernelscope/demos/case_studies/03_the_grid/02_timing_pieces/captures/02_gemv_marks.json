@@ -1,0 +1,82 @@
+{
+ "call": {
+  "args": {
+   "function": "swiglu_gemv"
+  },
+  "tool": "ktime_marks"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-19",
+ "reply": {
+  "/counts": {
+   "not_placed": 1,
+   "placed": 3,
+   "timed": 3,
+   "total": 4
+  },
+  "/marks": [
+   {
+    "id": "c1",
+    "kind": "mark",
+    "name": "stage_x",
+    "origin": {
+     "file": "03_the_grid/02_timing_pieces/timing_pieces.cu",
+     "line": 92,
+     "next_line": 93
+    },
+    "source": "cuda",
+    "status": "not_placed",
+    "why": "the statement after it (line 93) emitted no instruction: folded or dead code"
+   },
+   {
+    "at": "0xa0",
+    "id": "c2",
+    "kind": "mark",
+    "name": "dot",
+    "origin": {
+     "file": "03_the_grid/02_timing_pieces/timing_pieces.cu",
+     "line": 101,
+     "next_line": 102
+    },
+    "row": 10,
+    "source": "cuda",
+    "status": "placed",
+    "text": "IMAD.MOV.U32 R38, RZ, RZ, 0x20"
+   },
+   {
+    "at": "0x9c0",
+    "id": "c3",
+    "kind": "mark",
+    "name": "reduce",
+    "note": "line 114 emitted no row of its own: it is an inlined call, so the mark is before the callee's first row (timing_pieces.cu:53)",
+    "origin": {
+     "file": "03_the_grid/02_timing_pieces/timing_pieces.cu",
+     "line": 113,
+     "next_line": 114
+    },
+    "row": 156,
+    "source": "cuda",
+    "status": "placed",
+    "text": "SHFL.BFLY PT, R4, R25, 0x10, 0x1f"
+   },
+   {
+    "at": "0x9d0",
+    "id": "c4",
+    "kind": "mark",
+    "name": "epilogue",
+    "origin": {
+     "file": "03_the_grid/02_timing_pieces/timing_pieces.cu",
+     "line": 118,
+     "next_line": 119
+    },
+    "row": 157,
+    "source": "cuda",
+    "status": "placed",
+    "text": "LOP3.LUT P0, RZ, R0, 0x1f, RZ, 0xc0, !PT"
+   }
+  ]
+ },
+ "step": "gemv_marks",
+ "what": "where each __mark__ landed in the SASS, and why one did not"
+}

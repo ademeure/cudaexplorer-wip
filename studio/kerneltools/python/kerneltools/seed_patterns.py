@@ -328,7 +328,7 @@ def encode_e5m2(x: np.ndarray) -> np.ndarray:
 
 
 def decode_e5m2(b: np.ndarray) -> np.ndarray:
-    """e5m2 -> f32 by the dsv4 decoders' rule (exponent 31 is the max finite)."""
+    """e5m2 -> f32 by the Q2 decoders' rule (exponent 31 is the max finite)."""
     b = np.asarray(b).astype(np.int32)
     sign = np.where(b & 0x80, np.float32(-1.0), np.float32(1.0))
     e = (b >> 2) & 0x1F
@@ -433,7 +433,7 @@ def quantize_e4m3_f32(x: np.ndarray):
 
 
 def quantize_q2(x: np.ndarray):
-    """dsv4 refs_synth.quantize_q2 in numpy: ``x`` f32 ``[G, group]`` ->
+    """The Q2 quantizer in numpy: ``x`` f32 ``[G, group]`` ->
     (codes, s1, s2)."""
     x = np.ascontiguousarray(x, dtype=np.float32)
     g_n, group = x.shape

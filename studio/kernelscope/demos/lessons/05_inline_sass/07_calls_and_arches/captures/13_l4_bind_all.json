@@ -1,0 +1,170 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "dequant_i8_all"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/instances/0/desc_materialized": true,
+  "/instances/0/desc_ur": 56,
+  "/instances/0/mapping": {
+   "$pq": "R2,R3",
+   "$ps": "R4,R5",
+   "$py": "R6,R7",
+   "Q_y": "R8",
+   "Q_y.w": "R11",
+   "Q_y.y": "R9",
+   "Q_y.z": "R10",
+   "V_magic": "R3",
+   "V_scale": "R2",
+   "V_w": "R0"
+  },
+  "/instances/0/rows": [
+   {
+    "control": {
+     "rd_barrier": 7,
+     "stall": 3,
+     "wait_mask": 0,
+     "wr_barrier": 7,
+     "yield": 1
+    },
+    "note": "desc materialize",
+    "sass": "ULDC.64 UR56, c[0x0][0x118]",
+    "source_line": null,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "LDG.E.CONSTANT R0, desc[UR56][R2.64]",
+    "source_line": 311,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "LDG.E.CONSTANT R2, desc[UR56][R4.64]",
+    "source_line": 312,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "LOP3.LUT R0, R0, 0x80808080, RZ, 0x3c, !PT",
+    "source_line": 313,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "MOV R3, 0x4b000000",
+    "source_line": 314,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "PRMT R8, R0, 0x7650, R3",
+    "source_line": 315,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "PRMT R9, R0, 0x7651, R3",
+    "source_line": 316,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "PRMT R10, R0, 0x7652, R3",
+    "source_line": 317,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "PRMT R11, R0, 0x7653, R3",
+    "source_line": 318,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R8, R8, -8388736",
+    "source_line": 319,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R9, R9, -8388736",
+    "source_line": 320,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R10, R10, -8388736",
+    "source_line": 321,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R11, R11, -8388736",
+    "source_line": 322,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMUL R8, R8, R2",
+    "source_line": 323,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMUL R9, R9, R2",
+    "source_line": 324,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMUL R10, R10, R2",
+    "source_line": 325,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMUL R11, R11, R2",
+    "source_line": 326,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "STG.E.128 desc[UR56][R6.64], R8",
+    "source_line": 327,
+    "source_sass": null
+   }
+  ],
+  "/regcount": {
+   "dequant_i8_all": {
+    "after": 14,
+    "before": 10
+   }
+  }
+ },
+ "step": "l4_bind_all",
+ "what": "C's dry run: no global op outside its block, so the block loads the descriptor itself"
+}

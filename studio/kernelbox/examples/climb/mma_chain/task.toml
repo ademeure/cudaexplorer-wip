@@ -1,0 +1,56 @@
+# mma_chain: a kbox climb task (studio/kernelbox/docs/CLIMB.md), written as a
+# KernelScope launch plan (studio/kernelscope/docs/PLAN_TASKS.md).
+
+# 128-thread CTAs, so `ctas` per SM is warps per SMSP. Every thread reads
+# A[t & 1023] (8 halves) and B[t & 1023] (4 halves) and writes its float4.
+# `sms` is the RTX PRO 6000's SM count (the reference sizes the output from
+# the shape's dims), so set it to your GPU's.
+grid = "sms * ctas"
+block = 128
+outputs = ["out"]
+# The tensor core's F32 accumulate is not numpy's round-to-nearest of a
+# float64 sum: 4096 roundings of values near 1e4.
+atol = 4.0
+rtol = 1e-2
+default_shape = "w1"
+
+[dims]
+sms = 188
+iters = 256
+
+# The kernel takes uint4 and uint2 pointers, but the data is f16, so `dtype`
+# binds A and B as f16 buffers (8 and 4 halves a thread).
+[args]
+A = { fill = "randn", n = 8192, dtype = "f16", seed = 1, fast = false }
+B = { fill = "randn", n = 4096, dtype = "f16", seed = 2, fast = false }
+out = { fill = "zero", n = "sms * ctas * 512" }
+iters = "iters"
+
+[shapes.w1]
+ctas = 1
+target = true
+note = "one warp per SMSP: the chain's latency is the kernel (the S1 chain's win)"
+
+[shapes.full]
+ctas = 12
+target = true
+note = "12 warps per SMSP: the tensor pipe is full either way (parity); kbox climb validate launches here"
+
+[task]
+name = "mma_chain"
+summary = "one warp's dependent HMMA.16816.F32 accumulate chain, 16 MMAs a lap: the unsafe_measured example"
+arch = "sm_120a"
+entry = "chain"
+
+[task.check]
+reference = "ref.py:chain"
+input_variants = ["randn*0.1"]
+
+[task.sol]
+flops = "sms * ctas * 4 * iters * 16 * 2 * 16 * 8 * 16"
+# f16 inputs accumulating in f32 run at the measured bf16 mma rate
+peak_flops = "bf16_tc"
+
+[task.timing]
+rounds = 4
+accept = "any"

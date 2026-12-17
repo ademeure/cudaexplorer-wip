@@ -1,0 +1,91 @@
+# kbm_kda_decode_step: one KDA (Kimi Delta Attention) layer of
+# KernelBench-Mega's Kimi-Linear block, decoding one token (a KernelScope
+# launch plan; studio/kernelscope/docs/PLAN_TASKS.md). A component of the
+# megakernel (kbm02_kimi_linear_decode).
+#
+# x[2304] bf16 (the RMS-normed hidden) -> o[2304] bf16; S[32, 128, 128]
+# f32 and the short-conv windows conv[3 (q, k, v)][3 (oldest first)][4096]
+# bf16 are updated in place. W4A16 weights (AWQ int4, per-128 bf16 scales
+# and zero-points, seed_patterns u4_awq): q|k|v|g stacked along N in one
+# triple (N = 16384; per-column quantization makes it four), o_proj
+# 4096 -> 2304. beta_w [2304, 32] and conv_w [3, 4096, 4] are bf16. ws is
+# the kernel's workspace (never checked). ref.py has the math.
+
+grid = "2 * num_sms"
+block = 256
+cooperative = true
+outputs = ["o", "S", "conv"]
+default_shape = "check_step"
+# tolerances: float32 emulations of two kernels (one dequantizing like
+# upstream, bf16(bf16(code - zero) * scale), one exactly) against the
+# float64 reference (upstream's bf16 weights), 3 salts x every variant:
+# o within 2.5e-5 + 2%, S within 9.4e-4 + 2%, the windows within 5.6e-3 +
+# 2% (their new row is a bf16 projection, which the two weight roundings
+# move by up to a few bf16 steps). Each atol is ~2x that and under the
+# output's median |value| at the target (o 1.1e-3, S 0.015, windows 0.1),
+# so an all-zero or wrong-scale output fails; x8 below
+tol = { o = { atol = 5e-5, rtol = 2e-2 }, S = { atol = 2e-3, rtol = 2e-2 }, conv = { atol = 0.012, rtol = 2e-2 } }
+
+[args]
+x = { fill = "randn", n = 2304, seed = 9101 }
+w_q = { fill = "u4_awq", n = "1152 * 16384", seed = 9102, pair = 91, cols = 16384, group = 128, std = 0.02 }
+scales = { fill = "u4_awq_scales", n = "18 * 16384", seed = 9102, pair = 91, cols = 16384, group = 128, std = 0.02 }
+zeros = { fill = "u4_awq_zeros", n = "18 * 16384", seed = 9102, pair = 91, cols = 16384, group = 128, std = 0.02 }
+beta_w = { fill = "randn", n = "2304 * 32", seed = 9103, std = 0.02 }
+conv_w = { fill = "randn", n = "3 * 4096 * 4", seed = 9104, std = 0.1 }
+o_w_q = { fill = "u4_awq", n = "2048 * 2304", seed = 9105, pair = 92, cols = 2304, group = 128, std = 0.02 }
+o_scales = { fill = "u4_awq_scales", n = "32 * 2304", seed = 9105, pair = 92, cols = 2304, group = 128, std = 0.02 }
+o_zeros = { fill = "u4_awq_zeros", n = "32 * 2304", seed = 9105, pair = 92, cols = 2304, group = 128, std = 0.02 }
+S = { fill = "randn", n = "32 * 128 * 128", seed = 9106, std = 0.05 }
+conv = { fill = "randn", n = "3 * 3 * 4096", seed = 9107, std = 0.1 }
+o = { fill = "zero", n = 2304 }
+ws = { fill = "zero", n = 131072 }
+
+# the dims are upstream's and fixed: one shape checked on every variant,
+# the same one timed
+[shapes.check_step]
+note = "every variant"
+
+[shapes.step]
+target = true
+check = "args"
+note = "Kimi-Linear-48B-A3B KDA: 32 heads x 128, hidden 2304"
+
+[task]
+name = "kbm_kda_decode_step"
+summary = "KernelBench-Mega Kimi-Linear block: one KDA layer decoding one token (W4A16 q/k/v/g/o projections, short conv, delta-rule update of S in place)"
+arch = "sm_120a"
+entry = "kbm_kda_decode_step"
+
+[task.check]
+reference = "ref.py:kbm_kda_decode_step"
+inout = ["S", "conv"]
+scratch = ["ws"]
+input_variants = [
+  { variant = "randn*8", inputs = ["x"] },
+  { name = "big_state", args = { S = { fill = "randn", n = "32 * 128 * 128", seed = 9106, std = 1.0 } } },
+  { name = "frac_zeros", args = { w_q = { fill = "u4_awq", n = "1152 * 16384", seed = 9102, pair = 91, cols = 16384, group = 128, std = 0.02, frac = true }, scales = { fill = "u4_awq_scales", n = "18 * 16384", seed = 9102, pair = 91, cols = 16384, group = 128, std = 0.02, frac = true }, zeros = { fill = "u4_awq_zeros", n = "18 * 16384", seed = 9102, pair = 91, cols = 16384, group = 128, std = 0.02, frac = true }, o_w_q = { fill = "u4_awq", n = "2048 * 2304", seed = 9105, pair = 92, cols = 2304, group = 128, std = 0.02, frac = true }, o_scales = { fill = "u4_awq_scales", n = "32 * 2304", seed = 9105, pair = 92, cols = 2304, group = 128, std = 0.02, frac = true }, o_zeros = { fill = "u4_awq_zeros", n = "32 * 2304", seed = 9105, pair = 92, cols = 2304, group = 128, std = 0.02, frac = true } } },
+]
+# x8 (emulated: o within 1.6e-3, S 0.017, the windows 0.035) and a
+# std-1 S (o 4.3e-4): looser, where the values are larger
+variant_tol = { "randn*8" = { atol = { o = 4e-3, S = 0.035, conv = 0.07 } }, big_state = { atol = { o = 1e-3 } } }
+
+[task.sol]
+# weights (codes, scales and zeros of both triples; beta_w; conv_w), x,
+# and S and the windows read; S, the windows and o written
+bytes = "1152 * 16384 + 18 * 16384 * 4 + 2304 * 32 * 2 + 3 * 4096 * 4 * 2 + 2048 * 2304 + 32 * 2304 * 4 + 2304 * 2 + 2 * (32 * 128 * 128 * 4 + 3 * 3 * 4096 * 2) + 2304 * 2"
+streamed = "1152 * 16384 + 18 * 16384 * 4 + 2304 * 32 * 2 + 3 * 4096 * 4 * 2 + 2048 * 2304 + 32 * 2304 * 4 + 2304 * 2 + 32 * 128 * 128 * 4 + 3 * 3 * 4096 * 2"
+written = "32 * 128 * 128 * 4 + 3 * 3 * 4096 * 2 + 2304 * 2"
+flops = "2 * 2304 * 16416 + 2 * 4096 * 2304 + 6 * 32 * 128 * 128"
+peak_bw = "gddr7"
+peak_flops = "fp32"
+
+[task.timing]
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/mega/problems/02_kimi_linear_decode"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

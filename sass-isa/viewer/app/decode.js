@@ -6,7 +6,7 @@ import { buildOpHash, buildViewHash, copyWithFlash, decodeRequests, opLinkTarget
 import { archBody, displayArch, selectOp } from './arch.js';
 import { renderDetail } from './detail.js';
 import { attestAvailable, ensureAttestHex, renderAttestDecodeRow } from './evidence.js';
-import { flagCompatFor, operandLayout } from './modifiers.js';
+import { colorizedSample, flagCompatFor } from './modifiers.js';
 import { openKernelInSearch } from './corpus.js';
 import { demangleShort } from './results.js';
 import { renderBitLayout } from './bitedit.js';
@@ -697,9 +697,9 @@ function renderBitmapView() {
   for (const v of op.variants) {
     const container = document.createElement('div');
     container.className = 'section';
-    const sketch = operandLayout(v);
+    const sample = colorizedSample(v);
     container.innerHTML = `<h3>${escapeHtml(v.ins_key || v.key)}</h3>` +
-      (sketch ? `<div class="sample-line">Operand layout &middot; ${escapeHtml(sketch)}</div>` : '');
+      (sample ? `<div class="sample-line">Operand layout &middot; ${sample}</div>` : '');
     const box = document.createElement('div');
     container.appendChild(box);
     renderBitLayout(box, v);

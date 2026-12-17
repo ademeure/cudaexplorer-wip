@@ -1,0 +1,144 @@
+{
+ "call": {
+  "args": {
+   "detail": "standard",
+   "function": "avg3_heap",
+   "gpu_type": "L4",
+   "sanitize": {
+    "tool": "memcheck"
+   },
+   "wait_s": 150
+  },
+  "tool": "run"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "sanitizer_found",
+  "/error": "memcheck found the cause: Invalid __global__ write of size 4 bytes at ST.E [R2.64+0x204], R5 (sanitizers.cu:72) (+7 more)",
+  "/outcome/state": "error",
+  "/sanitizer/error_count": 8,
+  "/sanitizer/faults/0": {
+   "access": "write",
+   "address": "0x205ffd024",
+   "block": [
+    0,
+    0,
+    0
+   ],
+   "detail": "is out of bounds and is located in the device heap",
+   "function": "avg3_heap",
+   "kind": "Invalid __global__ write of size 4 bytes",
+   "lines": [
+    "at avg3_heap+0x310 in sanitizers.cu:111",
+    "by thread (127,0,0) in block (0,0,0)",
+    "Access to 0x205ffd024 is out of bounds",
+    "and is located in the device heap"
+   ],
+   "pc_offset": 784,
+   "sass": {
+    "addr": 784,
+    "context": [
+     {
+      "addr": 736,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 46,
+      "line": 72,
+      "split_line": 101,
+      "text": "ISETP.GE.AND P0, PT, R19, c[0x0][0x170], PT"
+     },
+     {
+      "addr": 752,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 47,
+      "line": 72,
+      "split_line": 103,
+      "text": "@P0 BRA `(.L_x_52)"
+     },
+     {
+      "addr": 768,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 48,
+      "line": 72,
+      "split_line": 105,
+      "text": "LDG.E.CONSTANT R5, [R6.64+0x204]"
+     },
+     {
+      "addr": 784,
+      "fault": true,
+      "file": "sanitizers.cu",
+      "idx": 49,
+      "line": 72,
+      "split_line": 111,
+      "text": "ST.E [R2.64+0x204], R5"
+     },
+     {
+      "addr": 800,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 50,
+      "line": 72,
+      "split_line": 111,
+      "text": "BSYNC B0"
+     },
+     {
+      "addr": 816,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 51,
+      "line": 73,
+      "split_line": 113,
+      "text": "BAR.SYNC.DEFER_BLOCKING 0x0"
+     },
+     {
+      "addr": 832,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 52,
+      "line": 73,
+      "split_line": 113,
+      "text": "BSSY B2, `(.L_x_53)"
+     }
+    ],
+    "file": "sanitizers.cu",
+    "func": "avg3_heap",
+    "idx": 49,
+    "line": 72,
+    "split_line": 111,
+    "text": "ST.E [R2.64+0x204], R5"
+   },
+   "size_bytes": 4,
+   "source": {
+    "file": "sanitizers.cu",
+    "line": 72,
+    "split_line": 111
+   },
+   "space": "global",
+   "thread": [
+    127,
+    0,
+    0
+   ]
+  },
+  "/sanitizer/faults/7/block": [
+   7,
+   0,
+   0
+  ],
+  "/sanitizer/faults/7/thread": [
+   127,
+   0,
+   0
+  ],
+  "/sanitizer/line_note": "file:line here is your source's line; split_line is the line of the build's split copy, which the tool's own text (kind, lines, raw_tail) still prints",
+  "/sanitizer/sanitizer_tool": "memcheck",
+  "/sanitizer/status": "errors",
+  "/sanitizer_headline": "Invalid __global__ write of size 4 bytes at ST.E [R2.64+0x204], R5 (sanitizers.cu:72) (+7 more)"
+ },
+ "step": "heap_memcheck_a",
+ "what": "memcheck on A: thread 127 of each block writes past its workspace; the finding leads the reply"
+}

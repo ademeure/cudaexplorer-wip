@@ -1,0 +1,163 @@
+{
+ "call": {
+  "args": {
+   "detail": "full",
+   "function": "row_cumsum",
+   "gpu_type": "L4",
+   "input": {
+    "per_buffer": {
+     "carry": {
+      "pattern": "constant",
+      "value": 999
+     }
+    }
+   }
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/expected_verdict": {
+   "outputs": {
+    "y": {
+     "atol": 0.0,
+     "exact": false,
+     "first_diffs": [
+      {
+       "abs": 1.0,
+       "idx": 0,
+       "out": 999.0,
+       "ref": 1000.0,
+       "rel": 0.001
+      },
+      {
+       "abs": 1.0,
+       "idx": 1,
+       "out": 1000.0,
+       "ref": 1001.0,
+       "rel": 0.000999000999000999
+      },
+      {
+       "abs": 1.0,
+       "idx": 2,
+       "out": 1002.0,
+       "ref": 1003.0,
+       "rel": 0.0009970089730807576
+      }
+     ],
+     "inf": {
+      "actual": 0,
+      "expected": 0
+     },
+     "max_abs": 1.0,
+     "max_rel": 0.001,
+     "n_bad": 16,
+     "n_diff": 16,
+     "nan": {
+      "actual": 0,
+      "expected": 0,
+      "mismatch": 0
+     },
+     "nonfinite_mismatch": 0,
+     "numel": 16,
+     "param": 2,
+     "pass": false,
+     "rtol": 0.0,
+     "worst": [
+      {
+       "abs_diff": 1.0,
+       "got": 1027.0,
+       "index": 7,
+       "want": 1028.0
+      },
+      {
+       "abs_diff": 1.0,
+       "got": 1020.0,
+       "index": 6,
+       "want": 1021.0
+      },
+      {
+       "abs_diff": 1.0,
+       "got": 1009.0,
+       "index": 4,
+       "want": 1010.0
+      },
+      {
+       "abs_diff": 1.0,
+       "got": 1014.0,
+       "index": 5,
+       "want": 1015.0
+      },
+      {
+       "abs_diff": 1.0,
+       "got": 1000.0,
+       "index": 1,
+       "want": 1001.0
+      },
+      {
+       "abs_diff": 1.0,
+       "got": 999.0,
+       "index": 0,
+       "want": 1000.0
+      },
+      {
+       "abs_diff": 1.0,
+       "got": 1002.0,
+       "index": 2,
+       "want": 1003.0
+      },
+      {
+       "abs_diff": 1.0,
+       "got": 1005.0,
+       "index": 3,
+       "want": 1006.0
+      }
+     ]
+    }
+   },
+   "pass": false,
+   "source": "worker"
+  },
+  "/launch_from": {
+   "args": "plan",
+   "block": "plan",
+   "dims": "plan",
+   "gpu_type": "request",
+   "grid": "plan",
+   "input": "request+plan",
+   "shmem": "plan"
+  },
+  "/outcome": {
+   "differ": 1,
+   "n": 3,
+   "sampled": 0,
+   "state": "fail",
+   "worst": {
+    "abs": 1.0,
+    "name": "y"
+   }
+  },
+  "/outputs/2/values": [
+   999.0,
+   1000.0,
+   1002.0,
+   1005.0,
+   1009.0,
+   1014.0,
+   1020.0,
+   1027.0,
+   999.0,
+   1000.0,
+   1002.0,
+   1005.0,
+   1009.0,
+   1014.0,
+   1020.0,
+   1027.0
+  ]
+ },
+ "step": "cumsum_fail",
+ "what": "the same plan with one input changed by the request: the expected answer fails it, and says where"
+}

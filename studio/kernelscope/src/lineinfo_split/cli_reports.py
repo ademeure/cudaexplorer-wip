@@ -290,7 +290,7 @@ def _ktime_db_of(target: str, data_dir: str, out: Optional[str] = None, force: b
 
 
 def _print_schedule_label(db: str) -> None:
-    """#4482: SQL over a run measured on a changed kernel or an unverified build prints its label
+    """SQL over a run measured on a changed kernel or an unverified build prints its label
     first, on stderr, so stdout stays the plain TSV a script reads. The label is the database's
     own meta row alone: a capture is never read for it, so a labelled run's database built before
     the row prints none (item 15). A run with no label whose dual copy built as proven

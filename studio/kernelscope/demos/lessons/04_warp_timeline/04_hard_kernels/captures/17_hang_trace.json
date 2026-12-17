@@ -1,0 +1,64 @@
+{
+ "call": {
+  "args": {
+   "function": "absmax_scale",
+   "gpu_type": "RTX-PRO-6000",
+   "shape": "full"
+  },
+  "tool": "trace"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/kernels/0/deadlock": true,
+  "/kernels/0/hang": {
+   "groups": 2,
+   "stuck": [
+    {
+     "label": "t71",
+     "line": 242,
+     "sub_id": 121,
+     "text": "threadIdx.x == 0",
+     "threads": 31,
+     "tids": "1-31",
+     "warp": 0
+    },
+    {
+     "label": "?",
+     "line": 246,
+     "sub_id": 128,
+     "text": "atomicAdd(arrived, 0u) < gridDim.x",
+     "threads": 1,
+     "tids": "0",
+     "warp": 0
+    }
+   ],
+   "timeout_s": 10.0,
+   "verdict": "livelock"
+  },
+  "/kernels/0/id": "tr_5b46eb5cc1da063448e4",
+  "/kernels/0/launch": {
+   "block": [
+    1024,
+    1,
+    1
+   ],
+   "grid": [
+    256,
+    1,
+    1
+   ],
+   "smem": 0
+  },
+  "/kernels/0/overflow": true,
+  "/kernels/0/records": 699050,
+  "/kernels/0/threads": 32,
+  "/kernels/0/warp": {
+   "selected": 0,
+   "total": 8192
+  }
+ },
+ "step": "hang_trace",
+ "what": "the CUDA trace of warp 0 on the same launch: the hang verdict and where each thread stopped"
+}

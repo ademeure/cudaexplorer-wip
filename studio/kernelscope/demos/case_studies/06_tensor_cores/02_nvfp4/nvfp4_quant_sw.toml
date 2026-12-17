@@ -1,0 +1,35 @@
+# Launch plan for nvfp4_quant_sw, the software E2M1 encoder.
+# f32 activations in, NVFP4 out: packed E2M1 codes in q (8 bytes per block)
+# and one E4M3 scale per 16 values in sf. One thread per 16-value block. The
+# two quantizer plans fill the same x, so run {same_as} compares their whole
+# outputs by digest.
+#   check (the default): 65536 blocks, 4 MB in. q and sf are read back whole.
+#   big: 4M blocks, 256 MB in and 36 MB out, past the 128 MB L2, for timing.
+#     Only the head is read back, and the digests cover the rest.
+# gs is the per-tensor scale, amax(tensor) / (6 * 448) rounded up to a power
+# of two: 2^-8 covers any |x| up to 6 * 448 / 256 = 10.5.
+grid = "ceil_div(nblk, 256)"
+block = 256
+outputs = ["q", "sf"]
+readback = { q = "rq", sf = "rsf" }
+bench = { benchtime = 0.3 }
+
+[dims]
+nblk = 65536
+rq = 131072
+rsf = 65536
+
+[args]
+x = { fill = "randn", n = "nblk * 16", seed = 7 }
+q = { fill = "zero", n = "nblk * 2" }       # a uint2 per block: n counts 32-bit words
+sf = { fill = "zero", n = "nblk" }
+gs = 0.00390625
+nblk = "nblk"
+
+[shapes.check]
+nblk = 65536
+
+[shapes.big]
+nblk = 4194304
+rq = 1024
+rsf = 1024

@@ -1,0 +1,14 @@
+# Launch plan for row_sumsq: 256 rows of 16384 floats (16 MiB), one block per
+# row. Each thread reads one float4 per tile, so a row takes 16 tiles.
+grid = "rows"
+block = 256
+readback = { out = "rows" }
+
+[dims]
+rows = 256
+cols = 16384
+
+[args]
+x = { fill = "randn", n = "rows * cols", seed = 1 }
+out = { fill = "zero", n = "rows" }
+cols4 = "cols / 4"

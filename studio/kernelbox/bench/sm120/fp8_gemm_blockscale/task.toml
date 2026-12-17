@@ -1,0 +1,79 @@
+# fp8_gemm_blockscale: a kbox climb task written as a KernelScope launch
+# plan (studio/kernelbox/docs/CLIMB.md, studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# A[M, K] e4m3 codes, As[M, K/128] ue8m0, B[N, K] e4m3 codes (row-major, K
+# contiguous), Bs[N/128, K/128] ue8m0 -> C[M, N] bf16
+# C[m, n] = sum_k e4m3(A[m, k]) 2^(As[m, k/128] - 127) e4m3(B[n, k]) 2^(Bs[n/128, k/128] - 127)
+# M, N, K are multiples of 128. Codes are uniform over the 254 finite e4m3
+# values; scale exponents uniform in 2^-7..2^-3.
+
+grid = "(N // 128, M // 128, 1)"
+block = 256
+outputs = ["C"]
+# bf16 output rounding (2^-9) and the accumulation: C's rms is ~1000-3000,
+# and an output that cancels toward zero keeps the absolute error of the
+# large partial sums (the tensor core's own accumulation included)
+atol = 1.0
+rtol = 0.01
+default_shape = "check_m256_k1024"
+
+[args]
+A = { fill = "e4m3_uniform", n = "M * K", seed = 91 }
+As = { fill = "ue8m0", n = "M * (K // 128)", seed = 92, lo = 120, hi = 124 }
+B = { fill = "e4m3_uniform", n = "N * K", seed = 93 }
+Bs = { fill = "ue8m0", n = "(N // 128) * (K // 128)", seed = 94, lo = 120, hi = 124 }
+C = { fill = "zero", n = "M * N" }
+M = "M"
+N = "N"
+K = "K"
+
+[shapes.check_m256_k1024]
+M = 256
+N = 384
+K = 1024
+
+[shapes.check_m128_k7168]
+M = 128
+N = 128
+K = 7168
+
+[shapes.m512_n4096_k7168]
+target = true
+check = "args"
+M = 512
+N = 4096
+K = 7168
+
+[shapes.m4096_n4096_k7168]
+target = true
+check = "args"
+M = 4096
+N = 4096
+K = 7168
+
+[shapes.m4096_n7168_k2048]
+target = true
+check = "args"
+M = 4096
+N = 7168
+K = 2048
+
+[task]
+name = "fp8_gemm_blockscale"
+summary = "Prefill GEMM on the tensor cores: FP8 e4m3 activations (a UE8M0 scale per token per 128 k) times FP8 weights (a UE8M0 scale per 128x128 block), bf16 out"
+arch = "sm_120a"
+entry = "fp8_gemm_blockscale"
+
+[task.check]
+reference = "ref.py:fp8_gemm_blockscale"
+# every input is quantized: a variant re-seeds them in `kbox climb`
+input_variants = ["randn"]
+
+[task.sol]
+bytes = "M * K + N * K + M * K // 128 + (N // 128) * (K // 128) + 2 * M * N"
+flops = "2 * M * N * K"
+peak_bw = "gddr7"
+peak_flops = "fp8_tc"
+
+[task.timing]
+benchtime = 0.2

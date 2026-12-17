@@ -1,0 +1,22 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "sigmoid_sass",
+   "on_pressure": "strict"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/code": "REFUSED_BIND",
+  "/detail/code": "scratch_pool_dry",
+  "/error": "Inline SASS in 05_inline_sass/01_first_blocks/first_blocks.cu on line 200: The inline SASS block ran out of registers (R) at V_c45: 5 registers are free to the block there, its other V, E, O, D, Q and X names hold 5 of them while V_c45 is live, and V_c45 needs 1, but none is left. The function was compiled with 10 registers, and of the registers not free, 1 is live across the block, 1 holds its binders and the rest are the block's own or reserved. Let the register count grow (on_pressure 'auto'), keep fewer V, E, O, D, Q and X names live at once, or move the block to where fewer registers are live. Check the block and build again.",
+  "/ok": false,
+  "/stage": "bind"
+ },
+ "step": "sigmoid_strict",
+ "what": "on_pressure strict: the count may not grow, so the sixth scratch register has nowhere to go; the refusal lists the pool"
+}

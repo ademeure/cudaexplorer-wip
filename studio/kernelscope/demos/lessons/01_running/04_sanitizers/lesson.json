@@ -1,0 +1,548 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Bugs a passing run hides: memcheck, initcheck and racecheck",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "run {sanitize: {tool: \"memcheck\"}} on a run that passes",
+    "sanitizer_found: memcheck's finding leads a failing reply",
+    "sanitizer.faults: access, space, thread, block, address, sass context, source.line",
+    "run {sanitize: {tool: \"initcheck\"}}: a read of memory nobody wrote",
+    "status clean: what each tool can and cannot see (device heap, shared memory, plan buffers)",
+    "run {sanitize: {tool: \"racecheck\"}}: hazards mapped to SASS rows and source lines",
+    "same_as digests: identical buggy output, and is it deterministic?",
+    "plan shapes with their own [expected]",
+    "sass_provenance rows: STS/LDS vs ST.E/LD.E, and the hoisted load",
+    "several versions in one file: buggy, fixed, rewritten"
+  ],
+  "hardware": [
+    "device heap (malloc and free in a kernel)",
+    "global vs shared memory accesses (ST.E/LD.E vs STS/LDS)",
+    "a stencil's halo",
+    "__syncthreads (BAR.SYNC) and warp shuffle (SHFL.DOWN)",
+    "independent thread scheduling (Volta and newer)"
+  ],
+  "steps": [
+    {
+      "id": "heap_fixed_run",
+      "what": "B, the fixed kernel: its output's digest, the one every other run is held to",
+      "tool": "run",
+      "args": {
+        "function": "avg3_heap_fixed",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/digests/y",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "heap_plain_a",
+      "what": "A, with both bugs, held to B's run: identical",
+      "tool": "run",
+      "args": {
+        "function": "avg3_heap",
+        "same_as": {
+          "$from": "heap_fixed_run",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/digests/y",
+          "/same_as/state",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "heap_memcheck_a",
+      "what": "memcheck on A: thread 127 of each block writes past its workspace; the finding leads the reply",
+      "tool": "run",
+      "args": {
+        "function": "avg3_heap",
+        "sanitize": {
+          "tool": "memcheck"
+        },
+        "detail": "standard",
+        "wait_s": 150
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "sanitizer_found"
+        },
+        {
+          "at": "/sanitizer/error_count",
+          "equals": 8
+        },
+        {
+          "at": "/sanitizer/faults/0/sass/text",
+          "equals": "ST.E [R2.64+0x204], R5"
+        },
+        {
+          "at": "/sanitizer/faults/0/source/line",
+          "equals": 72
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/error",
+          "/sanitizer_headline",
+          "/sanitizer/sanitizer_tool",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/sanitizer/faults/0",
+          "/sanitizer/faults/7/thread",
+          "/sanitizer/faults/7/block",
+          "/sanitizer/line_note",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "heap_memcheck_b",
+      "what": "memcheck on B: clean",
+      "tool": "run",
+      "args": {
+        "function": "avg3_heap_fixed",
+        "sanitize": {
+          "tool": "memcheck"
+        },
+        "detail": "standard",
+        "wait_s": 150
+      },
+      "expect": [
+        {
+          "at": "/sanitizer/status",
+          "equals": "clean"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sanitizer_headline",
+          "/sanitizer/sanitizer_tool",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "init_a",
+      "what": "initcheck on A: thread 0 of block 0 reads the slot nobody wrote; the output is still B's",
+      "tool": "run",
+      "args": {
+        "function": "avg3_heap",
+        "sanitize": {
+          "tool": "initcheck"
+        },
+        "same_as": {
+          "$from": "heap_fixed_run",
+          "at": "/run_id"
+        },
+        "detail": "standard",
+        "wait_s": 150
+      },
+      "expect": [
+        {
+          "at": "/sanitizer/status",
+          "equals": "errors"
+        },
+        {
+          "at": "/sanitizer/error_count",
+          "equals": 1
+        },
+        {
+          "at": "/sanitizer/faults/0/source/line",
+          "equals": 74
+        },
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sanitizer_headline",
+          "/sanitizer/sanitizer_tool",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/sanitizer/faults/0",
+          "/same_as/state",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "init_b",
+      "what": "initcheck on B: clean",
+      "tool": "run",
+      "args": {
+        "function": "avg3_heap_fixed",
+        "sanitize": {
+          "tool": "initcheck"
+        },
+        "detail": "standard",
+        "wait_s": 150
+      },
+      "expect": [
+        {
+          "at": "/sanitizer/status",
+          "equals": "clean"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sanitizer_headline",
+          "/sanitizer/sanitizer_tool",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "shared_rows",
+      "what": "C's SASS: the tile is shared memory (STS, LDS); the halo store lands at byte 0x204, past a 516-byte array",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "avg3_shared",
+        "rows": [
+          17,
+          31
+        ],
+        "format": "text"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "shared_memcheck_c",
+      "what": "memcheck on C, A's overrun in shared memory: clean",
+      "tool": "run",
+      "args": {
+        "function": "avg3_shared",
+        "sanitize": {
+          "tool": "memcheck"
+        },
+        "detail": "standard",
+        "wait_s": 150
+      },
+      "expect": [
+        {
+          "at": "/sanitizer/status",
+          "equals": "clean"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sanitizer_headline",
+          "/sanitizer/sanitizer_tool",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "shared_initcheck_c",
+      "what": "initcheck on C, A's unwritten slot in shared memory: clean, and the output is still B's",
+      "tool": "run",
+      "args": {
+        "function": "avg3_shared",
+        "sanitize": {
+          "tool": "initcheck"
+        },
+        "same_as": {
+          "$from": "heap_fixed_run",
+          "at": "/run_id"
+        },
+        "detail": "standard",
+        "wait_s": 150
+      },
+      "expect": [
+        {
+          "at": "/sanitizer/status",
+          "equals": "clean"
+        },
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sanitizer_headline",
+          "/sanitizer/sanitizer_tool",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/outcome/state",
+          "/same_as/state"
+        ]
+      }
+    },
+    {
+      "id": "race_shfl_run",
+      "what": "C, the shuffle version: its partial sums' digest, the baseline every other run is held to",
+      "tool": "run",
+      "args": {
+        "function": "block_sum_shfl",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/digests/partial",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "race_racy_1",
+      "what": "A held to C's run: differ",
+      "tool": "run",
+      "args": {
+        "function": "block_sum_racy",
+        "same_as": {
+          "$from": "race_shfl_run",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "differ"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/digests/partial",
+          "/same_as/state",
+          "/same_as/differ",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "race_racy_2",
+      "what": "A again, the same inputs: another digest",
+      "tool": "run",
+      "args": {
+        "function": "block_sum_racy",
+        "same_as": {
+          "$from": "race_shfl_run",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "differ"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/digests/partial",
+          "/same_as/state",
+          "/same_as/differ",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "race_synced",
+      "what": "B, A with the barrier added, held to C's run: identical",
+      "tool": "run",
+      "args": {
+        "function": "block_sum_synced",
+        "same_as": {
+          "$from": "race_shfl_run",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/digests/partial",
+          "/same_as/state",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "race_small_racy",
+      "what": "A at the small shape, judged by the host's four sums: about half of each is missing",
+      "tool": "run",
+      "args": {
+        "function": "block_sum_racy",
+        "shape": "small",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "fail"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/expected_verdict/outputs/partial/max_abs",
+          "/expected_verdict/outputs/partial/worst"
+        ]
+      }
+    },
+    {
+      "id": "racecheck_racy",
+      "what": "racecheck on A: one error and five warnings, each mapped to its SASS row and source line",
+      "tool": "run",
+      "args": {
+        "function": "block_sum_racy",
+        "shape": "small",
+        "sanitize": {
+          "tool": "racecheck"
+        },
+        "detail": "full",
+        "wait_s": 120
+      },
+      "expect": [
+        {
+          "at": "/sanitizer/status",
+          "equals": "errors"
+        },
+        {
+          "at": "/sanitizer/error_count",
+          "equals": 6
+        },
+        {
+          "at": "/sanitizer/faults/0/source/line",
+          "equals": 267
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sanitizer_headline",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/sanitizer/faults",
+          "/sanitizer/raw_tail",
+          "/sanitizer/line_note"
+        ]
+      }
+    },
+    {
+      "id": "racecheck_hoist",
+      "what": "A's SASS rows with their source lines: the racing LDS sits among the loads' FADDs, above the STS",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "block_sum_racy",
+        "rows": [
+          26,
+          48
+        ],
+        "format": "text"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "racecheck_synced",
+      "what": "racecheck on B: the error is gone, the tail's five warnings stay",
+      "tool": "run",
+      "args": {
+        "function": "block_sum_synced",
+        "shape": "small",
+        "sanitize": {
+          "tool": "racecheck"
+        },
+        "detail": "full",
+        "wait_s": 120
+      },
+      "expect": [
+        {
+          "at": "/sanitizer/error_count",
+          "equals": 5
+        },
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sanitizer_headline",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/sanitizer/raw_tail",
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "racecheck_shfl",
+      "what": "racecheck on C: clean, and the host's sums pass",
+      "tool": "run",
+      "args": {
+        "function": "block_sum_shfl",
+        "shape": "small",
+        "sanitize": {
+          "tool": "racecheck"
+        },
+        "detail": "full",
+        "wait_s": 120
+      },
+      "expect": [
+        {
+          "at": "/sanitizer/status",
+          "equals": "clean"
+        },
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sanitizer_headline",
+          "/sanitizer/status",
+          "/sanitizer/error_count",
+          "/sanitizer/raw_tail",
+          "/outcome"
+        ]
+      }
+    }
+  ]
+}

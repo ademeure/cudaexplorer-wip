@@ -34,7 +34,7 @@ This chapter covers all 12 scalar/vector type conversion, narrow-format packing/
 | `F2IP` | sm_89+ | `alu` | 2cy / 4/5 | F32, NTZ, RELU, S8, TRUNC, U8 | `R, R, R, R`; `R, R, R, FI` | D = pack_int(A, B) |
 | `I2IP` | all 7 | `alu` | 2cy / 4/5 | S16, S2, S32, S4, S8, SAT, SATRELU, U16, ... | `R, R, R, R`; `R, R, I, R` | D = pack_int(A, B) |
 | `F2F` | all 7 | `xu` | 8cy / - | BF16, F16, F32, F64, FTZ, RM, RP, RZ | `R, R`; `R, FI, FI` | D = convert(A) |
-| `F2I` | all 7 | `xu` | 8cy / - | BF16, CEIL, F16, F64, FLOOR, FTZ, NTZ, S16, ... | `R, R`; `R, FI` | D = int(A) |
+| `F2I` | all 7 | `xu` | 8cy / - | BF16, CEIL, F16, F64, FLOOR, FTZ, NTZ, S16, ... | `R, R`; `R, FI, FI` | D = int(A) |
 | `I2F` | all 7 | `xu` | 8cy / - | BF16, F16, F64, RM, RP, RZ, S16, S64, ... | `R, R`; `R, I` | D = float(A) |
 | `I2I` | all 7 | `alu` | 2cy / 4/5 | S16, S32, S8, SAT, U16, U8 | `R, R`; `R, I` | D = convert(A) |
 | `MOV` | all 7 | `alu` | 1cy / 4/5 | 64, SPILL | `R, R, I`; `R, I` | D = A |

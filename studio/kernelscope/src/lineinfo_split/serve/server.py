@@ -706,6 +706,9 @@ class LiveServer(LaneRunsMixin, CancelMixin, WorkerPoolMixin, OpRunnerMixin,
         from . import release_notice as _release_notice
         _release_notice.clear(self.workdir)     # nor with a release's notice, which its restart has answered
         self._dispatching = _drain.InFlight()
+        # an op that starts kills a successor warm parent still warming, so the op has the CPUs (zygote.back_off)
+        from . import zygote as _zygote_mod
+        self._dispatching.on_enter = lambda: _zygote_mod.back_off(self)
         # signed persons' queue waits of the last 5 minutes, for /api/status (dispatch.note_person_wait)
         self._person_waits = collections.deque()
         if self._fork_gate is not None:
@@ -1965,6 +1968,7 @@ class LiveServer(LaneRunsMixin, CancelMixin, WorkerPoolMixin, OpRunnerMixin,
             self.tend_guest_lanes()
             if not self._idle_stop.is_set():
                 self._start_zygote_when_quiet()
+                self._replace_partial_zygote()
             hint = self._idle_hint
             if not hint or time.monotonic() - hint <= self._IDLE_FLUSH_S:
                 continue

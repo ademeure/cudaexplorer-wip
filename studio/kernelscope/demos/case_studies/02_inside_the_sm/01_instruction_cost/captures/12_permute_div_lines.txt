@@ -1,0 +1,27 @@
+# permute_div's rows per source line, with their opcodes
+# sass_provenance {"by": "line", "format": "text", "function": "permute_div", "opcodes": true, "rows": false}
+# recorded 2026-10-18 (sm_89 build)
+
+SASS provenance of permute_div: 76 instructions, grouped by source line (by line)
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's source line; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+12 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 8, the 8 largest:
+      21  l:02_inside_the_sm/01_instruction_cost/instruction_cost.cu:191  instruction_cost.cu:191  direct 21, via inlining 0  | const unsigned d = o % D, t = o / D;
+          own rows: IADD3 4 · IMAD 3 · IMAD.MOV 3 · IMAD.HI.U32 2 · ISETP.GE.U32.AND 2 · F2I.FTZ.U32.TRUNC.NTZ 1 · I2F.U32.RP 1 · ISETP.NE.U32.AND 1 · LOP3.LUT 1 · MOV 1 · MUFU.RCP 1 · ULDC.64 1
+      20  l:02_inside_the_sm/01_instruction_cost/instruction_cost.cu:192  instruction_cost.cu:192  direct 20, via inlining 0  | const unsigned s = t % S, u = t / S;
+          own rows: IADD3 4 · IMAD 3 · IMAD.MOV 3 · IMAD.HI.U32 2 · ISETP.GE.U32.AND 2 · F2I.FTZ.U32.TRUNC.NTZ 1 · I2F.U32.RP 1 · ISETP.NE.U32.AND 1 · LOP3.LUT 1 · MOV 1 · MUFU.RCP 1
+      20  l:02_inside_the_sm/01_instruction_cost/instruction_cost.cu:193  instruction_cost.cu:193  direct 20, via inlining 0  | const unsigned h = u % H, b = u / H;
+          own rows: IADD3 7 · IMAD 3 · IMAD.HI.U32 2 · ISETP.GE.U32.AND 2 · F2I.FTZ.U32.TRUNC.NTZ 1 · I2F.U32.RP 1 · IMAD.MOV.U32 1 · ISETP.NE.U32.AND 1 · LOP3.LUT 1 · MUFU.RCP 1
+       8  l:02_inside_the_sm/01_instruction_cost/instruction_cost.cu:194  instruction_cost.cu:194  direct 8, via inlining 0  | y[o] = x[((b * S + s) * H + h) * D + d]; // input index: [b, s, h, d]
+          own rows: IMAD 3 · IMAD.WIDE.U32 2 · LDG.E.CONSTANT 1 · MOV 1 · STG.E 1
+       3  l:02_inside_the_sm/01_instruction_cost/instruction_cost.cu:189  instruction_cost.cu:189  direct 3, via inlining 0  | const unsigned o = blockIdx.x * blockDim.x + threadIdx.x; // output ind…
+          own rows: S2R 2 · IMAD 1
+       2  l:02_inside_the_sm/01_instruction_cost/instruction_cost.cu:190  instruction_cost.cu:190  direct 2, via inlining 0  | if (o >= total) return;
+          own rows: EXIT 1 · ISETP.GE.U32.AND 1
+       1  l:02_inside_the_sm/01_instruction_cost/instruction_cost.cu:185  instruction_cost.cu:185  direct 1, via inlining 0  | permute_div(const float* __restrict__ x, float* __restrict__ y, unsigne…
+          own rows: IMAD.MOV.U32 1
+       1  l:02_inside_the_sm/01_instruction_cost/instruction_cost.cu:195  instruction_cost.cu:195  direct 1, via inlining 0  | }
+          own rows: EXIT 1
+
+own rows: each row counted once, by mnemonic, under the group of the line or sub-expression it is attributed to; a group that owns none is not listed

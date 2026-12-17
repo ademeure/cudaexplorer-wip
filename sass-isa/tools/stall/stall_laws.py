@@ -142,7 +142,7 @@ STATIC_RAW_MIN = {
 }
 
 # val3 'urtc' (sm_100a/103a): a UR written by `prod` and read as an address by `cons`;
-# zero observations below in ~1.3M train pairs (reports/upipe_swarm.md LAW 1/2/4).
+# zero observations below in ~1.3M train pairs.
 _V3_UALU = frozenset(("UIADD3", "ULEA", "ULOP3", "UIMAD", "UPRMT",
                       "USHF", "USEL"))
 
@@ -190,7 +190,7 @@ def _ur_class_min(prod, cons, arch, cons_keys=()):
 
 V3_CTL_RESET = frozenset(("BRA", "BRX", "BRXU", "JMP", "EXIT", "BSYNC",
                           "CALL", "RET", "WARPSYNC", "BREAK", "KILL"))
-# 'exitk' (reports/exit_nop.md): t(post-EXIT) >= t(prev) + K.  UIADD3 is absent (train
+# 'exitk': t(post-EXIT) >= t(prev) + K.  UIADD3 is absent (train
 # sp1 violates it).
 V3_EXIT_K = {
     "SEL": 7, "VIADD": 7, "VIADDMNMX": 7, "LEA": 7, "LOP3": 7, "IADD3": 7,

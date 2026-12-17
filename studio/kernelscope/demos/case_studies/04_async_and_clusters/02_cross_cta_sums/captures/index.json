@@ -1,0 +1,411 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "gpu_type": "RTX-PRO-6000",
+     "id": "case_studies",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "04-02_cross_cta_sums"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "01_sums_build.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "sums_build",
+   "what": "the target's build: each kernel's registers and shared memory"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "splitk_atomic",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "02_atomic_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "atomic_sass",
+   "what": "the atomic split-K by opcode: four REDG per thread"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "splitk_atomic",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "03_atomic_first.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "atomic_first",
+   "what": "the atomic split-K at check: y's digest"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "splitk_atomic",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_712b74f9d5d39a983699bde2"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "04_atomic_again.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "atomic_again",
+   "what": "the same run again, held to the first: the float sums came out differently"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "splitk_bulk",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "05_bulk_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bulk_sass",
+   "what": "the bulk split-K by opcode: one UBLKRED, its proxy fence, its bulk-group wait"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "splitk_bulk",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_712b74f9d5d39a983699bde2"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "06_bulk_first.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "bulk_first",
+   "what": "the bulk split-K at check, held to the first atomic run: different bits again"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0.001,
+     "dataset_a": "out_y",
+     "path_a": "case_studies__04-02_cross_cta_sums_dd0802c2/runs/rn_712b74f9d5d39a983699bde2.h5",
+     "path_b": "case_studies__04-02_cross_cta_sums_dd0802c2/runs/rn_b964d86f2003866c95216e0f.h5",
+     "rtol": 1e-05,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "07_bulk_vs_atomic.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bulk_vs_atomic",
+   "what": "h5_diff of the bulk run's y against the atomic run's: within atol 1e-3 + rtol 1e-5, and how many ULPs apart"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0.001,
+     "dataset_a": "out_y",
+     "path_a": "case_studies__04-02_cross_cta_sums_dd0802c2/runs/rn_712b74f9d5d39a983699bde2.h5",
+     "path_b": "case_studies__04-02_cross_cta_sums_dd0802c2/runs/rn_9732087610a6121b164e0220.h5",
+     "rtol": 1e-05,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "08_atomic_vs_atomic.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "atomic_vs_atomic",
+   "what": "h5_diff of the two atomic runs: the same size of disagreement"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "splitk_atomic",
+      "shape": "shallow"
+     },
+     "b": {
+      "function": "splitk_bulk",
+      "shape": "shallow"
+     },
+     "bench": true,
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "09_shallow_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "shallow_pair",
+   "what": "atomics against the bulk reducer at shallow (8192 CTAs, 1024 adds into every output), in one dispatch, the bulk kernel's y held to the atomic kernel's within the plan's tolerance"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "splitk_atomic",
+      "shape": "deep"
+     },
+     "b": {
+      "function": "splitk_bulk",
+      "shape": "deep"
+     },
+     "bench": true,
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "10_deep_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "deep_pair",
+   "what": "the same pair at deep (256 CTAs, 128 MB of W), where reading W is the whole job"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_row",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "11_row_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "row_sass",
+   "what": "one CTA per row by opcode"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "rmsnorm_row",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "12_row_check.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "row_check",
+   "what": "one CTA per row at check (20 rows): the reference"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_cluster",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "13_cluster_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "cluster_sass",
+   "what": "the cluster RMSNorm by opcode: two cluster barriers and eight loads from other CTAs' shared memory"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "rmsnorm_cluster",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_1ce1719b8a316dabee1bb65b"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "14_cluster_check.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "cluster_check",
+   "what": "the cluster RMSNorm at check, held to one CTA per row"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 1e-05,
+     "dataset_a": "out_y",
+     "path_a": "case_studies__04-02_cross_cta_sums_dd0802c2/runs/rn_1ce1719b8a316dabee1bb65b.h5",
+     "path_b": "case_studies__04-02_cross_cta_sums_dd0802c2/runs/rn_f8b6e3ddd7aa3f64a36b50e9.h5",
+     "rtol": 1e-05,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "15_cluster_vs_row.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "cluster_vs_row",
+   "what": "h5_diff of the cluster's y against one CTA per row's, within 1e-5, in ULPs"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "rmsnorm_row",
+      "shape": "b1"
+     },
+     "b": {
+      "function": "rmsnorm_cluster",
+      "shape": "b1"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 32
+     },
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "16_b1_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "b1_pair",
+   "what": "one CTA a row against the cluster at batch 1 (one row of 16384) in one dispatch, 32 chained launches a sample from a warm L2, so the timer's step is far under the gap; the cluster's y held to one CTA a row's"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "rmsnorm_row",
+      "shape": "b1_64k"
+     },
+     "b": {
+      "function": "rmsnorm_cluster",
+      "shape": "b1_64k"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 32
+     },
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "17_b1_64k_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "b1_64k_pair",
+   "what": "the same pair at one row of 65536, timed the same way"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "rmsnorm_row",
+      "shape": "batch"
+     },
+     "b": {
+      "function": "rmsnorm_cluster",
+      "shape": "batch"
+     },
+     "bench": true,
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same",
+     "vouch": {
+      "shape": "check"
+     }
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "18_batch_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "batch_pair",
+   "what": "the same pair at batch 4096, where one CTA a row already fills the GPU, with both kernels' own cubins checked at the check shape in the same dispatch, since only the first row of y is read back at batch and the two sums differ past it"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_cluster",
+     "gpu_type": "RTX-PRO-6000",
+     "points": {
+      "kinds": [
+       "entry",
+       "exit",
+       "bar"
+      ]
+     },
+     "quick": true,
+     "shape": "b1",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "19_cluster_ktime_b1.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "cluster_ktime_b1",
+   "what": "the cluster's Warp Timeline at b1, barrier points only: the waits at the two cluster barriers"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_cluster",
+     "gpu_type": "RTX-PRO-6000",
+     "points": {
+      "kinds": [
+       "entry",
+       "exit",
+       "bar"
+      ]
+     },
+     "quick": true,
+     "shape": "batch",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "20_cluster_ktime_batch.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "cluster_ktime_batch",
+   "what": "the same at batch, where 4096 clusters share the GPU"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "04-02_cross_cta_sums",
+ "recorded": "2026-10-19",
+ "schema": "kscope-lesson-captures@1"
+}

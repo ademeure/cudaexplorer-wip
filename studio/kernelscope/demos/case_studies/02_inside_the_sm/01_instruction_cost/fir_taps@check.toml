@@ -1,0 +1,30 @@
+# The check plan for fir_taps: a linear ramp through the filter.
+# A symmetric low-pass passes a ramp unchanged, only delayed by half its
+# length, so with x[i] = i every output is y[i] = i + 3.5 (the sum of k w[k]
+# is 448 / 128 = 3.5). The weights are multiples of 1/128 and the samples
+# small integers, so every product and partial sum is exact in f32, and the
+# plan allows no error at all (atol = 0).
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+
+[dims]
+n = 64
+
+[args]
+x = { fill = "seq", n = "n + 7" }
+y = { fill = "zero", n = "n" }
+n = "n"
+w0 = 0.0078125
+w1 = 0.0546875
+w2 = 0.1640625
+w3 = 0.2734375
+w4 = 0.2734375
+w5 = 0.1640625
+w6 = 0.0546875
+w7 = 0.0078125
+taps = [0.0078125, 0.0546875, 0.1640625, 0.2734375, 0.2734375, 0.1640625, 0.0546875, 0.0078125]
+
+[expected]
+y = [3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5, 34.5, 35.5, 36.5, 37.5, 38.5, 39.5, 40.5, 41.5, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, 48.5, 49.5, 50.5, 51.5, 52.5, 53.5, 54.5, 55.5, 56.5, 57.5, 58.5, 59.5, 60.5, 61.5, 62.5, 63.5, 64.5, 65.5, 66.5]

@@ -59,8 +59,8 @@ REMEMBERED_KEYS = ("grid", "block", "shmem", "args", "input", "dims")
 INHERITED_KEYS = REMEMBERED_KEYS + ("gpu_type",)
 
 # "normal" is nvcc's own defaults ("default" is its older spelling). A record
-# naming no policy compiles with the product default, fast math (owner rulings
-# 08-26 and 10-14: every surface). A record resolving to [] differs from no
+# naming no policy compiles with the product default, fast math (on every
+# surface). A record resolving to [] differs from no
 # record at all (None: the caller's default).
 NVCC_POLICY_FLAGS = {"normal": [], "default": [],
                      "fast_math": ["--use_fast_math"]}

@@ -1,0 +1,13 @@
+# every firing of every logged point, warp 0: 128 each, numbered 0 to 127
+# ktime_query {"function": "sgemm_8x8", "run_id": "rn_878f6e25bbe38f2f63393c8a", "sql": "SELECT p.pc, p.loop, p.text, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med FROM stamps s JOIN points p ON p.id = s.point WHERE s.warp = 0 GROUP BY p.id ORDER BY p.id"}
+# recorded 2026-10-16 (sm_120a build)
+
+pc	loop	text	kept	iter_lo	iter_hi	med
+0x0		LDC R1, c[0x0][0x37c]	1	0	0	
+0x2e50		EXIT	1	0	0	
+0x900	log	IADD.64 R102, R102, 0x20	128	0	127	30
+0x910	log	IADD.64 R114, R114, 0x20	128	0	127	17
+0x970	log	STS [R7], R84	128	0	127	514.5
+0x980	log	STS [R5], R88	128	0	127	15
+0x990	log	STS [R10], R101	128	0	127	16
+0x9a0	log	STS [R3], R104	128	0	127	23

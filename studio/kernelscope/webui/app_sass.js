@@ -429,7 +429,49 @@ function deriveSassRows(F) {
   SassTail.rows(split, F.flow).forEach(ins => {
     if (ins.part != null) sassCounts[ins.part] = (sassCounts[ins.part] || 0) + 1; });
   // asked now, so the serve models the listing while the page draws its other panes (renderSass waits: holdSass)
-  if (F.flow && !(typeof activeSassUnknown === "function" && activeSassUnknown())) askSassColumns(F, sassInsns);
+  if (F.flow && !(typeof activeSassUnknown === "function" && activeSassUnknown())) {
+    takeSassSeed(F);
+    askSassColumns(F, sassInsns);
+  }
+}
+// A build's reply can carry the column answers for the listing it shows (serve/reply_columns.py), so the listing
+// draws without another round trip. They wait here for that view's function, and go to each column's cache only
+// for the rows the serve read them from: the function's split rows as they arrived, with the tail hidden as the
+// serve hides it (sass_tail.py is sasstail.js's twin), which is storedListing's rule. Each cache keeps an
+// answer under the request it would send itself, so one it would not ask for is never read.
+let SASS_SEED = null;          // {F, fn, columns, asked}
+let SASS_SEEDED = null;        // what the last seed handed over, for tests and the console (AppLive.sassSeeded)
+// `asked` is the build request's own `columns` (sassColumnsAsk then): a column whose request changed since, a setting
+// turned or the arch switched, takes no answer.
+function seedSassColumns(view, columns, asked) {
+  const fn = columns && columns.function;
+  const F = fn && view && view.functions ? view.functions[fn] : null;
+  SASS_SEED = F && asked ? { F, fn, columns, asked: JSON.stringify(asked) } : null;
+}
+function takeSassSeed(F) {
+  const seed = SASS_SEED;
+  if (!seed || seed.F !== F) return;
+  SASS_SEED = null;
+  if (FUNC !== seed.fn || functionSection(FUNC) !== F || LOOK || SassTail.show() ||
+      JSON.stringify(sassColumnsAsk()) !== seed.asked) return;
+  const c = seed.columns;
+  SASS_SEEDED = {
+    fn: seed.fn,
+    sass_pane: !!(c.sass_pane && window.SassPane?.seed && SassPane.seed(F.flow, sassInsns, c.sass_pane)),
+    sass_pipe: !!(c.sass_pipe && window.SassBank?.seed && SassBank.seed(F.flow, sassInsns, c.sass_pipe)),
+    profile_source: !!(c.profile_source && window.NcuSource?.seed && NcuSource.seed(F.flow, c.profile_source)),
+  };
+}
+// What the next build's reply should carry for the pane (livebuild.js): the function on screen and each column's
+// request as its cache would send it, or null when the pane draws no listing.
+function sassColumnsAsk() {
+  if (!DATA || !FUNC || LOOK) return null;
+  return {
+    function: FUNC,
+    sass_pane: !!(window.SassPane && SassPane.wanted()),
+    sass_pipe: window.SassBank?.askNext ? SassBank.askNext() : null,
+    profile_source: !!(window.NcuSource?.wanted && NcuSource.wanted()),
+  };
 }
 
 let sassRenderKey = null;         // architecture, kernel and function last painted into #sass
@@ -450,7 +492,8 @@ if (window.SassSearch) SassSearch.setProvider({
 // function hides them at once. Its loading line and clock appear immediately and keep counting from the artifact
 // fetch through the column reads. SASS_HOLD_MAX_MS is the way out when an answer never comes.
 const SASS_HOLD_KEEP_MS = 1000, SASS_HOLD_MAX_MS = 10000;
-let sassDrawn = { key: null, insns: null };
+// the listing last drawn, and whether its rows are NVRTC's preview (lineinfo_split/nvrtc_preview.py)
+let sassDrawn = { key: null, insns: null, preview: false };
 let sassHold = null;              // {key, insns, tok, since, timers}
 let sassHoldTok = 0;
 // Asks each column's answer for the listing (pipe, bank, ncu, and the serve's bytes in flight and range sums); the
@@ -481,7 +524,7 @@ function endSassHold(keepProgress = false) {
   if (sassHold) sassHold.timers.forEach(clearTimeout);
   sassHold = null;
   const pane = $("sassPane");
-  if (pane) pane.classList.remove("sass-held", "sass-wait", "sass-wait-quiet");
+  if (pane) pane.classList.remove("sass-held", "sass-wait", "sass-wait-quiet", "sass-preview-held");
   if (!keepProgress && !document.body.classList.contains("ks-loading-kernel"))
     window.KElapsed?.loading(pane, false);
 }
@@ -490,11 +533,39 @@ function endSassHold(keepProgress = false) {
 // (app.js prePatchVeiled), so the SM Latency Model keeps saying so too rather than flash its controls back for that wait.
 function hideHeldSass(pane, quiet) {
   pane.classList.add("sass-wait");
+  pane.classList.remove("sass-preview-held");
   const unpatched = pane.dataset.unpatched === insassKey() && SassFlow?.bare?.() === "unpatched";
   if (window.SassFlow && SassFlow.clearCurrent) SassFlow.clearCurrent(unpatched ? "unpatched" : undefined);
   window.KElapsed?.loading(pane, true, "loading SASS");
   pane.classList.toggle("sass-wait-quiet", quiet);
 }
+// The page's first listing on screen. The reads off its path wait for it (kssession.js AFTER_SASS): on a cold
+// serve they waited over 10 s for the lane worker, each holding one of the six connections a browser opens to the
+// serve, so the listing's columns queued behind them until the hold gave up. Open once the pane draws (rows, a note,
+// or nothing left to draw), a kernel with no function loads, or the person presses, types or clicks anything (a
+// screen reader's click comes with no press), since what they ask for themselves goes at once, whatever comes first.
+// The first wait opens it SASS_FIRST_MAX_MS later at the latest, so no page waits for good.
+const SASS_FIRST_MAX_MS = 12000;
+const SassFirst = (() => {
+  let done = false, deadline = null;
+  const waiting = [];
+  const OPENERS = ["pointerdown", "keydown", "click"];
+  const open = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(deadline);
+    waiting.splice(0).forEach((go) => go());
+    for (const type of OPENERS) document.removeEventListener(type, open, true);
+  };
+  for (const type of OPENERS) document.addEventListener(type, open, true);
+  const wait = () => {
+    if (done) return Promise.resolve();
+    if (deadline === null) deadline = setTimeout(open, SASS_FIRST_MAX_MS);
+    return new Promise((go) => waiting.push(go));
+  };
+  return { open, done: () => done, wait };
+})();
+window.SassFirst = SassFirst;
 // True while the listing waits for its columns; each answer (or the way out) renders again.
 function holdSass(F, insns) {
   const key = F.flow || F;
@@ -509,7 +580,7 @@ function holdSass(F, insns) {
   const wait = same && sassHold.expired ? null : sassColumnsPending(F, insns);
   if (!wait) {
     endSassHold();
-    sassDrawn = { key, insns };
+    sassDrawn = { key, insns, preview: !!(DATA && DATA.preview) };
     return false;
   }
   if (!same) {
@@ -528,10 +599,16 @@ function holdSass(F, insns) {
         el.replaceChildren();
         $("sassCount").textContent = "";
       }
+      // NVRTC's preview rows give way to nvcc's (lineinfo_split/nvrtc_preview.py): held with the preview's mark, which
+      // the load of nvcc's view took off the page (loadKernel's markArtifactPartial ran first), and hidden at once
+      // under a verified artifact, which they must never stand beside
+      const overPreview = sassDrawn.preview && !(DATA && DATA.preview);
       // rows already hidden stay hidden: shown again they would be old rows for a moment
-      if (hidden) hideHeldSass(pane, false);
+      if (hidden || (previewVerifiedBeside() && (overPreview || unmarkedOtherRows(pane, insns))))
+        hideHeldSass(pane, false);
       else if (fnKey === sassRenderKey && $("sass").firstElementChild) {
         pane.classList.add("sass-held");
+        pane.classList.toggle("sass-preview-held", overPreview);
         sassHold.timers.push(setTimeout(() => { if (live()) hideHeldSass(pane, false); }, SASS_HOLD_KEEP_MS));
       } else {
         hideHeldSass(pane, false);
@@ -540,14 +617,46 @@ function holdSass(F, insns) {
     sassHold.timers.push(setTimeout(() => { if (live()) { sassHold.expired = true; heldAgain(); } },
                                     SASS_HOLD_MAX_MS));
   }
+  heldBesideVerdict();
   const tok = sassHold.tok;
   wait.then(() => { if (sassHold && sassHold.tok === tok) heldAgain(); });
   return true;
 }
+// Is the artifact on screen verified (its proof passed), so that no row of NVRTC's preview may be shown beside it?
+function previewVerifiedBeside() { return !!DATA && DATA.verified === true; }
+// Do two listings show the same instructions, labels and encodings (`ic`, which holds the control bits a
+// scheduling-only edit changes), row for row?
+function sameRowsText(a, b) {
+  if (a === b) return true;
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  return a.every((r, i) => !!r && !!b[i] && r.sass === b[i].sass && r.label === b[i].label &&
+                           (r.ic ?? null) === (b[i].ic ?? null));
+}
+// Are the rows the pane holds another listing than `insns`, with nothing on screen that says so? An artifact whose
+// inline SASS is not applied yet shows none of its own rows (its marker loops): the pre-patch veil (app.js
+// applyPrePatchVeil, which runs after this hold begins) keeps the previous build's patched listing on screen, dimmed,
+// inert and marked insass-prev, with the build chip saying this build's inline SASS is not applied yet, until the patch
+// lands or fails. Those rows are held as before this rule, so the pane never goes blank through an inline-SASS edit.
+function unmarkedOtherRows(pane, insns) {
+  if (pane.classList.contains("insass-prev") || (typeof inlineSassBuild === "function" && inlineSassBuild())) return false;
+  return !sameRowsText(sassDrawn.insns, insns);
+}
+// Held rows never stand beside a verified artifact unless they are its rows, or marked as the previous build's patched
+// listing: NVRTC's preview, or another build's listing that differs from the one waiting for its columns, is hidden at
+// once, whenever the verdict lands (app.js adoptVerdict and adoptSlice call this too). Rows equal to the verified listing
+// keep their hold.
+function heldBesideVerdict() {
+  const pane = $("sassPane");
+  if (!pane || !sassHold || !pane.classList.contains("sass-held") || pane.classList.contains("sass-wait") ||
+      !previewVerifiedBeside())
+    return;
+  if (pane.classList.contains("sass-preview-held") || unmarkedOtherRows(pane, sassHold.insns))
+    hideHeldSass(pane, false);
+}
 // An answer (or the way out) came: draw, or end the hold when no function is left to draw.
 function heldAgain() {
   if (DATA && FUNC && functionSection(FUNC)) renderSass();
-  else endSassHold();
+  else { endSassHold(); SassFirst.open(); }
 }
 
 function renderSass() {
@@ -567,9 +676,11 @@ function renderSass() {
     el.innerHTML = prev.html;
     $("sassCount").textContent = prev.count;
     pane.classList.add("sass-held", "insass-veiled", "insass-prev");
+    SassFirst.open();
     return;
   }
   if (F && holdSass(F, insns)) return;
+  SassFirst.open();
   const cnt = $("sassCount");
   // "267x": the instruction count, short, so the header keeps its room; the hover says it in words
   const nInsn = insns.filter(x => x.label == null).length;

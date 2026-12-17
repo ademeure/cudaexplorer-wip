@@ -96,7 +96,7 @@ class _Law:
         self.wva = _pred_value(iss, "wait_visible_after")[0]
         self.wv_setters = (iss.get("wait_visible_after") or {}).get("setters") \
             if isinstance(iss.get("wait_visible_after"), dict) else None
-        # Unreachable since the owner's ruling of 2026-10-19 (one bank law on every SM): no law entry
+        # Unreachable since one bank law covers every SM: no law entry
         # carries conflict_scope and no op sends bank_mode parity. The queue and parity mode are kept
         # because removing them reaches the walk every arch runs (tests/retired_queue.py tests them).
         bcs = (E.get("banks") or {}).get("conflict_scope")

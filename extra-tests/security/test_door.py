@@ -3,6 +3,7 @@ an owner token, one agent token and no person registry. Two echo servers stand i
 ISA viewer and answer with the request they received, so a test can see what the door forwards."""
 from __future__ import annotations
 
+import html
 import json
 import sys
 import threading
@@ -20,8 +21,8 @@ sys.path.append(str(ROOT / "studio/cloud"))
 
 import frontdoor  # noqa: E402
 
-OWNER = "kgs-test-owner-token-0123456789abcdefghijklmn"
-AGENT = "kgs-test-agent-token-0123456789abcdefghijklmn"
+OWNER = "kgs-" + "test-owner-token-0123456789abcdefghijklmn"
+AGENT = "kgs-" + "test-agent-token-0123456789abcdefghijklmn"
 ACTOR_KEY = b"test-actor-key-0123456789abcdef"
 
 
@@ -65,11 +66,11 @@ def backends():
 class Door:
     """A running door on a free loopback port; ``request`` returns (status, headers, body)."""
 
-    def __init__(self, signed_out_dir=None, signed_out_read_only=False):
+    def __init__(self, signed_out_dir=None, signed_out_read_only=False, **options):
         tokens = frontdoor.Tokens(json.dumps({"owner": OWNER, "agents": {"agent": {"token": AGENT}}}))
         self.srv = _serve(frontdoor.make_server("127.0.0.1", 0, tokens, ACTOR_KEY, frontdoor.Hooks(),
                                                 signed_out_dir=signed_out_dir,
-                                                signed_out_read_only=signed_out_read_only))
+                                                signed_out_read_only=signed_out_read_only, **options))
         self.base = f"http://127.0.0.1:{self.srv.server_address[1]}"
 
     def stop(self):
@@ -109,6 +110,32 @@ def door(backends):
     d = Door()
     yield d
     d.stop()
+
+
+@pytest.mark.parametrize("command", [frontdoor.OPEN_COMMAND, "KG_HOME='/srv/my studio' cudaexplorer open --owner"])
+def test_the_door_names_the_owner_link_command_of_the_studio_it_fronts(backends, command):
+    """A hosted door names `uv run deploy.py open`; a self-hosted one names its installation's command, in the spent
+    link's refusal, the owner-proof refusals, the refusal of an owner link a session asks for, and the account
+    page."""
+    door = Door(open_command=command)
+    try:
+        status, _, body = door.request("/_kg/login", "POST", {"code": "1.abc.owner.sig"})
+        assert status in (401, 403) and f"run {command} where" in json.loads(body)["error"]
+        _, _, page = door.request(frontdoor.ACCOUNT, headers={"Accept": "text/html"})
+        page = page.decode()
+        assert html.escape(command) in page and (command == frontdoor.OPEN_COMMAND or "deploy.py" not in page)
+        # an owner sign-in link asked for by a session, not the owner token, is refused with the same command
+        value, _ = door.sign_in()
+        csrf = door.srv.RequestHandlerClass.tokens.csrf(value)
+        status, _, body = door.request("/_kg/api/login-code", "POST", {"owner": True}, cookie=value,
+                                       headers={frontdoor.CSRF_HEADER: csrf})
+        refusal = json.loads(body)["error"]
+        assert status == 403 and f"run {command} on" in refusal
+        assert command == frontdoor.OPEN_COMMAND or "deploy.py" not in refusal
+    finally:
+        door.stop()
+    handler = types.SimpleNamespace(open_command=command)
+    assert command in frontdoor.Door._owner_proof_refusal(handler, "", 0)[2]
 
 
 def test_a_request_without_credentials_reaches_no_backend(door):

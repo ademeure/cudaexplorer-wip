@@ -1,0 +1,55 @@
+{
+ "call": {
+  "args": {
+   "function": "integrate_attitude_sass",
+   "sb_scope": "program+stalls",
+   "spans": true,
+   "verify": "inline"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/cubin_sha256": "0979739d82337690cc424143b419417a54664c894a5d98d75c1eacc5d6609fdc",
+  "/sched/sb_scope": "program+stalls",
+  "/sched/tier": "full-refill",
+  "/spans": {
+   "integrate_attitude_sass block 0 instance 0": [
+    {
+     "pinned": false,
+     "row": 0,
+     "sass": "MUFU.RSQ R5, R3",
+     "span": "{S1 W0 R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 1,
+     "sass": "FMUL R11, R3, -0.5",
+     "span": "{S1 W- R- B-}"
+    },
+    {
+     "pinned": true,
+     "row": 2,
+     "sass": "FMUL R12, R5, R5",
+     "span": "{S4 Y W- R- B0}"
+    },
+    {
+     "pinned": false,
+     "row": 3,
+     "sass": "FFMA R12, R12, R11, 1.5",
+     "span": "{S4 Y W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 4,
+     "sass": "FMUL R7, R5, R12",
+     "span": "{S4 Y W- R- B-}"
+    }
+   ]
+  }
+ },
+ "step": "attitude_sb_scope",
+ "what": "sb_scope program+stalls: the whole kernel's scoreboards and stalls re-solved"
+}

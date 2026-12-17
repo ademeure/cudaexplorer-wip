@@ -255,6 +255,10 @@
     clearTimeout(ANSWER.timer);
     // a burst of settings writes (the fit button, back to the defaults) asks once
     ANSWER.timer = setTimeout(async () => {
+      // after the page's first listing (app_sass.js SassFirst), so the patch check below sees a patch that went
+      // out meanwhile: the fetch would otherwise hold this ask past the check
+      if (window.SassFirst) await window.SassFirst.wait();
+      if (seq !== ANSWER.seq) return;
       if (deferForPatch(seq, ask.body.name)) return;
       // the page's first read of the serve's settings (Saved outputs among them), at most 5 s: a change it brings asks
       // again under a new key, which drops this ask (SAVED_CHANGES)
@@ -1062,6 +1066,11 @@
     const v = r && r.schedule_verdict;
     return !(v && typeof v === "object" && v.state === "verified");
   }
+  // The store's line for bytes its lookup gave no reason about: "unverified", or with the reason the serve
+  // adds, "unverified, because ..." (serve/verdict.py:plain_unverified_line).
+  function plainUnverifiedLine(line) {
+    return line == null || line === "unverified" || String(line).startsWith("unverified, because ");
+  }
   // A floor-checked build that nothing forced is the normal state of inline SASS, so it gets a neutral label,
   // not the red badge. The serve marks only that case (serve/cubin_ref.py:inline_floor_note), never raw words,
   // a forced or below-contract build, or exact. A store reason in the line or header (a full store, tools that
@@ -1070,7 +1079,7 @@
     const v = r && r.schedule_verdict;
     return !!(v && typeof v === "object" && v.inline_sass === "floor-checked" && v.state === "unverified" &&
       !v.pending && !(r.unverified_schedule && typeof r.unverified_schedule === "object") &&
-      (v.line == null || v.line === "unverified") && !/; (kinds|why)=/.test(String(v.header || "")));
+      plainUnverifiedLine(v.line) && !/; (kinds|why)=/.test(String(v.header || "")));
   }
   function insassUnverifiedBadge(r) {
     if (!insassNotVerified(r)) return "";
@@ -1100,7 +1109,7 @@
       : /mode (exact|conservative)|outside .*fill/.test(why) ? "preset has no verification"
       : /store.*full/.test(why) ? "verification storage is full"
       : /input kernel is not verified here|neither verified nor judged/.test(why) ? "its base build is not recorded here"
-      : /no verifier identity/.test(why) ? "the verifier is unavailable"
+      : /no verifier identity/.test(why) ? "the verifier could not identify its own inputs"
       : "no verification record";
     return `<span class="badge ${b.cls}" title="${esc(String(why))}: ` +
       (b.pending ? "the schedule check is still running; until it passes, rows may read stale values"

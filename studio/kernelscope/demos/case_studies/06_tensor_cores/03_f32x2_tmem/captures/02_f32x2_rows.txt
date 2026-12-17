@@ -1,0 +1,7 @@
+# the f32x2 loop by opcode: FFMA2, FMUL2 and FADD2 in place of the scalar rows
+# sass_range {"function": "sine_f32x2", "opcodes": true}
+# recorded 2026-10-18 (sm_103a build)
+
+idx 0 -> 106, both included (the UI's #1 -> #107) · 107 insns + 1 labels · 199 stall cy · SB waits 0 global load · 5 other · bank +31 cy on 31 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FFMA2 28 · FADD 17 · FMUL2 8 · LOP3.LUT 8 · SHF.L.U32 8 · FMUL 7 · FADD2 4 · I2FP.F32.U32 4 · UIADD3 4 · MOV 3 · LDC 2 · BRA.U 1 · EXIT 1 · HFMA2 1 · I2FP.F32.S32 1 · IMAD 1 · IMAD.WIDE 1 · LDC.64 1 · LDCU 1 · LDCU.64 1 · S2R 1 · S2UR 1 · STG.E 1 · UISETP.GE.U32.AND 1 · UMOV 1

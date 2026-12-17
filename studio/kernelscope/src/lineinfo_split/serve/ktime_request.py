@@ -217,7 +217,7 @@ def lifetime_request(body: dict) -> dict:
 
 # D18: the serve builds the single copy, because the dual copy's stage 2 does not yet carry a
 # request's marks and sections onto the copy, and its facts are not the listing's.
-SERVE_SINGLE_COPY = ("the serve builds the single copy; the dual copy is CLI-only until #1911 "
+SERVE_SINGLE_COPY = ("the serve builds the single copy; the dual copy is CLI-only until "
                      "(its stage 2 must first carry marks and sections onto the copy)")
 
 

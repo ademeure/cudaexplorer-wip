@@ -1,0 +1,132 @@
+{
+ "call": {
+  "args": {
+   "detail": "standard",
+   "function": "avg3_heap",
+   "gpu_type": "L4",
+   "same_as": "rn_e9b8f1c062e1e7df732db51a",
+   "sanitize": {
+    "tool": "initcheck"
+   },
+   "wait_s": 150
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/outcome/state": "pass",
+  "/same_as/state": "identical",
+  "/sanitizer/error_count": 1,
+  "/sanitizer/faults/0": {
+   "access": "read",
+   "address": "0x206ffce20",
+   "block": [
+    0,
+    0,
+    0
+   ],
+   "detail": null,
+   "function": "avg3_heap",
+   "kind": "Uninitialized __global__ memory read of size 4 bytes",
+   "lines": [
+    "at avg3_heap+0x390 in sanitizers.cu:116",
+    "by thread (0,0,0) in block (0,0,0)",
+    "Address 0x206ffce20"
+   ],
+   "pc_offset": 912,
+   "sass": {
+    "addr": 912,
+    "context": [
+     {
+      "addr": 864,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 54,
+      "line": 74,
+      "split_line": 116,
+      "text": "LDS.64 R2, [RZ]"
+     },
+     {
+      "addr": 880,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 55,
+      "line": 74,
+      "split_line": 116,
+      "text": "IMAD.WIDE R2, R16, 0x4, R2"
+     },
+     {
+      "addr": 896,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 56,
+      "line": 74,
+      "split_line": 118,
+      "text": "LD.E R0, [R2.64+0x4]"
+     },
+     {
+      "addr": 912,
+      "fault": true,
+      "file": "sanitizers.cu",
+      "idx": 57,
+      "line": 74,
+      "split_line": 116,
+      "text": "LD.E R5, [R2.64]"
+     },
+     {
+      "addr": 928,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 58,
+      "line": 74,
+      "split_line": 121,
+      "text": "LD.E R7, [R2.64+0x8]"
+     },
+     {
+      "addr": 944,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 59,
+      "line": 74,
+      "split_line": 123,
+      "text": "IMAD.MOV.U32 R9, RZ, RZ, 0x3eaaaaab"
+     },
+     {
+      "addr": 960,
+      "fault": false,
+      "file": "sanitizers.cu",
+      "idx": 60,
+      "line": 74,
+      "split_line": 123,
+      "text": "BSSY B1, `(.L_x_55)"
+     }
+    ],
+    "file": "sanitizers.cu",
+    "func": "avg3_heap",
+    "idx": 57,
+    "line": 74,
+    "split_line": 116,
+    "text": "LD.E R5, [R2.64]"
+   },
+   "size_bytes": 4,
+   "source": {
+    "file": "sanitizers.cu",
+    "line": 74,
+    "split_line": 116
+   },
+   "space": "global",
+   "thread": [
+    0,
+    0,
+    0
+   ]
+  },
+  "/sanitizer/sanitizer_tool": "initcheck",
+  "/sanitizer/status": "errors",
+  "/sanitizer_headline": "Uninitialized __global__ memory read of size 4 bytes at LD.E R5, [R2.64] (sanitizers.cu:74)"
+ },
+ "step": "init_a",
+ "what": "initcheck on A: thread 0 of block 0 reads the slot nobody wrote; the output is still B's"
+}

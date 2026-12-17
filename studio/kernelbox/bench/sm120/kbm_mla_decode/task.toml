@@ -1,0 +1,115 @@
+# kbm_mla_decode: one MLA (multi-head latent attention) layer of
+# KernelBench-Mega's Kimi-Linear block, decoding one token over its latent
+# cache (a KernelScope launch plan; studio/kernelscope/docs/PLAN_TASKS.md).
+# A component of the megakernel (kbm02_kimi_linear_decode).
+#
+# x[2304] bf16 (the RMS-normed hidden) -> o[2304] bf16. cache[ctx + 1,
+# 576] bf16 is in-out: per row the latent c_kv[512] then the roped
+# k_rope[64]; rows < ctx are the history and the kernel writes row ctx
+# (position ctx). W4A16 weights (AWQ int4, per-128 bf16 scales and
+# zero-points, seed_patterns u4_awq): q_proj (2304 -> 32 x 192) and kv_a
+# (2304 -> 576) stacked along N in one triple (N = 6720), kv_b (512 ->
+# 32 x (128 + 128)), o_proj (4096 -> 2304). ws is the kernel's workspace
+# (never checked). ref.py has the math.
+
+grid = "2 * num_sms"
+block = 256
+cooperative = true
+outputs = ["o", "cache"]
+default_shape = "check_ctx300"
+# tolerances: float32 emulations of two absorbed kernels (one
+# dequantizing like upstream, one exactly; no bf16 rounding of k_nope and
+# v) against the float64 materialized reference, 3 salts x every check
+# shape and variant. o's error scales with its size, which falls with ctx
+# (median 0.36 at ctx 0, 3e-4 at ctx 16384), so o is judged by its
+# direction and length: 1 - cos stayed under 7e-5 (x8) and 1.4e-5 (the
+# rest), the norm ratio within 0.9997..1.0002. The cache within 5.7e-3 +
+# 2% (the new row is a bf16 projection; the history must not move); its
+# atol is ~2x that and under its median 0.067; x8 below
+tol = { cache = { atol = 0.012, rtol = 2e-2 } }
+
+[args]
+x = { fill = "randn", n = 2304, seed = 9201 }
+w_q = { fill = "u4_awq", n = "1152 * 6720", seed = 9202, pair = 93, cols = 6720, group = 128, std = 0.02 }
+scales = { fill = "u4_awq_scales", n = "18 * 6720", seed = 9202, pair = 93, cols = 6720, group = 128, std = 0.02 }
+zeros = { fill = "u4_awq_zeros", n = "18 * 6720", seed = 9202, pair = 93, cols = 6720, group = 128, std = 0.02 }
+kvb_w_q = { fill = "u4_awq", n = "256 * 8192", seed = 9203, pair = 94, cols = 8192, group = 128, std = 0.02 }
+kvb_scales = { fill = "u4_awq_scales", n = "4 * 8192", seed = 9203, pair = 94, cols = 8192, group = 128, std = 0.02 }
+kvb_zeros = { fill = "u4_awq_zeros", n = "4 * 8192", seed = 9203, pair = 94, cols = 8192, group = 128, std = 0.02 }
+o_w_q = { fill = "u4_awq", n = "2048 * 2304", seed = 9204, pair = 95, cols = 2304, group = 128, std = 0.02 }
+o_scales = { fill = "u4_awq_scales", n = "32 * 2304", seed = 9204, pair = 95, cols = 2304, group = 128, std = 0.02 }
+o_zeros = { fill = "u4_awq_zeros", n = "32 * 2304", seed = 9204, pair = 95, cols = 2304, group = 128, std = 0.02 }
+cache = { fill = "randn", n = "(ctx + 1) * 576", seed = 9205, std = 0.1 }
+o = { fill = "zero", n = 2304 }
+ws = { fill = "zero", n = "61440 + cdiv(ctx + 1, 256) * 4 * 4112" }
+ctx = "ctx"
+
+# check shapes, on every variant: the first token (no history), a ctx
+# that is no multiple of a block, and one past a 256-row chunk
+[shapes.check_ctx0]
+ctx = 0
+
+[shapes.check_ctx300]
+ctx = 300
+
+[shapes.check_ctx1029]
+ctx = 1029
+
+# upstream's context sweep (benchmarks/mega shapes.py)
+[shapes.ctx2048]
+target = true
+check = "args"
+ctx = 2048
+
+[shapes.ctx8192]
+target = true
+check = "args"
+ctx = 8192
+
+[shapes.ctx16384]
+target = true
+check = "args"
+ctx = 16384
+
+[task]
+name = "kbm_mla_decode"
+summary = "KernelBench-Mega Kimi-Linear block: one MLA layer decoding one token over its latent cache (W4A16 q/kv_a/kv_b/o projections, RoPE, softmax over ctx + 1 rows; absorbing kv_b is allowed)"
+arch = "sm_120a"
+entry = "kbm_mla_decode"
+
+[task.check]
+reference = "ref.py:kbm_mla_decode"
+inout = ["cache"]
+scratch = ["ws"]
+input_variants = [
+  { variant = "randn*8", inputs = ["x"] },
+  { name = "big_cache", args = { cache = { fill = "randn", n = "(ctx + 1) * 576", seed = 9205, std = 1.0 } } },
+  { name = "frac_zeros", args = { w_q = { fill = "u4_awq", n = "1152 * 6720", seed = 9202, pair = 93, cols = 6720, group = 128, std = 0.02, frac = true }, scales = { fill = "u4_awq_scales", n = "18 * 6720", seed = 9202, pair = 93, cols = 6720, group = 128, std = 0.02, frac = true }, zeros = { fill = "u4_awq_zeros", n = "18 * 6720", seed = 9202, pair = 93, cols = 6720, group = 128, std = 0.02, frac = true }, kvb_w_q = { fill = "u4_awq", n = "256 * 8192", seed = 9203, pair = 94, cols = 8192, group = 128, std = 0.02, frac = true }, kvb_scales = { fill = "u4_awq_scales", n = "4 * 8192", seed = 9203, pair = 94, cols = 8192, group = 128, std = 0.02, frac = true }, kvb_zeros = { fill = "u4_awq_zeros", n = "4 * 8192", seed = 9203, pair = 94, cols = 8192, group = 128, std = 0.02, frac = true }, o_w_q = { fill = "u4_awq", n = "2048 * 2304", seed = 9204, pair = 95, cols = 2304, group = 128, std = 0.02, frac = true }, o_scales = { fill = "u4_awq_scales", n = "32 * 2304", seed = 9204, pair = 95, cols = 2304, group = 128, std = 0.02, frac = true }, o_zeros = { fill = "u4_awq_zeros", n = "32 * 2304", seed = 9204, pair = 95, cols = 2304, group = 128, std = 0.02, frac = true } } },
+]
+# x8: the new cache row is 8x larger (emulated: within 0.03)
+variant_tol = { "randn*8" = { atol = { cache = 0.06 } } }
+
+[task.check.compare]
+# 1 - cos <= 5e-4 (7x the emulations' worst; upstream's is 0.02) and the
+# length within 2%: an all-zero, a wrong-scale or one wrong head's o fails
+o = { kind = "cosine", min = 0.9995, norm = [0.98, 1.02] }
+
+[task.sol]
+# the weights (codes, scales and zeros of the three triples), x and the
+# ctx history rows read; the new row and o written
+bytes = "1152 * 6720 + 18 * 6720 * 4 + 256 * 8192 + 4 * 8192 * 4 + 2048 * 2304 + 32 * 2304 * 4 + 2304 * 2 + ctx * 1152 + 1152 + 2304 * 2"
+streamed = "1152 * 6720 + 18 * 6720 * 4 + 256 * 8192 + 4 * 8192 * 4 + 2048 * 2304 + 32 * 2304 * 4 + 2304 * 2 + ctx * 1152"
+written = "1152 + 2304 * 2"
+flops = "2 * 2304 * 6720 + 2 * 512 * 4096 + 4 * (ctx + 1) * 32 * 576 + 2 * 512 * 4096 + 2 * 4096 * 2304"
+peak_bw = "gddr7"
+peak_flops = "fp32"
+
+[task.timing]
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/mega/problems/02_kimi_linear_decode"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

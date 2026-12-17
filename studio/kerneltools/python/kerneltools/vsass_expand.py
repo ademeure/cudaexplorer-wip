@@ -162,7 +162,7 @@ def _interp_masked(raw: str, spans, env: Dict[str, int], line: int) -> Tuple[str
 def _resolve_vreg_decls(out: List[str], out_masked: List[str],
                         decl_list: list, env: Dict[str, int],
                         opts_out: dict) -> List[str]:
-    """Post-expansion ``.vreg`` resolution (docs/VSASS.md "named vregs"): auto ids start
+    """Post-expansion ``.vreg`` resolution (studio/kernelscope/docs/VSASS.md "named vregs"): auto ids start
     past each class's max used id, group-aligned, so an alias never collides with or
     splits a group. Aliases become ordinary vreg tokens in code only; the map rides out in
     ``opts_out["vreg_aliases"]``. ``out_masked`` alone answers "is this token code?"."""

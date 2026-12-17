@@ -1,0 +1,33 @@
+{
+ "call": {
+  "args": {
+   "function": "csr_spmv",
+   "gpu_type": "RTX-PRO-6000",
+   "loops": "ring",
+   "register_mode": "lower-occupancy",
+   "ring_bytes": 4096,
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/headline": "wait at STS (0x160) for LDG.E.CONSTANT (0xe0) \u2014 median 1985 cy exposed, 16.9% of median kernel time; 2040 cy total from the producer's issue, 55 cy hidden under other work (19 of 19 wait points measured) [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>]",
+  "/brief/overhead": "overhead x1.03 (+322 cy) worst shard 0; exit block 591 rows, 7925 cy measured (median, block_end - block_start)",
+  "/brief/warp_lifetime_median_cy": 11717,
+  "/summary/caveats": [
+   "Detailed capture / duration control x1.03 at the selected register declaration; total runtime perturbation from the original kernel is unmeasured",
+   "2 wait producers are in another block than their wait: each comes before the wait in program order, which suggests it feeds the wait but does not prove it (the producer is a best match), and each such wait's point note names its own. They are producer #30 (0x1d0) for the wait at #44; producer #62 (0x3d0) for the wait at #65",
+   "12 row(s) are unreachable from #1 (trailing padding or dead code) and got no point: a capture there cannot fire",
+   "register ceiling 255: selected declaration 56 from 31 evaluated home-order candidates; 1 planned measurement shard(s). Register-limited warps per SM: 48 -> 36.",
+   "memory headroom is 1.3 GiB (0.0 GiB for builds after 3 GiB kept for the driver), below one shard build's estimate of 2.8 GiB (80 rows): building one shard at a time, which may still be killed. Raise the container's memory, or build fewer shards (max_shards, quick)",
+   "2 point(s) never fired on any warp (ids [1, 2]): a branch never taken, or a sentinel-init point on a path no warp reached",
+   "planner predicts 18 capture(s) cost issue slots (+1..+13 cy each); 11 were placed in an existing stall shadow"
+  ]
+ },
+ "step": "spmv_ring_4k",
+ "what": "ring_bytes 4096 with register_mode lower-occupancy: the ring keeps every firing"
+}

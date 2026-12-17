@@ -528,7 +528,7 @@ class StatusMixin:
             from .handler_api import session_settings
             out["session_settings"], out["setting_ceilings"] = session_settings(self.data_dir)
         # a person's serve: how busy the box is, how many actions wait at the front, and this person's place
-        # there (people.FRONT_HEADER, the host_SHARED_MEMORY.md at tag archive-tier1-20261129 section 8)
+        # there (people.FRONT_HEADER)
         person = getattr(self, "person", None)
         if person is not None and person.front is not None:
             out["front"] = person.front
@@ -872,7 +872,7 @@ class StatusMixin:
         from .dispatch import person_wait_status
         out = {"max_parallel_ops": _max_parallel_ops(), "person_ops": getattr(self, "person_ops", 0),
                # a signed person's last queue wait for an op and the worst in 5 minutes, for an operator's
-               # probe (AGENT-LOOP's ops/release/person_probe.py reads it once it knows the key)
+               # probe (an outside probe reads it once it knows the key)
                "person_wait_s": person_wait_status(self),
                "max_workers": _max_workers(), "active": rows,
                # every request the server holds, lane or not: `active` alone cannot

@@ -1,26 +1,63 @@
+# The checkout directory is `torchgraph`; the import packages are `torch_graph` and `tg_opdump`.
+
 [project]
-name = "cudaexplorer-opdump"
+name = "torch-graph"
 version = "0.1.0"
-description = "Read TorchGraph HDF5 dumps and provide CUDA Explorer viewer assets"
+description = "Extract, visualize, and edit PyTorch ATen graphs, and read their HDF5 op dumps without PyTorch"
+readme = "README.md"
 license = "MIT"
 license-files = [
     "LICENSE", "torch_graph/h5web_bundle/THIRD_PARTY_LICENSES.md",
     "torch_graph/h5web_bundle/h5web.txt",
 ]
 requires-python = ">=3.10"
+# The base install is the light reader: tg_opdump, the viewer assets and the KernelBox reference
+# kernel alias. It needs no PyTorch, so the studio images and numscope can use it as it is.
 dependencies = ["h5py", "hdf5plugin", "numpy"]
+
+[project.optional-dependencies]
+# Capture, export, op dumps, the viewer and the recipes: everything that imports torch.
+torch = ["torch>=2.12"]
+# Python 3.11 or later: kernelbox, rsi-kerneltools and rsi-core declare it, so a resolver
+# refuses this extra (and `remote`, which needs rsi-core) on 3.10. The base install keeps 3.10.
+kbox = ["torch-graph[torch]", "kernelbox", "rsi-kerneltools", "rsi-core"]
+# A CPU-only client for the hosted check (`kbox <h5> --remote`, `kbox-submit`): the MCP client SDK
+# and rsi-core, and NOT kernelbox, whose torch<2.13 pin and CUDA wheels would replace your torch.
+# Install CPU torch first, then add kernelbox without its dependencies:
+#   uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   uv pip install -e 'torchgraph[remote]'
+#   uv pip install --no-deps -e studio/kernelbox/python -e studio/kerneltools/python
+# (docs/TORCH_GRAPH_TO_KERNELBOX.md, section 5.1; the remote path imports no CUDA module).
+remote = ["rsi-core", "mcp>=1.26.0,<2"]
+test = ["pytest"]
+nanochat = [
+    # transformers 5.x requires kernels<0.13.
+    "datasets", "fastapi", "ipykernel", "kernels>=0.12,<0.13", "matplotlib", "psutil",
+    "python-dotenv", "regex", "rustbpe", "scipy", "tabulate", "tiktoken",
+    "tokenizers", "transformers", "uvicorn", "wandb", "zstandard", "pyarrow",
+]
+all = ["torch-graph[torch,kbox,test,nanochat]"]
+
+[project.scripts]
+torch-graph = "torch_graph.__main__:main"
 
 [build-system]
 requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = [
-    "torch_graph", "torch_graph.cuda_ref_kernels", "torch_graph.h5web_bundle", "tg_opdump",
-]
+include = ["torch_graph*", "tg_opdump*"]
 
 [tool.setuptools.package-data]
 torch_graph = [
+    "viewer_template.html",
     "h5web_bundle/*.js", "h5web_bundle/*.css",
     "h5web_bundle/THIRD_PARTY_LICENSES.md", "h5web_bundle/h5web.txt",
 ]
+
+# Resolve kernelbox, and the rsi-kerneltools and rsi-core it needs, from this checkout. The PyPI
+# names kernelbox and kerneltools are a stranger's or unowned, so an index must never supply them.
+[tool.uv.sources]
+kernelbox = { path = "../studio/kernelbox/python", editable = true }
+rsi-kerneltools = { path = "../studio/kerneltools/python", editable = true }
+rsi-core = { path = "../core", editable = true }

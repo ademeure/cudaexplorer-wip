@@ -586,7 +586,7 @@ def _shared_launcher(fresh: bool = False) -> str:
     sha256 of what the compile reads: the preprocessed source (toolbox.c and every header it
     includes), the flags, and the bytes of the compiler driver, cc1, as and ld. A changed header or
     compiler gets a new directory and the old one stays, and the /tmp retention rule leaves the
-    root alone (ops/host/retention/retain_tmp.py LEFT_ALONE). Every process still proves the
+    root alone. Every process still proves the
     launcher it uses (:func:`build`), so the cache only saves the compile; ``fresh`` builds one of
     the process's own, for a cached launcher that failed its proof. When the per-user directory is
     not this user's own and private, the launcher is built in a directory of its own, as before.

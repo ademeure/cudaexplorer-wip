@@ -1,0 +1,21 @@
+{
+ "call": {
+  "args": {
+   "function": "fp8_tile_qmma",
+   "quick": true,
+   "shape": "big"
+  },
+  "tool": "ktime_check"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-19",
+ "reply": {
+  "/blockers/0/code": "ktime_no_budget",
+  "/blockers/0/why": "Fix: register_mode: \"lower-occupancy\" (occupancy 40 -> 36 warps/SM). CLI: --register-mode lower-occupancy; UI: \"allow lower occupancy\". fp8_tile_qmma: none of the 4 point(s) has a register that stays free from its capture row to every EXIT. Free to the exit from the entry row: 0 R (ceiling R45 by the declared regcount - 3 [A:E0300] rule, reserve [46, 47], R1 is the stack pointer) and 53 UR (ceiling UR62, UR4:UR5 excluded as the ptxas descriptor). R pressure: no R is free to the exit. On sm_89 a UR home needs an R2UR courier, which reads its source late, so every stamp needs an R. Other ways: free a register (fewer live values across the kernel), or time a smaller region, or lower the regcount pressure at the source. Sharding cannot help: a shard with one point needs one home. Refusals: pre: no home free from its init row #29 to every EXIT. UR: not tried: on sm_89 an R2UR courier reads its source late (53 dead, 0 unclaimed). R: 0 dead <=R45 (reserve [46, 47]), 0 unclaimed (x3, points 2, 3, 4); s: no home free from #1 to every EXIT. UR: not tried: on sm_89 an R2UR courier reads its source late (53 dead, 0 unclaimed). R: 0 dead <=R45 (reserve [46, 47]), 0 unclaimed (point 0). (ktime tried register declarations 48..48 and none gave a plan; the reason above is the one at 48 registers.) 48 is the growth ceiling of the current request; a declaration of 56 adds registers that are free at every row.",
+  "/code": "ktime_check_blocked",
+  "/facts/registers/declared": 48
+ },
+ "step": "qmma_ktime_check",
+ "what": "ktime_check, CPU only: the default capture finds no register free to the exit at this kernel's 48, and names the fix"
+}

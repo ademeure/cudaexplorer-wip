@@ -10,6 +10,12 @@ instead of two: the split's, from which the original is rendered, or, when an un
 already listed the original, the original's, from which the split is rendered. Anything it does
 not fully understand raises Refuse, and render_listing returns None.
 
+This is not a proof from the bytes. The instruction lines are the other twin's, from byte-identical
+code sections, but the rows and dumps follow the rules below, which were learned from nvdisasm's
+output: a line table of a shape no test or sweep met could print otherwise. So nvtools checks every
+rendering against nvdisasm's own pass of the rendered cubin before anything but a build's first
+view reads it, and replaces and reports one that differs (nvtools_disasm._twin_rendering).
+
 The printing rules, against CUDA 13.4 nvdisasm (tests/test_twin_listing.py proves them on real
 cubins, byte for byte):
 

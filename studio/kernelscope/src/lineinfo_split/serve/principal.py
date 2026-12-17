@@ -105,16 +105,19 @@ def name_answered(name, allowed) -> bool:
     return bare in allowed and bare not in LOOPBACK_HOSTS
 
 
-def foreign_request(method: str, headers) -> Optional[tuple]:
+def foreign_request(method: str, headers, path: str = "") -> Optional[tuple]:
     """Why a serve refuses a request it takes for its local person, as (HTTP status, reply), or None for one it answers.
 
     421 for a Host that is not one of allowed_hosts, or more than one Host: a page of another site, made to resolve
     to this computer, asks with its own name. 403, on every method but GET and HEAD, for an Origin that is not a
     page at one of those names ("null" among them): a page of another site that posts here says where it is from.
-    A browser sends no Origin with a GET or a HEAD it makes for another site's page, so those are judged by their
-    Host alone, as before. A request with no Host, or no Origin, is answered, because a browser sends both where
-    they matter and a script sends what it likes. Either reply names what was refused, and its hint names
-    KSCOPE_ALLOWED_HOSTS where listing a name there would allow the request."""
+    A browser sends no Origin with a GET or a HEAD it makes for another site's page, but it does say that the
+    request is another site's (Sec-Fetch-Site: cross-site), so a GET or HEAD of the API (``path`` under /api/) that
+    says so is refused with a 403 too: such a page could not read the reply, but it could still make the serve
+    work, as /api/store_export packs the whole workspace. Another GET or HEAD is judged by its Host alone, so a link
+    from another site still opens the page. A request with no Host, no Origin or no Sec-Fetch-Site is answered,
+    because a browser sends them where they matter and a script sends what it likes. Each reply names what was
+    refused, and its hint names KSCOPE_ALLOWED_HOSTS where listing a name there would allow the request."""
     allowed = allowed_hosts()
     own = "127.0.0.1, localhost or [::1]"
     way = (f"add the name to {ALLOWED_HOSTS_ENV}, a comma list, in the environment the serve is started with, and "
@@ -127,7 +130,13 @@ def foreign_request(method: str, headers) -> Optional[tuple]:
                               f"one was made for {named}",
                      "hint": ("send one Host" if len(hosts) > 1 else f"to reach the serve by another name, {way}")}
     if method in ("GET", "HEAD"):
-        return None
+        if (headers.get("Sec-Fetch-Site") or "").strip().lower() != "cross-site" or not _api_path(path):
+            return None
+        return 403, {"ok": False, "stage": "request", "code": "cross_site_api",
+                     "error": "this serve answers its API only to its own pages and to programs, and a page of "
+                              "another site sent this request",
+                     "hint": "open the studio's own page, or call the API from a program, which sends no "
+                             "Sec-Fetch-Site"}
     origins = headers.get_all("Origin") or []
     if not origins:
         return None
@@ -141,6 +150,13 @@ def foreign_request(method: str, headers) -> Optional[tuple]:
                  "hint": (f"to use the serve from a page at another name, {way}" if page is not None else
                           "no setting allows a request that names more than one page, or a page that is not an "
                           "http or https site")}
+
+
+def _api_path(path: str) -> bool:
+    """Whether a request's path names the API, as it came or decoded once."""
+    from urllib.parse import unquote
+    raw = (path or "").split("?", 1)[0].split("#", 1)[0]
+    return raw.startswith("/api/") or unquote(raw).startswith("/api/")
 
 
 def one_person(srv) -> bool:

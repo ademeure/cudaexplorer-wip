@@ -1,0 +1,185 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "patch",
+   "what": "six blocks of loads patched and proved on sm_89"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "ld32_one"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "02_ld32_one_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "ld32_one_sass",
+   "what": "ld32_one's loop: one load, and the FADD that waits on its scoreboard"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "ld32_one",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "03_sweep_ld32_one.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sweep_ld32_one",
+   "what": "ld32_one, one 4-byte load in flight, at 4 to 48 warps an SM"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "ld64_one",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "04_sweep_ld64_one.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sweep_ld64_one",
+   "what": "ld64_one, one 8-byte load in flight, at 4 to 48 warps an SM"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "ld128_one",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "05_sweep_ld128_one.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sweep_ld128_one",
+   "what": "ld128_one, one 16-byte load in flight, at 4 to 48 warps an SM"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "ld128_one_nc",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "06_sweep_ld128_one_nc.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sweep_ld128_one_nc",
+   "what": "ld128_one_nc, ld128_one through the read-only path, at 4 to 48 warps an SM"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "ld128_two"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "07_ld128_two_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "ld128_two_sass",
+   "what": "ld128_two's loop: two 16-byte loads in flight before the first wait"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "ld32_four",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "08_sweep_ld32_four.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sweep_ld32_four",
+   "what": "ld32_four, four 4-byte loads in flight, at 4 to 48 warps an SM"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "ld128_two",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "09_sweep_ld128_two.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sweep_ld128_two",
+   "what": "ld128_two, two 16-byte loads in flight, at 4 to 48 warps an SM"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "ld128_two",
+     "gpu_type": "L4",
+     "sol": {
+      "bytes": 364904448
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_roof.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "roof",
+   "what": "ld128_two at the plan's 16 warps an SM, against the L4's DRAM roof"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "06-04_loads",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

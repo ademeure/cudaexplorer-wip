@@ -1,4 +1,4 @@
-"""Where the smmodel measured data lives: ``<monorepo>/measured/tools/smmodel/data``.
+"""Where the smmodel measured data lives: ``measured/tools/smmodel/data`` of the checkout.
 
 No schedule reads this data. The sassedit verifier names the directory as one of the trees its identity
 covers (kerneltools.sassedit.identity, root "measured"), so the directory keeps its resolver here. It held
@@ -28,7 +28,7 @@ def _proves_smmodel_data(d):
 
 
 def resolve_smmodel_data_dir():
-    """Env override, else monorepo walk-up: an absolute, realpath'd directory
+    """Env override, else a walk up the checkout: an absolute, realpath'd directory
     or None (cached paths must not move with the CWD)."""
     env = os.environ.get(SMMODEL_DATA_ENV)
     if env:
@@ -52,7 +52,7 @@ def _no_data_dir_msg():
     env = os.environ.get(SMMODEL_DATA_ENV)
     if env:
         return ("%s=%r holds no %s — point it at the smmodel data directory "
-                "(<monorepo>/measured/tools/smmodel/data)"
+                "(measured/tools/smmodel/data in the checkout)"
                 % (SMMODEL_DATA_ENV, env, " / ".join(_SMMODEL_PROOF_GLOBS)))
     return ("smmodel floor data not found: no measured/tools/smmodel/data holding "
             "%s in any parent of %s — set $%s or run from the "

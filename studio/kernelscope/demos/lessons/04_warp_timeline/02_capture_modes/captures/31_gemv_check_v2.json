@@ -1,0 +1,95 @@
+{
+ "call": {
+  "args": {
+   "function": "gemv_rows",
+   "gpu_type": "L4"
+  },
+  "tool": "ktime_check"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/estimate/build_wall_s": 36.0,
+  "/estimate/duration_shards": 1,
+  "/estimate/measurement_shards": 2,
+  "/estimate/planned_points": 12,
+  "/estimate/selected_points": 17,
+  "/facts/points": {
+   "by_kind": {
+    "entry": 1,
+    "exit": 1,
+    "region": 3,
+    "sb_wait": 12
+   },
+   "selected": 17
+  },
+  "/facts/regcount": 42,
+  "/facts/registers/waits": {
+   "P": {
+    "max": 7,
+    "median": 4,
+    "min": 4,
+    "zero": 0
+   },
+   "R": {
+    "max": 35,
+    "median": 0,
+    "min": 0,
+    "zero": 7
+   },
+   "UP": {
+    "max": 7,
+    "median": 7,
+    "min": 7,
+    "zero": 0
+   },
+   "UR": {
+    "max": 61,
+    "median": 61,
+    "min": 61,
+    "zero": 0
+   },
+   "courier_R": {
+    "max": 36,
+    "median": 24,
+    "min": 0,
+    "zero": 3
+   },
+   "examples": [
+    {
+     "chain": [],
+     "idx": 32,
+     "kind": "sb_wait",
+     "line_table": "capture_modes.cu:68",
+     "pc": "0x200",
+     "source": "capture_modes.cu:62",
+     "text": "IADD3 R38, P1, R38, 0x800, RZ"
+    },
+    {
+     "chain": [],
+     "idx": 33,
+     "kind": "sb_wait",
+     "line_table": "capture_modes.cu:68",
+     "pc": "0x210",
+     "source": "capture_modes.cu:62",
+     "text": "IADD3 R2, P2, R2, 0x800, RZ"
+    },
+    {
+     "chain": [],
+     "idx": 36,
+     "kind": "sb_wait",
+     "line_table": "capture_modes.cu:72",
+     "pc": "0x240",
+     "source": "capture_modes.cu:64",
+     "text": "FMUL R5, R5, R9"
+    }
+   ],
+   "no_r_or_ur": 3,
+   "sites": 12
+  },
+  "/summary": "no blocker found: a build should plan and run"
+ },
+ "step": "gemv_check_v2",
+ "what": "ktime_check on version 2: more shards, wait rows with no free register"
+}

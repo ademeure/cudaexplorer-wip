@@ -1,0 +1,18 @@
+# Launch plan for fake_bf16_sass (and fake_bf16_cuda: the same inputs, so
+# their outputs compare): 1M activations, N(0, 2), scaled by 1e38 so the
+# clamp to +-BF16_MAX acts on every |x| above 3.39; then rounded to bf16.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+n = 1048576
+
+[args]
+x = { fill = "randn", n = "n", std = 2.0 }
+y = { fill = "zero", n = "n" }
+scale = 1.0e38
+n = "n"

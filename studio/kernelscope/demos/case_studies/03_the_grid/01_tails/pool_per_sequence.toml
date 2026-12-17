@@ -1,0 +1,33 @@
+# Launch plan for pool_per_sequence: y[b] = the mean of x[b, 0:lengths[b], :],
+# with x f32 [B, L, D] padded and D = 4 * D4. One CTA per sequence (grid B),
+# one thread per float4 column (block D4). B = 64 sequences of up to L = 2048
+# tokens. The lengths are randint in 1..L at seed 7: 68,055 tokens in all,
+# the longest 2010 (tails.cu lists them, from kerneltools.seed_patterns).
+#   wide (the default shape): D = 1024, 256 threads a CTA, 4 KB a token.
+#   narrow: D = 128, one warp a CTA, 512 B a token.
+# The kernel reads only the valid tokens: 278,753,280 bytes at wide and
+# 34,844,160 at narrow (the sol bytes in lesson.json). pool_chunked.toml has
+# the same fills, so the two kernels see the same x and lengths.
+grid = "B"
+block = "D4"
+readback = { y = "B * D4 * 4" }
+saved = { y = "B * D4 * 4" }  # the .h5 keeps all of y, which h5_diff compares
+bench = { benchtime = 0.3 }
+
+[dims]
+B = 64
+L = 2048
+D4 = 256
+
+[args]
+x = { fill = "randn", n = "B * L * D4 * 4", seed = 3 }
+lengths = { fill = "randint", n = "B", lo = 1, hi = "L", seed = 7 }
+y = { fill = "zero", n = "B * D4 * 4" }
+L = "L"
+D4 = "D4"
+
+[shapes.wide]
+D4 = 256
+
+[shapes.narrow]
+D4 = 32

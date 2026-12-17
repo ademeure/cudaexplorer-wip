@@ -147,7 +147,7 @@ def _text(out: dict) -> str:
     if hit:
         # the timed cubin is not nvcc's compile of the source, whatever the call
         bits.append("perf caveat: " + " and ".join(hit) + " built with verify \"off\" ran "
-                    "the unproven line-split rewrite, not nvcc's compile of the source (#2335)")
+                    "the unproven line-split rewrite, not nvcc's compile of the source")
     po = p.get("pool_overlap") if isinstance(p.get("pool_overlap"), dict) else {}
     hit = [w for k, w in (("ref", "the reference's"), ("cur", "the current build's")) if po.get(k)]
     if hit:

@@ -1,0 +1,53 @@
+# the probe capture's digest: perturbed build, overhead, every firing of the mark
+# ktime_report {"format": "both", "function": "row_sumsq", "run_id": "rn_a02d48efaf36b516ff47b321"}
+# recorded 2026-10-16 (sm_89 build)
+
+# row_sumsq on L4 [NVIDIA L4 <board>] (sm_89), grid 256x1x1 block 256x1x1, probe capture, L2 start {'l2_start': 'full-clean'}
+captured 256 of 2048 warps; SM clock unknown
+headline: probe capture (a perturbed source-level build): 1 mark(s), 4096 events over 256 warp(s); overhead x1.01 vs the original kernel (whole-kernel time); the SASS-level capture (omit capture_mode) costs less where it fits (stamps in registers, one store at the end) [NVIDIA L4 <board>]
+points: 3 of 3 points fired; 1 of 1 mark timed; on 256 warp(s); 1 shard(s); warp lifetime median 130863.5 cy
+median: NOT directly comparable with rn_e4015f17f8613628dc9e1330, the previous ktime of this kernel: capture_mode detailed -> probe; compare the versions' run {bench: true} times.
+marks: tile 123698 cy (median arrival)
+overhead: overhead x1.01 (the original cubin's event time vs this probe build's)
+note: NOT directly comparable with rn_e4015f17f8613628dc9e1330, the previous ktime of this kernel: capture_mode detailed -> probe; compare the versions' run {bench: true} times.
+note: probe build x1.01 vs the original cubin: whole-kernel event time, measured. It does not bound one warp's slowdown, which can be larger
+note: a probe capture times a RECOMPILED kernel: each mark is a real event store the compiler scheduled, so its register allocation, schedule and timing differ from the original SASS's; the overhead control compares the original cubin's event time with this build's
+1 more note(s): the JSON form (--json) has them all
+
+## per-point waits (the engine's numbers over the captured warps; share = median wait / median warp time; min / mean over the stored warps when they are all the engine measured; span = a bracket's or block's own cycles)
+ id  row      pc    min    med    mean    p95    max  share  waiting instruction  <-  producer
+  0    0     0x0      -      -       -      -      -      -  entry: 
+  1    1     0x0      -      -       -      -      -      -  exit: 
+  2                   -      -       -      -      -      -  mark:   [probe mark 'tile' at source line 278]
+pred (model) column: refused: sm_89 is outside the multi-warp model's arches (sm_120a): no silicon fit
+
+## marks (arrival = cycles from the warp's entry to the mark; a bracket's or a SASS block's cycles = its last stamp - first - its clock constant; med/p5/p95/min/max over the warps)
+mark    tile       row None           arrival med 123698 p5 117901 p95 131111 min 113095 max 131853 (n 256)  (its last firing)
+
+## median warp timeline (cycles from the warp's entry; each point at the median of its first stamp over the warps that fired it)
+     at   wait    p95  share   row      pc  point
+      0                          0     0x0  entry: 
+ 123698                                     mark:  (loop ring: the last firing)
+130863.5                          1     0x0  exit: 
+warp time entry->exit: median 130863.5 cy, p5 127626, p95 132652, max 133429 (n 256)
+
+## warps over time: skipped (the capture has no time base (warps[].t0_ns and summary.clock_ghz: timebase on))
+
+## load returns: skipped (the capture has no time base (warps[].t0_ns and summary.clock_ghz: timebase on))
+
+## loop rings (every firing the ring kept; per firing med/p95 over the warps, cycles; firing k = the point's k-th firing in the warp, the loop trip when it fires every trip)
+point 2 row None mark:  (smem ring of ? slots, 16 kept per warp at most, firings: total unknown; arrival stamps from the entry)
+  by firing: 0: 1115.5/1196  1: 8936/10714  2: 16928/20278  3: 25085.5/29761  4: 33498/37985  5: 41729.5/47160  ...  10: 82624.5/91361  11: 90745/100985  12: 99224/109911  13: 107251/119332  14: 115420.5/127842  15: 123698/131111
+
+## speed
+bandwidth: the capture has no grid span (no time base or no timed warp)
+
+## occupancy accounting: skipped: the capture has no time base (warps[].t0_ns and summary.clock_ghz: timebase on)
+
+## shards (the launches that measured the points: anchor drift = the anchors' shift against shard 0, residual = the alignment error into shard 0's frame)
+shard 0: 3 points
+
+## warnings (the engine's codes; the lens notes carry each text)
+other x1 (informational): Other engine notes (first: a probe capture times a RECOMPILED kernel: each mark is a real event store the compiler scheduled, so its register allocation, schedule and timing differ from the original SASS's; the overhead control compares the original cubin's event time with this build's)
+
+(any other question, warp by warp and firing by firing: lineinfo-split ktime-sql DOC "SELECT ..." or /mcp ktime_query {run_id, sql})

@@ -1,0 +1,21 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "gelu_sass",
+   "on_pressure": "strict"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/code": "REFUSED_BIND",
+  "/detail/code": "scratch_pool_dry",
+  "/error": "Inline SASS in 07_inline_sass_kernels/01_gelu_and_rmsnorm/gelu_and_rmsnorm.cu on line 67: The inline SASS block ran out of registers (R) at Q_t: 4 registers are free to the block there, its other V, E, O, D, Q and X names hold 2 of them while Q_t is live, and Q_t needs 4, but 2 registers are left. The function was compiled with 14 registers, and of the registers not free, 0 are live across the block, 7 hold its binders and the rest are the block's own or reserved. Keeping fewer names live at once cannot make room for Q_t. Let the register count grow (on_pressure 'auto'). Check the block and build again.",
+  "/stage": "bind"
+ },
+ "step": "gelu_strict",
+ "what": "the same bind with on_pressure strict: the register count may not grow, and Q_t finds no free quad"
+}

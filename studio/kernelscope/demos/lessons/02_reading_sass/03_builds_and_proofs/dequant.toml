@@ -1,0 +1,17 @@
+# Launch plan for dequant: a 4096 x 4096 int8 weight matrix back to f32,
+# 232 blocks of 256 threads (4 per SM of an L4) striding over it.
+grid = 232
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+
+[dims]
+n = 16777216
+
+[args]
+q = { fill = "randint", n = "n", lo = -128, hi = 127 }
+scale = { fill = "const", n = 1, value = 0.02 }
+zero = { fill = "const", n = 1, value = 3 }
+out = { fill = "zero", n = "n" }
+n = "n"

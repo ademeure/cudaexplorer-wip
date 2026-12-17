@@ -1,0 +1,7 @@
+# the bounds-checked halo by opcode: the four edge tests
+# sass_range {"function": "halo_ldg", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 98, both included (the UI's #1 -> #99) · 99 insns + 3 labels · 266 stall cy · SB waits 3 global load · 19 other (4 with no earlier setter) · bank +5 cy on 4 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: IMAD 10 · LDG.E.CONSTANT 10 · FFMA 9 · LDS 9 · IADD 7 · LEA 5 · S2R 5 · LDCU.64 3 · MOV 3 · BRA 2 · IMAD.WIDE.U32 2 · ISETP.GE.AND 2 · ISETP.GT.AND 2 · LDC 2 · LDC.64 2 · LEA.HI.X 2 · LOP3.LUT 2 · SHF.R.S32.HI 2 · BAR.SYNC.DEFER_BLOCKING 1 · BSSY.RECONVERGENT 1 · BSYNC.RECONVERGENT 1 · EXIT 1 · HFMA2 1 · IMAD.HI.U32 1 · ISETP.GE.U32.AND 1 · ISETP.GT.U32.AND 1 · LDCU 1 · LEA.HI 1 · NOP 1 · PLOP3.LUT 1 · PRMT 1 · S2UR 1 · SHF.R.U32.HI 1 · STG.E 1 · STS 1 · ULEA 1 · UMOV 1 · USHF.R.S32.HI 1

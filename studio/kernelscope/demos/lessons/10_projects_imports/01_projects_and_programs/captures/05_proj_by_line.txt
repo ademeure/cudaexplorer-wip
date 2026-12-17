@@ -1,0 +1,47 @@
+# the target's SASS by source line: rows owned by common/lessons.cuh lines, and by this file's
+# sass_provenance {"by": "line", "format": "text", "function": "l2norm_rows", "rows": false, "top": 18}
+# recorded 2026-10-16 (sm_89 build)
+
+SASS provenance of l2norm_rows: 527 instructions, grouped by source line (by line)
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's source line; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+9 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 18, the 18 largest:
+     146  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:67  projects_and_programs.cu:67  direct 30, via inlining 116  | ss += dot4(v, v);
+          idx 47..51,78..90,92..94,96..98,100..105,107..108,110..121,123..126,128..131,133..135,137..138,140..141,143..144,147..171,184..192,194..195,197..215,220..229,237..256
+     117  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:73  projects_and_programs.cu:73  direct 117, via inlining 0  | v.x *= inv; v.y *= inv; v.z *= inv; v.w *= inv;
+          idx 306..309,339..354,363..368,370..371,375..390,400..406,408..409,415..430,450..453,456..459,461..480,492..495,506..521
+     116  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:54  projects_and_programs.cu:54  direct 116, via inlining 0  | return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+          idx 47..50,78..87,89..90,92,94,96..97,100..103,105,107..108,111..117,119..121,124..126,129..131,134..135,137..138,141,147..156,158..161,163..165,167..168,170,184..191,194..195,197..200,202..205,207..210,212,214,220..226,228,237..246,248..252,254
+      73  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:71  projects_and_programs.cu:71  direct 73, via inlining 0  | for (int c = lane * 4; c < d; c += 128) {
+          idx 270..271,274,276..278,280..293,297..301,304..305,311..332,399,410,412..414,435..442,460,482..483,485..486,489,497..501
+      68  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:65  projects_and_programs.cu:65  direct 68, via inlining 0  | for (int c = lane * 4; c < d; c += 128) {
+          idx 9..10,13,15..16,18..38,42..46,52..71,142,145..146,172..177,216..219,230..232,257
+      62  l:common/lessons.cuh:97  lessons.cuh:97  direct 62, via inlining 0  | __device__ __forceinline__ float4 load4(const float* p) { return *reint…
+          idx 39..41,72..77,91,95,99,106,109,122,127,132,136,139,178..183,193,196,233..236,294..296,333..338,359..362,373..374,395..398,443..449,455,502..505
+      31  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:66  projects_and_programs.cu:66  direct 0, via inlining 31  | const float4 v = load4(xr + c);
+          idx 39..41,72..77,91,95,99,106,109,122,127,132,136,139,178..183,193,196,233..236
+      31  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:72  projects_and_programs.cu:72  direct 0, via inlining 31  | float4 v = load4(xr + c);
+          idx 294..296,333..338,359..362,373..374,395..398,443..449,455,502..505
+      31  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:74  projects_and_programs.cu:74  direct 0, via inlining 31  | store4(yr + c, v);
+          idx 302..303,310,355..358,369,372,391..394,407,411,431..434,454,481,484,487..488,490..491,496,522..525
+      31  l:common/lessons.cuh:98  lessons.cuh:98  direct 31, via inlining 0  | __device__ __forceinline__ void store4(float* p, float4 v) { *reinterpr…
+          idx 302..303,310,355..358,369,372,391..394,407,411,431..434,454,481,484,487..488,490..491,496,522..525
+      16  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:69  projects_and_programs.cu:69  direct 6, via inlining 10  | const float inv = rsqrtf(warp_sum(ss) + 1e-12f);
+          idx 258..269,272..273,275,279
+      10  l:common/lessons.cuh:25  lessons.cuh:25  direct 10, via inlining 0  | for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(KL_FULL_MASK, v, …
+          idx 258..267
+       6  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:60  projects_and_programs.cu:60  direct 6, via inlining 0  | const int row = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32;
+          idx 1..6
+       5  r:sm_30_intrinsics.hpp:448  sm_30_intrinsics.hpp:448(raw)  direct 0, via inlining 5
+          idx 258,260,262,264,266
+       4  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:63  projects_and_programs.cu:63  direct 4, via inlining 0  | const float* xr = x + (size_t)row * d;
+          idx 11..12,14,17
+       2  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:62  projects_and_programs.cu:62  direct 2, via inlining 0  | if (row >= rows) return;
+          idx 7..8
+       1  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:58  projects_and_programs.cu:58  direct 1, via inlining 0  | extern "C" __global__ void l2norm_rows(const float* __restrict__ x, flo…
+          idx 0
+       1  l:10_projects_imports/01_projects_and_programs/projects_and_programs.cu:76  projects_and_programs.cu:76  direct 1, via inlining 0  | }
+          idx 526
+
+groups only: {key: <a group key>} lists that group's instructions, {rows: [lo, hi]} a window of them (idx, hi exclusive)

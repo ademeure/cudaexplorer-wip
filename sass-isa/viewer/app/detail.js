@@ -1,13 +1,13 @@
 // The instruction detail panel: the atlas or the Encoding lab, the variant header and its tables.
 import { mountAtlas } from '../atlas.js?v=atlas_v1';
-import { VARIANT_CATALOG_ROWS, escapeHtml, lifecycle, loadRw, lsGet, lsSet, offSentence, placeholderKind,
-  state } from './core.js';
+import { VARIANT_CATALOG_ROWS, escapeHtml, isPlaceholderToken, lifecycle, loadRw, lsGet, lsSet, offSentence,
+  placeholderKind, state } from './core.js';
 import { buildOpHash, buildPtxHash, ensurePtxCorr, fetchJson, followNavHash, insnHere, labInsn, labShown, opDrawerOpen,
   markTabs, postJson, pushNav, refreshOpDrawerChrome, replaceNav, setInsn, setPendingHashIc, switchView } from './nav.js';
 import { defaultVariantKey, isSynthKey, renderEmptyState, renderSidebar, selectOp } from './arch.js';
 import { sizeRowWindow, updateAttestForVariant, updateF2fpForVariant } from './evidence.js';
 import { bindCollapsibles, bindModifierGroupsOnce, bindModifierLandscapeHover, bindVariantMatrix,
-  collectVariantGroups, ensureAttestObserved, ensureFlagCompat, renderDescription,
+  collectVariantGroups, colorizedSample, ensureAttestObserved, ensureFlagCompat, renderDescription,
   renderMergedKeys, renderModifierGroups, renderModifierLandscape, renderModifierSurface,
   renderVariantMatrix, restoreMatrixState } from './modifiers.js';
 import { buildSearchHash, exactHeadPattern, mnemonicPattern, stripSassDecoration } from './corpus.js';
@@ -442,9 +442,14 @@ function renderDetail(keepEditor = false) {
 
   const matrixHtml = renderVariantMatrix(op, vkey);
 
-  // sample_disasm may contain placeholder modifiers and its registers are
-  // renumbered for bit maps. The readout below decodes the actual instruction.
+  // The variant's sample, its registers renumbered and its placeholders marked (the readout below decodes
+  // the actual instruction). Its own mnemonic finds this form in Corpus Search, beside the opcode's examples.
+  const sample = colorizedSample(v);
   const examples = buildSearchHash(mnemonicPattern(op.name), state.arch);
+  const sampleMnemonic = stripSassDecoration(v.sample_disasm).split(/\s+/, 1)[0];
+  const findInCorpusBtn = sampleMnemonic && sampleMnemonic !== op.name && !sampleMnemonic.split('.').some(isPlaceholderToken)
+    ? `<a class="sample-corpus-btn" href="${escapeHtml(buildSearchHash(exactHeadPattern(sampleMnemonic), state.arch))}" `
+      + `title="Find every use of ${escapeHtml(sampleMnemonic)} in Corpus Search">Find ${escapeHtml(sampleMnemonic)}</a>` : '';
 // "R x2" = read as a 64-bit pair. Role "none" on a register kind is a schema-suspicion flag, shown as a dim empty set.
   const rwRec = state.rwAnn ? state.rwAnn[vkey] : null;
   const operands = (v.operands || []).map((o, i) => {
@@ -514,8 +519,9 @@ function renderDetail(keepEditor = false) {
     </div>
     ${renderStructuralNote(op.name)}
     <div class="sample-line">
+      ${sample ? `<code class="sample-sass">${sample}</code>` : ''}
       <code>Variant ${escapeHtml(vkey)}</code>
-      <a class="sample-corpus-btn" href="${escapeHtml(examples)}">Find ${escapeHtml(op.name)} examples</a>
+      ${findInCorpusBtn}<a class="sample-corpus-btn" href="${escapeHtml(examples)}">Find ${escapeHtml(op.name)} examples</a>
       ${synthProvenanceChip(v)}<span class="att-verdict-pill" id="attVerdictPill" data-vk="${escapeHtml(vkey)}" hidden></span></div>
     <nav class="detail-jumps" aria-label="Instruction sections">
       <button type="button" data-detail-jump="#instructionTiming">Timing</button>
@@ -1120,6 +1126,21 @@ function renderPtxCorrelation(opName) {
   </div>`;
 }
 
+// Where and how the values were measured: the census's GPU, last batch and date, and each axis's conditions.
+function measuredProvenance(result, meta = {}) {
+  const parts = [];
+  if (meta.gpu) parts.push(`Measured on ${meta.gpu}`);
+  if (meta.batch) parts.push(`batch ${meta.batch}${meta.date ? ` (${meta.date})` : ''}`);
+  const solo = result.throughput || result.throughput_records?.[0];
+  if (solo) parts.push(`cadence: ${solo.n_warps ?? 1} warp, block ${solo.block ?? '?'}`
+    + `${Number.isFinite(solo.r2) ? `, r² ${solo.r2}` : ''}${solo.quality ? `, ${solo.quality}` : ''}`);
+  const sat = result.saturated || result.saturated_records?.[0];
+  if (sat) parts.push(`throughput: ${sat.n_warps ?? '?'} warps, block ${sat.block ?? '?'}`);
+  const pair = result.latency_pairs?.[0];
+  if (pair?.method) parts.push(`latency: ${pair.method}`);
+  return parts.join(' · ');
+}
+
 function showResults(section, arch, vk, base) {
   section.addEventListener('toggle', async () => {
     if (!section.open || section.dataset.loaded) return;
@@ -1158,6 +1179,7 @@ function showResults(section, arch, vk, base) {
       if (pairs.size) write('Opcode latency');
       pairs.forEach(write);
       if (!body.hasChildNodes()) write('No timing values for this selection.');
+      else write(measuredProvenance(result, data.meta?.[arch]));
     } catch {
       body.textContent = 'Timing unavailable. Close and open to retry.';
       delete section.dataset.loaded;

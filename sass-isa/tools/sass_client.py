@@ -25,11 +25,6 @@ import threading
 import time
 import weakref
 
-if __name__ == "__main__":
-    print("This module is a library. See docs/assembler.md and run python3 tests/tools.py "
-          "from the checkout root after building the tools.")
-    raise SystemExit(0 if sys.argv[1:] in (["--help"], ["-h"]) else 2)
-
 _TOOLS = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(_TOOLS)
 from rsi_core import forksafe  # noqa: E402
@@ -1374,3 +1369,70 @@ class SassServeClient:
         r = set_session(self._path, "modorder", req, owner=self)
         if not isinstance(r, dict) or not r.get("ok"):
             raise RuntimeError(f"sass serve modorder: {r!r}")
+
+
+def _smoke(schema_path, n):
+    """Round-trip the proto-2 ops on `n` sample words of the schema (samples.json beside it) and
+    cross-check them against the `sass decode` CLI."""
+    with open(os.path.join(os.path.dirname(schema_path), "samples.json")) as f:
+        samples = json.load(f)
+    ics = [v["sample_ic"][2:] for k, v in sorted(samples.items()) if k != "_meta" and v.get("sample_ic")][:n]
+    assert len(ics) == n, f"samples.json has only {len(ics)} sample words"
+    cli = SassServeClient(schema_path)
+    print(f"caps: proto={cli.proto} ops={','.join(cli.ops)}")
+
+    vks = cli.routen(ics)
+    out = subprocess.run([_engine(), "decode", schema_path] + ics,
+                         capture_output=True, text=True, check=True).stdout
+    cli_rows = [l.split("\t") for l in out.splitlines() if l]
+    assert len(cli_rows) == n
+    for i, (hexic, row) in enumerate(zip(ics, cli_rows)):
+        assert int(row[0], 16) == int(hexic, 16), (i, row[0], hexic)
+        cli_vk = row[1] or None
+        assert vks[i] == cli_vk, f"routen mismatch at {hexic}: {vks[i]} != {cli_vk}"
+    routed = sum(1 for v in vks if v)
+    print(f"routen: {routed}/{n} routed, all == `sass decode` CLI routing")
+
+    dec = cli.decv(ics)
+    parts = cli.decparts(ics)
+    with open(schema_path) as f:
+        variants = json.load(f)["variants"]
+    inline_checked = 0
+    for i, (hexic, (vk, sass), p) in enumerate(zip(ics, dec, parts)):
+        cli_sass = cli_rows[i][2] if len(cli_rows[i]) > 2 else ""
+        assert (sass or "") == cli_sass, f"decv mismatch at {hexic}"
+        if vk is None:
+            assert p is None
+            continue
+        joined = (f"{p['pred']} " if p["pred"] else "") + p["base_name"]
+        joined += "".join("." + m for m in p["mods"])
+        if p["operands"]:
+            joined += " " + p["operands"][0]["text"] + "".join(
+                o["sep"] + o["text"] for o in p["operands"][1:])
+        joined += ";"
+        assert joined == p["sass"] == sass, f"decparts mismatch at {hexic}"
+        # The variant JSON shipped inline must decode like the routed path.
+        if inline_checked < 25:
+            got = cli.decv([hexic], variant=variants[vk])
+            assert got == [sass], f"inline decv mismatch at {hexic} ({vk})"
+            inline_checked += 1
+    print(f"decv: {n}/{n} == CLI; decparts reassembly {routed}/{routed}; "
+          f"inline-variant round-trip {inline_checked}/{inline_checked}")
+
+    vk0 = next(v for v in vks if v)
+    var0 = variants[vk0]
+    ic0 = next(h for h, v in zip(ics, vks) if v)
+    assert cli.condholds(var0, [ic0], []) == [True]         # empty when = true
+    assert cli.routedisq(var0, [ic0]) == [False]            # it routed there
+    order, source = cli.modorder(variant=var0)
+    assert source in ("variant", "table", "none")
+    print(f"condholds/routedisq ok; modorder({var0.get('base_name')}) "
+          f"source={source} order={'-' if order is None else len(order)} tokens")
+    print("OK")
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    schema = args[0] if args else os.path.join(_ROOT, "schema.json")
+    n = int(args[1]) if len(args) > 1 else 100
+    _smoke(os.path.realpath(schema), n)

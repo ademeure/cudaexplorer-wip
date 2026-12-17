@@ -468,7 +468,7 @@ def _layer_of(doc: Optional[dict], stem: str, made: Optional[dict] = None,
 
 
 # ---------------------------------------------------------------------------------------------
-# A sidecar written before blocks stacked (the maintainer's ruling of review round 2)
+# A sidecar written before blocks stacked
 
 def _pre_stack_layer(doc: dict, idx, kernel_dir: Optional[str]) -> Optional[dict]:
     """A kernel's layer from a sidecar of schema ``@1``, which kept its nearest block alone: the plan the kernel

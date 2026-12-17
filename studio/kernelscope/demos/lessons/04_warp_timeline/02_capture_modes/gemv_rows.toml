@@ -1,0 +1,17 @@
+# Launch plan for gemv_rows: an MoE router for one token, y = W x, where W is
+# a 64 x 4096 f32 weight (64 experts and HIDDEN = 4096, so 1 MB). Each warp
+# owns one row, with 8 rows a block and 8 blocks. So few warps cannot keep
+# DRAM busy with one pair of loads each in flight, which is the case that
+# unrolling is for.
+grid = "rows / 8"
+block = 256
+readback = { y = 64 }
+
+[dims]
+rows = 64
+hidden = 4096
+
+[args]
+W = { fill = "randn", n = "rows * hidden", std = 0.02 }
+x = { fill = "randn", n = "hidden" }
+y = { fill = "zero", n = "rows" }

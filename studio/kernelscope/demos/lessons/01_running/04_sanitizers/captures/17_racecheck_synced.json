@@ -1,0 +1,33 @@
+{
+ "call": {
+  "args": {
+   "detail": "full",
+   "function": "block_sum_synced",
+   "gpu_type": "L4",
+   "sanitize": {
+    "tool": "racecheck"
+   },
+   "shape": "small",
+   "wait_s": 120
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/outcome": {
+   "differ": 0,
+   "n": 2,
+   "sampled": 0,
+   "state": "pass",
+   "worst": null
+  },
+  "/sanitizer/error_count": 5,
+  "/sanitizer/raw_tail": "========= COMPUTE-SANITIZER\n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x4f0 in sanitizers.cu:461\n=========     and Write access at tree_then_tail(float *)+0x4d0 in sanitizers.cu:459 [496 hazards]\n=========     and Write access at tree_then_tail(float *)+0x510 in sanitizers.cu:462 [496 hazards]\n========= \n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x4b0 in sanitizers.cu:458\n=========     and Write access at tree_then_tail(float *)+0x490 in sanitizers.cu:456 [480 hazards]\n=========     and Write access at tree_then_tail(float *)+0x4d0 in sanitizers.cu:459 [480 hazards]\n========= \n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x470 in sanitizers.cu:455\n=========     and Write access at tree_then_tail(float *)+0x450 in sanitizers.cu:453 [448 hazards]\n=========     and Write access at tree_then_tail(float *)+0x490 in sanitizers.cu:456 [448 hazards]\n========= \n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x430 in sanitizers.cu:452\n=========     and Write access at tree_then_tail(float *)+0x410 in sanitizers.cu:450 [384 hazards]\n=========     and Write access at tree_then_tail(float *)+0x450 in sanitizers.cu:453 [384 hazards]\n========= \n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x3f0 in sanitizers.cu:449\n=========     and Write access at tree_then_tail(float *)+0x3d0 in sanitizers.cu:447 [256 hazards]\n=========     and Write access at tree_then_tail(float *)+0x410 in sanitizers.cu:450 [256 hazards]\n========= \n========= RACECHECK SUMMARY: 5 hazards displayed (0 errors, 5 warnings)\n",
+  "/sanitizer/status": "errors",
+  "/sanitizer_headline": "Race reported between Read access at LDS R5, [R2.X4+0x4] (sanitizers.cu:277) (+4 more)"
+ },
+ "step": "racecheck_synced",
+ "what": "racecheck on B: the error is gone, the tail's five warnings stay"
+}

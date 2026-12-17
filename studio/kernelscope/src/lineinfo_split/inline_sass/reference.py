@@ -298,7 +298,7 @@ OPERANDS: Dict[str, Tuple[str, str, str]] = {
         "may take the value from the operand cache. A write of the register in between does not refresh that "
         "copy, so the build clears every flag whose register is written before the cache drops it (at a "
         "yield-0 row or a BRA), or whose cache entry reaches a call, return, warp sync or exit first, and its "
-        "reply names each one it cleared (#5908). .r is a shorter spelling of the same flag: a row may write "
+        "reply names each one it cleared. .r is a shorter spelling of the same flag: a row may write "
         "either, and the tools always print .reuse.",
         "FFMA $r, $a.reuse, $b, $c"),
     "desc[AUTO]": (
@@ -1566,7 +1566,7 @@ _STAGE_WORDS = {"trace": "a block trace", "op": "the server, before the engine r
 
 # A refusal's example: what the code it names looks like.
 REFUSAL_EXAMPLES: Dict[str, str] = {
-    # CUDA 13.5 lowers %locality_domain to a table read (sides.md at tag archive-tier1-20261129 2.2): byte
+    # CUDA 13.5 lowers %locality_domain to a table read: byte
     # VIRTID[28:22] of c[0x0][0x40..0xbf], its nibble chosen by VIRTID[21]; in the nibble bit 0 is the
     # domain and bit 2 the supplemental flag
     "driver_locality_table": (

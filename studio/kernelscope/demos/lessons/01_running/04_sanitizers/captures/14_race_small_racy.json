@@ -1,0 +1,55 @@
+{
+ "call": {
+  "args": {
+   "detail": "standard",
+   "function": "block_sum_racy",
+   "gpu_type": "L4",
+   "shape": "small"
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/expected_verdict/outputs/partial/max_abs": 9462.0,
+  "/expected_verdict/outputs/partial/worst": [
+   {
+    "abs_diff": 9462.0,
+    "got": 9268.0,
+    "index": 1,
+    "want": 18730.0
+   },
+   {
+    "abs_diff": 9212.0,
+    "got": 9321.0,
+    "index": 0,
+    "want": 18533.0
+   },
+   {
+    "abs_diff": 9187.0,
+    "got": 9130.0,
+    "index": 2,
+    "want": 18317.0
+   },
+   {
+    "abs_diff": 9098.0,
+    "got": 9304.0,
+    "index": 3,
+    "want": 18402.0
+   }
+  ],
+  "/outcome": {
+   "differ": 1,
+   "n": 2,
+   "sampled": 0,
+   "state": "fail",
+   "worst": {
+    "abs": 9462.0,
+    "name": "partial"
+   }
+  }
+ },
+ "step": "race_small_racy",
+ "what": "A at the small shape, judged by the host's four sums: about half of each is missing"
+}

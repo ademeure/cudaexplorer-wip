@@ -1,0 +1,55 @@
+{
+ "call": {
+  "args": {
+   "function": "integrate_attitude_sass",
+   "mode": "exact",
+   "spans": true,
+   "verify": "inline"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/mode": "exact",
+  "/sched/mode": "conservative",
+  "/sched/mode_why": "block override",
+  "/spans": {
+   "integrate_attitude_sass block 0 instance 0": [
+    {
+     "pinned": false,
+     "row": 0,
+     "sass": "MUFU.RSQ R5, R3",
+     "span": "{S10 W0 R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 1,
+     "sass": "FMUL R11, R3, -0.5",
+     "span": "{S1 W- R- B-}"
+    },
+    {
+     "pinned": true,
+     "row": 2,
+     "sass": "FMUL R12, R5, R5",
+     "span": "{S4 Y W- R- B0}"
+    },
+    {
+     "pinned": false,
+     "row": 3,
+     "sass": "FFMA R12, R12, R11, 1.5",
+     "span": "{S4 Y W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 4,
+     "sass": "FMUL R7, R5, R12",
+     "span": "{S4 Y W- R- B-}"
+    }
+   ]
+  }
+ },
+ "step": "attitude_override",
+ "what": "a request for mode exact meets a block that says sched(conservative): the block wins"
+}

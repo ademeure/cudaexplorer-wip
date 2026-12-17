@@ -1,0 +1,15 @@
+# Tuned on B300 sm_103a; 512 MiB per streaming buffer.
+# readback=0 keeps bandwidth runs from retaining large output blobs.
+grid = [4096, 1, 1]
+block = [256, 1, 1]
+bench = { benchtime = 0.25, warmup = 5 }
+readback = 0
+
+[dims]
+n = 134217728
+
+[args]
+a = { fill = "randn", n = "n", fast = true, seed = 42 }
+b = { fill = "randn", n = "n", fast = true, seed = 43 }
+out = "float32;n=n"
+n = "n"

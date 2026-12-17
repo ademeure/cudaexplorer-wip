@@ -1,0 +1,23 @@
+{
+ "call": {
+  "args": {
+   "function": "sgemm_8x8",
+   "gpu_type": "RTX-PRO-6000",
+   "quick": true,
+   "summary_only": true,
+   "wait_s": 600
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/counts": "27 of 27 points fired; 25 of 25 wait points measured; 19 selected point(s) left out of the build",
+  "/brief/headline": "wait at STS (0x970) for LDG.E.CONSTANT (0x860) \u2014 median 1001.5 cy, last firing (25 of 25 wait points measured) \u2014 loops \"last\": 98.5% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\u2026",
+  "/brief/overhead": "not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+  "/brief/unmeasured": "unmeasured: 16 of 41 selected wait points got no measurement (no room in quick mode); the largest unmeasured regions: rows #514\u2013#717 (0x2010\u20130x2cc0, 8 wait points); rows #21\u2013#131 (0x140\u20130x820, 7 wait points); rows #160 (0x9f0, 1 wait point). No number of this capture says what the warps waited on there (ktime_report prints n/c). Fix: put `__mark__(\"name\");` statements around that code and run with points: {marks: true, kinds: [entry, exit]}, ask for the kinds you need with points.kinds, or time those rows alone with points.sections: [\"0x2010-0x2cc0\"]; sass_provenance {rows: [513, 717]} gives their source lines"
+ },
+ "step": "sgemm_quick",
+ "what": "the default capture in one launch: the waits it could not place are unmeasured"
+}

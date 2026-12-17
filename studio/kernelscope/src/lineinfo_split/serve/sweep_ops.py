@@ -528,7 +528,7 @@ def _reference_is_candidate(where: str, sha) -> Tuple[int, dict]:
 
 
 def _same_build(cfg: _OpConfig, name: str, cur_req: dict, ref_keys: dict) -> Optional[str]:
-    """#2276: the cubin sha256 a compare sweep's candidate and reference share, from their records
+    """The cubin sha256 a compare sweep's candidate and reference share, from their records
     alone, else None (they differ, or either is unknown and each point's own check decides). It
     exports nothing, so no sm_side probe, staging or upload happens before the refusal."""
     from . import look_measure

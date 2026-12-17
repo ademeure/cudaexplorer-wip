@@ -92,20 +92,23 @@ from .nvtools_deps import (  # noqa: F401 - re-exported: nvtools is the seam cal
     resource_usage, scan_dependencies, split_verbose, without_dependency_flags,
 )
 from .nvtools_disasm import (  # noqa: F401 - re-exported: nvtools is the seam callers and tests use
-    ALLOC_FAILED_RE, DOOR_WHY, GI_MELT_WORDS, ListingCache, PLR_FLAGS, STORE_SPLIT_THREAD, TIMEOUT_ENV,
+    ALLOC_FAILED_RE, DOOR_WHY, GI_MELT_WORDS, ListingCache, PLR_FLAGS, TWIN_CHECK_THREAD,
+    TIMEOUT_ENV, VARIANT_ENV, variant_listing_on,
     VCAP_ENV, _ADMISSION_WAIT_S, _CTRL_PASSES, _DERIVED, _DERIVED_LOCK, _DERIVED_MAX_BYTES,
     _DERIVE_MAX_CUBIN_BYTES, _FILE_ROW_PATH, _FROM_GI_HEX, _GI_HEX, _HEX_COMMENT_ONLY_RE, _HEX_COMMENT_TAIL_RE,
     _LINE_ROW, _OpKept, _PARSED, _PARSED_CACHE, _PARSED_FLIGHT, _PARSED_LOCK, _PARSED_MAX_ROWS, _PLAIN_OF_HEX,
-    _PLAIN_OF_INLINE, _PROCESS, _STORING, _TIGHTER, _TIMEOUT_BASE_S, _TIMEOUT_S_PER_MIB, _TWINS, _TWINS_LOCK,
+    _PLAIN_OF_INLINE, _PROCESS, _TIGHTER, _TWIN_CHECKS, _TIMEOUT_BASE_S, _TIMEOUT_S_PER_MIB, _TWINS, _TWINS_LOCK,
     _TWINS_MAX, _VCAP_MB_FLOOR, _VCAP_MB_MAX, _VCAP_RAM_SHARE, _ask_of, _bound_words, _count_run,
     _counterpart, _ctrl_maker, _ctrl_rendered, _derive_listing_py, _derived_get, _derived_key,
     _derived_put, _derived_table, _from_inline, _from_stored, _held_gi_hex, _join_flight, _judge,
     _memory_breach, _note_pass, _op_stopped, _open_regular, _oracle_tag, _parsed_listing, _parsed_state,
     _read_regular, _regular_bytes, _rendered_from_original, _rendered_from_split, _row_copy, _scope,
-    _stamp, _stop_if_stopped, _store_split_listing, _strip_hex, _twin_table, bounded_pass, code_twins,
+    _stamp, _stop_if_stopped, _strip_hex, _twin_table, bounded_pass, code_twins,
     content_and_stamp, declare_twins, derive_listing, disasm, disasm_flags, has_line_table, line_table_paths,
     lists_clean, may_have_twin, nvdisasm_bounds, nvdisasm_raw, nvdisasm_timeout_s, nvdisasm_vcap_mb,
     plain_of_inline, prefetch_disasm, renders_split, same_file, text_sections, tighter_bounds, warm_disasm,
+    warm_original_listing, provisional_twin_listings, settle_twin_listings, start_twin_checks,
+    owned_twin_checks,
 )
 
 

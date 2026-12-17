@@ -1,0 +1,40 @@
+# Launch plan for chase_serial: one thread per SM (grid = the SM count, block = 1),
+# so no other warp can hide a wait and the times are latencies. Each thread
+# walks 4 chains of `hops` dependent loads through `buf`, a table of random
+# 32-bit words.
+#   l1 (the default shape): a 16 KB table (4096 words), which fits each SM's L1.
+#   l2: a 4 MB table, past L1 (at most 128 KB per SM) and inside the 48 MB L2.
+#   dram: a 256 MB table (the per-buffer cap), five times the L2.
+#   dram_warp: the dram table walked by a full warp, 32 lanes and 32 chains each.
+# chase_serial and chase_interleaved have the same plan and walk the same
+# chains, so their outputs compare by digest (run {same_as}).
+grid = "num_sms"
+block = "lanes"
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+words = 4096
+hops = 2048
+lanes = 1
+
+[args]
+buf = { fill = "randint", n = "words", lo = 0, hi = 2147483647, seed = 2 }
+out = { fill = "zero", n = "1024 * lanes" }               # 4 per thread, up to 256 SMs
+mask = "words - 1"
+hops = "hops"
+
+[shapes.l1]
+words = 4096
+
+[shapes.l2]
+words = 1048576
+
+[shapes.dram]
+words = 67108864
+hops = 512
+
+[shapes.dram_warp]
+words = 67108864
+hops = 512
+lanes = 32

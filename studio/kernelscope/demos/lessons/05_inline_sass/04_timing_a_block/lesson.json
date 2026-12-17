@@ -1,0 +1,215 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Timing a block with .mark, .begin/.end and __mark__",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "__mark__ in CUDA",
+    ".mark and .begin/.end in a __sass__ body",
+    "ktime_marks: list, add, remove (pane marks)",
+    "why a mark is not placed (the marker build, patch 0)",
+    "ktime {points: {marks: true | [names]}}",
+    "summary.marks and mark_intervals",
+    "a bracket's cycles",
+    "ktime_report's marks section",
+    "sass_deps"
+  ],
+  "hardware": [
+    "LDG.E.128 and its scoreboard",
+    "a load's latency lands on its first reader"
+  ],
+  "steps": [
+    {
+      "id": "marks",
+      "what": "ktime_marks: where every mark and bracket landed in the patched kernel",
+      "tool": "ktime_marks",
+      "args": {
+        "function": "spline_eval"
+      },
+      "expect": [
+        {
+          "at": "/counts/placed",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/listing/patch_id",
+          "/marks",
+          "/counts"
+        ]
+      }
+    },
+    {
+      "id": "marks_twin",
+      "what": "the same marks on patch 0, the marker build: the block's marks are not placed, and say why",
+      "tool": "ktime_marks",
+      "args": {
+        "function": "spline_eval",
+        "patch_id": 0
+      },
+      "expect": [
+        {
+          "at": "/counts/not_placed",
+          "equals": 3
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/listing/patch_id",
+          "/marks",
+          "/counts"
+        ]
+      }
+    },
+    {
+      "id": "pane_add",
+      "what": "a SASS-pane mark, added by the MCP op: at the STG row, on the listing the list step read",
+      "tool": "ktime_marks",
+      "args": {
+        "function": "spline_eval",
+        "op": "add",
+        "mark": {
+          "kind": "mark",
+          "name": "stg issued",
+          "at": "0x170"
+        },
+        "sass_sha256": {
+          "$from": "marks",
+          "at": "/listing/sass_sha256"
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/op",
+          "/id",
+          "/marks",
+          "/counts"
+        ]
+      }
+    },
+    {
+      "id": "ktime",
+      "what": "ktime with points.marks: true: every mark's arrival and every bracket's cycles, over every warp",
+      "tool": "ktime",
+      "args": {
+        "function": "spline_eval",
+        "points": {
+          "marks": true
+        },
+        "quick": true,
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/marks_timed",
+          "min": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/summary/headline",
+          "/summary/key_metrics/marks_named",
+          "/summary/key_metrics/marks_timed",
+          "/summary/key_metrics/marks",
+          "/summary/key_metrics/mark_intervals",
+          "/summary/key_metrics/kernel_cycles_median",
+          "/summary/key_metrics/coverage",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "report",
+      "what": "ktime_report on that run: the marks section, and the waits inside the brackets",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "ktime",
+          "at": "/run_id"
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "deps",
+      "what": "why the load bracket is not empty: the LDG.E.128 waits on scoreboard 5 (the pos load) before it issues",
+      "tool": "sass_deps",
+      "args": {
+        "function": "spline_eval",
+        "idx": 17
+      },
+      "expect": [
+        {
+          "at": "/sass",
+          "equals": "LDG.E.128.CONSTANT R12, desc[UR6][R6.64]"
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "only_some",
+      "what": "points.marks as a list of names: only those marks get clock reads",
+      "tool": "ktime",
+      "args": {
+        "function": "spline_eval",
+        "points": {
+          "marks": [
+            "horner",
+            "store"
+          ]
+        },
+        "quick": true,
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/summary/key_metrics/marks_named",
+          "/summary/key_metrics/marks_timed",
+          "/summary/key_metrics/marks"
+        ]
+      }
+    },
+    {
+      "id": "pane_remove",
+      "what": "remove the pane mark again (the lesson leaves the kernel as it installs)",
+      "tool": "ktime_marks",
+      "args": {
+        "function": "spline_eval",
+        "op": "remove",
+        "mark": {
+          "id": {
+            "$from": "pane_add",
+            "at": "/id"
+          }
+        },
+        "sass_sha256": {
+          "$from": "marks",
+          "at": "/listing/sass_sha256"
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    }
+  ]
+}

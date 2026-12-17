@@ -974,9 +974,11 @@ def storage_block(asked: str, default: bool, used: str, buffer_bytes: int, *,
     elif "selected" in (used, side0_used):
         out["note"] = ('readback_storage "auto" keeps buffers whole only below '
                        f'{size_text(mcp_exec.AUTO_WHOLE_BYTES)} in total, so only the selected '
-                       "elements came back and whole-buffer digests may be null. For whole-buffer "
-                       "digests, a same_as baseline or an .h5 that can grow past the selection, run "
-                       'again with readback_storage: "full".')
+                       # "most": a packed output's selection is not hashed (run_digests)
+                       "elements came back and digests may be null (a single run hashes most outputs up to 64 MiB "
+                       "whole). For all digests, a same_as baseline or an .h5 that can grow past the selection, "
+                       # at most mcp_brief._STR_MAX (300) characters, so an MCP brief carries it whole
+                       'use readback_storage: "full".')
     elif asked == "auto" and whole_past:
         out["note"] = f'readback_storage "auto" read every buffer back whole: {whole_why}.'
     return out
@@ -1279,7 +1281,7 @@ def readback_answer(prepared, base, picks: Optional[dict]) -> dict:
         if r.assumed:
             # prepare cut the budget on the cached capabilities, which this way the run may go
             # does not assume (a volume return keeps a packed pick the cache would cut), and the
-            # run cuts again on what it reads (finding 1)
+            # run cuts again on what it reads
             _uncut_budget(args, meta)
         kw = readback_kw(prepared)
         # the cut caps the copies in place, so the preview cuts its own copy of the plan

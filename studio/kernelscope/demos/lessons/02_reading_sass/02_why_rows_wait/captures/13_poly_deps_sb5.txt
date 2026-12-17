@@ -1,0 +1,10 @@
+# FFMA [34]: the first row that needs c3, behind scoreboard 5 and four loads
+# sass_deps {"function": "poly_eval", "idx": 34}
+# recorded 2026-12-14 (sm_120a build)
+
+sass_deps lessons__02-02_why_rows_wait_b0849650 poly_eval p0: [34] FFMA R19, R4, R19, R13.reuse (the UI's #35); [idx] is 0-based
+reads R4 <- [15] LDG.E.128.CONSTANT R4, desc[UR4][R4.64]
+reads R13 <- [17] LDG.E.CONSTANT R13, desc[UR4][R10.64+0xc]
+reads R19 <- [30] FFMA R19, R4, R19, R14.reuse
+writes R19 -> [38] FFMA R19, R4, R19, R12.reuse
+waits sb5 <- [17] LDG.E.CONSTANT R13, desc[UR4][R10.64+0xc] (write barrier), [18] LDG.E.CONSTANT R12, desc[UR4][R10.64+0x8] (write barrier), [19] LDG.E.CONSTANT R0, desc[UR4][R10.64+0x4] (write barrier), [20] LDG.E.CONSTANT R8, desc[UR4][R10.64] (write barrier)

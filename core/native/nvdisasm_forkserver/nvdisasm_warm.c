@@ -40,7 +40,8 @@
 //                       20 s; not in the daemon key)
 //   NVFS_IDLE_EXIT_S    the daemon's idle exit (nvfs.c; default 3600 s, also for 0;
 //                       not in the daemon key)
-//   XDG_CACHE_HOME|HOME where the per-daemon socket lives
+//   XDG_CACHE_HOME|HOME where the per-daemon socket lives: $XDG_CACHE_HOME/cudaexplorer, else
+//                       $HOME/.cache/cudaexplorer, else /tmp/cudaexplorer-<uid>
 // Any non-`--binary` call (e.g. --version) and any failure exec the real
 // nvdisasm — this wrapper can never change results, only make them faster.
 #define _GNU_SOURCE
@@ -219,7 +220,7 @@ static int daemon_gone(pid_t pid, int *status) {
    drops the temp variables and the sass-isa test reaper's RSI_REAP_SESSION
    ("<pid>:<SYNTH_TMP>"); nvdisasm reads none of them. Every other variable
    passes through as the cold path would see it: guessing which values name
-   scratch dropped loader paths the cold path keeps (Codex, rounds 3-5). */
+   scratch dropped loader paths the cold path keeps. */
 static void drop_starter_scratch(void) {
     static const char *const names[] = {"TMPDIR", "TMP", "TEMP", "SYNTH_TMP",
                                         "RSI_REAP_SESSION"};
@@ -522,17 +523,17 @@ int main(int argc, char **argv) {
         int bn = snprintf(basedir, sizeof basedir, "%s", base);
         if (bn < 0 || bn >= (int)sizeof basedir) run_real();
         mkdir(basedir, 0700);
-        int cn = snprintf(cachetmp, sizeof cachetmp, "%s/sassforge", basedir);
+        int cn = snprintf(cachetmp, sizeof cachetmp, "%s/cudaexplorer", basedir);
         if (cn < 0 || cn >= (int)sizeof cachetmp) run_real();
     } else if (home && *home) {
         if (home[0] != '/') run_real();
         int bn = snprintf(basedir, sizeof basedir, "%s/.cache", home);
         if (bn < 0 || bn >= (int)sizeof basedir) run_real();
         mkdir(basedir, 0700);
-        int cn = snprintf(cachetmp, sizeof cachetmp, "%s/sassforge", basedir);
+        int cn = snprintf(cachetmp, sizeof cachetmp, "%s/cudaexplorer", basedir);
         if (cn < 0 || cn >= (int)sizeof cachetmp) run_real();
     } else {
-        int cn = snprintf(cachetmp, sizeof cachetmp, "/tmp/sassforge-%lu", (unsigned long)geteuid());
+        int cn = snprintf(cachetmp, sizeof cachetmp, "/tmp/cudaexplorer-%lu", (unsigned long)geteuid());
         if (cn < 0 || cn >= (int)sizeof cachetmp) run_real();
     }
     mkdir(cachetmp, 0700);

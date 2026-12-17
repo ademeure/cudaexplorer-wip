@@ -1,0 +1,161 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "pool_per_sequence",
+    "shape": "wide"
+   },
+   "b": {
+    "function": "pool_chunked",
+    "shape": "wide"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 1085.4400396347046,
+  "/b/median_us": 1098.7520217895508,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/compare": [
+   {
+    "atol": 1e-05,
+    "compared": "digest+window",
+    "count": 134217728,
+    "digest": {
+     "nbytes": 536870912,
+     "side0": "d8f6da68e54a321f81d05692f924b6500ebf2a2325064994db67a6aced551a56",
+     "side1": "d8f6da68e54a321f81d05692f924b6500ebf2a2325064994db67a6aced551a56"
+    },
+    "digest_equal": true,
+    "elem": "f32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "x",
+    "param": 0,
+    "read_back": 65536,
+    "role": "input",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0.0,
+     "idx": 0,
+     "out": -0.8222039937973022,
+     "ref": -0.8222039937973022,
+     "rel": 0.0
+    }
+   },
+   {
+    "atol": 1e-05,
+    "compared": "full",
+    "digest": {
+     "nbytes": 256,
+     "side0": "aa6aa14d0850034177e0db8b6be23143798dac5d25b2160e8f074161228cbd5a",
+     "side1": "aa6aa14d0850034177e0db8b6be23143798dac5d25b2160e8f074161228cbd5a"
+    },
+    "digest_equal": true,
+    "elem": "i32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_abs_diff_int": 0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "lengths",
+    "param": 1,
+    "read_back": 64,
+    "role": "input",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0,
+     "idx": 0,
+     "out": 1705,
+     "ref": 1705,
+     "rel": 0.0
+    }
+   },
+   {
+    "atol": 1e-05,
+    "compared": "full",
+    "digest": {
+     "nbytes": 262144,
+     "side0": "37906835042981adae5f34db5ad22ef40e0134b3a93967e3f77cf3da05bc3a23",
+     "side1": "e74ebce281fd633580d6dc68b0e6ee452046701e02f28f71929c1768e6e17061"
+    },
+    "digest_equal": false,
+    "elem": "f32",
+    "first_diff_index": 0,
+    "first_diffs": [
+     {
+      "abs": 2.7939677238464355e-09,
+      "idx": 0,
+      "out": -0.009766303934156895,
+      "ref": -0.00976630114018917,
+      "rel": 2.860824874986721e-07
+     },
+     {
+      "abs": 1.862645149230957e-09,
+      "idx": 1,
+      "out": 0.008822169154882431,
+      "ref": 0.00882217101752758,
+      "rel": 2.1113228767956537e-07
+     },
+     {
+      "abs": 2.60770320892334e-08,
+      "idx": 2,
+      "out": 0.035639528185129166,
+      "ref": 0.035639502108097076,
+      "rel": 7.316890121006729e-07
+     }
+    ],
+    "identical": false,
+    "max_abs_diff": 1.7881393432617188e-07,
+    "max_rel_diff": 0.007386936315389491,
+    "n_bad": 0,
+    "n_diff": 60541,
+    "name": "y",
+    "param": 2,
+    "read_back": 65536,
+    "role": "output",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 1.7881393432617188e-07,
+     "idx": 1701,
+     "out": -0.07922876626253128,
+     "ref": -0.07922858744859695,
+     "rel": 2.256937048665487e-06
+    }
+   }
+  ],
+  "/outputs/state": "pass",
+  "/timing/call": "SLOWER",
+  "/timing/caveat": "the two runs launch differently (grid): the call compares whole-kernel times on the same inputs, GPU, timing mode and L2 policy, not one launch shape against another",
+  "/timing/delta_pct": 1.280518348023001,
+  "/timing/launch_differs": [
+   "grid"
+  ],
+  "/timing/noise_pct": 0.11692506387305973
+ },
+ "step": "wide_pair",
+ "what": "chunks against one CTA per sequence at D = 1024 in one dispatch, the same comparison at the wide shape"
+}

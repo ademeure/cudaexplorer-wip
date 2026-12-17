@@ -146,6 +146,26 @@ body.artifact-partial #splitPane h2:first-of-type::after {
   color: var(--c58a6ff); background: var(--c1f6feb22); border: 1px dashed var(--c1f6feb77);
   border-radius: 8px; padding: 0 7px; margin-left: 8px; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1)));
   letter-spacing: .04em; white-space: nowrap; }
+/* NVRTC's preview of the split (lineinfo_split/nvrtc_preview.py): nvcc is still compiling the machine code of
+   record, and its rows replace these when they differ. Rows of a preview always wear this mark, so its content
+   is !important: the dirty, building and broken rules above and below, and the SASS build chip's warning, hide
+   every other chip, never this one. */
+body.artifact-preview #sassPane h2:first-of-type::after,
+body.artifact-preview #splitPane h2:first-of-type::after,
+body #sassPane.sass-preview-held h2:first-of-type::after {
+  content: "preview (NVRTC) — nvcc checking" !important;
+  color: var(--c58a6ff); background: var(--c1f6feb22); border: 1px dashed var(--c1f6feb77);
+  border-radius: 8px; padding: 0 7px; margin-left: 8px; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1)));
+  letter-spacing: .04em; white-space: nowrap; }
+/* a preview whose build ended before nvcc's view came (app_load.js partialEnded) */
+body.artifact-preview-unchecked :is(#sassPane, #splitPane) h2:first-of-type::after {
+  content: "preview (NVRTC) — not checked by nvcc" !important; }
+/* a preview's rows held on screen while the rows replacing them ask their columns (app_sass.js holdSass) */
+body #sassPane.sass-preview-held h2:first-of-type::after { content: "preview (NVRTC) — replacing" !important; }
+/* the editor is dirty: the rows are the last build's, and still NVRTC's preview */
+body.src-dirty.artifact-preview :is(#sassPane, #splitPane) h2:first-of-type::after {
+  content: "preview (NVRTC) — from the last build" !important; color: var(--muted); background: none;
+  border-color: var(--border); }
 /* the editor is dirty AND the artifact is partial: dirty wins, because it is
    the stronger statement — the artifact does not describe this text at all */
 body.src-dirty.artifact-partial #sassPane h2:first-of-type::after,

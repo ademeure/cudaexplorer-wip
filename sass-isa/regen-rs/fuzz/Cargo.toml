@@ -1,0 +1,47 @@
+# Fuzz targets for the request path of `sass serve` and of a template's child, and for the
+# assembler on any text (cargo-fuzz). Not a member of the regen-rs workspace: it needs a nightly
+# toolchain and libFuzzer. How to run them is in sass-isa/docs/ENGINE_TEMPLATE.md, "Fuzzing".
+[package]
+name = "regen-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+regen-bin = { path = "../crates/bin" }
+regen-core = { path = "../crates/core" }
+regen-sass = { path = "../crates/sass" }
+# What crates/bin/src/bin/sass.rs itself uses: `handle_request` lives in that binary, so the
+# target compiles the binary's source as a module.
+clap = { version = "4", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+anyhow = "1"
+rayon = "1"
+sha2 = "0.10"
+libc = "0.2"
+
+[patch.crates-io]
+serde_json = { path = "../vendor/serde_json" }
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "handle_request"
+path = "fuzz_targets/handle_request.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "assemble"
+path = "fuzz_targets/assemble.rs"
+test = false
+doc = false
+bench = false

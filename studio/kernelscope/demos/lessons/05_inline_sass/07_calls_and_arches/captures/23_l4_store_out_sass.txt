@@ -1,0 +1,54 @@
+# that build's listing (the marker build, read only): ptxas's ULDC.64 UR4 comes after the block's marker loop
+# sass_textedit {"dump_only": true, "function": "dequant_i8_all", "read_only": true}
+# recorded 2026-11-28 (sm_89 build)
+
+[0x0] IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28];
+[0x10] S2R R0, SR_CTAID.X;
+[0x20] S2R R3, SR_TID.X;
+[0x30] IMAD R0, R0, c[0x0][0x0], R3;
+[0x40] ISETP.GE.AND P0, PT, R0, c[0x0][0x178], PT;
+[0x50] @P0 EXIT;
+[0x60] S2R R2, SR_EQMASK;
+[0x70] SHF.R.S32.HI R3, RZ, 0x1f, R0.reuse;
+[0x80] IMAD.MOV.U32 R5, RZ, RZ, 0x4;
+[0x90] SHF.R.S32.HI R7, RZ, 0x1f, R0;
+[0xa0] LEA.HI R3, R3, R0, RZ, 0x5;
+[0xb0] SHF.R.S32.HI R4, RZ, 0x5, R3;
+[0xc0] ISETP.NE.AND P0, PT, R2, RZ, PT;
+[0xd0] IMAD.WIDE R2, R0, R5, c[0x0][0x160];
+[0xe0] IMAD.WIDE R4, R4, R5, c[0x0][0x168];
+L_00f0:
+[0xf0] CS2R R8, SRZ;
+[0x100] CS2R R10, SRZ;
+[0x110] STS.64 [0x2d], R2;
+[0x120] STS.64 [0x31], R4;
+[0x130] @P0 LDS.128 R8, [0x35];
+[0x140] STS [0x29], RZ;
+[0x150] STS.128 [0x39], R8;
+[0x160] CS2R.32 R6, SR_CLOCKLO;
+[0x170] LOP3.LUT P1, RZ, R6, 0x3, RZ, 0xc0, !PT;
+[0x180] @P1 BRA L_00f0;
+[0x190] FSETP.NEU.AND P0, PT, R9, RZ, PT;
+[0x1a0] ULDC.64 UR4, c[0x0][0x118];
+[0x1b0] FSETP.EQ.AND P1, PT, R11, RZ, PT;
+[0x1c0] FSETP.EQ.AND P0, PT, R8, RZ, !P0;
+[0x1d0] FSETP.EQ.AND P0, PT, R10, RZ, P0;
+[0x1e0] @P0 EXIT P1;
+[0x1f0] LEA R2, P0, R0, c[0x0][0x170], 0x4;
+[0x200] LEA.HI.X R3, R0, c[0x0][0x174], R7, 0x4, P0;
+[0x210] STG.E.128 [R2.64], R8;
+[0x220] EXIT;
+L_0230:
+[0x230] BRA L_0230;
+[0x240] NOP;
+[0x250] NOP;
+[0x260] NOP;
+[0x270] NOP;
+[0x280] NOP;
+[0x290] NOP;
+[0x2a0] NOP;
+[0x2b0] NOP;
+[0x2c0] NOP;
+[0x2d0] NOP;
+[0x2e0] NOP;
+[0x2f0] NOP;

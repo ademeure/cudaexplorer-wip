@@ -1,0 +1,644 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "masked_avg4_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/blocks": 5,
+  "/instances": [
+   {
+    "async_holds": "none",
+    "auto_released": {
+     "R0": 4,
+     "R6": 5,
+     "R8": 2
+    },
+    "binders": {
+     "$acc": {
+      "entry_regs": null,
+      "regs": [
+       "R11"
+      ],
+      "role": "inout",
+      "width": 32
+     },
+     "$mk": {
+      "entry_regs": null,
+      "regs": [
+       "R8"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$wk": {
+      "entry_regs": null,
+      "regs": [
+       "R6"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$wsum": {
+      "entry_regs": null,
+      "regs": [
+       "R10"
+      ],
+      "role": "inout",
+      "width": 32
+     },
+     "$xv": {
+      "entry_regs": null,
+      "regs": [
+       "R0"
+      ],
+      "role": "in",
+      "width": 32
+     }
+    },
+    "block": 0,
+    "desc_materialized": false,
+    "desc_ur": null,
+    "function": "masked_avg4_sass",
+    "index": 0,
+    "mapping": {
+     "$acc": "R11",
+     "$mk": "R8",
+     "$wk": "R6",
+     "$wsum": "R10",
+     "$xv": "R0",
+     "VP_pad": "P0"
+    },
+    "pool_source": {
+     "VP_pad": "entry"
+    },
+    "reconverge": {
+     "barrier": "B0",
+     "rows": [
+      0,
+      5
+     ],
+     "why": "the block's row 1 ('@VP_pad BRA next') may send the warp's lanes different ways, and the hardware does not rejoin them at the block's end, so the code after the block would run with part of the warp"
+    },
+    "regcount_after": null,
+    "region": [
+     21,
+     31
+    ],
+    "region_origins": [
+     "0x150",
+     "0x1f0"
+    ],
+    "released": {},
+    "rows": [
+     {
+      "control": null,
+      "note": "reconverge (bind's own row around the block)",
+      "sass": "BSSY B0, 0x60",
+      "source_line": null,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "ISETP.EQ.AND P0, PT, R8, RZ, PT",
+      "source_line": 93,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "@P0 BRA 0x30",
+      "source_line": 94,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R11, R0, R6, R11",
+      "source_line": 95,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FADD R10, R10, R6",
+      "source_line": 96,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": "reconverge (bind's own row around the block)",
+      "sass": "BSYNC B0",
+      "source_line": null,
+      "source_sass": null
+     }
+    ],
+    "scratch_reuse": true,
+    "warnings": [
+     "masked_avg4_sass block 0 instance 0: bind added its own `BSSY B0, 0x60` before the block and `BSYNC B0` after it, because the block's row 1 ('@VP_pad BRA next') may send the warp's lanes different ways, and the hardware does not rejoin them at the block's end, so the code after the block would run with part of the warp; the block's rows are unchanged"
+    ]
+   },
+   {
+    "async_holds": "none",
+    "auto_released": {
+     "R0": 2,
+     "R6": 5,
+     "R8": 4
+    },
+    "binders": {
+     "$acc": {
+      "entry_regs": null,
+      "regs": [
+       "R11"
+      ],
+      "role": "inout",
+      "width": 32
+     },
+     "$mk": {
+      "entry_regs": null,
+      "regs": [
+       "R0"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$wk": {
+      "entry_regs": null,
+      "regs": [
+       "R6"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$wsum": {
+      "entry_regs": null,
+      "regs": [
+       "R10"
+      ],
+      "role": "inout",
+      "width": 32
+     },
+     "$xv": {
+      "entry_regs": null,
+      "regs": [
+       "R8"
+      ],
+      "role": "in",
+      "width": 32
+     }
+    },
+    "block": 0,
+    "desc_materialized": false,
+    "desc_ur": null,
+    "function": "masked_avg4_sass",
+    "index": 1,
+    "mapping": {
+     "$acc": "R11",
+     "$mk": "R0",
+     "$wk": "R6",
+     "$wsum": "R10",
+     "$xv": "R8",
+     "VP_pad": "P0"
+    },
+    "pool_source": {
+     "VP_pad": "entry"
+    },
+    "reconverge": {
+     "barrier": "B0",
+     "rows": [
+      0,
+      5
+     ],
+     "why": "the block's row 1 ('@VP_pad BRA next') may send the warp's lanes different ways, and the hardware does not rejoin them at the block's end, so the code after the block would run with part of the warp"
+    },
+    "regcount_after": null,
+    "region": [
+     37,
+     47
+    ],
+    "region_origins": [
+     "0x250",
+     "0x2f0"
+    ],
+    "released": {},
+    "rows": [
+     {
+      "control": null,
+      "note": "reconverge (bind's own row around the block)",
+      "sass": "BSSY B0, 0x60",
+      "source_line": null,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "ISETP.EQ.AND P0, PT, R0, RZ, PT",
+      "source_line": 93,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "@P0 BRA 0x30",
+      "source_line": 94,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R11, R8, R6, R11",
+      "source_line": 95,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FADD R10, R10, R6",
+      "source_line": 96,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": "reconverge (bind's own row around the block)",
+      "sass": "BSYNC B0",
+      "source_line": null,
+      "source_sass": null
+     }
+    ],
+    "scratch_reuse": true,
+    "warnings": [
+     "masked_avg4_sass block 0 instance 1: bind added its own `BSSY B0, 0x60` before the block and `BSYNC B0` after it, because the block's row 1 ('@VP_pad BRA next') may send the warp's lanes different ways, and the hardware does not rejoin them at the block's end, so the code after the block would run with part of the warp; the block's rows are unchanged"
+    ]
+   },
+   {
+    "async_holds": "none",
+    "auto_released": {
+     "R0": 2,
+     "R6": 5,
+     "R8": 4
+    },
+    "binders": {
+     "$acc": {
+      "entry_regs": null,
+      "regs": [
+       "R11"
+      ],
+      "role": "inout",
+      "width": 32
+     },
+     "$mk": {
+      "entry_regs": null,
+      "regs": [
+       "R0"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$wk": {
+      "entry_regs": null,
+      "regs": [
+       "R6"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$wsum": {
+      "entry_regs": null,
+      "regs": [
+       "R10"
+      ],
+      "role": "inout",
+      "width": 32
+     },
+     "$xv": {
+      "entry_regs": null,
+      "regs": [
+       "R8"
+      ],
+      "role": "in",
+      "width": 32
+     }
+    },
+    "block": 0,
+    "desc_materialized": false,
+    "desc_ur": null,
+    "function": "masked_avg4_sass",
+    "index": 2,
+    "mapping": {
+     "$acc": "R11",
+     "$mk": "R0",
+     "$wk": "R6",
+     "$wsum": "R10",
+     "$xv": "R8",
+     "VP_pad": "P0"
+    },
+    "pool_source": {
+     "VP_pad": "entry"
+    },
+    "reconverge": {
+     "barrier": "B0",
+     "rows": [
+      0,
+      5
+     ],
+     "why": "the block's row 1 ('@VP_pad BRA next') may send the warp's lanes different ways, and the hardware does not rejoin them at the block's end, so the code after the block would run with part of the warp"
+    },
+    "regcount_after": null,
+    "region": [
+     53,
+     63
+    ],
+    "region_origins": [
+     "0x350",
+     "0x3f0"
+    ],
+    "released": {},
+    "rows": [
+     {
+      "control": null,
+      "note": "reconverge (bind's own row around the block)",
+      "sass": "BSSY B0, 0x60",
+      "source_line": null,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "ISETP.EQ.AND P0, PT, R0, RZ, PT",
+      "source_line": 93,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "@P0 BRA 0x30",
+      "source_line": 94,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R11, R8, R6, R11",
+      "source_line": 95,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FADD R10, R10, R6",
+      "source_line": 96,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": "reconverge (bind's own row around the block)",
+      "sass": "BSYNC B0",
+      "source_line": null,
+      "source_sass": null
+     }
+    ],
+    "scratch_reuse": true,
+    "warnings": [
+     "masked_avg4_sass block 0 instance 2: bind added its own `BSSY B0, 0x60` before the block and `BSYNC B0` after it, because the block's row 1 ('@VP_pad BRA next') may send the warp's lanes different ways, and the hardware does not rejoin them at the block's end, so the code after the block would run with part of the warp; the block's rows are unchanged"
+    ]
+   },
+   {
+    "async_holds": "none",
+    "auto_released": {
+     "R2": 2,
+     "R4": 4,
+     "R6": 5
+    },
+    "binders": {
+     "$acc": {
+      "entry_regs": null,
+      "regs": [
+       "R11"
+      ],
+      "role": "inout",
+      "width": 32
+     },
+     "$mk": {
+      "entry_regs": null,
+      "regs": [
+       "R2"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$wk": {
+      "entry_regs": null,
+      "regs": [
+       "R6"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$wsum": {
+      "entry_regs": null,
+      "regs": [
+       "R10"
+      ],
+      "role": "inout",
+      "width": 32
+     },
+     "$xv": {
+      "entry_regs": null,
+      "regs": [
+       "R4"
+      ],
+      "role": "in",
+      "width": 32
+     }
+    },
+    "block": 0,
+    "desc_materialized": false,
+    "desc_ur": null,
+    "function": "masked_avg4_sass",
+    "index": 3,
+    "mapping": {
+     "$acc": "R11",
+     "$mk": "R2",
+     "$wk": "R6",
+     "$wsum": "R10",
+     "$xv": "R4",
+     "VP_pad": "P0"
+    },
+    "pool_source": {
+     "VP_pad": "entry"
+    },
+    "reconverge": {
+     "barrier": "B0",
+     "rows": [
+      0,
+      5
+     ],
+     "why": "the block's row 1 ('@VP_pad BRA next') may send the warp's lanes different ways, and the hardware does not rejoin them at the block's end, so the code after the block would run with part of the warp"
+    },
+    "regcount_after": null,
+    "region": [
+     69,
+     79
+    ],
+    "region_origins": [
+     "0x450",
+     "0x4f0"
+    ],
+    "released": {},
+    "rows": [
+     {
+      "control": null,
+      "note": "reconverge (bind's own row around the block)",
+      "sass": "BSSY B0, 0x60",
+      "source_line": null,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "ISETP.EQ.AND P0, PT, R2, RZ, PT",
+      "source_line": 93,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "@P0 BRA 0x30",
+      "source_line": 94,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R11, R4, R6, R11",
+      "source_line": 95,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FADD R10, R10, R6",
+      "source_line": 96,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": "reconverge (bind's own row around the block)",
+      "sass": "BSYNC B0",
+      "source_line": null,
+      "source_sass": null
+     }
+    ],
+    "scratch_reuse": true,
+    "warnings": [
+     "masked_avg4_sass block 0 instance 3: bind added its own `BSSY B0, 0x60` before the block and `BSYNC B0` after it, because the block's row 1 ('@VP_pad BRA next') may send the warp's lanes different ways, and the hardware does not rejoin them at the block's end, so the code after the block would run with part of the warp; the block's rows are unchanged"
+    ]
+   },
+   {
+    "async_holds": "none",
+    "auto_released": {
+     "R10": 3,
+     "R11": 2
+    },
+    "binders": {
+     "$acc": {
+      "entry_regs": null,
+      "regs": [
+       "R11"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$r": {
+      "entry_regs": null,
+      "regs": [
+       "R5"
+      ],
+      "role": "out",
+      "width": 32
+     },
+     "$wsum": {
+      "entry_regs": null,
+      "regs": [
+       "R10"
+      ],
+      "role": "in",
+      "width": 32
+     }
+    },
+    "block": 1,
+    "desc_materialized": false,
+    "desc_ur": null,
+    "function": "masked_avg4_sass",
+    "index": 0,
+    "mapping": {
+     "$acc": "R11",
+     "$r": "R5",
+     "$wsum": "R10",
+     "VP_empty": "P0",
+     "V_rcp": "R0"
+    },
+    "pool_source": {
+     "VP_empty": "entry",
+     "V_rcp": "entry"
+    },
+    "reconverge": null,
+    "regcount_after": null,
+    "region": [
+     81,
+     89
+    ],
+    "region_origins": [
+     "0x510",
+     "0x590"
+    ],
+    "released": {},
+    "rows": [
+     {
+      "control": null,
+      "note": null,
+      "sass": "MUFU.RCP R0, R10",
+      "source_line": 104,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R5, R11, R0",
+      "source_line": 105,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FSETP.EQ.AND P0, PT, R10, RZ, PT",
+      "source_line": 106,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "@P0 MOV R5, RZ",
+      "source_line": 107,
+      "source_sass": null
+     }
+    ],
+    "scratch_reuse": true
+   }
+  ],
+  "/regcount": {
+   "masked_avg4_sass": {
+    "after": null,
+    "before": 14
+   }
+  }
+ },
+ "step": "avg_bind",
+ "what": "masked_avg4_sass's dry run: five instances, four of block 0 (one per unrolled tap) and one of block 1, each with its own registers and rows"
+}

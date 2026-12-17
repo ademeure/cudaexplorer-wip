@@ -1426,8 +1426,14 @@ def _once(key, make, keep, timeout=None, store=True) -> str:
         ev.set()
 
 
+#: the version of a listing's key. "L1" stores also hold twin listings that KernelScope rendered and
+#: filed as nvdisasm's own without a check (releases up to r16, nvtools_disasm._store_split_listing),
+#: so no L1 entry is read: each listing is made again once, by a run or a checked rendering.
+LISTING_KEY_VERSION = "L2"
+
+
 def _listing_key(ident, flags, caps, digest: bytes) -> bytes:
-    """The memo and store key of one whole listing: the binary, the flags (and an op memo's caps),
-    then the input's sha256."""
-    head = "\0".join(("L1", ident.sha256, ident.version, str(len(flags)), *flags, *caps))
+    """The memo and store key of one whole listing: the key's version, the binary, the flags (and an
+    op memo's caps), then the input's sha256."""
+    head = "\0".join((LISTING_KEY_VERSION, ident.sha256, ident.version, str(len(flags)), *flags, *caps))
     return hashlib.sha256(head.encode() + b"\0" + digest).digest()

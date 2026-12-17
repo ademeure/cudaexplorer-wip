@@ -1,0 +1,66 @@
+# Launch plan for route_count_smem. The three histogram kernels share this plan,
+# so they count the same expert ids. expert holds n = tokens x 2 ids, each
+# token's top-2 experts: two distinct ids drawn from [0, pool) (the perm fill
+# with group = 2). counts[e] is how many ids equal e. Each kernel runs a
+# grid-stride loop over the ids, with 6 CTAs of 256 threads per SM.
+#   e8 (the default shape): 512K tokens, 8 experts (Mixtral-like top-2).
+#   e64: 64 experts.
+#   collapsed: 8 experts, but every token picks experts 0 and 1 (a router
+#     that collapsed).
+#   big, big64, bigcollapsed: the same three at 8M tokens (16M ids, 64 MB),
+#     for timing.
+# The counts of e8, e64 and collapsed are judged exactly against values
+# counted on the host from the same ids.
+grid = "6*num_sms"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.3 }
+
+[dims]
+n = 1048576
+experts = 8
+pool = 8
+
+[args]
+expert = { fill = "perm", n = "n", pool = "pool", group = 2 }
+n = "n"
+num_experts = "experts"
+counts = { fill = "zero", n = "experts" }
+
+[shapes.e8]
+n = 1048576
+
+[shapes.e8.expected]
+counts = [131062, 130873, 131197, 131162, 130943, 130958, 131006, 131375]
+
+[shapes.e64]
+experts = 64
+pool = 64
+
+[shapes.e64.expected]
+counts = [16499, 16632, 16497, 16386, 16517, 16316, 16342, 16251, 16437,
+    16238, 16298, 16498, 16264, 16410, 16246, 16183, 16458, 16500, 16410,
+    16346, 16320, 16447, 16191, 16169, 16244, 16230, 16342, 16598, 16454,
+    16342, 16396, 16354, 16310, 16404, 16523, 16396, 16429, 16623, 16236,
+    16315, 16506, 16116, 16427, 16574, 16269, 16503, 16440, 16358, 16433,
+    16526, 16461, 16366, 16405, 16388, 16476, 16259, 16410, 16504, 16379,
+    16369, 16196, 16427, 16403, 16330]
+
+[shapes.collapsed]
+pool = 2
+
+[shapes.collapsed.expected]
+counts = [524288, 524288, 0, 0, 0, 0, 0, 0]
+
+[shapes.big]
+n = 16777216
+
+[shapes.big64]
+n = 16777216
+experts = 64
+pool = 64
+
+[shapes.bigcollapsed]
+n = 16777216
+pool = 2

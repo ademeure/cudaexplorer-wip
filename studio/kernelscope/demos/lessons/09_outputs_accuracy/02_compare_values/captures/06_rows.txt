@@ -1,0 +1,26 @@
+# comparison_get: every aligned row, not only the changed ones (a page of 20)
+# comparison_get {"changed_only": false, "comparison": "cmp_548d29613ec3619fb25234da", "limit": 20}
+# recorded 2026-10-16 (sm_89 build)
+
+## quantize_i8 vs quantize_i8
+# row  a  b  tier | A sass | B sass | values
+    0    0    0 exact | IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28] | IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28] | -
+    1    1    1 exact | S2R R0, SR_CTAID.X | S2R R0, SR_CTAID.X | equal 0/32 differ
+    2    2    2 exact | S2R R3, SR_TID.X | S2R R3, SR_TID.X | equal 0/32 differ
+    3    3    3 exact | IMAD R0, R0, c[0x0][0x0], R3 | IMAD R0, R0, c[0x0][0x0], R3 | equal 0/32 differ
+    4    4    4 exact | ISETP.GE.AND P0, PT, R0, c[0x0][0x174], PT | ISETP.GE.AND P0, PT, R0, c[0x0][0x174], PT | equal 0/32 differ
+    5    5    5 exact | @P0 EXIT | @P0 EXIT | -
+    6    6    6 exact | IMAD.MOV.U32 R3, RZ, RZ, 0x4 | IMAD.MOV.U32 R3, RZ, RZ, 0x4 | equal 0/32 differ
+    7    7    7 exact | ULDC.64 UR4, c[0x0][0x118] | ULDC.64 UR4, c[0x0][0x118] | equal 0/32 differ
+    8    8    8 exact | IMAD.WIDE R2, R0, R3, c[0x0][0x160] | IMAD.WIDE R2, R0, R3, c[0x0][0x160] | equal 0/32 differ
+    9    9    9 exact | LDG.E.CONSTANT R2, [R2.64] | LDG.E.CONSTANT R2, [R2.64] | equal 0/32 differ
+   10   10   10 exact | FMUL R6, R2, c[0x0][0x170] | FMUL R6, R2, c[0x0][0x170] | equal 0/32 differ
+   11   11   11 exact | FRND R6, R6 | FRND R6, R6 | equal 0/32 differ
+   12   12   12 anchored | FMNMX R4, R6, -127, !PT | FMNMX R4, R6, -128, !PT | affine 1/32 differ max|d| 1 lanes 3
+   13   13   13 exact | FMNMX R7, R4, 127, PT | FMNMX R7, R4, 127, PT | affine 1/32 differ max|d| 1 lanes 3
+   14   14   14 exact | IADD3 R4, P0, R0, c[0x0][0x168], RZ | IADD3 R4, P0, R0, c[0x0][0x168], RZ | -
+   15   15   15 exact | F2I.TRUNC.NTZ R7, R7 | F2I.TRUNC.NTZ R7, R7 | affine 1/32 differ max|d| 1 lanes 3
+   16   16   16 exact | LEA.HI.X.SX32 R5, R0, c[0x0][0x16c], 0x1, P0 | LEA.HI.X.SX32 R5, R0, c[0x0][0x16c], 0x1, P0 | -
+   17   17   17 exact | STG.E.U8 [R4.64], R7 | STG.E.U8 [R4.64], R7 | -
+   18   18   18 exact | EXIT | EXIT | -
+   19   19   19 exact | BRA `(.L_x_0) | BRA `(.L_x_0) | -

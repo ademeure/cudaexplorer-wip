@@ -1,0 +1,36 @@
+{
+ "call": {
+  "args": {
+   "base_sha256": {
+    "helpers.cuh": "d65fcb7e8eaef8642bbfcd6c3b6f61ceccfa5647531f00e678c435a2b5939311"
+   },
+   "files": {
+    "helpers.cuh": "#pragma once\n// Device helpers shared by the project's kernels: one copy, every target.\n\n// The sum of v over the 32 lanes of a warp; every lane gets the total.\n__device__ __forceinline__ float warp_sum(float v) {\n    for (int o = 16; o > 0; o >>= 1)\n        v += __shfl_xor_sync(0xffffffffu, v, o);\n    return v;\n}\n\n// Four consecutive floats as one 128-bit access (p 16-byte aligned).\n__device__ __forceinline__ float4 load4(const float* p) {\n    return *reinterpret_cast<const float4*>(p);\n}\n__device__ __forceinline__ void store4(float* p, float4 v) {\n    *reinterpret_cast<float4*>(p) = v;\n}\n\n__device__ __forceinline__ float dot4(float4 a, float4 b) {\n    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;\n}\n"
+   },
+   "gpu_type": "L4",
+   "id": "lessons_10-01_l2norm",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "l2norm"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/identical": true,
+  "/name": "lessons_10-01_l2norm__l2norm_44de4e3d",
+  "/ok": true,
+  "/verified": true,
+  "/write_back": {
+   "skipped": [],
+   "wrote": [
+    "helpers.cuh"
+   ]
+  }
+ },
+ "step": "own_write_back",
+ "what": "an edit of helpers.cuh posted with the build of that project's target: written into its document first"
+}

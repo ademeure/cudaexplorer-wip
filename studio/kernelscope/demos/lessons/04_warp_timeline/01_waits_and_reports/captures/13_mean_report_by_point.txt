@@ -1,0 +1,122 @@
+# by point: one series per wait instead of per class, 8 buckets, the top 3
+# ktime_report {"buckets": 8, "by": "point", "run_id": "rn_3813621fa2ba8cc61e0bd6f0", "top": 3}
+# recorded 2026-10-16 (sm_89 build)
+
+# masked_mean on L4 [NVIDIA L4 <board>] (sm_89), grid 512x1x1 block 256x1x1, detailed capture, L2 start full-clean
+captured 4096 of 4096 warps; SM clock 2.004 GHz (measured from this run's timer over 3781 warps)
+headline: wait at ISETP.GE.AND (0xc0) for LDG.E.CONSTANT (0x80) — median 1413 cy exposed, 2.3% of median kernel time; 1431.5 cy total from the producer's issue, 12 cy hidden under other work (9 of 9 wait points measured) — loops "last": 93.8% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: "stats" adds the first firing and the counts, "immediate" or "ring" every firing [NVIDIA L4 <board>]
+points: 15 of 15 points fired; 9 of 9 wait points measured; on 4096 warp(s); 1 shard(s); 4 free / 11 paid capture(s); warp lifetime median 60847 cy
+overhead: overhead x1.01 (+397 cy) worst shard 0; exit block 40 rows, 131 cy measured (median, block_end - block_start)
+wait point 3: median 1413 cy (2.3%) <- LDG.E.CONSTANT R9, [R2.64] (line 260)
+wait point 2: median 1404.5 cy (last firing) <- LDG.E.CONSTANT R3, [R2.64] (line 271)
+wait point 9: median 35 cy (0.1%) <- join of 2 producers: S2R at 0x10, 0x40 (lines 253, 256)
+wait point 5: median 24 cy (0.0%) <- SHFL.BFLY PT, R2, R3, 0x8, 0x1f (line 448)
+wait point 6: median 23 cy (0.0%) <- SHFL.BFLY PT, R5, R2, 0x4, 0x1f (line 448)
+wait point 8: median 23 cy (0.0%) <- SHFL.BFLY PT, R9, R4, 0x1, 0x1f (line 448)
+wait point 7: median 22 cy (0.0%) <- SHFL.BFLY PT, R4, R5, 0x2, 0x1f (line 448)
+wait point 4: median 0 cy (0.0%) <- SHFL.BFLY PT, R3, R0, 0x10, 0x1f (line 448)
+note: Detailed capture / duration control x1.01 at the selected register declaration; total runtime perturbation from the original kernel is unmeasured
+note: 11 row(s) are unreachable from #1 (trailing padding or dead code) and got no point: a capture there cannot fire
+note: register ceiling 40: selected declaration 40 from 10 evaluated home-order candidates; 1 planned measurement shard(s). Register-limited warps per SM: 48 -> 48.
+3 more note(s): the JSON form (--json) has them all
+
+## per-point waits (the engine's numbers over the captured warps; share = median wait / median warp time; min / mean over the stored warps when they are all the engine measured; span = a bracket's or block's own cycles)
+ id  row      pc    min    med    mean    p95    max  share  waiting instruction  <-  producer
+  3   12    0xc0    563   1413    1395   1797   4349   2.3%  sb_wait: ISETP.GE.AND P0, PT, R4, R9, PT  <-  LDG.E.CONSTANT R9, [R2.64] (line 260)  | pred: not modelled (wait)
+  9    5    0x50     21     35    37.4     52    124   0.1%  sb_wait: IMAD R0, R0, c[0x0][0x0], R5  <-  S2R R0, SR_CTAID.X (line 253) +1 more  | pred: not modelled (wait)
+  5   40   0x280     24     24    24.4     26     68   0.0%  sb_wait: FADD R2, R3, R2  <-  SHFL.BFLY PT, R2, R3, 0x8, 0x1f (line 448)  | pred: not modelled (wait)
+  6   42   0x2a0     23     23    23.5     25     66   0.0%  sb_wait: FADD R5, R2, R5  <-  SHFL.BFLY PT, R5, R2, 0x4, 0x1f (line 448)  | pred: not modelled (wait)
+  8   48   0x300     23     23    23.4     25     63   0.0%  sb_wait: FADD R9, R4, R9  <-  SHFL.BFLY PT, R9, R4, 0x1, 0x1f (line 448)  | pred: not modelled (wait)
+  7   46   0x2e0     22     22    22.7     26     61   0.0%  sb_wait: FADD R4, R5, R4  <-  SHFL.BFLY PT, R4, R5, 0x2, 0x1f (line 448)  | pred: not modelled (wait)
+  2   29   0x1d0    539 1404.5  1567.9   3148   6397 last firing  sb_wait: FADD R0, R3, R0  <-  LDG.E.CONSTANT R3, [R2.64] (line 271)  | pred: not modelled (wait)
+  4   37   0x250      0      0     0.3      1     37   0.0%  sb_wait: FADD R3, R3, R0  <-  SHFL.BFLY PT, R3, R0, 0x10, 0x1f (line 448)  | pred: not modelled (wait)
+ 10   50   0x320      0      0       0      0      2   0.0%  sb_wait: FMUL R9, R6, R9  <-  MUFU.RCP R6, R6 (line 278)  | pred: not modelled (wait)
+  0    0     0x0      -      -       -      -      -      -  entry: MOV R1, c[0x0][0x28]
+  1   52   0x340      -      -       -      -      -      -  exit: EXIT
+ 11   22   0x160      -      -       -      -      -      -  region: IMAD.MOV.U32 R3, RZ, RZ, R6  [capture after target row (before-slot skipped by inbound branches)]
+ 12   14    0xe0      -      -       -      -      -      -  region: MOV R5, RZ
+ 13   31   0x1f0      -      -       -      -      -      -  region: BSYNC B0  [partial coverage: row is control flow AND a branch target, so taken entries skip the stamp]
+ 14   32   0x200      -      -       -      -      -      -  region: SHFL.BFLY PT, R3, R0, 0x10, 0x1f  [capture after target row (before-slot skipped by inbound branches)]
+pred (model) column: refused: sm_89 is outside the multi-warp model's arches (sm_120a): no silicon fit
+
+## median warp timeline (cycles from the warp's entry; each point at the median of its first stamp over the warps that fired it)
+     at   wait    p95  share   row      pc  point
+      0                          0     0x0  entry: MOV R1, c[0x0][0x28]
+    780     35     52   0.1%     5    0x50  sb_wait: IMAD R0, R0, c[0x0][0x0], R5  <- S2R R0, SR_CTAID.X
+    940   1413   1797   2.3%    12    0xc0  sb_wait: ISETP.GE.AND P0, PT, R4, R9, PT  <- LDG.E.CONSTANT R9, [R2.64]
+   2524                         14    0xe0  region: MOV R5, RZ
+59279.5                         22   0x160  region: IMAD.MOV.U32 R3, RZ, RZ, R6 (loop last: the last firing)
+59297.5 1404.5   3148 last firing    29   0x1d0  sb_wait: FADD R0, R3, R0 (loop last: the last firing)  <- LDG.E.CONSTANT R3, [R2.64]
+60656.5                         31   0x1f0  region: BSYNC B0
+  60680                         32   0x200  region: SHFL.BFLY PT, R3, R0, 0x10, 0x1f
+  60704      0      1   0.0%    37   0x250  sb_wait: FADD R3, R3, R0  <- SHFL.BFLY PT, R3, R0, 0x10, 0x1f
+  60712     24     26   0.0%    40   0x280  sb_wait: FADD R2, R3, R2  <- SHFL.BFLY PT, R2, R3, 0x8, 0x1f
+  60743     23     25   0.0%    42   0x2a0  sb_wait: FADD R5, R2, R5  <- SHFL.BFLY PT, R5, R2, 0x4, 0x1f
+  60777     22     26   0.0%    46   0x2e0  sb_wait: FADD R4, R5, R4  <- SHFL.BFLY PT, R4, R5, 0x2, 0x1f
+  60808     23     25   0.0%    48   0x300  sb_wait: FADD R9, R4, R9  <- SHFL.BFLY PT, R9, R4, 0x1, 0x1f
+  60839      0      0   0.0%    50   0x320  sb_wait: FMUL R9, R6, R9  <- MUFU.RCP R6, R6
+  60847                         52   0x340  exit: EXIT
+warp time entry->exit: median 60847 cy, p5 10329, p95 120294, max 142564 (n 4096)
+then the exit store block (40 rows; instrumentation, not the kernel): its first rows run from the exit stamp to the block's start stamp (median 110 cy), then its slice from the start stamp to the end stamp (median 131 cy, the report's exit_block_cost)
+
+## warps over time: 8 buckets of 11.0713 us over 88.571 us; per-SM average over 58 SMs (4096 timed warps)
+   #    t_us    alive alive_min alive_max    ctas waiting       2       3       9 loop_nc
+   0    0.00    43.24      0.02     48.00    5.82     n/c     n/c     n/c     n/c   37.12
+   1   11.07    40.65     37.16     43.59    6.00     n/c     n/c     n/c     n/c   39.88
+   2   22.14    33.65     30.05     37.16    6.00     n/c     n/c     n/c     n/c   32.87
+   3   33.21    25.76     22.28     30.05    6.09     n/c     n/c     n/c     n/c   24.75
+   4   44.28    28.07     21.67     33.38    7.48     n/c     n/c     n/c     n/c   25.76
+   5   55.36    20.75     13.76     28.38    5.38     n/c     n/c     n/c     n/c   19.76
+   6   66.43     9.11      3.47     13.76    2.73     n/c     n/c     n/c     n/c    8.66
+   7   77.50     0.91      0.02      3.47    0.61     n/c     n/c     n/c     n/c    0.78
+(alive = warps between their entry and exit stamps; the exit store block is NOT included (--exit-block, exit_block: true, includes it))
+(alive_min / alive_max = the fewest and the most warps alive on the whole grid at any instant of the bucket (the Timeline window readout's min and max), divided by the SM count like alive, so an edge bucket's min can read about 1 / SMs)
+(ctas = CTAs from their first captured warp's entry to their last captured warp's end)
+(waiting = warps inside a measured wait (the clock constant taken off its start; one warp counts once per type); by point, the 3 largest of 9)
+(loop_nc = warps inside a loop's iterations whose waits this capture did not record (a loops=last point, as --quick runs every loop, keeps its last firing; stats/totals add the first full iteration); n/c = not captured: at least half the live warps are there, so the wait columns cannot say what they waited on. --loops immediate or ring records every firing)
+(points: 2 = row 29 sb_wait; 3 = row 12 sb_wait; 9 = row 5 sb_wait)
+(GPU-wide peaks: 2784 warps, 474 CTAs; first SM to finish 48, last 37)
+
+## load returns: LDG bytes per bucket from the captured warps (4096 of 4096), summed over the grid, aligned timing (8 buckets of 11.0713 us; roll max = the rolling bandwidth over 22183.6 cycles at its highest in the bucket, the bucket width)
+   #    t_us      bytes     GB/s  roll max
+   0    0.00     389120    35.15     35.15
+   1   11.07      47744    4.312     35.51
+   2   22.14      57472    5.191     5.191
+   3   33.21     105088    9.492     9.827
+   4   44.28     238464    21.54     24.13
+   5   55.36     108544    9.804     21.54
+   6   66.43      76416    6.902      9.85
+   7   77.50      25728    2.324     6.902
+(no ramp / body / tail reading: 4096 loop waits keep only some firings or prove no load (loops=last / stats keep the first and last; ring and immediate keep every one) (the table holds only what the capture proves))
+(the busiest 22183.6-cycle window ending at 12.184 us: 35.51 GB/s (captured warps only))
+(bytes = 32 lanes x the load's width per warp (1:1 coalescing: LDG.E.128 returns 512 B, no width modifier 32 bits), counted once per warp for a load outside loops and once per kept firing inside one, at its consumer wait's end (not the memory's completion); only loads the capture proves complete at that wait count; nothing is scaled up for uncaptured warps or loads; GB/s = 1e9 B/s = bytes x GHz / cycles)
+(8192 samples, 1048576 B from 4096 of 4096 warps, 2 of 2 load sites; not counted: 4096 incomplete-loop)
+
+## speed
+bandwidth: no bytes given: pass --bytes (bytes: N), the bytes the kernel reads from and writes to DRAM in one launch
+
+## occupancy accounting (4096 warps on 58 SMs over 88.69 us; capacity 48 warps/SM, the plan's register limit (register_warp_limit); peak seen 48)
+achieved occupancy 52.6% (warp-live time between entry and exit stamps / capacity x span)
+idle warp-slot time, % of capacity x span:
+  ramp          0.2%  SMs waiting for their first warp
+  tail         10.2%  SMs done while others still run
+  turnover     36.8%  empty slots inside each SM's busy span: CTA turnover and wave edges, plus unmeasured exit rows (below)
+  exit lead     0.1%  the exit block's first rows, exit stamp to block start stamp (instrumentation, not the kernel)
+  exit block    0.1%  the exit block's slice, start stamp to end stamp (instrumentation, not the kernel)
+  (the exit block is measured per warp as two terms: its lead-in, from the exit stamp to the block's start stamp (the block's first rows: the slot address math), and its slice, from the start stamp to the end stamp (the Timeline's hatched slice); the rows after the end stamp (the last stores and the EXIT) are counted as idle: in turnover up to its SM's last block end stamp, in tail after it, and outside the span (which ends at the grid's last block end stamp) after that)
+CTA fragmentation 30.2% of capacity x span: exited warps whose CTA still runs; an SM that hands such a slot on before the CTA ends does not lose it (proven on 50 of 58 SMs: holding each CTA's slots to its last exit would need more than 48 warps at once)
+SM finish (last exit stamp, us from the first entry): first 62.458  p10 67.066  median 81.402  p90 84.474  last 88.571  (spread 26.112)
+SM start (first entry, us): median 0.192  last 0.338
+CTAs per SM: min 6  median 9  max 11  (total 512)
+per-SM CTA rate (CTAs/us over its busy span): min 0.088  median 0.111  max 0.135; slowest SMs [45, 30, 55, 52, 49, 31], fastest [22, 41, 43, 19, 32, 3]; even-SM mean 0.111 vs odd 0.11
+
+## shards (the launches that measured the points: anchor drift = the anchors' shift against shard 0, residual = the alignment error into shard 0's frame)
+shard 0: 15 points; anchor drift 0 cy (tolerance 32, ok); residual 0 cy; overhead x1.0066 over 4096 warps
+
+## warnings (the engine's codes; the lens notes carry each text)
+coverage x1 (informational): Some rows or warps cannot be measured; rows 0. Those rows got no point or those warps report nothing. The other numbers stand.
+registers x1 (informational): How the stamps were placed in registers. Nothing to do. This records the register plan the run used.
+lane_varying x1 (blocks precision): Some points may be captured by some lanes only; points [2, 3, 11, 12, 13]. The stored value comes from one elected lane. If that lane skipped the capture, the value is stale (zero, or an old value). Re-run with homes = uniform: every stamp then goes to a uniform register from a lane that captured it.
+other x1 (informational): Other engine notes (first: memory headroom is 0.4 GiB (0.0 GiB for builds after 3 GiB kept for the driver), below one shard build's estimate of 2.8 GiB (64 rows): building one shard at a time, which may still be killed. Raise the container's memory, or build fewer shards (max_shards, quick))
+
+(any other question, warp by warp and firing by firing: lineinfo-split ktime-sql DOC "SELECT ..." or /mcp ktime_query {run_id, sql})

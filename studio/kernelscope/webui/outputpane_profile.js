@@ -6,8 +6,8 @@
       ktimeWithheldCount, ktimeWithheldOf, ktMB, lookMeasured, lookTag, paintOverview, paintTabs, paintTiming,
       pickTab, planChips, post, resultVid, reveal, revealResult, selectedResults, selectTab, setVerdict, staleChip, storedLanded,
       subjKey, tabEl, TIMING, VIEW, VS_KEY, withDefaultLaunchBadge, live, lookShort, earlierOf,
-      markProfileEarlier, keepFocusIn, listFresh, otherBuildChip, otherBuildHtml, otherVersionOf, pickerEntries,
-      runPickerHtml, STATEV;
+      markProfileEarlier, keepFocusIn, listFresh, otherBuildChip, otherBuildHtml, otherVersionOf, ownRows,
+      pickerEntries, runPickerHtml, STATEV;
   // A compare refusal's hint in a title or a one-line note: the plain sentence for a person (boundary.js hintText),
   // since a hint written for agents names ops and request keys.
   function pageHint(d) {
@@ -22,7 +22,7 @@
         paintTabs, paintTiming, pickTab, planChips, post, resultVid, reveal, revealResult, selectedResults, selectTab,
         setVerdict, staleChip, storedLanded, subjKey, tabEl, TIMING, VIEW, VS_KEY, withDefaultLaunchBadge, live,
         lookShort, earlierOf, markProfileEarlier, keepFocusIn, listFresh, otherBuildChip, otherBuildHtml,
-        otherVersionOf, pickerEntries, runPickerHtml, STATEV } = h);
+        otherVersionOf, ownRows, pickerEntries, runPickerHtml, STATEV } = h);
   }
   // The profile that belongs with the current run, or any profile when no run is shown.
   function profileLive() {
@@ -486,6 +486,14 @@
   function solUseHtml(work, rec, other) {
     const keys = Object.keys(work);
     if (!keys.length || typeof window === "undefined" || !window.TimingPane || !TimingPane.setSolWork) return "";
+    // ncu sums its counters over the launches it profiled, and Timing's median is of one launch
+    const launches = ((rec || {}).compare_key || {}).launch_count;
+    if (Number.isInteger(launches) && launches > 1) {
+      const why = `this profile summed ${launches} launches, and Timing's median is of one`;
+      return `<button type="button" class="ncu-sol-use" data-sol-refuse="${esc(why)}" title="${esc("Not offered: " +
+        why + ". Profile one launch, or set this kernel's work in Timing's speed of light by hand.")}">` +
+        `Use for Timing's speed of light</button>`;
+    }
     if (other && other.length) {
       const why = "this profile counted tensor work Timing has no ceiling for (" + other.join(", ") + ")";
       return `<button type="button" class="ncu-sol-use" data-sol-refuse="${esc(why)}" title="${esc("Not offered: " +
@@ -616,6 +624,37 @@
       .join(" \u00b7\u00a0");
     m.dataset.tip = "cut";
   }
+  // The launch a profile ran, which Timing's speed of light must match (TimingPane.launchMismatch): its geometry, and
+  // from the record its buffer counts and scalar values. A tensor map is recorded as a scalar with no ctype
+  // (profile_diff.args_signature), and a run's key leaves it out (timing_verdict.launch_key), so it is left out here.
+  function profileLaunch(r) {
+    const L = r.launch || {}, rec = r.profile_record || null;
+    const args = rec && rec.compare_key && Array.isArray(rec.compare_key.args) ? rec.compare_key.args : null;
+    const ran = { grid: L.grid, block: L.block, shmem: L.shmem || 0 };     // JSON leaves out what is unknown
+    if (args) ran.args = { counts: args.filter(a => a && a.kind === "buffer").map(a => a.count),
+                           scalars: args.filter(a => a && a.kind === "scalar" && a.ctype).map(a => a.value) };
+    return ran;
+  }
+  // What Timing's speed of light takes from a profile with no press (TimingPane.profileWorkFor): the work it measured,
+  // the tensor work Timing has no ceiling for, its cache_control ("all" flushes before each pass, "none" keeps the
+  // caches warm), the launch it ran (`ran`, with its cluster, cooperative launch and carveout), the launch as the card's
+  // button compares it (`launch`), its whole argument record (profile_diff.args_signature), its params (a scalar the
+  // worker sets at launch says so there, and its record holds 0) and each
+  // buffer's fill as its inputs resolved it (the run reply's input.resolved, from the same producer), how many launches
+  // it profiled, its GPU as any of its fields names it, and its run id.
+  function profileSolWork(r) {
+    if (!r || r.ok !== true) return null;
+    const ncu = r.ncu || {}, raw = ncu.metrics || {}, ck = (r.profile_record || {}).compare_key || {};
+    const nameOf = (g) => (typeof g === "string" ? g : (g || {}).device_name) || null;
+    const inp = ck.input || {};
+    return { work: ncuSolWork(raw, ncu.summary || {}), other: otherTensorWork(raw), launch: profileLaunch(r),
+             ran: r.launch || null, args: Array.isArray(ck.args) ? ck.args : null,
+             params: Array.isArray(r.params) ? r.params : null,
+             fills: inp.applied === true && Array.isArray(inp.resolved) ? inp.resolved : null,
+             cache: ck.cache_control || null, launches: ck.launch_count ?? null,
+             gpu: ck.device || nameOf((r.execution || {}).gpu) || nameOf(r.gpu) || nameOf((r.seeded || {}).gpu),
+             runId: ncuRunId(r) };
+  }
   function ncuCardHtml(r, top, fn) {
     const ncu = r.ncu || {}, s = ncu.summary || {}, raw = ncu.metrics || {};
     const L = r.launch || {};
@@ -628,14 +667,8 @@
     // download and its box, then to a mark beside them, and last to the launch and runner, which are cut (whole on
     // hover). Docked, the tab's settings leave the card little more than this line, and the download must be on it.
     const label = typeof window !== "undefined" && window.FnNames && fn ? FnNames.label(String(fn)) : String(fn || "");
-    // the launch the profile ran, which Timing's speed of light must match (TimingPane.setSolWork): its geometry,
-    // and from the record its buffer counts and scalar values. A tensor map is recorded as a scalar with no ctype
-    // (profile_diff.args_signature), and a run's key leaves it out (timing_verdict.launch_key), so it is left out here.
-    const args = rec && rec.compare_key && Array.isArray(rec.compare_key.args) ? rec.compare_key.args : null;
-    const ran = { grid: L.grid, block: L.block, shmem: L.shmem || 0 };     // JSON leaves out what is unknown
-    if (args) ran.args = { counts: args.filter(a => a && a.kind === "buffer").map(a => a.count),
-                           scalars: args.filter(a => a && a.kind === "scalar" && a.ctype).map(a => a.value) };
-    return `<div class="se-ncu-card" data-fn="${esc(String(fn || ""))}" data-launch="${esc(JSON.stringify(ran))}">` +
+    const ran = JSON.stringify(profileLaunch(r));
+    return `<div class="se-ncu-card" data-fn="${esc(String(fn || ""))}" data-launch="${esc(ran)}">` +
       `<div class="se-runtitle"><b>NCU profile</b>` +
       `<span class="ncu-titlefn">&middot; ${top ? "p" + esc(String(top)) : "original"} &middot; ` +
       `<code${label !== String(fn || "") ? ` title="${esc(fn)}"` : ""}>${esc(label)}</code></span>` +
@@ -717,6 +750,23 @@
       verdict: typeof ns === "number" ? `ncu ${ns / 1000} us` : null });
     markProfileOther(c);
     paintProfileRuns();
+    // Timing's speed of light takes this profile's counts for a launch it measured (timingpane.js profileWorkFor). With
+    // the focus on the tab (a box being typed in, the Bench ledger's count) it repaints once the focus has left the
+    // tab, a moment later, so a press on the tab's text that took the focus away ends with its click first.
+    const tim = tabEl("timing");
+    if (!tim || typeof document === "undefined" || !tim.contains(document.activeElement)) paintTiming();
+    else if (!tim.dataset.solRepaint) {
+      tim.dataset.solRepaint = "1";
+      tim.addEventListener("focusout", function later(ev) {
+        if (ev.relatedTarget && tim.contains(ev.relatedTarget)) return;
+        setTimeout(() => {
+          if (tim.contains(document.activeElement)) return;      // back on the tab: its next focusout repaints
+          tim.removeEventListener("focusout", later);
+          delete tim.dataset.solRepaint;
+          paintTiming();
+        }, 300);
+      });
+    }
     // a stored profile of another build than the run shown says so
     // (one of another version says it with its own mark, markProfileOther)
     if (!failed && c.stored && CUR.run && !profileLive() && !otherVersionOf("profile", ncuRunId(r))) noteStaleProfile();
@@ -743,7 +793,7 @@
   function paintProfileRuns() {
     const el = $("profRuns"), st = VIEW.STORED;
     if (!el) return;
-    const own = st.look === STATEV() && st.lookRows ? st.lookRows.profile || [] : [];
+    const own = ownRows("profile") || [];      // a profile of yours that landed while the state's listing is out too
     const cur = CUR.profile && CUR.profileKey === st.key ? ncuRunId(CUR.profile) : null;
     keepFocusIn(el, () => {
       el.innerHTML = runPickerHtml({ id: "profRunSelect", cls: "op-profrun-select", label: "Stored runs",
@@ -1775,5 +1825,5 @@
       paintProfileEmpty, onProfileSubject, fmtDurNs, fmtPctTile, ncuCardHtml, noteStaleProfile, paintProfile,
       wireNcuVs, pairTabBadge, onProfilePair, ktVsHost, paintKtimeVs, pairBadgeHtml, timingPair, waveVsHost,
       paintWaveVs, onPair, vsPickerHtml, vsSideHtml, profileDiffHtml, syncAutoDl, paintProfileRuns, wireProfileRuns,
-      markProfileOther };
+      markProfileOther, profileSolWork };
 })();

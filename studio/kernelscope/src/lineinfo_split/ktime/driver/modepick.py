@@ -2,8 +2,10 @@
 kernel with mbarrier waits, and the mode pick.
 
 A request that names no capture mode and selects no points stamps a kernel's mbarrier waits alone,
-where it has any, in Detailed's early + recent ring: on a warp-specialized megakernel that keeps
-every firing of its waits for 0.3 % of its time, where every point in Direct costs 46 %. A request
+where it has any, in Detailed's early + recent ring: on a warp-specialized megakernel that stamps
+its waits for 0.3 % of its time, where every point in Direct costs 46 %. Its waits all spin, so the
+ring can take none of them (D9) and each keeps its last firing, which the words then say
+(planned_note). A request
 that names every kind of point and no mode runs as Direct where Detailed would time fewer than half
 of them: Detailed keeps each stamp in a register until the warp exits, so a build times as many
 points as the kernel leaves registers for, and a kernel that uses nearly every register leaves room
@@ -27,10 +29,14 @@ from ..model import LOOP_LAST
 from . import planner, trial
 from .request import PlanRequest, resolve_request
 
-#: The page's short sentence for a capture that ran as Direct because it times more waits.
-MORE_WAITS_WORDS = "Direct used: it times more waits."
+#: The page's short sentence, six words at most, for a capture that ran as Direct because it times more points:
+#: Detailed keeps each stamp in a register, so a kernel with few free registers is why Direct was picked, and the
+#: line says so (the counts go in the detail).
+MORE_WAITS_WORDS = "Direct: too few registers for Detailed."
 #: The page's short sentence for a capture of the mbarrier waits that the request did not name.
 MBARRIER_WORDS = "Mbarrier waits only, early + recent."
+#: The same where the plan could ring none of the waits, so each keeps its last firing (planned_note).
+MBARRIER_LAST_WORDS = "Mbarrier waits only, last firing."
 #: What the default stamps on a kernel with mbarrier waits: the request keys it runs with.
 MBARRIER_REQUEST = {"capture_mode": "detailed", "loops": "ring", "kinds": ["mbar_wait"]}
 
@@ -91,15 +97,45 @@ def mbarrier_instead(cubin: bytes, function: str, **planning) -> Optional[dict]:
     n = mbarrier_waits(cubin, function, **planning)
     if not n:
         return None
-    return {"asked": {}, "picked": "mbarrier", "words": MBARRIER_WORDS,
-            "detail": f"This kernel waits on mbarriers at {n} {'place' if n == 1 else 'places'}. "
-                      "With no points chosen, the Warp timeline stamps only those waits, beside "
-                      "each warp's entry and exit, and keeps each wait's early firings and its "
-                      "most recent ones in a shared-memory ring, which costs the kernel little. "
-                      "Where a wait fires more often than the ring holds, the capture says how "
-                      "many firings between were overwritten. Stamps: \"loop passes\" adds the "
-                      "branches that count each loop's passes, and \"every point\" times every "
-                      "wait."}
+    return {"asked": {}, "picked": "mbarrier", "words": MBARRIER_WORDS, "waits": n,
+            "detail": _mbarrier_detail(n, ring=True)}
+
+
+def _mbarrier_detail(n: int, ring: bool) -> str:
+    """The hover text of the mbarrier pick on a kernel with ``n`` mbarrier waits: what the ring
+    keeps of each, or where the plan rings none (``ring`` False), the last firing it keeps."""
+    kept = ("keeps each wait's early firings and its most recent ones in a shared-memory ring, "
+            "which costs the kernel little. Where a wait fires more often than the ring holds, the "
+            "capture says how many firings between were overwritten. " if ring else
+            "keeps the last firing of each wait it stamps, on each warp: the plan could put none "
+            "of them in the shared-memory ring (its notes say why), so earlier firings are not "
+            "kept. ")
+    return (f"This kernel waits on mbarriers at {n} {'place' if n == 1 else 'places'}. With no "
+            f"points chosen, the Warp timeline stamps only those waits, beside each warp's entry "
+            f"and exit, and {kept}Stamps: \"loop passes\" adds the branches that count each "
+            f"loop's passes, and \"every point\" times every wait.")
+
+
+def planned_note(note: Optional[dict], summary: Optional[dict]) -> Optional[dict]:
+    """``note`` (a reply's or capture's ``capture_fallback``) as the plan whose ``summary`` it
+    goes with keeps it: where the serve picked the mbarrier waits for Detailed's ring and the plan
+    rings none of them (on a megakernel whose every wait spins, each wait's two stamps sit in
+    different blocks, D9), the words say each wait keeps its last firing instead of promising the
+    ring's early and recent ones. None is ringed where the loops ran as 'last', or where the ring
+    holds only other points (a mark's). Any other note, a summary without its loops, or a plan
+    with no point in a loop, whose waits each fire once, is kept as it is."""
+    if not note or note.get("picked") != "mbarrier" or not isinstance(note.get("waits"), int):
+        return note
+    capture = (summary or {}).get("capture") or {}
+    loops = (capture.get("selection") or {}).get("loops") or {}
+    if loops.get("requested") != "ring" or ((summary or {}).get("loops") or {}).get("in_loops") == 0:
+        return note
+    waits = {d.get("pid") for d in capture.get("dispositions") or ()
+             if isinstance(d, dict) and d.get("kind") == "mbar_wait"}
+    ringed = waits & set(loops.get("ring_points") or ())
+    if loops.get("effective") != LOOP_LAST and (not waits or ringed):
+        return note
+    return dict(note, words=MBARRIER_LAST_WORDS, detail=_mbarrier_detail(note["waits"], ring=False))
 
 
 def direct_instead(cubin: bytes, function: str, **planning) -> Optional[dict]:

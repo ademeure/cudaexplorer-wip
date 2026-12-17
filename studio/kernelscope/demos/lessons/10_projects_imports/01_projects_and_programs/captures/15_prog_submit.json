@@ -1,0 +1,133 @@
+{
+ "call": {
+  "args": {
+   "dry_run": "submit",
+   "gpu_type": "L4",
+   "id": "lessons",
+   "program": "sum_chain"
+  },
+  "tool": "project_run"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/buffers": [
+   "x",
+   "partial",
+   "total"
+  ],
+  "/steps": [
+   {
+    "kernel": "10-01_projects_and_programs::partial_sums",
+    "kernel_index": 0
+   },
+   {
+    "kernel": "10-01_projects_and_programs::final_sum",
+    "kernel_index": 1
+   }
+  ],
+  "/submit/items/0/func_names": [
+   "partial_sums",
+   "final_sum"
+  ],
+  "/submit/items/0/outputs": [
+   {
+    "return": {
+     "mode": "none"
+    },
+    "role": "input",
+    "seed": {
+     "count": 16777216,
+     "digest": "blake3:7e40a0faf4b43218a711095558446d82a369a0340237403fb0f3925257e992bf",
+     "elem": "f32",
+     "pattern": "seq",
+     "salt": 0,
+     "seed": 1,
+     "wrap": 16
+    },
+    "spec": "float32;n=16777216"
+   },
+   {
+    "return": {
+     "mode": "none"
+    },
+    "seed": {
+     "fill": "zeros"
+    },
+    "spec": "float32;n=256"
+   },
+   {
+    "return": {
+     "mode": "none"
+    },
+    "seed": {
+     "fill": "zeros"
+    },
+    "spec": "float32;n=1"
+   }
+  ],
+  "/submit/items/0/plan/steps": [
+   {
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "clear_outputs": false,
+    "grid": [
+     256,
+     1,
+     1
+    ],
+    "kernel": 0,
+    "params": [
+     {
+      "idx": 0,
+      "ptr": "output"
+     },
+     {
+      "idx": 1,
+      "ptr": "output"
+     },
+     {
+      "scalar": "int32",
+      "value": 16777216
+     }
+    ],
+    "smem": 0
+   },
+   {
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "clear_outputs": false,
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "kernel": 1,
+    "params": [
+     {
+      "idx": 1,
+      "ptr": "output"
+     },
+     {
+      "idx": 2,
+      "ptr": "output"
+     },
+     {
+      "scalar": "int32",
+      "value": 256
+     }
+    ],
+    "smem": 0
+   }
+  ]
+ },
+ "step": "prog_submit",
+ "what": "what the program becomes (a dry run, no GPU): ONE KernelBox item, two kernels, three buffers shared by index"
+}

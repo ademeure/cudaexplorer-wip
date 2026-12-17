@@ -1,0 +1,600 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "swiglu_gemv",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "01_gemv_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "gemv_check",
+   "what": "the fused GEMV at the check shape against float64 on the host"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "swiglu_gemv"
+    },
+    "tool": "ktime_marks"
+   },
+   "device": null,
+   "file": "02_gemv_marks.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "gemv_marks",
+   "what": "where each __mark__ landed in the SASS, and why one did not"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "swiglu_gemv",
+     "gpu_type": "L4",
+     "points": {
+      "kinds": [
+       "entry",
+       "exit"
+      ],
+      "marks": true
+     },
+     "register_mode": "lower-occupancy",
+     "shape": "decode",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_gemv_detailed.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "gemv_detailed",
+   "what": "the default capture at decode: every warp of the real kernel stamped at the placed marks, with leave to add registers"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_a21f5d8335b140357f7655fb",
+     "sql": "WITH t AS (SELECT warp, name, at FROM mark_ticks WHERE kind = 'mark' AND home = 1 UNION ALL SELECT warp, '(entry)', 0 FROM warps UNION ALL SELECT warp, '(exit)', cy FROM warps), s AS (SELECT warp, name, at, lead(at) OVER (PARTITION BY warp ORDER BY at, name = '(exit)') AS nxt FROM t) SELECT name AS stage_from, count(*) AS warps, median(nxt - at) AS med_cy, round(100.0 * sum(nxt - at) / (SELECT sum(cy) FROM warps), 1) AS pct_of_life FROM s WHERE nxt IS NOT NULL GROUP BY name ORDER BY median(at)"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "04_gemv_detailed_stages.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "gemv_detailed_stages",
+   "what": "each stage's median cycles and share of all warps' lives, from the default capture"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "probe",
+     "function": "swiglu_gemv",
+     "gpu_type": "L4",
+     "probe": {
+      "ctas": 1376,
+      "events": 8,
+      "warps_per_cta": 8
+     },
+     "shape": "decode",
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_gemv_probe.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "gemv_probe",
+   "what": "the probe capture at decode: the source rebuilt with every __mark__ as a stamp, all 11008 warps"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_f7dc69beb2f60781ee033c3c",
+     "sql": "WITH t AS (SELECT warp, name, at FROM mark_ticks WHERE kind = 'mark' AND home = 1 UNION ALL SELECT warp, '(entry)', 0 FROM warps UNION ALL SELECT warp, '(exit)', cy FROM warps), s AS (SELECT warp, name, at, lead(at) OVER (PARTITION BY warp ORDER BY at, name = '(exit)') AS nxt FROM t) SELECT name AS stage_from, count(*) AS warps, median(nxt - at) AS med_cy, round(100.0 * sum(nxt - at) / (SELECT sum(cy) FROM warps), 1) AS pct_of_life FROM s WHERE nxt IS NOT NULL GROUP BY name ORDER BY median(at)"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "06_gemv_probe_stages.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "gemv_probe_stages",
+   "what": "each stage's median cycles and share of all warps' lives, from the probe capture"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "swiglu_gemv",
+     "gpu_type": "L4",
+     "shape": "decode",
+     "sol": {
+      "bytes": 90177536
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_gemv_decode.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "gemv_decode",
+   "what": "the kernel at decode, timed, with sol over its 90 MB"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "swiglu_gemv_early",
+     "gpu_type": "L4",
+     "same_as": "rn_f5079886f3b0c7d153cb92ab",
+     "shape": "decode",
+     "sol": {
+      "bytes": 90177536
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_early_decode.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "early_decode",
+   "what": "the scales loaded first, at decode: the same outputs bit for bit, timed"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "swiglu_gemv",
+      "shape": "decode"
+     },
+     "b": {
+      "function": "swiglu_gemv_early",
+      "shape": "decode"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_early_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "early_pair",
+   "what": "the early scale loads against the original at decode in one dispatch on one board, the early kernel's h held to the original's"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "probe",
+     "function": "swiglu_gemv_early",
+     "gpu_type": "L4",
+     "probe": {
+      "ctas": 1376,
+      "events": 8,
+      "warps_per_cta": 8
+     },
+     "shape": "decode",
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_early_probe.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "early_probe",
+   "what": "the probe capture of the early-scales kernel, all 11008 warps"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_a49bc9fbb77393961c001020",
+     "sql": "WITH t AS (SELECT warp, name, at FROM mark_ticks WHERE kind = 'mark' AND home = 1 UNION ALL SELECT warp, '(entry)', 0 FROM warps UNION ALL SELECT warp, '(exit)', cy FROM warps), s AS (SELECT warp, name, at, lead(at) OVER (PARTITION BY warp ORDER BY at, name = '(exit)') AS nxt FROM t) SELECT name AS stage_from, count(*) AS warps, median(nxt - at) AS med_cy, round(100.0 * sum(nxt - at) / (SELECT sum(cy) FROM warps), 1) AS pct_of_life FROM s WHERE nxt IS NOT NULL GROUP BY name ORDER BY median(at)"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "11_early_probe_stages.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "early_probe_stages",
+   "what": "its stages: the epilogue shrinks, the dot stage grows"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bn_per_channel",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "12_bnc_opcodes.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bnc_opcodes",
+   "what": "bn_per_channel by opcode: CTA reductions (shuffles, BAR.SYNC), no grid barrier"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "bn_per_channel",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "13_bnc_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bnc_check",
+   "what": "bn_per_channel at the check shape (0.5 MB), timed; its outputs are the reference for bn_grid_sync"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "bn_per_channel",
+     "gpu_type": "L4",
+     "shape": "big"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_bnc_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bnc_big",
+   "what": "bn_per_channel at the big shape (25.7 MB), timed"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bn_grid_sync",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "15_bns_opcodes.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bns_opcodes",
+   "what": "bn_grid_sync by opcode: grid.sync() is one atomic, one strong load in a poll loop, one fence, one L1 invalidate and a trap"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bn_grid_sync"
+    },
+    "tool": "ktime_marks"
+   },
+   "device": null,
+   "file": "16_bns_marks.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bns_marks",
+   "what": "where the two marks around grid.sync() landed"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "bn_grid_sync",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_bns_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bns_check",
+   "what": "bn_grid_sync at the check shape, a cooperative launch, timed"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0.0001,
+     "dataset_a": "out_y",
+     "path_a": "case_studies__03-02_timing_pieces_f458bcdf/runs/rn_f4aa7d422f914b9185b3593c.h5",
+     "path_b": "case_studies__03-02_timing_pieces_f458bcdf/runs/rn_59bd5eb6d3860cdb35f27e8c.h5",
+     "rtol": 0,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "18_bns_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bns_diff",
+   "what": "h5_diff at the check shape: the one-pass, shifted statistics against the two-pass ones, within 1e-4"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "bn_per_channel"
+     },
+     "b": {
+      "function": "bn_grid_sync"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 32
+     },
+     "gpu_type": "L4",
+     "outputs": "each"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "19_bn_check_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bn_check_pair",
+   "what": "the grid barrier against one CTA per channel at the check shape in one dispatch, 32 chained launches a sample from a warm L2; no call, because bn_grid_sync's scratch buffer part makes the work differ and neither plan has [expected]"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "bn_grid_sync",
+     "gpu_type": "L4",
+     "shape": "big"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "20_bns_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bns_big",
+   "what": "bn_grid_sync at the big shape, timed"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0.0001,
+     "dataset_a": "out_y",
+     "path_a": "case_studies__03-02_timing_pieces_f458bcdf/runs/rn_d517a5075b5fe92da9afba3a.h5",
+     "path_b": "case_studies__03-02_timing_pieces_f458bcdf/runs/rn_6cd22bc84de6ed1a7c1f9b29.h5",
+     "rtol": 0,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "21_bns_big_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bns_big_diff",
+   "what": "h5_diff at the big shape, over the first 131,072 outputs"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "bn_per_channel",
+      "shape": "big"
+     },
+     "b": {
+      "function": "bn_grid_sync",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "22_bn_big_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bn_big_pair",
+   "what": "the same pair at the big shape (P 100,352), timed as the plans time it; no call, for the same reasons"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bn_grid_sync",
+     "gpu_type": "L4",
+     "points": {
+      "marks": true
+     },
+     "register_mode": "lower-occupancy",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "23_bns_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bns_ktime",
+   "what": "the default capture at the check shape: every warp, its waits, and the two marks"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_b5ebc3b17f1bb0444083a045",
+     "sql": "SELECT i.from_mark, i.to_mark, i.n, i.min, i.med, i.max, (SELECT median(cy) FROM warps) AS warp_life_med, (SELECT round(us(max(t_entry)), 2) FROM warps) AS last_entry_us FROM mark_intervals i"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "24_bns_barrier.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bns_barrier",
+   "what": "the cycles from the grid_sync mark to the phase2 mark: each warp's time in grid.sync()"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_b5ebc3b17f1bb0444083a045",
+     "sql": "SELECT p.row, p.kind, p.text, p.n, p.med, p.max FROM points p WHERE p.row >= (SELECT row FROM marks WHERE name = 'grid_sync') AND p.row < (SELECT row FROM marks WHERE name = 'phase2') AND p.med IS NOT NULL ORDER BY p.row"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "25_bns_barrier_points.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bns_barrier_points",
+   "what": "the measured waits between the two marks: the barrier's parts"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "bn_grid_sync",
+     "gpu_type": "L4",
+     "points": {
+      "marks": true
+     },
+     "register_mode": "lower-occupancy",
+     "shape": "big",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "26_bns_ktime_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bns_ktime_big",
+   "what": "the same capture at the big shape"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_6204f6ba6825c965adfcabb9",
+     "sql": "SELECT i.from_mark, i.to_mark, i.n, i.min, i.med, i.max, (SELECT median(cy) FROM warps) AS warp_life_med, (SELECT round(us(max(t_entry)), 2) FROM warps) AS last_entry_us FROM mark_intervals i"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "27_bns_barrier_big.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bns_barrier_big",
+   "what": "the time in grid.sync() at the big shape"
+  },
+  {
+   "call": {
+    "args": {
+     "cooperative": false,
+     "detail": "standard",
+     "function": "bn_grid_sync",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "28_bns_plain.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bns_plain",
+   "what": "an ordinary launch (cooperative false): the kernel reaches its trap"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "bn_grid_sync",
+     "gpu_type": "L4",
+     "grid": "7*num_sms"
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "29_bns_too_many.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bns_too_many",
+   "what": "7 CTAs per SM cannot all be resident at once: the driver refuses the cooperative launch"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "bn_per_channel",
+     "gpu_type": "L4",
+     "shape": "shifted"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "30_bns_shift_ref.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bns_shift_ref",
+   "what": "bn_per_channel with a large mean (shape shifted)"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "bn_grid_sync",
+     "gpu_type": "L4",
+     "shape": "shifted"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "31_bns_shift.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bns_shift",
+   "what": "bn_grid_sync with a large mean (shape shifted)"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0.0001,
+     "dataset_a": "out_y",
+     "path_a": "case_studies__03-02_timing_pieces_f458bcdf/runs/rn_d130fa72694016a7c2ef38b3.h5",
+     "path_b": "case_studies__03-02_timing_pieces_f458bcdf/runs/rn_cb22670529849798e9e4a020.h5",
+     "rtol": 0,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "32_bns_shift_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bns_shift_diff",
+   "what": "h5_diff at the shifted shape: the shift keeps the one-pass variance within 1e-4"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "03-02_timing_pieces",
+ "recorded": "2026-10-19",
+ "schema": "kscope-lesson-captures@1"
+}

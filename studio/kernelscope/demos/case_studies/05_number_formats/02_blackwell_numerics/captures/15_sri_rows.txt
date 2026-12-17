@@ -1,0 +1,7 @@
+# integer stochastic rounding by opcode: 4 round-to-nearest packs and no .RS convert
+# sass_range {"function": "sr_integer", "opcodes": true}
+# recorded 2026-10-18 (sm_103a build)
+
+idx 0 -> 125, both included (the UI's #1 -> #126) · 126 insns + 1 labels · 211 stall cy · SB waits 1 global load · 7 other · bank +7 cy on 7 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: LOP3.LUT 26 · FADD 20 · SHF.R.U32.HI 12 · IMAD 11 · IADD3 5 · IMAD.U32 5 · F2FP.BF16.F32.PACK_AB 4 · IMAD.IADD 4 · IMAD.MOV.U32 4 · IMAD.WIDE 3 · LDC.64 3 · LEA 3 · EXIT 2 · FFMA 2 · FMUL 2 · LDC 2 · LDCU 2 · STG.E.64 2 · BRA.U 1 · HFMA2 1 · ISETP.GE.AND 1 · LDCU.64 1 · LDG.E.64.CONSTANT 1 · LEA.HI 1 · S2R 1 · S2UR 1 · SHF.L.U32 1 · UIADD3 1 · UIMAD 1 · UISETP.NE.U32.AND 1 · UMOV 1 · VIADD 1

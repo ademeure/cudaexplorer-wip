@@ -24,8 +24,8 @@ ALL_ARCHS[:] = [arch for arch in COMPILER_ARCHS if not cuda_only(arch)]
 #: dropped from sass-isa; a schemas/<arch>/ or ALL_ARCHS entry for one is refused
 DROPPED_ARCHS = ["sm_86", "sm_121a"]
 
-#: must never be generated again (so they also leave sassforge). sm_86 is not
-#: here: sassforge owns a larger fleet. sm_121a is a measured twin of sm_120a.
+#: must never be generated again (so they also leave the corpus generator). sm_86 is not
+#: here: the corpus generator keeps a larger fleet. sm_121a is a measured twin of sm_120a.
 NEVER_GENERATED = ["sm_121a"]
 
 #: compatibility spellings (cubin headers, drivers) -> the fleet member

@@ -1,0 +1,746 @@
+{
+ "call": {
+  "args": {
+   "arch": "sm_89",
+   "ops": [
+    "LOP3.LUT",
+    "MOV",
+    "IMAD.MOV.U32",
+    "FFMA"
+   ]
+  },
+  "tool": "sass_pipes"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-20",
+ "reply": {
+  "/ops": [
+   "LOP3.LUT",
+   "MOV",
+   "IMAD.MOV.U32",
+   "FFMA",
+   "ULDC.64",
+   "LDS",
+   "STS",
+   "CS2R.32",
+   "BRA",
+   "S2R",
+   "ISETP.NE.AND",
+   "IMAD",
+   "IMAD.WIDE.U32",
+   "STG.E",
+   "EXIT",
+   "VOTEU.ANY",
+   "UFLO.U32",
+   "POPC",
+   "ISETP.EQ.U32.AND",
+   "RED.E.ADD.STRONG.GPU",
+   "NOP",
+   "STS.128",
+   "BAR.SYNC.DEFER_BLOCKING",
+   "REDUX.MAX",
+   "IMAD.U32",
+   "RED.E.MAX.STRONG.GPU"
+  ],
+  "/pipes": [
+   {
+    "label": "alu",
+    "pipe": "alu",
+    "provenance": {
+     "assumed": false,
+     "basis": "measured",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0136",
+     "from_arch": "sm_89",
+     "method": "ncu",
+     "text": "pipe_alu measured on sm_89 by NCU (E0136)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "alu"
+     ]
+    }
+   },
+   {
+    "label": "alu",
+    "pipe": "alu",
+    "provenance": {
+     "assumed": false,
+     "basis": "measured",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0136",
+     "from_arch": "sm_89",
+     "method": "ncu",
+     "text": "pipe_alu measured on sm_89 by NCU (E0136)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "alu"
+     ]
+    }
+   },
+   {
+    "label": "fma(heavy)",
+    "pipe": "fmaheavy",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_fmaheavy assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": true,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "fmaheavy"
+     ]
+    }
+   },
+   {
+    "label": "fma(heavy|lite)",
+    "pipe": "fma",
+    "provenance": {
+     "assumed": false,
+     "basis": "measured",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0136",
+     "from_arch": "sm_89",
+     "method": "ncu",
+     "text": "pipe_fma measured on sm_89 by NCU (E0136)"
+    },
+    "subpipe": "fma-one-steered",
+    "units": {
+     "law": true,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "fmaheavy",
+      "fma"
+     ]
+    }
+   },
+   {
+    "label": "uniform",
+    "pipe": "uniform",
+    "provenance": {
+     "assumed": true,
+     "basis": "unverified",
+     "evidence": null,
+     "from_arch": null,
+     "method": null,
+     "text": "pipe_uniform from op semantics; measured on no arch"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "uniform"
+     ]
+    }
+   },
+   {
+    "label": "lsu",
+    "pipe": "lsu",
+    "provenance": {
+     "assumed": false,
+     "basis": "measured",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "timing law pipe_map rule 4, measured 2026-10-10",
+     "from_arch": "sm_89",
+     "method": "silicon",
+     "text": "pipe_lsu measured on sm_89 by silicon (timing law pipe_map rule 4, measured 2026-10-10)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": true,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "lsu"
+     ]
+    }
+   },
+   {
+    "label": "lsu",
+    "pipe": "lsu",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_lsu assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "lsu"
+     ]
+    }
+   },
+   {
+    "label": "alu",
+    "pipe": "alu",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572); sm_103a's E0572 replaced the frozen catalog's pipe_adu",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_alu assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572); sm_103a's E0572 replaced the frozen catalog's pipe_adu"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "alu"
+     ]
+    }
+   },
+   {
+    "label": "control",
+    "ncu_no_pipe": true,
+    "pipe": "control",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "basis": "no-issue",
+      "evidence": "E0572+E0576",
+      "from_arch": "sm_103a",
+      "how": "pipe kept from the frozen catalog (the sm_103a NCU census counts no issue on any pipe)",
+      "method": "ncu"
+     },
+     "evidence": "E0572+E0576",
+     "from_arch": "sm_103a",
+     "inherited_basis": "no-issue",
+     "method": "ncu",
+     "text": "assumed from sm_103a: NCU attributed no pipe there"
+    },
+    "subpipe": null,
+    "units": {
+     "from_arch": "sm_120a",
+     "law": true,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "cbu"
+     ]
+    }
+   },
+   {
+    "label": "lsu",
+    "pipe": "lsu",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572); sm_103a's E0572 replaced the frozen catalog's pipe_adu",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_lsu assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572); sm_103a's E0572 replaced the frozen catalog's pipe_adu"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "lsu"
+     ]
+    }
+   },
+   {
+    "label": "alu",
+    "pipe": "alu",
+    "provenance": {
+     "assumed": false,
+     "basis": "measured",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0136",
+     "from_arch": "sm_89",
+     "method": "ncu",
+     "text": "pipe_alu measured on sm_89 by NCU (E0136)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "alu"
+     ]
+    }
+   },
+   {
+    "label": "fma(heavy)",
+    "pipe": "fmaheavy",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_fmaheavy assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": true,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "fmaheavy"
+     ]
+    }
+   },
+   {
+    "label": "fma(heavy)",
+    "pipe": "fmaheavy",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_fmaheavy assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572)"
+    },
+    "subpipe": "fma-one-pinned:fmaheavy",
+    "units": {
+     "law": true,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "fmaheavy"
+     ]
+    }
+   },
+   {
+    "label": "lsu",
+    "pipe": "lsu",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_lsu assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "lsu"
+     ]
+    }
+   },
+   {
+    "label": "cbu",
+    "pipe": "cbu",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0576",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0576)",
+      "method": "ncu"
+     },
+     "evidence": "E0576",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_cbu assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0576)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "cbu"
+     ]
+    }
+   },
+   {
+    "label": "control",
+    "ncu_no_pipe": true,
+    "pipe": "control",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "basis": "no-issue",
+      "evidence": "E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe kept from the frozen catalog (the sm_103a NCU census counts no issue on any pipe)",
+      "method": "ncu"
+     },
+     "evidence": "E0572",
+     "from_arch": "sm_103a",
+     "inherited_basis": "no-issue",
+     "method": "ncu",
+     "text": "assumed from sm_103a: NCU attributed no pipe there"
+    },
+    "subpipe": null,
+    "units": {
+     "from_arch": "sm_120a",
+     "law": true,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "uniform"
+     ]
+    }
+   },
+   {
+    "label": "uniform",
+    "pipe": "uniform",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_uniform assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "uniform"
+     ]
+    }
+   },
+   {
+    "label": "xu",
+    "pipe": "xu",
+    "provenance": {
+     "assumed": false,
+     "basis": "measured",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0136",
+     "from_arch": "sm_89",
+     "method": "ncu",
+     "text": "pipe_xu measured on sm_89 by NCU (E0136)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "xu"
+     ]
+    }
+   },
+   {
+    "label": "alu",
+    "pipe": "alu",
+    "provenance": {
+     "assumed": false,
+     "basis": "measured",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0136",
+     "from_arch": "sm_89",
+     "method": "ncu",
+     "text": "pipe_alu measured on sm_89 by NCU (E0136)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "alu"
+     ]
+    }
+   },
+   {
+    "label": "lsu",
+    "pipe": "lsu",
+    "provenance": {
+     "assumed": true,
+     "basis": "unverified",
+     "evidence": null,
+     "from_arch": null,
+     "method": null,
+     "text": "pipe_lsu from op semantics; measured on no arch"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "lsu"
+     ]
+    }
+   },
+   {
+    "label": "control",
+    "ncu_no_pipe": true,
+    "pipe": "control",
+    "provenance": {
+     "assumed": false,
+     "basis": "no-issue",
+     "donor": {
+      "basis": "no-issue",
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe kept from the frozen catalog (the sm_103a NCU census counts no issue on any pipe)",
+      "method": "ncu"
+     },
+     "evidence": "E0136",
+     "from_arch": "sm_89",
+     "method": "ncu",
+     "text": "NCU: no pipe attributed (sm_89)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "control"
+     ]
+    }
+   },
+   {
+    "label": "lsu",
+    "pipe": "lsu",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_lsu assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "lsu"
+     ]
+    }
+   },
+   {
+    "label": "adu",
+    "pipe": "adu",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_adu assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "adu"
+     ]
+    }
+   },
+   {
+    "label": "adu",
+    "pipe": "adu",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_adu assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0572)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "adu"
+     ]
+    }
+   },
+   {
+    "label": "fma(heavy)",
+    "pipe": "fmaheavy",
+    "provenance": {
+     "assumed": true,
+     "basis": "inherited",
+     "donor": {
+      "evidence": "E0569+E0572",
+      "from_arch": "sm_103a",
+      "how": "pipe measured on sm_103a (E0569+E0572)",
+      "method": "ncu"
+     },
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "method": "ncu",
+     "text": "pipe_fmaheavy assumed from sm_103a, not measured on sm_89; there: pipe measured on sm_103a (E0569+E0572)"
+    },
+    "subpipe": null,
+    "units": {
+     "law": true,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "fmaheavy"
+     ]
+    }
+   },
+   {
+    "label": "lsu",
+    "pipe": "lsu",
+    "provenance": {
+     "assumed": true,
+     "basis": "unverified",
+     "evidence": null,
+     "from_arch": null,
+     "method": null,
+     "text": "pipe_lsu from op semantics; measured on no arch"
+    },
+    "subpipe": null,
+    "units": {
+     "law": false,
+     "mode": "one",
+     "steer": null,
+     "units": [
+      "lsu"
+     ]
+    }
+   }
+  ]
+ },
+ "step": "pipes",
+ "what": "which pipe runs each row form on sm_89, and how each entry is known (measured or assumed)"
+}

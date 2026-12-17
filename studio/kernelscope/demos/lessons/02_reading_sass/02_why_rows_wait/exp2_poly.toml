@@ -1,0 +1,14 @@
+# Launch plan for exp2_poly: y = 2^x for 4M f32 values, most in [-1, 1].
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+
+[dims]
+n = 4194304
+
+[args]
+x = { fill = "randn", n = "n", std = 0.5 }
+y = { fill = "zero", n = "n" }
+n = "n"

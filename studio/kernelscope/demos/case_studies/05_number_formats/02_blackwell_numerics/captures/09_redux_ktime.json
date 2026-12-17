@@ -1,0 +1,52 @@
+{
+ "call": {
+  "args": {
+   "function": "mxfp8_redux",
+   "gpu_type": "B300",
+   "quick": true,
+   "shape": "big",
+   "summary_only": true,
+   "wait_s": 300,
+   "warps": {
+    "ctas": [
+     400000,
+     404095
+    ]
+   }
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA B300 SXM6 AC",
+ "gpu_type": "B300",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief/coverage": {
+   "by": "the request's warps filter {\"ctas\":[400000,404095]}",
+   "captured": 32768,
+   "pct": 0.4,
+   "total": 8388608
+  },
+  "/brief/top_waits": [
+   "CREDUX.MAXABS.F32 UR7, R0 (0x100) <- @!P1 LDG.E.CONSTANT R0, desc[UR4][R2.64] (line 163 of blackwell_numerics.cu): median 967 cy, 51.0% of the median warp",
+   "IMAD R7, R7, UR4, R6 (0x60) <- join of 3 producers: S2R 0x10, S2UR 0x20, LDC 0x50 (line 162 of blackwell_numerics.cu): median 74 cy, 3.9% of the median warp",
+   "LDC.64 R2, c[0x0][0x398] (0x1c0) <- @!P1 STG.E.U8 desc[UR4][R4.64], R3 (line 59 of blackwell_numerics.cu): median 43 cy, 2.3% of the median warp"
+  ],
+  "/brief/warp_lifetime_median_cy": 1896,
+  "/launch": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "grid": [
+    1048576,
+    1,
+    1
+   ],
+   "shmem": 0
+  },
+  "/run_id": "rn_24943442dbd062607e46fc7f"
+ },
+ "step": "redux_ktime",
+ "what": "ktime of the redux quantizer, the same CTAs"
+}

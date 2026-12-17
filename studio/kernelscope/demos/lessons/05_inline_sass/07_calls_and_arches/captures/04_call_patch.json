@@ -1,0 +1,43 @@
+{
+ "call": {
+  "args": {
+   "function": "bias_act_sass",
+   "spans": true,
+   "verify": "inline"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/sched/filled_rows": 2,
+  "/sched/sb_scope": "block",
+  "/sched/tier": "minimal-pin",
+  "/schedule_verdict/line": "unverified",
+  "/schedule_verdict/why": "cubin0:bias_act_sass changed outside nvidia_mimicry's fill (the fill ran, but a row it kept as the compiler wrote it no longer holds the compiler's word, or a row carries a raw control word)",
+  "/spans": {
+   "bias_act_sass block 0 instance 0": [
+    {
+     "pinned": false,
+     "row": 0,
+     "sass": "FADD R3, R2, R6",
+     "span": "{S4 Y W- R- B0,1,5}"
+    },
+    {
+     "pinned": false,
+     "row": 1,
+     "sass": "FMUL R0, R3, R8",
+     "span": "{S3 Y W- R- B-}"
+    }
+   ]
+  },
+  "/verification": {
+   "bytes": "verified",
+   "schedule": "floor-checked",
+   "status": "passed"
+  }
+ },
+ "step": "call_patch",
+ "what": "the patch: the control words the scheduler of record gave the two rows, and the verdict"
+}

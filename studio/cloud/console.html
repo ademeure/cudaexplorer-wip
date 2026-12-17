@@ -132,6 +132,27 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 <dl id="dl"></dl>
 </section>
 
+<section class="card" id="people" hidden>
+<h2>People</h2>
+<p class="hint">A link signs in a new person once, within 10 minutes. No link signs in a person who exists, so a workspace is its person's alone. A sign-in lasts at most 14 days. Forget signs a person out and removes their workspace.</p>
+<div id="pretention" hidden><div class="row">
+  <div><label for="pttl">Hours after the last action</label><input id="pttl" type="number" min="1" max="8760" value="72"></div>
+  <div><label for="pworkspacecap">Data limit (MiB)</label><input id="pworkspacecap" type="number" min="16" max="1048576" value="1024"></div>
+  <div style="flex:0 0 auto;align-self:flex-end"><button id="b-pretention">Save retention</button></div>
+</div><p class="hint">Each person has a private workspace. When it is full, caches and build files that the next build or timing run makes again go first, though those of the open kernel, a kernel in use or shown since this serve started, within 15 minutes, and an imported kernel stay. Then the oldest runs and captures go. A group that shares one limit skips the caches.</p></div>
+<p class="warn" id="pisolation" hidden>Person isolation is off, so each person's serve sees this account's whole filesystem and has no memory or CPU cap of its own. Landlock still keeps a person's code to their own workspace, but code that escaped it could change everyone else's files, and one person can starve the others. Run <code>cudaexplorer people --isolation required</code> on the box before you invite a second person.</p>
+<table id="ptable"><thead><tr><th>Person</th><th>Label</th><th>Last action</th><th>Usage</th><th></th></tr></thead><tbody id="plist"></tbody></table>
+<div id="pgroups" hidden><h3>Likely the same person</h3>
+<p class="hint">People whose latest network is the same within the hour, or whose latest browser is the same within 12 hours. Each group shares one data limit, and its oldest runs and captures go first across all of its workspaces.</p>
+<ul id="pglist"></ul></div>
+<div class="row" style="margin-top:12px">
+  <div><label for="plabel">New person's label <span class="hint">(optional, e.g. their name)</span></label><input id="plabel" type="text" autocomplete="off" spellcheck="false" maxlength="80"></div>
+  <div style="flex:0 0 auto;align-self:flex-end"><button id="b-pnew">New person and link</button></div>
+</div>
+<pre id="plink" hidden></pre>
+<div class="msg" id="m-people"></div>
+</section>
+
 <section class="card" id="mcp" hidden>
 <h2>Agents (MCP)</h2>
 <p class="hint">Use the MCP address below and the studio agent header file saved by the installer. Keep the owner token private.</p>
@@ -211,7 +232,9 @@ function say(id, text, kind) { const m = $(id); m.textContent = text; m.classNam
 // /_kg/api/* is answered by whichever web function gets it (never a
 // redirect: a cross-origin redirect would drop the Authorization header).
 // The settings returned say which one is active; later calls go there.
-async function call(c, path, opts) {
+// A call made with `once` is never sent twice: when its answer is lost, the studio may
+// have done it anyway, so the owner decides after a reload rather than this page.
+async function call(c, path, opts, once) {
   await addresses(c);
   const url = (active || base(c, false)) + path;
   let last;
@@ -230,6 +253,7 @@ async function call(c, path, opts) {
     } catch (e) {
       // a cold start can outlast Modal's 150 s request window, and the
       // redirect Modal then answers cannot be followed across origins
+      if (once) throw new Error("no answer (" + e.message + "), so it may have been done anyway: reload this page to see before you try again");
       last = e;
       say("m-connect", "Starting the deployment (a cold start)… try " + (attempt + 1), "");
       await new Promise(res => setTimeout(res, 5000));
@@ -240,6 +264,7 @@ async function call(c, path, opts) {
     try { body = JSON.parse(text); } catch (_) {}
     if (!body.code && r.status >= 500 && (/lost track of input/.test(text) || r.status === 503)) {
       // a container being replaced (preemption, redeploy): the next one answers
+      if (once) throw new Error("the deployment restarted mid-call, so it may have been done anyway: reload this page to see before you try again");
       last = new Error(text.slice(0, 120));
       say("m-connect", "The deployment is restarting… try " + (attempt + 1), "");
       await new Promise(res => setTimeout(res, 3000));
@@ -267,6 +292,13 @@ function restoreRow(b) {
     + ". Reading took " + duration(b.archive_read_s) + ". Studio waited " + duration(b.archive_wait_s)
     + " for the read, then verified the archive in " + duration(b.archive_verify_s)
     + " and unpacked it in " + duration(b.archive_decode_s) + ".";
+}
+
+// Where the container runs (_app_control.placement): a container far from where requests enter Modal makes
+// every request of the page travel on to it and back, so the owner sees the note here.
+function placementRow(c) {
+  return String(c.region) + (c.cloud ? " (" + c.cloud + ")" : "")
+    + (c.placement_note ? " — " + c.placement_note : "");
 }
 
 // What the start's tutorial offer did (app.py offer_tutorials -> boot.tutorials): an update's
@@ -368,7 +400,7 @@ function show(st, c) {
   $("warm").value = s.warm_minutes; $("np").value = String(!!s.nonpreemptible);
   $("pmode").value = s.persist_mode; $("pcap").value = s.persist_cap_mb;
   $("kbox").value = s.kbox_router || "scale-to-zero";
-  $("kidle").value = s.kbox_router_idle_min || 1;
+  $("kidle").value = s.kbox_router_idle_min || 3;
   $("kbox").disabled = !("kbox_router" in s);
   $("kidle").disabled = !("kbox_router_idle_min" in s);
   $("memreq").value = s.memory_request_gib ?? "";
@@ -395,6 +427,7 @@ function show(st, c) {
         + (SERVED && !!s.nonpreemptible !== !!(st.container || {}).nonpreemptible
            ? " — switching to the " + (s.nonpreemptible ? "non-preemptible" : "preemptible") + " one: reload this page in about 30 s (its address changes; sign in again there)" : "")],
     ["Up for", Math.round((st.container || {}).up_s || 0) + " s; idle " + Math.round(st.idle_s || 0) + " s"],
+    ...((st.container || {}).region ? [["Placement", placementRow(st.container)]] : []),
     ["Start-up", b.total_s != null ? b.total_s + " s (restore " + b.restore_s + " s, serves " + b.serves_s + " s)" : "?"],
     ...(restore ? [["Restore", restore]] : []),
     ["Tutorials", tutorialsRow(b.tutorials)],
@@ -427,7 +460,91 @@ async function connect() {
   say("m-connect", "Connecting… (a stopped deployment takes a while to start)", "");
   try { const st = await call(c, "/_kg/api/status"); show(st, c); say("m-connect", "Connected.", "ok"); }
   catch (e) { say("m-connect", "Could not connect: " + e.message, "bad"); }
+  await loadPeople(c);
 }
+
+// A shared studio's people (frontdoor.py:Door._api "people"): a door without a registry answers
+// 404, and the card stays hidden.
+const LINK_TTL_S = 600;
+async function loadPeople(c) {
+  let r;
+  try { r = await call(c, "/_kg/api/people"); } catch (_) { $("people").hidden = true; return; }
+  const list = $("plist"); list.textContent = "";
+  $("pretention").hidden = !r.retention;
+  $("pisolation").hidden = r.person_isolation !== "off";
+  if (r.retention) {
+    $("pttl").value = r.retention.ttl_hours;
+    $("pworkspacecap").value = r.retention.max_mib;
+  }
+  for (const p of r.people || []) {
+    const tr = document.createElement("tr");
+    const w = p.workspace || {};
+    [p.id, p.label || "(no label)", r.workspace_error ? "Workspace unavailable" :
+      w.last_activity ? new Date(w.last_activity * 1000).toLocaleString() : "No workspace",
+      w.cleanup_error ? "Cleanup blocked. " + (w.cleanup_error.hint || w.cleanup_error.error) :
+      w.usage_bytes == null ? "—" : (w.usage_bytes / 1048576).toFixed(1) + " MiB"].forEach((text, i) => {
+      const td = document.createElement("td"); td.textContent = text; if (i === 0) td.className = "pid"; tr.append(td);
+    });
+    const td = document.createElement("td");
+    const rm = document.createElement("button"); rm.textContent = "Remove workspace";
+    rm.onclick = () => removeWorkspace(c, p);
+    const fg = document.createElement("button"); fg.textContent = "Forget";
+    fg.onclick = () => forgetPerson(c, p);
+    td.append(rm, fg); tr.append(td); list.append(tr);
+  }
+  $("ptable").hidden = !(r.people || []).length;
+  const names = new Map((r.people || []).map(p => [p.id, p.label || p.id]));
+  const groups = $("pglist"); groups.textContent = "";
+  for (const g of r.likely_groups || []) {
+    const li = document.createElement("li");
+    const why = g.why.join(" and ");
+    const used = g.usage_bytes == null ? "usage not known yet" :
+      (g.usage_bytes / 1048576).toFixed(1) + " of " + (g.limit_bytes / 1048576).toFixed(0) + " MiB";
+    li.textContent = g.people.map(id => names.get(id) || id).join(", ") + ": same " + why + ", " + used + (g.full ? ", full" : "");
+    groups.append(li);
+  }
+  $("pgroups").hidden = !(r.likely_groups || []).length;
+  $("people").hidden = false;
+}
+async function mintLink(c, who) {
+  say("m-people", "Making a link…", "");
+  // hide the last link first: if this one fails, that person's link must not pass for the new one
+  $("plink").hidden = true; $("plink").textContent = ""; delete $("plink").dataset.person;
+  try {
+    // once: a repeat of this POST makes another person
+    const r = await call(c, "/_kg/api/login-code", {method: "POST", body: JSON.stringify(Object.assign({ttl_s: LINK_TTL_S}, who))}, true);
+    const p = r.person || {};
+    $("plink").textContent = location.origin + "/_kg/login#code=" + encodeURIComponent(r.code);
+    $("plink").dataset.person = p.id; $("plink").hidden = false;
+    say("m-people", "A link for the new person " + p.id + (p.label ? " (" + p.label + ")" : "")
+        + ", good once within " + Math.round(r.expires_s / 60) + " minutes. Give the studio's own address in place of this one if they reach it another way.", "ok");
+    $("plabel").value = ""; await loadPeople(c);
+  } catch (e) { say("m-people", "No link: " + e.message, "bad"); }
+}
+async function removeWorkspace(c, p) {
+  const who = p.id + (p.label ? " (" + p.label + ")" : "");
+  if (!window.confirm("Ask the studio to remove the workspace of " + who + "? Their kernels and runs are deleted, and their next visit starts an empty one.")) return;
+  say("m-people", "Removing the workspace of " + who + "…", "");
+  try {
+    await call(c, "/_kg/api/person-remove-workspace", {method: "POST", body: JSON.stringify({person: p.id, confirm: "remove this workspace"})});
+    say("m-people", "Removed the workspace of " + p.id + ".", "ok");
+    await loadPeople(c);
+  } catch (e) { say("m-people", "Not removed: " + e.message, "bad"); }
+}
+
+async function forgetPerson(c, p) {
+  const who = p.id + (p.label ? " (" + p.label + ")" : "");
+  if (!window.confirm("Forget " + who + "? They are signed out at once, their links stop working, and the studio is asked to remove their workspace.")) return;
+  say("m-people", "Forgetting " + who + "…", "");
+  try {
+    const r = await call(c, "/_kg/api/person-forget", {method: "POST", body: JSON.stringify({person: p.id, confirm: "forget this person"})});
+    if ($("plink").dataset.person === p.id) $("plink").hidden = true;   // their links stopped working
+    const w = r.workspace || {};
+    say("m-people", "Forgot " + p.id + "; they are signed out." + (w.ok === false ? " Their workspace stays until it expires: " + (w.error || w.code || "not removed") : ""), "ok");
+    await loadPeople(c);
+  } catch (e) { say("m-people", "Not forgotten: " + e.message, "bad"); }
+}
+
 
 async function openApp(next) {
   if (SERVED) { window.open(next, "_blank", "noopener"); return; }   // this session already
@@ -476,6 +593,16 @@ $("b-status").onclick = connect;
 $("b-open").onclick = () => openApp("/lineinfo/");
 $("b-viewer").onclick = () => openApp("/isa/");
 $("b-save").onclick = saveSettings;
+$("b-pnew").onclick = () => { let c; try { c = cfg(); } catch (e) { return say("m-people", e.message, "bad"); }
+  const label = $("plabel").value.trim(); mintLink(c, label ? {label} : {}); };
+$("b-pretention").onclick = async () => {
+  let c; try { c = cfg(); } catch (e) { return say("m-people", e.message, "bad"); }
+  try {
+    await call(c, "/_kg/api/person-retention", {method: "POST", body: JSON.stringify({
+      ttl_hours: Number($("pttl").value), max_mib: Number($("pworkspacecap").value)})});
+    await loadPeople(c); say("m-people", "Retention saved.", "ok");
+  } catch (e) { say("m-people", "Not saved: " + e.message, "bad"); }
+};
 function releaseText(r) {
   if (!r) return "";
   const lines = (r.results || []).map(x => x.what + ": " + x.result + (x.secs != null ? " (" + x.secs + " s)" : ""));

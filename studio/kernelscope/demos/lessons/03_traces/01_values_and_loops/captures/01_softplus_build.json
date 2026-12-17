@@ -1,0 +1,83 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "L4",
+   "id": "lessons",
+   "target": "03-01_values_and_loops"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/identical": true,
+  "/kernels": [
+   {
+    "function": "row_lse",
+    "live_peak": 17,
+    "live_top": [
+     {
+      "file": "values_and_loops.cu",
+      "line": 225,
+      "live": 17,
+      "text": "s = s * __expf(m - m_new) + __expf(v - m_new);"
+     },
+     {
+      "file": "values_and_loops.cu",
+      "line": 236,
+      "live": 17,
+      "text": "s = s * expf(m - m_new) + s_o * expf(m_o - m_..."
+     },
+     {
+      "file": "values_and_loops.cu",
+      "line": 221,
+      "live": 16,
+      "text": "for (int j = lane + 32; j < COLS; j += 32) {"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 22,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "row_lse"
+   },
+   {
+    "function": "softplus",
+    "live_peak": 15,
+    "live_top": [
+     {
+      "file": "values_and_loops.cu",
+      "line": 53,
+      "live": 15,
+      "text": "r = log1pf(expf(bx)) / beta;"
+     },
+     {
+      "file": "values_and_loops.cu",
+      "line": 56,
+      "live": 11,
+      "text": "}"
+     },
+     {
+      "file": "values_and_loops.cu",
+      "line": 50,
+      "live": 5,
+      "text": "const float bx = beta * x[i];"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 16,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "softplus"
+   }
+  ],
+  "/notes/0": "all 21 statement(s) split across 1 file(s); machine code verified identical (instruction text + 128-bit encodings + all non-debug ELF sections byte-identical; both sides compiled through one canonical proof link with identical argv \u2014 the ONE proof form)",
+  "/stmts_transformed": 21,
+  "/verified": true
+ },
+ "step": "softplus_build",
+ "what": "the build splits the file into one operation per statement and proves the machine code identical"
+}

@@ -1,4 +1,14 @@
-"""Per-architecture timing values and hardware pipelines."""
+"""The Timing law page: GET /api/timing_law[?arch=] and /api/timing_law_op; and the instruction list's
+"Group by: HW pipeline": GET /api/pipe_classes?arch=.
+
+Every value of sass-isa/timing/law.json as a row (timing/table.py's flattener), served live from the
+law with its digest, and with each value's evidence (GPU, date, method, rounds, noise and load rounds)
+from timing/law_evidence.json while that sidecar was cut for this law.
+
+table.py and resolve.py load by path and reload when either changes. law.json is read by content on
+every request; the resolver reads an immutable copy named by that content (table.law_file), and the
+answer is cached per App under that digest and the other inputs' identities, with a `stamp` for the
+page to revalidate."""
 from __future__ import annotations
 
 import hashlib
@@ -81,8 +91,7 @@ def _law(app, T):
 
 
 def _check(T, digest: str, law_path: str) -> None:
-    """The resolver's file is the law the answer is keyed under, or nothing is answered or cached.
-    The resolver's file is the law the answer is keyed under, or nothing is answered or cached."""
+    """The resolver's file is the law the answer is keyed under, or nothing is answered or cached."""
     got = T.resolver().law(law_path)["_sha"]
     if got != digest:
         raise ValueError(f"the resolver's copy of the law is {got}, not {digest}")
@@ -109,31 +118,70 @@ def _tabled(app, T):
 
 
 
-def build(app, arch: "str | None") -> dict:
-    """Serve the same resolved values as the instruction pages."""
-    table = _table(app)
-    if table is None:
-        return {"ok": False, "error": "Timing data are unavailable."}
+def _evidence(app, digest: str) -> "tuple[dict, str | None]":
+    """timing/law_evidence.json ({arch: {rows, scopes}}) when it was cut for this law, else ({}, why).
+    law.json carries no provenance of its own (compiled libraries pin its digest), so the GPU, date,
+    method, rounds, noise and load of each value live in this sidecar (timing/law_evidence.py)."""
+    path = os.path.join(_timing_dir(app), "law_evidence.json")
     try:
-        law = _tabled(app, table)
-    except Exception:
-        return {"ok": False, "error": "Cannot load the timing table."}
-    key = (law["key"], arch)
+        with open(path) as f:
+            doc = json.load(f)
+    except FileNotFoundError:
+        return {}, "no evidence sidecar (sass-isa/timing/law_evidence.json) in this tree"
+    except (OSError, ValueError) as e:
+        return {}, f"the evidence sidecar does not read: {type(e).__name__}"
+    if not str(doc.get("law_sha256") or "").startswith(digest):
+        return {}, "the evidence sidecar was cut for another law.json: rerun sass-isa/timing/law_evidence.py"
+    return doc.get("archs") or {}, None
+
+
+def _with_evidence(rows: list, scopes: dict, ev: dict) -> "tuple[list, dict]":
+    """The law's rows and scopes with the sidecar's words merged in, the rows' own fields first."""
+    if not ev:
+        return rows, scopes
+    by_row, by_scope = ev.get("rows") or {}, ev.get("scopes") or {}
+    rows = [dict(by_row[r["path"]], **r) if r["path"] in by_row else r for r in rows]
+    scopes = {sid: dict(by_scope.get(sid) or {}, **sc) for sid, sc in scopes.items()}
+    return rows, scopes
+
+
+def build(app, arch: "str | None") -> dict:
+    """Every arch's summary, and the rows and scopes of one arch (the named one, else all), with each
+    value's evidence where the sidecar holds it."""
+    T = _table(app)
+    if T is None:
+        return {"ok": False, "error": app.timing_law.mod_err or "no timing law in this tree"}
+    try:
+        tb = _tabled(app, T)
+    except Exception as e:  # Said on the page, not raised.
+        print(f"[viewer] /api/timing_law: {type(e).__name__}: {e}", file=sys.stderr)
+        return {"ok": False, "error": "the timing law does not read"}
+    ev_path = os.path.join(_timing_dir(app), "law_evidence.json")
+    stamp = hashlib.sha256(repr((tb["key"], file_identity(ev_path))).encode()).hexdigest()[:16]
+    key = (stamp, arch)
     hit = app.timing_law.cache.lookup(key)
     if hit is not None:
         return hit
-    values = {}
-    fields = ("path", "section", "ops", "label", "unit", "value", "status")
-    for name, table_rows in law["tab"].items():
-        entry = values[name] = {"rows_n": len(table_rows["rows"])}
-        if arch is None or name == arch:
-            if table_rows.get("error"):
-                entry["error"] = "No timing table for this architecture."
-            else:
-                entry["rows"] = [{k: row[k] for k in fields if k in row}
-                                 for row in table_rows["rows"]]
-    out = {"ok": True, "schema": SCHEMA, "archs": values, "law": {"digest": law["digest"]}}
-    if arch and arch not in values:
+    digest, tab = tb["digest"], tb["tab"]
+    evidence, ev_err = _evidence(app, digest)
+    want = arch if arch in tab else "" if arch else None
+    out_archs = {}
+    for a, t in tab.items():
+        stats: dict = {}
+        for r in t["rows"]:
+            stats[r["status"]] = stats.get(r["status"], 0) + 1
+        ent = {"silicon": t.get("silicon"), "calibration": t.get("calibration"), "rows_n": len(t["rows"]),
+               "statuses": stats}
+        if t.get("error"):
+            ent["error"] = t["error"]
+        if want is None or a == want:
+            rows, scopes = _with_evidence(t["rows"], t["scopes"], evidence.get(a))
+            ent.update(rows=rows, scopes=scopes)
+        out_archs[a] = ent
+    out = {"ok": True, "schema": SCHEMA, "table_schema": T.SCHEMA, "stamp": stamp,
+           "law": {"digest": digest, "path": "sass-isa/timing/law.json", "archs": list(tab)},
+           "archs": out_archs, "statuses": list(T.STATUS_ORDER), "evidence": {"error": ev_err}}
+    if arch and arch not in tab:
         out["missing_arch"] = arch
     app.timing_law.cache.put(key, out)
     return out
@@ -174,7 +222,7 @@ def api_timing_law_op(app, query_string: str = "") -> dict:
         except Exception as e:  # Never cached as "unknown".
             return {"ok": False, "error": f"the resolver cannot read {op}: {type(e).__name__}: {e}"}
         app.timing_law.ops.put(key, got)
-    return {"ok": True, "law": {"digest": tb["digest"]}, "arch": arch, "op": op, "rows": {p: {"statuses": row["statuses"]} for p, row in got["rows"].items()},
+    return {"ok": True, "law": {"digest": tb["digest"]}, "arch": arch, "op": op, "rows": got["rows"],
             "names": got["names"], "cls": got["cls"]}
 
 

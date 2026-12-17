@@ -890,7 +890,7 @@ def _patch_info(out: dict) -> dict:
             if out.get(k) is not None}
 
 
-def _finish_template(cfg, name: str, template: str):
+def _finish_template(cfg, name: str, template: str, rebuild=None):
     """What a template ships beyond its source, under the build lock after the
     first build -> ``(refusal or None, info)``. First its plan
     (docs/LAUNCH_PLAN.md), which must resolve or refuses ``template_plan``;
@@ -898,7 +898,13 @@ def _finish_template(cfg, name: str, template: str):
 
     A template that ships no plan gets the generated default saved, the one
     ``plan {name, function}`` shows, so its first run launches what the plan
-    read showed rather than the run's built-in grid 1 (flows 1.1)."""
+    read showed rather than the run's built-in grid 1 (flows 1.1).
+
+    A shipped plan's [defines] reach the compile, and its [sass_defines] the
+    patch's ``#NAME`` rows, only once the plan is saved on a built kernel. So a
+    template whose plans set them is built again with ``rebuild() -> (code,
+    reply)`` before its patch, as tutorial.build_kernel does, and ``info``'s
+    ``rebuilt`` holds that build's reply."""
     label = _tpl.TEMPLATES[template]["label"]
     info: dict = {}
     from . import plan_ops as po
@@ -968,6 +974,17 @@ def _finish_template(cfg, name: str, template: str):
                           "error": f"the {label} template's plan does not resolve for {fn!r}: {why}",
                           "detail": {"function": fn}}), info
         info.setdefault("plans_saved", []).append(fn)
+    from ..tutorial import _plan_defines
+    shipped_plans = ([shipped] if shipped is not None else []) + _tpl.more_plans(template, name)
+    if rebuild is not None and any(_plan_defines(text) for _fn, text in shipped_plans):
+        code, again = rebuild()
+        if not (isinstance(again, dict) and again.get("ok")):
+            why = (again or {}).get("error") if isinstance(again, dict) else None
+            return (200, {"ok": False, "stage": "build", "code": "template_build",
+                          "error": f"the {label} template did not build again with its plan's defines: "
+                                   f"{why or 'the build failed'}",
+                          "detail": {"http": code}}), info
+        info["rebuilt"] = again
     if "inline_sass" in _tpl.needs(template):
         out = _patch_now(cfg, name)
         if not out.get("ok"):
@@ -1402,8 +1419,11 @@ def _op_kernel_new(cfg: _OpConfig, body: dict) -> Tuple[int, dict]:
             if template is None and _inline_blocks(payload):
                 shipped, patch_warnings = _finish_posted(cfg, name)
             if template is not None:
-                refusal, shipped = _finish_template(cfg, name, template)
+                refusal, shipped = _finish_template(cfg, name, template,
+                                                    rebuild=lambda: _op_recompile_locked(cfg, rbody, lk))
                 patch_warnings = shipped.pop("warnings", [])
+                # the build the kernel stands on when its plans set defines
+                payload = shipped.pop("rebuilt", payload)
                 if refusal is not None:
                     rcode, rpay = refusal
                     roll = _undo_create(cfg, name, wd_existed)

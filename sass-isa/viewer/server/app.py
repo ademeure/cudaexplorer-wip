@@ -42,6 +42,7 @@ from viewer.server.http import Handler, ThreadingServer, _resolve_bind  # noqa: 
 # Family modules never import this composition root.
 from viewer.server import witness as W  # noqa: E402
 from viewer.server.witness import (  # noqa: E402  -- route handlers
+    api_modifier_witness,
     api_sampleable,
     api_variant_sample,
     api_witness,
@@ -51,6 +52,7 @@ from viewer.server import kernel_labels as KL, search as S  # noqa: E402
 from viewer.server.search import (  # noqa: E402,F401  -- route handlers
     api_corpus_meta,
     api_corpus_names,
+    api_isa_forms,
     api_isa_search,
     api_kernel,
     api_search)
@@ -86,10 +88,14 @@ from viewer.server.evidence import (  # noqa: E402,F401  -- route handlers
     api_legality,
     api_legality_matrix,
     api_pipeline_reference,
-    api_ptx_presence)
+    api_modifier_xarch_evidence,
+    api_ptx_presence,
+    api_xarch_adjudication,
+    api_xarch_verdicts)
 from viewer.server import measured as ME  # noqa: E402
 from viewer.server.measured import (  # noqa: E402,F401  -- route handlers
-    api_measured,)
+    api_measured,
+    api_measured_matrix)
 from viewer.server import assets as AS  # noqa: E402
 from viewer.server.assets import (  # noqa: E402,F401  -- route handlers
     api_archs)
@@ -298,14 +304,19 @@ _GET_ROUTES = {
     "/api/search":         (api_search, False),
     "/api/kernel":         (api_kernel, False),
     "/api/isa_search":     (api_isa_search, False),
+    "/api/isa_forms":      (api_isa_forms, False),
     "/api/f2fp":           (api_f2fp, False),
     "/api/f2fp_search":    (api_f2fp_search, False),
     "/api/f2fp_combo":     (api_f2fp_combo, False),
     "/api/attest":         (api_attest, False),
     "/api/attest_matrix":  (api_attest_matrix, False),
+    "/api/xarch_verdicts": (api_xarch_verdicts, False),
+    "/api/xarch_adjudication": (api_xarch_adjudication, False),
+    "/api/modifier_xarch_evidence": (api_modifier_xarch_evidence, False),
     "/api/legality":       (api_legality, False),
     "/api/legality_matrix": (api_legality_matrix, False),
     "/api/measured":       (api_measured, False),
+    "/api/measured_matrix": (api_measured_matrix, False),
     "/api/archs":          (api_archs, False),
     "/api/sampleable":     (api_sampleable, False),
     "/api/witness_defaults": (api_witness_defaults, False),
@@ -345,6 +356,7 @@ _POST_ROUTES = {
     "/api/cross_decode": (api_cross_decode, 1024, True),
     "/api/flag_compat": (api_flag_compat, 64 * 1024, False),
     "/api/witness":     (api_witness, 1024, True),
+    "/api/modifier_witness": (api_modifier_witness, 2 * 1024 * 1024, True),  # up to 256 claims
     "/api/modcombo_synth": (api_modcombo_synth, 4096, True),
     "/api/suggest":     (api_suggest, 4096, True),
 
@@ -527,6 +539,11 @@ def main(argv=None) -> int:
     SD.set_any_client_own(True)
     print("memory: " + (f"at most {cfg.memory_max / 2**30:.1f} GiB (memory_max)" if cfg.memory_max
                         else "no ceiling (memory_max is 0)"), file=sys.stderr)
+    if "--build-witnesses" in argv or "--build-view" in argv:
+        from viewer import build as B   # the offline builders (viewer/build.py)
+        return B.main(app, argv) if "--build-witnesses" in argv else B.views_main(app, argv)
+    if "--build-labels" in argv:
+        return KL.main(app, argv)
     host, mode, public_name = _resolve_bind(app.cfg)
     # Bind before "Serving on": a taken port refuses in one line and starts no warm thread.
     srv = _bind_server(host, app.cfg.port, app, names=(public_name,) if public_name else ())

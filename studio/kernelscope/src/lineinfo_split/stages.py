@@ -654,7 +654,7 @@ def _rollup_only(name: str, cpu: bool = False):
 
 _CLK_TCK = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
 # a thread that spent less than this beside a step goes unnamed, so the release's stage lines (12 counters at
-# most, ops/release/stage_lines.py) keep their places for the threads that matter
+# most) keep their places for the threads that matter
 _NAMED_MIN_MS = 50
 # a busiest thread that spent less than this goes unplaced, so its place, a counter of its own, takes one of those
 # 12 places only when the thread competed for a good part of a step (the 1,480 ms that the host's cold first build met)

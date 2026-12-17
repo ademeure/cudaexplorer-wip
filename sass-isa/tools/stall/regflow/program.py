@@ -759,8 +759,9 @@ def words_pin(kernel):
 
 
 # the one loud rebuild recipe, shared by every sidecar warn path
-_BRT_REBUILD = ("Rebuild the sidecar from the cubins that produced this pool, or delete it to run "
-                "without BRX maps.")
+_BRT_REBUILD = ("rebuild: cd sass-isa/tools/stall && PYTHONHASHSEED=0 python3 regflow/brtargets_sidecar.py "
+                "build --chunk-dir <pool-dir> --cubin-root <the cubins the pool was built from> --force, "
+                "or delete the sidecar to run without BRX maps")
 
 
 def map_pin(wpin, m, name):

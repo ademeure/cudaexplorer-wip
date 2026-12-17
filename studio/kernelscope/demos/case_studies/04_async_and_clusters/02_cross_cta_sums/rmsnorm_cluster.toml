@@ -1,0 +1,48 @@
+# Launch plan for rmsnorm_cluster (docs/LAUNCH_PLAN.md). rmsnorm_row and rmsnorm_cluster
+# have the same parameters and fills, so their outputs compare; each has its
+# own grid. y = RMSNorm(x) * w, f32, rows x (4 h4) floats. The source fixes
+# clusters of 8 CTAs along x (__cluster_dims__): grid (8, rows), one cluster
+# per row.
+# Every shape keeps 4 h4 / 8 a multiple of the 256-thread block, so the loops
+# have no tail.
+#   check (the default shape): 20 rows of 16384; every output is read back.
+#   b1: batch-1 decode, 1 row of 16384 (Llama-3 405B's hidden size).
+#   b1_64k: 1 row of 65536.
+#   batch: 4096 rows of 16384, 256 MB each way; the first row is read back,
+#     and the whole buffer is compared by its digest.
+grid = "(8, rows, 1)"
+block = 256
+atol = 1e-5
+rtol = 1e-5
+readback = { y = "judged" }
+saved = { y = "judged" }      # the .h5 keeps every judged y, which h5_diff compares
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+rows = 20
+h4 = 4096                                     # 16384 floats per row
+judged = 327680
+
+[args]
+x = { fill = "randn", n = "rows * h4 * 4", seed = 2 }
+w = { fill = "randn", n = "h4 * 4", mean = 1.0, std = 0.1, seed = 3 }
+y = { fill = "zero", n = "rows * h4 * 4" }
+rows = "rows"
+h4 = "h4"
+
+[shapes.check]
+rows = 20
+
+[shapes.b1]
+rows = 1
+judged = 16384
+
+[shapes.b1_64k]
+rows = 1
+h4 = 16384
+judged = 65536
+
+[shapes.batch]
+rows = 4096
+judged = 16384

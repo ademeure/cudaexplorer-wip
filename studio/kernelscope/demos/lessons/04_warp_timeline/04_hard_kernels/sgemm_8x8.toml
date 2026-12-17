@@ -1,0 +1,15 @@
+# Launch plan for sgemm_8x8: C = A B, where all three are n x n f32 matrices
+# in row-major order. Each block of 256 threads computes one 128 x 128 tile of
+# C, so the grid is n/128 x n/128 = 8 x 8.
+grid = [8, 8, 1]
+block = 256
+readback = { C = 4096 }
+
+[dims]
+n = 1024
+
+[args]
+A = { fill = "randn", n = "n * n", seed = 1 }
+B = { fill = "randn", n = "n * n", seed = 2 }
+C = { fill = "zero", n = "n * n" }
+n = "n"

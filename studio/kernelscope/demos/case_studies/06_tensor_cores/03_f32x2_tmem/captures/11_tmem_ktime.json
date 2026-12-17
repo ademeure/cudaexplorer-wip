@@ -1,0 +1,52 @@
+{
+ "call": {
+  "args": {
+   "function": "scores_tmem",
+   "gpu_type": "B300",
+   "points": {
+    "kinds": [
+     "entry",
+     "exit",
+     "sb_wait",
+     "mbar_wait",
+     "bar"
+    ]
+   },
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA B300 SXM6 AC",
+ "gpu_type": "B300",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief/coverage": {
+   "by": "every warp",
+   "captured": 128,
+   "pct": 100.0,
+   "total": 128
+  },
+  "/brief/top_waits": [
+   "LOP3.LUT R0, R0, UR4, RZ, 0xc0, !PT (0x13a0) <- LDS R0, [UR6+0x14] (line 317 of f32x2_tmem.cu): median 942 cy, 6.6% of the median warp",
+   "STS.128 [R12], R8 (0x390) <- LDG.E.128.CONSTANT R8, desc[UR12][R6.64] (line 359 of f32x2_tmem.cu): median 749 cy",
+   "STS.128 [R14], R8 (0x210) <- LDG.E.128.CONSTANT R8, desc[UR12][R8.64] (line 358 of f32x2_tmem.cu): median 628 cy"
+  ],
+  "/brief/warp_lifetime_median_cy": 14199,
+  "/launch": {
+   "block": [
+    128,
+    1,
+    1
+   ],
+   "grid": [
+    8,
+    4,
+    1
+   ],
+   "shmem": 0
+  },
+  "/run_id": "rn_b94787fc81c16a6bce57a493"
+ },
+ "step": "tmem_ktime",
+ "what": "ktime of the tcgen05 tile in full mode, with the commit's mbarrier wait and the CTA barriers timed too"
+}

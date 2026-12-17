@@ -63,6 +63,27 @@ show identical code more than once.
 The **Instruction Atlas** and **PTX ↔ SASS** tables in the viewer count instructions from a
 separate, much larger study of compiler output, so their numbers won't match your searches.
 
+## Search your own cubins
+
+`sass-isa/tools/build_corpus_index.py` builds a search index from any folder of cubins, so
+Corpus Search can cover your own compiles. It needs `nvdisasm` from CUDA 13.5, and Linux or
+macOS. A large index is fastest when it is packed for the native helper, which you build once:
+
+```sh
+make corpus-index
+uv run sass-isa/tools/build_corpus_index.py --corpus ~/my-cubins --out ~/my-index --pack
+CORPUS_INDEX=~/my-index uv run sass-isa/viewer/serve.py --corpus explicit
+```
+
+The builder disassembles every cubin under `--corpus`, splits it into kernels and writes the
+index to `--out`. `--arch sm_100a` limits it to one architecture, `--src` adds CUDA source
+lines for cubins built with `-lineinfo`, and `--help` lists the rest. Without `--pack` the
+viewer searches the plain index with ripgrep, which is fine for a few thousand kernels.
+
+The viewer can also keep a few certified example encodings per variant from your index, which
+the bit editor and the Encoding lab use. Build them with
+`uv run sass-isa/viewer/serve.py --build-witnesses` while `CORPUS_INDEX` points at the index.
+
 ## Troubleshooting
 
 If a filter leaves you with no matches, choose **Clear filters**. If a complicated regular

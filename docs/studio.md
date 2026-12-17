@@ -59,6 +59,13 @@ differed most and by how many floating-point steps. It works offline.
 The version you pin for a diff and the reference you choose for a run answer different
 questions, so check both.
 
+A kernel whose plan has no expected outputs still tells you whether an edit changed them.
+Each **Run** hashes every output buffer of up to 64 MiB whole and compares the hashes with
+the newest earlier run of the same function on the same inputs, so the result says "same
+outputs as the last run" or names the outputs that changed. That earlier run was never
+checked, so this is no pass or fail. An agent asks for the same check with
+`run {name, function, same_as: "auto"}`.
+
 ### Keep the results
 
 A run can check all 65,536 outputs but store only the first 256. The count beside each
@@ -90,9 +97,9 @@ python3 kgo.py '{"want":["build"]}'     # ask the IDE for a CPU build
 
 Look for `done` and the build result. If it times out, `python3 kgo.py --wait ID` picks up
 the same request. To try an agent without setting up MCP, start it in this folder and ask it
-to read `kscope-guide.md`. Check that the GPU actions are off, and turn them on one at a
-time only when you want the agent to run them, because they cost money on Modal and the
-browser remembers your choice. **Stop** next to the folder name disconnects.
+to read `kscope-guide.md`. Every GPU action starts allowed, and each one costs money on Modal,
+so switch off under **watch** the ones you do not want the agent to run. The browser remembers
+your choice. **Stop** next to the folder name disconnects.
 
 ## Go further
 

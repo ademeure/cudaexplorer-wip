@@ -1,0 +1,24 @@
+# Launch plan for ld128_one (the six kernels of this file share it): 365 MB of 1.0f,
+# each warp reading its own contiguous chunk once. Blocks of 4 warps, `warps`
+# warps an SM (the L4 has 58 SMs and holds 48 warps an SM). Every lane's sum is
+# its element count: wrong = 0.
+grid = "sms * warps / 4"
+block = 128
+outputs = ["wrong"]
+
+[dims]
+sms = 58
+warps = 16
+n = 91226112                            # 58 x 48 x 32768: every warp count below divides it
+
+[args]
+x = { fill = "const", value = 1.0, n = "n" }
+n = "n"
+wrong = { fill = "zero", n = 1 }        # lanes whose sum is not their element count
+
+[expected]
+wrong = [0]
+
+[sweep]
+points = []
+product = { warps = [4, 8, 16, 24, 48] }

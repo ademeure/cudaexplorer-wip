@@ -130,7 +130,7 @@ def _reap_pass(srv, keep: Optional[dict], incoming: int, shed: int = 0,
             if not shared:
                 over -= 1
             excess -= _lane_bytes(ln, sizes)
-    _zygote.stop_taken(retired, zygote_idle_s)
+    _zygote.stop_taken(retired, zygote_idle_s, srv)
     return ask, _retire_victims(srv, victims)
 
 
@@ -675,6 +675,38 @@ class WorkerPoolMixin:
             print(f"[serve] the worker zygote did not start: {type(exc).__name__}: {exc}",
                   file=sys.stderr, flush=True)
 
+    def _replace_partial_zygote(self) -> None:
+        """At a turn of the maintenance loop: start, once the serve is quiet, the successor of a zygote that loaded
+        one arch alone, and fork from it once it is ready (zygote.replace_partial). Never raises: asked again at
+        the next turn."""
+        try:
+            _zygote.replace_partial(self, self._quiet_for_zygote, self._room_for_successor, self._idle_since_op)
+        except Exception as exc:                # noqa: BLE001 - asked again at the next turn
+            print(f"[serve] the worker zygote's successor: {type(exc).__name__}: {exc}", file=sys.stderr,
+                  flush=True)
+
+    def _room_for_successor(self, extra: int) -> bool:
+        """Whether a warm parent of ``extra`` bytes more fits: the box keeps two warm workers' worth free once it
+        is in (_box_short_of_warm_room), the cgroup keeps its free share once it is in (_cgroup_pressure_bytes,
+        asked with ``extra`` as a warm-up's admission asks with its growth), and the workers, the parents and it
+        stay under the worker budget (_worker_bytes_over_budget, which judges parents by PSS past the budget)."""
+        if _box_short_of_warm_room(extra) or _wp()._cgroup_pressure_bytes(extra) > 0:
+            return False
+        sizes = _exact_sizes(self)
+        with self._lanes_lock:
+            live = _live_lanes(self._lanes)
+            return _worker_bytes_over_budget(live, _zygote.rss_bytes(self), sizes=sizes,
+                                             zygote_pid=_zygote.pid_of(self), pending=extra) <= 0
+
+    def _idle_since_op(self) -> float:
+        """Seconds since the last op of any lane ended: 0 while a dispatch or an op runs, infinite before the first
+        op ends (zygote.replace_partial)."""
+        with self._lanes_lock:
+            if self._dispatching.n or any(ln["lock"].locked() for ln in self._lanes.values()):
+                return 0.0
+            last = max((ln.get("last") or 0.0 for ln in self._lanes.values()), default=0.0)
+        return _wp().time.monotonic() - last if last else float("inf")
+
     def _quiet_for_zygote(self) -> bool:
         """Whether, at this check's last look under the lock and at the build markers read just after it, nothing
         that would load beside a zygote started now had begun:
@@ -837,7 +869,7 @@ class WorkerPoolMixin:
                     with self._lanes_lock:
                         return (getattr(self, "_closing", False)
                                 or (run is not None and run.state != "starting"))
-                while (z is None and _zygote.enabled() and hasattr(os, "pidfd_open")
+                while (z is None and _zygote.enabled() and _zygote._pidfd.available()
                        and _wp().time.monotonic() < until):
                     if cancelled():
                         break
@@ -1040,7 +1072,8 @@ class WorkerPoolMixin:
         else, for a worker started cold, the serve's arch after one more read of the cached catalog, since a
         serve that fell back to sm_89 may have taken its GPU's since it started (arch_from_catalog)."""
         if arch or getattr(z, "arch", None):
-            return arch or z.arch
+            # a parent that warmed one arch (zygote.partial_arch) holds that arch's engine, not the serve's own
+            return arch or getattr(z, "only", None) or z.arch
         fix = getattr(self, "arch_from_catalog", None)
         if callable(fix):
             fix()

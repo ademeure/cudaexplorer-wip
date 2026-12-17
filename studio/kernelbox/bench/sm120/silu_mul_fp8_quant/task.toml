@@ -1,0 +1,58 @@
+# silu_mul_fp8_quant: a kbox climb task written as a KernelScope launch plan
+# (studio/kernelbox/docs/CLIMB.md, studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# gu[T, 2I] bf16 (gate | up) -> q[T, I] e4m3 codes, s[T, I/128] f32
+# T = routed rows (tokens x top-k)
+
+grid = "cdiv(T * I // 8, 256)"
+block = 256
+outputs = ["q", "s"]
+tol = { q = { atol = 0, rtol = 0 }, s = { atol = 1e-30, rtol = 1e-4 } }
+default_shape = "check_t7"
+
+[dims]
+I = 2048
+
+[args]
+gu = { fill = "randn", n = "T * 2 * I", seed = 31 }
+q = { fill = "zero", n = "T * I" }
+s = { fill = "zero", n = "T * I // 128" }
+T = "T"
+I = "I"
+
+[shapes.check_t7]
+T = 7
+
+[shapes.t8]
+target = true
+check = "args"
+T = 8
+
+[shapes.t512]
+target = true
+check = "args"
+T = 512
+
+[shapes.t16384]
+target = true
+check = "args"
+T = 16384
+
+[task]
+name = "silu_mul_fp8_quant"
+summary = "MoE expert activation: SiLU(gate) * up, then FP8 e4m3 quantization per 128-element group (DeepSeek-V3, I = 2048)"
+arch = "sm_120a"
+entry = "silu_mul_fp8_quant"
+
+[task.check]
+reference = "ref.py:silu_mul_fp8_quant"
+max_bad_frac = { q = 0.001, s = 0 }
+input_variants = ["randn*1000", "randn*0.001", "neg", "zeros", "zeros+eps", "abs"]
+
+[task.sol]
+bytes = "T * 4 * I + T * I + 4 * T * I // 128"
+flops = "8 * T * I"
+peak_bw = "gddr7"
+
+[task.timing]
+benchtime = 0.2

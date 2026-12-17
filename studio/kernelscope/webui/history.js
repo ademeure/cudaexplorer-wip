@@ -232,7 +232,7 @@
     if (kc !== null) out.kernel_count = kc;
     const ni = _n(n.n_instructions);
     if (ni !== null) out.n_instructions = ni;
-    // A focus build can never become the pinned cubin (rsi-records:studio/kernelscope/docs/FOCUS_STUDY.md).
+    // A focus build can never become the pinned cubin.
     if (Array.isArray(n.focus) && n.focus.length)
       out.focus = n.focus.slice(0, 12).map((k) => _s(k, 120)).filter(Boolean);
     // docs/design/UNVERIFIED_SCHEDULE.md

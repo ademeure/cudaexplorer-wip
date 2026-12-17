@@ -1,0 +1,13 @@
+# B's first iteration on lanes 0 to 3, where lane 0 now runs the accumulate (the records only B has)
+# trace_get {"id": "tr_7640ea05ec7bb72fc61f", "iter": "0", "lanes": "0-3", "lines": "112-113"}
+# recorded 2026-10-16 (sm_89 build)
+
+# idx line label iter | lanes 0-3 ('.' inactive, '!' NaN/Inf, '=' one value on every active lane)
+   0 L112 t26 [int] it0 | 0 1 2 3  `t - k`
+   1 L112 t27 [bool] it0 | = True (4 lanes)  `t - k >= 0`
+   2 L113 t28 [int] it0 | = 0 (4 lanes)  `c * K`
+   3 L113 t29 [int] it0 | = 0 (4 lanes)  `c * K + k`
+   4 L113 t30 [float] it0 | = 0.08503590524196625 (4 lanes)  `w[c * K + k]`
+   5 L113 t31 [int] it0 | 0 1 2 3  `i - k`
+   6 L113 t32 [float] it0 | -0.5228989124298096 -1.5300275087356567 -0.5791610479354858 0.8040244579315186  `x[i - k]`
+   7 L113 t33 [float] it0 | -0.04446518421173096 -0.13010726869106293 -0.04924948513507843 0.06837094575166702  `w[c * K + k] * x[i - k]`

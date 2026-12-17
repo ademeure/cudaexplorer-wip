@@ -13,7 +13,7 @@ from rsi_core import toolkit as _toolkit
 from kerneltools._cuda_roots import TOOLKIT_VERSION, numeric_version, system_cuda_roots
 
 __all__ = [
-    "TOOLKIT_VERSION", "CCCL_VERSION", "WHEEL_INDEX", "TOOLKIT_PKGS",
+    "TOOLKIT_VERSION", "CCCL_PIN", "CCCL_VERSION", "WHEEL_INDEX", "TOOLKIT_PKGS",
     "REPLACED_SONAMES", "NVRTC_PKG", "pin_requirements", "pip_install_argv", "package_version",
     "COMPONENT_VERSIONS",
     "verify", "format_report",
@@ -26,8 +26,10 @@ __all__ = [
 ]
 
 
-# CCCL versions independently; cuda_fp16/fp8 need its nv/target headers.
-CCCL_VERSION = os.environ.get("KBOX_CUDA_CCCL_VERSION", "13.3.5.0.6")
+# CCCL versions independently; cuda_fp16/fp8 need its nv/target headers. The pin is the CCCL the CUDA
+# 13.5.0 devel base ships, which the Modal devel images run whatever KBOX_CUDA_CCCL_VERSION says.
+CCCL_PIN = "13.3.5.0.6"
+CCCL_VERSION = os.environ.get("KBOX_CUDA_CCCL_VERSION", CCCL_PIN)
 
 #: NVIDIA's own wheel index (the GA versions are on pypi.org as well).
 WHEEL_INDEX = os.environ.get("KBOX_CUDA_WHEEL_INDEX", "https://pypi.nvidia.com")
@@ -50,8 +52,8 @@ NVRTC_PKG = "nvidia-cuda-nvrtc"
 # Known artifact hashes; an empty expectation requires deliberate remeasurement.
 EXPECTED_TOOL_SHA256 = {
     # ptxas measured 2026-11-07 on three boxes (apt cuda-toolkit-13-5, the same bytes as the redist
-    # archive). verify() checks nvdisasm against the oracle's build, which is 13.5.37 only under the
-    # toolkit epoch 13.5 or KG_ORACLE_BUILD=13.5.37 (rsi_core.toolkit); its hash was measured
+    # archive). verify() checks nvdisasm against the oracle's build (rsi_core.toolkit.ORACLE_VERSION,
+    # 13.5.37 unless an epoch or KG_ORACLE_BUILD moves it); its hash was measured
     # 2026-11-08 on a GPU box (/usr/local/cuda-13.5/bin/nvdisasm), and the 13.5.37 wheel holds the same bytes.
     "13.5.37": {
         "nvdisasm": "3bf19e7ab706ed8f68ecc2403d277b97dc110c52e0ac4c4f0c8eada5f7889c3c",

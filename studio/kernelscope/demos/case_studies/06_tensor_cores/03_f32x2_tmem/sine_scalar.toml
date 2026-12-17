@@ -1,0 +1,15 @@
+# Launch plan for sine_scalar: one thread per frequency w = i * dw, F[i] = the
+# integral of sin(w s) over [0, 1) by the midpoint rule on 4096 points. No
+# input buffer, so the kernel is compute-bound by construction. 8 CTAs of
+# 256 threads per SM: one full wave on the B300 (148 SMs, 64 warps each),
+# 303104 frequencies up to w = 303. sine_scalar and sine_f32x2 take the same
+# arguments, so same_as holds them to the same bytes.
+grid = "8*num_sms"
+block = 256
+readback = { F = 303104 }
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[args]
+F = { fill = "zero", n = 303104 }
+dw = 0.001

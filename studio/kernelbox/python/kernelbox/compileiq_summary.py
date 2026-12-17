@@ -246,7 +246,7 @@ def _rows(cubin_path: str, kernel: str | None):
     data = open(cubin_path, "rb").read()
     text = _se_api.disasm_text(cubin_path, kernel)
     if not text:
-        raise ValueError("the SASS summary needs nvdisasm (CUDA 13.4) on PATH or NVDISASM")
+        raise ValueError("the SASS summary needs nvdisasm (CUDA 13.5, the ISA oracle) on PATH or NVDISASM")
     by_idx = _se_api.disasm_by_idx(text)
     rows = []
     for idx, _off, enc in _se_api.CubinText(data).instructions(kernel):

@@ -329,7 +329,11 @@ def _brief_run(p: dict) -> dict:
                                          p.get("launch_plan_mismatch") or []
                                          if isinstance(m, dict)) or None, _WARNING_MAX),
            "verdict": _at(p, "outcome", "state"),
-           "same_as": _at(p, "same_as", "state"),
+           # same_as "auto" held the run to the last one, whose outputs nobody checked: "identical" is no pass
+           "same_as": ((f"{_at(p, 'same_as', 'state')} (vs the last run, unchecked)"
+                        if _at(p, "same_as", "state") in ("identical", "differ")
+                        else f"{_at(p, 'same_as', 'state')} (auto: not compared, same_as.why says why)")
+                       if _at(p, "same_as", "auto") else _at(p, "same_as", "state")),
            # the determinism check: whether every later run gave the first run's bytes, and which differed
            "repeat": _pick(p.get("repeat"), ("runs", "stable", "unstable", "unstable_globals")),
            # whole buffers kept and hashed ("full"), or only the selection, with how to get them
@@ -397,7 +401,8 @@ def _brief_run(p: dict) -> dict:
     # A buffer over the readback budget is checked whole by checks this server runs, because an
     # MCP agent has no KernelBox tool to send the items to itself. Only a check that covered a
     # buffer whole drops it: a compare row read in full (a packed output's compare reads only
-    # its window), or a same_as that found its digest identical (never a probe it left out).
+    # its window), or a same_as that found its digest identical (never a probe it left out). same_as
+    # "auto" compares with the last run, which nobody checked, so it drops no step.
     rb = [r for r in p.get("readback_truncated") or () if isinstance(r, dict)]
     cut = {str(r.get("name")) for r in rb}
     rows = _at(p, "run", "compare") if p.get("mode") == "compare" else None
@@ -405,7 +410,7 @@ def _brief_run(p: dict) -> dict:
             and (r.get("compared") == "full"
                  or (r.get("compared") == "digest+window" and r.get("digest_equal") is True))}
     sa = p.get("same_as") if isinstance(p.get("same_as"), dict) else {}
-    if sa.get("state") in ("identical", "differ"):
+    if sa.get("state") in ("identical", "differ") and not sa.get("auto"):
         cut -= set(sa.get("compared") or cut) - set(sa.get("differ") or ()) \
             - set(sa.get("unknown") or ()) - set(sa.get("ignored_probes") or ())
     # The plan's [expected] judged on the GPU over every element covered a buffer too: an agent
@@ -721,7 +726,7 @@ def _brief_sweep(p: dict) -> dict:
            "vs_ref_on_this_page": (_vs_ref_counts(p.get("rows")) if p.get("reference")
                                    else None)}
     if isinstance(p.get("rows"), list):
-        # task 002: an agent at detail "brief" found the rows only by trying get_page /rows
+        # an agent study: an agent at detail "brief" found the rows only by trying get_page /rows
         out["rows_get"] = (f"{len(p['rows'])} rows are this reply's rows: whole at detail "
                            "\"standard\" or \"full\", and at \"brief\" get_page "
                            "{handle: omitted.handle, path: \"/rows\"} reads them")
@@ -1145,7 +1150,7 @@ def _standard(payload: dict, head: dict, tool: str, nbytes, hold, *,
 def _point_brief_at_whole(out: dict, key: str) -> None:
     """At detail "brief", ``out[key]`` rides whole beside the brief, so the brief's copy (its first
     _ROLE_MAX chars, about 600 bytes a run) becomes a pointer that keeps the copy's head words:
-    task 002 measured a brief run reply at about 2.5k tokens. Only a copy of that very text, and
+    an agent study measured a brief run reply at about 2.5k tokens. Only a copy of that very text, and
     only when the pointer is shorter."""
     b, whole = out.get("brief"), out.get(key)
     cut = b.get(key) if isinstance(b, dict) else None

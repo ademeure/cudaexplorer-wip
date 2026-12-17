@@ -1,0 +1,332 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "vec_rms"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "01_shapes_points.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "shapes_points",
+   "what": "the evaluated plan: the default shape, every point (declared and generated) and the sweep's list"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "vec_rms",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "02_shapes_run_default.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "shapes_run_default",
+   "what": "a run with no shape: the default point, check (n = 1000, one block)"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "vec_rms",
+     "gpu_type": "L4",
+     "shape": "big"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_shapes_run_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "shapes_run_big",
+   "what": "the same run at shape big (n = 2^26): counts, grid and fills follow the point; timed"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "vec_rms",
+     "gpu_type": "L4",
+     "quick": true,
+     "shape": "big",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_shapes_ktime_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "shapes_ktime_big",
+   "what": "ktime at shape big: the Warp Timeline follows the point too"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "vec_rms",
+     "gpu_type": "L4",
+     "shape": "huge"
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "05_shapes_no_such_shape.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "shapes_no_such_shape",
+   "what": "a shape the plan does not have: refused before anything runs, with the list"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "function": "vec_rms",
+     "gpu_type": "L4",
+     "limit": 6
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "06_sweep_all.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "sweep_all",
+   "what": "the sweep: every generated point in one dispatch, a verdict and a time each"
+  },
+  {
+   "call": {
+    "args": {
+     "limit": 8,
+     "offset": 6,
+     "sweep_id": "sw_a2a96f939c334da4"
+    },
+    "tool": "sweep_get"
+   },
+   "device": null,
+   "file": "07_sweep_page.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "sweep_page",
+   "what": "sweep_get: the rows the reply left out, read from the stored sweep"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "vec_rms",
+     "source": "# Launch plan for vec_rms (docs/PLAN_SWEEPS.md): rms = sqrt(mean(x * x)), one vector.\ngrid = \"min(ceil_div(n, 1024), 1024)\"   # 4 elements a thread, at most 1024 blocks\nblock = 256\natol = 0\nrtol = 1e-6\noutputs = [\"rms\"]                       # partial and done are work space\ndefault_shape = \"check\"                 # what a verb with no `shape` runs\n\n[dims]\nn = 1048576\n\n[args]\nx = { fill = \"const\", n = \"n\", value = 2.0 }   # every x is 2.0: the RMS is 2.0 at any n\npartial = { fill = \"zero\", n = 1024 }           # one partial sum per block (grid <= 1024)\ndone = { fill = \"zero\", n = 1 }                 # blocks finished; the last block resets it\nrms = { fill = \"zero\", n = 1 }\nn = \"n\"\n\n[expected]\nrms = [2.0]                             # one value, so it judges every size\n\n[shapes.check]                          # one block, a partial one: the edge cases\nn = 1000\n\n[shapes.big]                            # 256 MB of x: the size that is timed\nn = 67108864\n\n[sweep]\npoints = []                             # no declared shape: only the generated points\nproduct = { n = [1024, 4096, 16384, 65536, 262144, 1048576, 4194304, 16777216, 67108864] }\ndraw = { seed = \"lesson\", n = { range = [1000, 50000000], count = 3 } }   # held-out odd sizes\nmax_points = 8\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "08_sweep_too_many_points.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "sweep_too_many_points",
+   "what": "max_points = 8 under a 12-point sweep: the save is refused"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "row_sum",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_bench_first.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bench_first",
+   "what": "one plain run: its digests are what every timed run below is held to"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "row_sum",
+     "gpu_type": "L4",
+     "same_as": "rn_64da00b86fee7509ea97f299",
+     "sol": {
+      "bytes": 67174400
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_bench_tree.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bench_tree",
+   "what": "A, timed and checked against the reference bytes: median, spread, iterations, sol's share of the DRAM roof"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": {
+      "benchtime": 0.2,
+      "l2_start": "warm",
+      "warmup": 10
+     },
+     "detail": "standard",
+     "function": "row_sum",
+     "gpu_type": "L4",
+     "same_as": "rn_64da00b86fee7509ea97f299"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_bench_tree_warm.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bench_tree_warm",
+   "what": "bench options: 0.2 s of timed launches after 10 warmups, each from a warm L2; vs_previous against the last run"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "row_sum_shfl",
+     "gpu_type": "L4",
+     "same_as": "rn_64da00b86fee7509ea97f299",
+     "sol": {
+      "bytes": 67174400
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "12_bench_shfl.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "bench_shfl",
+   "what": "B, the shuffle candidate, held to A's reference bytes across kernels and timed"
+  },
+  {
+   "call": {
+    "args": {
+     "vs": [
+      "rn_9f210b58f060ccc1d7f1f9eb",
+      "rn_bf560f7ca3d1aed0f4fd8574"
+     ]
+    },
+    "tool": "bench_ledger"
+   },
+   "device": null,
+   "file": "13_ledger_vs.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "ledger_vs",
+   "what": "bench_ledger vs: B's stored time judged against A's, two kernels, no GPU work"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "row_sum"
+     },
+     "b": {
+      "function": "row_sum_shfl"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_ledger_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "ledger_pair",
+   "what": "bench_pair: row_sum against row_sum_shfl in one dispatch on one board, 4 ABBA rounds, B's y held to A's"
+  },
+  {
+   "call": {
+    "args": {
+     "version": "current"
+    },
+    "tool": "ref_set"
+   },
+   "device": null,
+   "file": "15_ledger_pin.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "ledger_pin",
+   "what": "ref_set: pin the current version (A as it is) as the reference before changing it"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "01_running/02_shapes_and_timing/shapes_and_timing.cu": {
+       "$source": [
+        {
+         "new": "    for (int o = 16; o > 0; o >>= 1) v += __shfl_down_sync(0xffffffffu, v, o);  // warp: 5 shuffles\n    if ((threadIdx.x & 31) == 0) s[threadIdx.x >> 5] = v;                        // a partial per warp\n    __syncthreads();                                                             // the one barrier\n    if (threadIdx.x < 32) {                                                      // warp 0 adds them\n        v = threadIdx.x < blockDim.x / 32 ? s[threadIdx.x] : 0.0f;\n        for (int o = 16; o > 0; o >>= 1) v += __shfl_down_sync(0xffffffffu, v, o);\n        if (threadIdx.x == 0) y[blockIdx.x] = v;\n    }\n",
+         "old": "    s[threadIdx.x] = v;\n    __syncthreads();\n    for (int k = blockDim.x / 2; k > 0; k >>= 1) {         // the tree: halve, add, barrier\n        if (threadIdx.x < k) s[threadIdx.x] += s[threadIdx.x + k];\n        __syncthreads();\n    }\n    if (threadIdx.x == 0) y[blockIdx.x] = s[0];\n"
+        }
+       ]
+      }
+     },
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "01-02_shapes_and_timing"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "16_ledger_adopt.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "ledger_adopt",
+   "what": "project_build {files}: this file with A's tree replaced by B's reduction, built as a new version of the target (row_sum changed, row_sum_shfl as it was)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_sum",
+     "gpu_type": "L4"
+    },
+    "tool": "ref_compare"
+   },
+   "device": null,
+   "file": "17_ledger_ref_compare.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "ledger_ref_compare",
+   "what": "ref_compare: the pinned row_sum against the adopted one as one bench_pair, 4 ABBA rounds, b's outputs held to a's"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_sum",
+     "limit": 4
+    },
+    "tool": "bench_ledger"
+   },
+   "device": null,
+   "file": "18_ledger_text.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "ledger_text",
+   "what": "the ledger's text form: a summary line per board and function, then row_sum's newest timed rows"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "01-02_shapes_and_timing",
+ "recorded": "2026-10-19",
+ "schema": "kscope-lesson-captures@1"
+}

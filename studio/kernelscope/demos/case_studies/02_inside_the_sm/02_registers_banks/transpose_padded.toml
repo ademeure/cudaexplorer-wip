@@ -1,0 +1,34 @@
+# Launch plan for transpose_padded: NCHW to NHWC, f32, one 32 x 32 tile per
+# CTA (32 channels x 32 pixels), 32 x 8 threads. The three transpose kernels
+# take the same plan, so their outputs compare bit for bit (a transpose is a
+# permutation, so atol is 0).
+#   check (the default shape): a ResNet stem activation, N 8, C 64, 56 x 56,
+#     6.4 MB in and 6.4 MB out. The bench starts from a warm L2, as if the
+#     layer before had just written x (6.4 MB fits the L4's 48 MB L2), and
+#     times 20 launches back to back per sample, so the L4's 1.024 us timer
+#     step does not round a 10 us kernel.
+#   big: N 64, 51 MB in and 51 MB out, past the L2. Add bench {l2_start:
+#     "full-clean"} to any run to start from DRAM instead.
+grid = "(HW / 32, C / 32, N)"                # C and HW must be multiples of 32
+block = [32, 8, 1]
+atol = 0
+rtol = 0
+bench = { benchtime = 0.3, l2_start = "warm", launches = 20 }
+trace = { warp = 0 }
+
+[dims]
+N = 8
+C = 64
+HW = 3136                                     # 56 x 56 pixels
+
+[args]
+x = { fill = "randn", n = "N * C * HW", seed = 13 }
+y = { fill = "zero", n = "N * C * HW" }
+C = "C"
+HW = "HW"
+
+[shapes.check]
+N = 8
+
+[shapes.big]
+N = 64

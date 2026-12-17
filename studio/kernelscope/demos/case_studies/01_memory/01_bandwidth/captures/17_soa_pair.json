@@ -1,0 +1,155 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "step_aos_fields"
+   },
+   "b": {
+    "function": "step_soa"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "each",
+   "vouch": {
+    "plan": "check"
+   },
+   "work": "differs"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 2065.663993358612,
+  "/b/median_us": 1776.3840556144714,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 10,
+   "same_gpu": true
+  },
+  "/outputs/state": "ran",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -14.0719372254622,
+  "/timing/noise_pct": 0.3491574002957305,
+  "/timing/vouch_caveat": "a's and b's outputs were checked at plan check (pf: 64 elements) on a and plan check (x: 8 elements, y: 8 elements and 4 more) on b by the same cubins, untimed, in this dispatch, not at the timed plan main (pf: 67,108,864 elements) on a and plan main (x: 8,388,608 elements, y: 8,388,608 elements and 4 more) on b",
+  "/timing/vouched": [
+   "a",
+   "b"
+  ],
+  "/timing/work_caveat": "the two sides do different work (pf (only a has it), x (only b has it), y (only b has it), z (only b has it), inv_m (only b has it), vx (only b has it), vy (only b has it), vz (only b has it) differ), and the request said work: \"differs\": the call compares two whole-kernel times on one board, not one task done two ways",
+  "/timing/work_differs": [
+   "pf",
+   "x",
+   "y",
+   "z",
+   "inv_m",
+   "vx",
+   "vy",
+   "vz"
+  ],
+  "/vouch": {
+   "a": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "pass"
+    },
+    "plan": {
+     "hash8": "4ea45ece",
+     "name": "check"
+    },
+    "sizes": [
+     [
+      "pf",
+      64
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "pf",
+      67108864
+     ]
+    ],
+    "vouched": true
+   },
+   "b": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "pass"
+    },
+    "plan": {
+     "hash8": "029dc124",
+     "name": "check"
+    },
+    "sizes": [
+     [
+      "x",
+      8
+     ],
+     [
+      "y",
+      8
+     ],
+     [
+      "z",
+      8
+     ],
+     [
+      "vx",
+      8
+     ],
+     [
+      "vy",
+      8
+     ],
+     [
+      "vz",
+      8
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "x",
+      8388608
+     ],
+     [
+      "y",
+      8388608
+     ],
+     [
+      "z",
+      8388608
+     ],
+     [
+      "vx",
+      8388608
+     ],
+     [
+      "vy",
+      8388608
+     ],
+     [
+      "vz",
+      8388608
+     ]
+    ],
+    "vouched": true
+   },
+   "mode": "each"
+  }
+ },
+ "step": "soa_pair",
+ "what": "SoA against AoS on one board, with work: \"differs\" and a vouch: each side's own cubin also runs its check plan's eight particles in the same dispatch, so the pair can call"
+}

@@ -1,0 +1,115 @@
+{
+ "call": {
+  "args": {
+   "function": "row_cumsum"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/on_run": {
+   "action": "use"
+  },
+  "/plans": [
+   {
+    "evaluated": true,
+    "format": "toml",
+    "hash8": "4f12ffdc",
+    "name": "main",
+    "path": "<path>"
+   }
+  ],
+  "/resolved/args": [
+   {
+    "count": 16,
+    "elem": "f32",
+    "fill": {
+     "pattern": "seq",
+     "wrap": 8
+    },
+    "fill_digest": "blake3:dbfded03cc343d9061717b8ee63b171da7acb8bdf6043229e1f11d55c22c5566",
+    "kind": "buffer",
+    "name": "x",
+    "param": 0,
+    "read_back": 16,
+    "role": "input"
+   },
+   {
+    "count": 2,
+    "elem": "f32",
+    "fill": {
+     "pattern": "constant",
+     "value": 1000
+    },
+    "fill_digest": "blake3:63c32f0e11a1263aa99979d4727b0758654a648071530a15eb9fb6b352e92ac3",
+    "kind": "buffer",
+    "name": "carry",
+    "param": 1,
+    "role": "input"
+   },
+   {
+    "count": 16,
+    "elem": "f32",
+    "expected": {
+     "atol": 0.0,
+     "dataset": "ref_y",
+     "path": "row_cumsum.inputs.h5",
+     "rtol": 0.0
+    },
+    "fill": {
+     "pattern": "zero"
+    },
+    "kind": "buffer",
+    "name": "y",
+    "param": 2,
+    "read_back": 16,
+    "role": "output",
+    "tol": {
+     "atol": 0.0,
+     "rtol": 0.0
+    }
+   },
+   {
+    "elem": "i32",
+    "kind": "scalar",
+    "name": "cols",
+    "param": 3,
+    "role": null,
+    "value": 8
+   }
+  ],
+  "/resolved/block": "cols",
+  "/resolved/dims": {
+   "cols": 8,
+   "rows": 2
+  },
+  "/resolved/grid": "rows",
+  "/resolved/outputs": [
+   "y"
+  ],
+  "/resolved/readback": {
+   "x": 16,
+   "y": 16
+  },
+  "/resolved/shmem": "cols * 4",
+  "/summary": {
+   "bench": false,
+   "block": "cols",
+   "buffers": 3,
+   "cooperative": false,
+   "expected": [
+    "y"
+   ],
+   "format": "toml",
+   "gpu_type": null,
+   "grid": "rows",
+   "notes": [],
+   "shmem": "cols * 4",
+   "warp": null
+  }
+ },
+ "step": "cumsum_saved",
+ "what": "the saved plan, evaluated: each buffer's count and fill recipe, the dims, what a run will do with it"
+}

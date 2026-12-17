@@ -1,0 +1,77 @@
+{
+ "call": {
+  "args": {
+   "fields": [
+    "latency.model",
+    "latency.block_model",
+    "latency.classes.memory_global",
+    "latency.classes.fma",
+    "latency.classes_source",
+    "latency.cache_levels",
+    "latency.cannot_say",
+    "latency.disclaimer"
+   ],
+   "function": "exp2_poly"
+  },
+  "tool": "artifact_slice"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-12-14",
+ "reply": {
+  "/functions/exp2_poly/latency": {
+   "block_model": "isolated: every block starts at cycle 0 with a clear scoreboard \u2014 a wait whose setter is outside the block costs 0 here; when a validated value trace pinned the warp's executed block sequence, the additive `path` key carries the chained whole-path evaluation",
+   "cache_levels": {
+    "baseline": "l2",
+    "class": "memory_global",
+    "levels": {
+     "dram": {
+      "available": true,
+      "completion": 507,
+      "label": "DRAM (256MB-footprint chase)",
+      "load_width_cost": false,
+      "provenance": "seed:sass_isa sm_120 silicon dram_lat.json \u2014 authored LDG chase, 256MB footprint 506.6 cy (1GB far-page 908.4); NOT measured on this machine's Stage-1 harness",
+      "read_release": 25
+     },
+     "l1": {
+      "available": false,
+      "label": "L1 hit",
+      "load_width_cost": true,
+      "refusal": "no reliable L1-hit number: sass_isa silicon reports 36-42 cy but as a width-dependent RANGE (LDG.E 36 / .64 38 / .128 42), and this repo's own Stage-1 <<<1,32>>> chase could not pin L1 (a single block is not pinned to the SM that ran the warmup, so the chase mostly L1-misses) \u2014 refusing to invent a single number; see work/calibration/<arch>.json measurements.ldg_l1 when present"
+     },
+     "l2": {
+      "available": true,
+      "completion": 347,
+      "label": "L2 hit (baseline)",
+      "load_width_cost": false,
+      "provenance": "measured:sass_isa sm_120a silicon ingest (mem_lat_width.json L2 (4MB) LDG.E/.64/.128 = 346.1/347.5/351.9 -> median; ASSUMES L2 hit (L1 36-42, DRAM 507-908 measured) \u2014 cache level is a model input); read_release 25 retained from seed (not measured by the suite)",
+      "read_release": 25
+     }
+    },
+    "note": "These are calibration inputs for memory_global. The model accepts a 32-bit global load latency in cycles and adds the measured LDG width cost."
+   },
+   "cannot_say": [
+    "multi-warp overlap / occupancy unless modeled with warps > 1",
+    "cache behavior: global-load latency is a model input, not a cache prediction",
+    "cross-block scoreboard state in blocks[] (see block_model; path carries it across the executed sequence)"
+   ],
+   "classes": {
+    "fma": {
+     "completion": 4,
+     "provenance": "measured:sass_isa sm_120a silicon ingest (median of 19 opcode rows 4..4 from latency_m1.json + sass_latency_m2.json, e.g. latency_m1.json FADD=4)",
+     "read_release": null
+    },
+    "memory_global": {
+     "completion": 347,
+     "provenance": "measured:sass_isa sm_120a silicon ingest (mem_lat_width.json L2 (4MB) LDG.E/.64/.128 = 346.1/347.5/351.9 -> median; ASSUMES L2 hit (L1 36-42, DRAM 507-908 measured) \u2014 cache level is a model input); read_release 25 retained from seed (not measured by the suite)",
+     "read_release": 25
+    }
+   },
+   "classes_source": "sass_isa silicon-derived seed table (no Stage-1 calibration file for this arch; unmeasured classes keep their labeled estimates)",
+   "disclaimer": "Single-warp SM Latency Model from the compiler's schedule \u2014 exact where measured, class-estimated where unmeasured, blind to occupancy unless warps > 1 is asked.",
+   "model": "SM Latency Model per basic block (pipemodel.analyze)"
+  }
+ },
+ "step": "exp_stored",
+ "what": "the latency section the build stored: its class table (with provenance), the cache levels it offers, what it cannot say"
+}

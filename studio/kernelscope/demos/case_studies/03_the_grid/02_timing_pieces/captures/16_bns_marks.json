@@ -1,0 +1,59 @@
+{
+ "call": {
+  "args": {
+   "function": "bn_grid_sync"
+  },
+  "tool": "ktime_marks"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-19",
+ "reply": {
+  "/counts": {
+   "placed": 2,
+   "timed": 2,
+   "total": 2
+  },
+  "/marks": [
+   {
+    "at": "0x5e0",
+    "id": "c9",
+    "kind": "mark",
+    "name": "grid_sync",
+    "note": "line 423 emitted no row of its own: it is an inlined call, so the mark is before the callee's first row (cooperative_groups.h:179)",
+    "origin": {
+     "file": "03_the_grid/02_timing_pieces/timing_pieces.cu",
+     "line": 422,
+     "next_line": 423
+    },
+    "row": 94,
+    "source": "cuda",
+    "status": "placed",
+    "text": "ISETP.NE.U32.AND P0, PT, RZ, c[0x0][0x90], PT"
+   },
+   {
+    "at": "0xa20",
+    "coverage": {
+     "fired": 406,
+     "note": "406 of 464 warps reached it in capture rn_649dcf771e36c0822d580aa0; the others never ran its row",
+     "run_id": "rn_649dcf771e36c0822d580aa0",
+     "warps": 464
+    },
+    "id": "c10",
+    "kind": "mark",
+    "name": "phase2",
+    "origin": {
+     "file": "03_the_grid/02_timing_pieces/timing_pieces.cu",
+     "line": 426,
+     "next_line": 427
+    },
+    "row": 162,
+    "source": "cuda",
+    "status": "placed",
+    "text": "@P0 BRA `(.L_x_14)"
+   }
+  ]
+ },
+ "step": "bns_marks",
+ "what": "where the two marks around grid.sync() landed"
+}

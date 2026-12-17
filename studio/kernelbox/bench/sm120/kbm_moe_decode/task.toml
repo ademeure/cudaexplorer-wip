@@ -1,0 +1,89 @@
+# kbm_moe_decode: the MoE of one Kimi-Linear block of KernelBench-Mega,
+# for one token (a KernelScope launch plan; studio/kernelscope/docs/
+# PLAN_TASKS.md). A component of the megakernel (kbm02_kimi_linear_decode).
+#
+# x[2304] bf16 (the RMS-normed hidden) -> out[2304] bf16. A bf16 router
+# (router_w [2304, E], N(0, 0.02)), softmax, the top 8 renormalized x 2.446,
+# 8 routed SwiGLU experts plus 1 shared (2304 -> 1024 -> 2304), all W4A16
+# (AWQ int4, per-128 bf16 scales and zero-points, seed_patterns u4_awq):
+# gate|up of all E + 1 experts stacked along N in one triple (expert e:
+# columns [2048 e, 2048 e + 2048), gate first; e = E is the shared one),
+# down of all E + 1 stacked along K in another (expert e: rows [1024 e,
+# 1024 e + 1024)). ws is the kernel's workspace (never checked). ref.py
+# has the math and the tie guard: where the 8th largest logit has
+# neighbours within a bf16 step, every admissible routing's output passes.
+
+grid = "2 * num_sms"
+block = 256
+cooperative = true
+outputs = ["out"]
+default_shape = "check_e16"
+# float32 emulations of two kernels (dequantizing like upstream or
+# exactly; routing ties to the lower id) against the float64 reference, 4
+# salts x every variant: within 4.8e-3 + 2% (x8: 0.5). A router logit one
+# bf16 step off moves the expert weights a little without changing the
+# routing (test_bench_kbm); the atol covers that too, and sits under the
+# output's median 0.31
+atol = 0.02
+rtol = 2e-2
+
+[args]
+x = { fill = "randn", n = 2304, seed = 9301 }
+router_w = { fill = "randn", n = "2304 * E", seed = 9302, std = 0.02 }
+gu_w_q = { fill = "u4_awq", n = "1152 * (E + 1) * 2048", seed = 9303, pair = 96, cols = "(E + 1) * 2048", group = 128, std = 0.02 }
+gu_scales = { fill = "u4_awq_scales", n = "18 * (E + 1) * 2048", seed = 9303, pair = 96, cols = "(E + 1) * 2048", group = 128, std = 0.02 }
+gu_zeros = { fill = "u4_awq_zeros", n = "18 * (E + 1) * 2048", seed = 9303, pair = 96, cols = "(E + 1) * 2048", group = 128, std = 0.02 }
+dn_w_q = { fill = "u4_awq", n = "(E + 1) * 512 * 2304", seed = 9304, pair = 97, cols = 2304, group = 128, std = 0.02 }
+dn_scales = { fill = "u4_awq_scales", n = "(E + 1) * 8 * 2304", seed = 9304, pair = 97, cols = 2304, group = 128, std = 0.02 }
+dn_zeros = { fill = "u4_awq_zeros", n = "(E + 1) * 8 * 2304", seed = 9304, pair = 97, cols = 2304, group = 128, std = 0.02 }
+out = { fill = "zero", n = 2304 }
+ws = { fill = "zero", n = 97024 }
+n_exp = "E"
+
+# check shapes, on every variant: 16 experts (top 8 of 16) keeps the
+# host's weight draw small; the targets' 64 is checked on its args
+[shapes.check_e16]
+E = 16
+
+[shapes.e64]
+target = true
+check = "args"
+E = 64
+note = "KernelBench-Mega's n_experts"
+
+[task]
+name = "kbm_moe_decode"
+summary = "KernelBench-Mega Kimi-Linear block: the MoE for one token (bf16 router, top 8 of E renormalized, 8 routed + 1 shared W4A16 SwiGLU experts; a tie guard admits every routing a near-tie allows)"
+arch = "sm_120a"
+entry = "kbm_moe_decode"
+
+[task.check]
+reference = "ref.py:kbm_moe_decode"
+scratch = ["ws"]
+input_variants = [
+  { variant = "randn*8", inputs = ["x"] },
+  { name = "router_tie", build = "router_tie" },
+  { name = "frac_zeros", args = { gu_w_q = { fill = "u4_awq", n = "1152 * (E + 1) * 2048", seed = 9303, pair = 96, cols = "(E + 1) * 2048", group = 128, std = 0.02, frac = true }, gu_scales = { fill = "u4_awq_scales", n = "18 * (E + 1) * 2048", seed = 9303, pair = 96, cols = "(E + 1) * 2048", group = 128, std = 0.02, frac = true }, gu_zeros = { fill = "u4_awq_zeros", n = "18 * (E + 1) * 2048", seed = 9303, pair = 96, cols = "(E + 1) * 2048", group = 128, std = 0.02, frac = true }, dn_w_q = { fill = "u4_awq", n = "(E + 1) * 512 * 2304", seed = 9304, pair = 97, cols = 2304, group = 128, std = 0.02, frac = true }, dn_scales = { fill = "u4_awq_scales", n = "(E + 1) * 8 * 2304", seed = 9304, pair = 97, cols = 2304, group = 128, std = 0.02, frac = true }, dn_zeros = { fill = "u4_awq_zeros", n = "(E + 1) * 8 * 2304", seed = 9304, pair = 97, cols = 2304, group = 128, std = 0.02, frac = true } } },
+]
+variant_tol = { "randn*8" = { atol = 1.5 } }
+
+[task.sol]
+# the router, the gate|up and down weights of the 9 experts a token runs
+# (codes, scales and zeros), x; out written. The routed experts change
+# with the token; their bytes do not.
+bytes = "2304 * E * 2 + 9 * (1152 * 2048 + 18 * 2048 * 4) + 9 * (512 * 2304 + 8 * 2304 * 4) + 2304 * 2 + 2304 * 2"
+streamed = "2304 * E * 2 + 9 * (1152 * 2048 + 18 * 2048 * 4) + 9 * (512 * 2304 + 8 * 2304 * 4) + 2304 * 2"
+written = "2304 * 2"
+flops = "2 * 2304 * E + 9 * (2 * 2304 * 2048 + 2 * 1024 * 2304)"
+peak_bw = "gddr7"
+peak_flops = "fp32"
+
+[task.timing]
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/mega/problems/02_kimi_linear_decode"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

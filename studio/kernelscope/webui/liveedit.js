@@ -161,7 +161,7 @@
   // build while auto is on (armedNow). The launch pane's buttons never write it. `time` forces the plan's
   // bench, `run` forces it off, as their own buttons do.
   const AUTORUN_MODES = UICaps.caps.autorun_modes;
-  // The source strip's `then` select (#edAutoRun, docs/ITERATE_UX_R2.md), stored
+  // The source strip's `then` select (#edAutoRun, studio/kernelscope/docs/LIVE_LOOP.md), stored
   // as lps2 `autorun`. "last" repeats the last GPU action a person started,
   // resolved at each read (armedNow) so consumers see a real verb.
   // "perf" (multi-perf) runs perf.steps in order, "all" (everything) every capture this serve offers (livearmed.js
@@ -216,7 +216,17 @@
   // backend: the page adds no wait of its own. The delay is at least AUTO_MIN_S, the setting's own
   // minimum (settings.js edit.idleSeconds), which this clamp repeats for a value that reaches S.autoN another way.
   const AUTO_MIN_S = KSettings.spec("edit.idleSeconds").min;
-  const autoDelayMs = () => 1000 * Math.max(AUTO_MIN_S, Number(S.autoN) || AUTO_MIN_S);
+  // The default delay, 0.2 s, holds where a newer edit can cancel the build it fires and keep the worker
+  // (livebuild.js busyAutoKeepsWorker). An automatic build in a project, or one that starts a GPU operation (an early
+  // run, or phase A's own run or profile), could only be cancelled by killing its worker, which cancelStaleAuto skips
+  // under STALE_MIN_MS, so a pause in typing would save the half-typed text as a version and run it. After such a
+  // build of this document (S.DOC.autoKeepsWorker false) the default waits AUTO_QUIET_MS, the old default, as it did.
+  // A delay the person set is always kept.
+  const AUTO_QUIET_MS = 500;
+  const autoDelayMs = () => {
+    const ms = 1000 * Math.max(AUTO_MIN_S, Number(S.autoN) || AUTO_MIN_S);
+    return S.DOC.autoKeepsWorker === false && KSettings.isDefault("edit.idleSeconds") ? Math.max(ms, AUTO_QUIET_MS) : ms;
+  };
   // how often a due automatic build looks again for the op in flight to end: one frame
   const AUTO_RECHECK_MS = 16;
   // the last edit's instant: the delay counts from it, so a re-arm (auto turned on, the delay changed, a cancel
@@ -1498,12 +1508,25 @@
       body: JSON.stringify({ name: S.busyAutoName, grace: 2 })
     }).catch(() => {});             // the op's own outcome renders either way
   }
+  // The text is back to what its last build compiled (an undo of a typo, say). No build comes for a clean editor, so a
+  // compile error of other text would stay on screen describing nothing: it goes, with its markers and its status
+  // line. An error of this very text stays, and so does an inline SASS error, whose pane shows the unpatched rows.
+  // Only this document's markers go (another kernel's current error keeps its own), and the status line only while it
+  // is still the one the error set: a newer failure ("GPU unavailable") stays.
+  function liftOutdatedError() {
+    const ce = S.DOC.compileError;
+    if (!ce || ce.kind === "inline-sass" || !T.outcomeStaleWhy(S.DOC.compileErrorSource, true)) return;
+    SrcView.clearMarkersOf(S.DOC.file + "::");
+    const own = S.DOC.statusSeq === S.DOC.compileErrorStatusSeq;
+    setCompileErr(null);
+    if (S.DOC.statusKind === "bad" && own) resetStatusToCurrent();
+  }
   function onModelChange(k) {
     if (!S.DOC.file || typeof k !== "string") return;
     if (k.indexOf(S.DOC.file + "::") !== 0 || k.indexOf("::lib::") >= 0) return;
     const was = S.DOC.dirty;
     computeDirty();
-    if (S.DOC.dirty) { S.editAt = performance.now(); cancelStaleAuto(); armAuto(); } else cancelAuto();
+    if (S.DOC.dirty) { S.editAt = performance.now(); cancelStaleAuto(); armAuto(); } else { cancelAuto(); liftOutdatedError(); }
     if (guestBuilds()) KBrowserKernel.keepSource(textNow(S.DOC.paths[0]));
     // Per-tab dirty dots follow every keystroke, not only transitions.
     if (S.DOC.dirty === was) dirtyCbs.forEach(f => { try { f(S.DOC.dirty); } catch (e) { /* cb */ } });
@@ -1656,7 +1679,7 @@
   }
 
   Object.assign(T, { $, AUTORUN_MODES, DIRTY_HTML, ERR_RE, IDLE_HTML, _statusChildren,
-    AUTO_RECHECK_MS, archTarget, armedNow, sharedNow, autoBag, autoDelayMs, autoTraces, buildArchNow, cancelAuto, cancelSassInput, computeDirty,
+    AUTO_QUIET_MS, AUTO_RECHECK_MS, archTarget, armedNow, sharedNow, autoBag, autoDelayMs, autoTraces, buildArchNow, cancelAuto, cancelSassInput, computeDirty,
     dirtyExtras, editable, editorTexts, runnable, esc, lastRec, lsGet, lsSet, noteFork, paintButtons,
     paintMode, recompiled, resolveTargetArch, sameSubject, sanitizeName, saveExtraFiles,
     shotLive, splitModeBody, textNow, verifyScope });
@@ -1673,6 +1696,7 @@
     // The Compiler card no longer holds a refused edit, so the strip stops saying that it does.
     cardSettled() { if (S.DOC.statusKind === "card-refused") resetStatusToCurrent(); },
     AUTO_MIN_S,
+    autoDelayMs,       // tests + console: the idle delay the next automatic build waits
     register, setKernel, openFile, fileModel, pickGuestArch,
     workingTexts, dropWorkingEdits, putBack,
     forceInlineSass,
@@ -1772,7 +1796,7 @@
     // The main document's model key (look mode: the frozen one's): write the main source there, never the focused tab.
     mainDocKey: () => (S.DOC.file ? S.DOC.key(S.DOC.paths[0] || "") : null),
     // The one accepted spelling of a name: a build's record is keyed by it, or the
-    // flags land one directory away from the build (docs/LAUNCH_UX.md).
+    // flags land one directory away from the build (studio/kernelscope/docs/LAUNCH_SETTINGS.md).
     sanitizeName,
     archTarget,
     // A build body under the person's Split mode (its verify): splitModeBody, and splitModeBodyFor(op, body) for an op

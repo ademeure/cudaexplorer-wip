@@ -1,0 +1,20 @@
+# Named plan "pair" for mxfp8_shfl: the main plan at 128M values (512 MiB in), half of
+# shape big, for the bench_pair steps. A pair holds both sides' buffers at once, under
+# the serve's 2 GiB per-run cap (KSCOPE_RUN_MAX_TOTAL_BYTES), and two sides at 256M
+# values would need about 2.58 GiB, so they refuse with pair_inputs_too_large. Here a
+# side is about 660 MiB. 128M values are still far past the B300's L2.
+grid = "ceil_div(n, 256)"
+block = 256
+readback = { q = 4096, scale = 128, amax = 128 }
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+n = 134217728
+
+[args]
+x = { fill = "randn", n = "n" }
+q = { fill = "zero", n = "n" }
+scale = { fill = "zero", n = "n / 32" }
+amax = { fill = "zero", n = "n / 32" }
+n = "n"

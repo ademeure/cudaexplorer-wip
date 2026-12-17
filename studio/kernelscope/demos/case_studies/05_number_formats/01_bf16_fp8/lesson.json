@@ -1,0 +1,592 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "bf16 and FP8 storage: where to round, and what a scale buys",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "two kernels in one file on the same inputs",
+    "run {same_as}: differ",
+    "h5_diff of two runs' outputs (exact, worst, ULP)",
+    "run {capture: \"both\"}: input and output in one .h5",
+    "h5_diff and h5_accuracy of an output against its own input",
+    "sass_trace as bf16x2 and as hex",
+    "CUDA trace of a warp reduction",
+    "plan shapes and dtype retyping",
+    "bench + sol, bench_pair outputs \"same\" with a vouch at a named plan"
+  ],
+  "hardware": [
+    "bf16 -> f32 as one PRMT",
+    "F2FP.BF16.F32.PACK_AB (cvt.rn.bf16x2.f32)",
+    "packed bf16 math (HFMA2.BF16_V2)",
+    "double rounding",
+    "FP8 E4M3 and E5M2 converts (F2FP.SATFINITE ... PACK_AB_MERGE_C, F2FP ... UNPACK_B)",
+    "per-vector scales, satfinite, subnormals",
+    "memory-bound kernels: bytes, not instructions"
+  ],
+  "steps": [
+    {
+      "id": "f32w_rows",
+      "what": "the one-rounding norm by opcode: the weights unpacked (PRMT) and multiplied in f32, 8 packs at the store",
+      "tool": "sass_range",
+      "args": {
+        "function": "rmsnorm_bf16_f32w",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/F2FP.BF16.F32.PACK_AB",
+          "equals": 8
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "f32w_run",
+      "what": "a run at the check shape: y read back whole into the run's .h5",
+      "tool": "run",
+      "args": {
+        "function": "rmsnorm_bf16_f32w",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/launch",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "bf16x2_rows",
+      "what": "the two-rounding norm by opcode: 8 HFMA2.BF16_V2 and no weight unpacks",
+      "tool": "sass_range",
+      "args": {
+        "function": "rmsnorm_bf16x2",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/HFMA2.BF16_V2",
+          "equals": 8
+        },
+        {
+          "at": "/opcodes/F2FP.BF16.F32.PACK_AB",
+          "equals": 8
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bf16x2_run",
+      "what": "the same inputs through the two-rounding norm: same_as says the outputs differ",
+      "tool": "run",
+      "args": {
+        "function": "rmsnorm_bf16x2",
+        "detail": "standard",
+        "same_as": {
+          "$from": "f32w_run",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "differ"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "bf16x2_diff",
+      "what": "h5_diff of the two outputs, the one-rounding norm as the reference: how many differ, and by how much",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "bf16x2_run",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "f32w_run",
+          "at": "/h5_path"
+        },
+        "atol": 0,
+        "rtol": 0.0079,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        },
+        {
+          "at": "/n",
+          "equals": 1048576
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/exact",
+          "/max_abs",
+          "/mean_abs",
+          "/max_rel",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "bf16x2_trace",
+      "what": "the SASS trace of warp 0, lane 0, as bf16x2: the loads, the packs and the bf16 multiplies",
+      "tool": "sass_trace",
+      "args": {
+        "function": "rmsnorm_bf16x2",
+        "warps": {
+          "first": 0,
+          "count": 1
+        },
+        "format": "table",
+        "as": "bf16x2",
+        "opcode": [
+          "LDG",
+          "F2FP",
+          "HFMA2",
+          "MUFU"
+        ],
+        "lanes": [
+          0
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/traces/0/lost",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/page/matched",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "f32w_big",
+      "what": "the one-rounding norm at shape big (16384 tokens, 268 MB moved), timed against the DRAM roof",
+      "tool": "run",
+      "args": {
+        "function": "rmsnorm_bf16_f32w",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 268443648
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/cv",
+          "/timing/iters",
+          "/timing/l2",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/roof"
+        ]
+      }
+    },
+    {
+      "id": "bf16x2_big",
+      "what": "the two-rounding norm at shape big, timed the same way",
+      "tool": "run",
+      "args": {
+        "function": "rmsnorm_bf16x2",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 268443648
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/cv",
+          "/timing/iters",
+          "/timing/l2",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/roof"
+        ]
+      }
+    },
+    {
+      "id": "rms_pair",
+      "what": "bf16x2 against f32w at 16,384 tokens in one dispatch on one board, with a vouch: each side's own cubin also runs the check shape, all of y read back, b's y held to a's within rtol 0.0079",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "rmsnorm_bf16_f32w",
+          "shape": "big"
+        },
+        "b": {
+          "function": "rmsnorm_bf16x2",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "vouch": {
+          "a": {
+            "shape": "check"
+          },
+          "b": {
+            "plan": "vouch"
+          }
+        },
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/vouch/same",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/vouched",
+          "/timing/vouch_caveat",
+          "/vouch"
+        ]
+      }
+    },
+    {
+      "id": "e4m3_rows",
+      "what": "the E4M3 writer by opcode: 2 converts make 4 codes, 2 decodes, a 5-round shuffle max",
+      "tool": "sass_range",
+      "args": {
+        "function": "kv_quant_e4m3",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C",
+          "equals": 2
+        },
+        {
+          "at": "/opcodes/F2FP.F16.E4M3.UNPACK_B",
+          "equals": 2
+        },
+        {
+          "at": "/opcodes/SHFL.BFLY",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "e4m3_run",
+      "what": "a run with capture both: the input kv and the round trip recon whole in one .h5",
+      "tool": "run",
+      "args": {
+        "function": "kv_quant_e4m3",
+        "capture": "both",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "e4m3_err",
+      "what": "h5_diff of recon against the input it came from: every value within half an E4M3 step",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "e4m3_run",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_recon",
+        "dataset_b": "kv",
+        "atol": 2e-05,
+        "rtol": 0.0625,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/failed_elements",
+          "equals": 0
+        },
+        {
+          "at": "/n",
+          "equals": 524288
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/exact",
+          "/max_abs",
+          "/mean_abs",
+          "/max_rel",
+          "/worst",
+          "/abs_histogram"
+        ]
+      }
+    },
+    {
+      "id": "e4m3_accuracy",
+      "what": "h5_accuracy of recon against kv, plotted against the input: the worst errors and where they sit",
+      "tool": "h5_accuracy",
+      "args": {
+        "path_a": {
+          "$from": "e4m3_run",
+          "at": "/h5_path"
+        },
+        "dataset_a": "kv",
+        "dataset_b": "out_recon",
+        "dataset_x": "kv",
+        "max_points": 16,
+        "heat_rows": 8,
+        "heat_cols": 8
+      },
+      "expect": [
+        {
+          "at": "/special_mismatch",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/special_mismatch",
+          "/heat/vmax",
+          "/scatter"
+        ]
+      }
+    },
+    {
+      "id": "e4m3_trace",
+      "what": "the CUDA trace of warp 0 (vector 0): every sub-expression of every lane",
+      "tool": "trace",
+      "args": {
+        "function": "kv_quant_e4m3"
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/overflow",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/records",
+          "/kernels/0/threads",
+          "/kernels/0/overflow"
+        ]
+      }
+    },
+    {
+      "id": "e4m3_amax",
+      "what": "lanes 0 and 1 of the trace: the bf16 inputs, the shuffle rounds of the amax, the scale",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "e4m3_trace",
+          "at": "/kernels/0/id"
+        },
+        "lanes": "0-1"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "e4m3_codes",
+      "what": "the SASS trace of warp 0, lanes 0 and 1, as hex: the E4M3 codes as the converts wrote them",
+      "tool": "sass_trace",
+      "args": {
+        "function": "kv_quant_e4m3",
+        "warps": {
+          "first": 0,
+          "count": 1
+        },
+        "format": "table",
+        "as": "hex",
+        "opcode": "F2FP",
+        "lanes": [
+          0,
+          1
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/traces/0/lost",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/page/matched",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "e5m2_rows",
+      "what": "the E5M2 writer by opcode: the same rows with the other format's converts",
+      "tool": "sass_range",
+      "args": {
+        "function": "kv_quant_e5m2",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/SHFL.BFLY",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "e5m2_run",
+      "what": "the E5M2 writer on the same inputs, capture both",
+      "tool": "run",
+      "args": {
+        "function": "kv_quant_e5m2",
+        "capture": "both",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "e5m2_err",
+      "what": "the same h5_diff for E5M2: half an E4M3 step is no longer enough",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "e5m2_run",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_recon",
+        "dataset_b": "kv",
+        "atol": 2e-05,
+        "rtol": 0.0625,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/failed_elements",
+          "min": 1
+        },
+        {
+          "at": "/n",
+          "equals": 524288
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/exact",
+          "/max_abs",
+          "/mean_abs",
+          "/max_rel",
+          "/worst",
+          "/abs_histogram"
+        ]
+      }
+    }
+  ]
+}

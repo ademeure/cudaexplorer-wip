@@ -68,7 +68,7 @@ def _items(attrs: str) -> list[str]:
 
 def _fill_owns_stall(attrs: str) -> bool:
     """A filled (SCHED) row whose stall the fill sets. A bare {Sn} row (PIN_STALL) is filled too, but its stall and
-    yield are pinned, and it keeps its spacing as a pinned row does (the maintainer's ruling of 2026-12-14)."""
+    yield are pinned, and it keeps its spacing as a pinned row does."""
     items = _items(attrs)
     return "SCHED" in items and _common.QRC_SCHED_PIN_STALL_ATTR not in items
 

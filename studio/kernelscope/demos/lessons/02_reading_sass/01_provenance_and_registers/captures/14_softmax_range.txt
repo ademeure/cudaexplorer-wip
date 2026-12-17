@@ -1,0 +1,7 @@
+# the footer's sums over warp_max's ten rows, with their opcodes
+# sass_range {"function": "softmax_rows", "opcodes": true, "rows": [25, 35]}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 25 -> 34, both included (the UI's #26 -> #35) · 10 insns · 35 stall cy · SB waits 0 global load · 5 other · bank +0 cy on 0 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FMNMX 5 · SHFL.BFLY 5

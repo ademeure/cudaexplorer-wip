@@ -1,0 +1,776 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "When fewer instructions pay: only when the bytes are close",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "sass_textedit listing",
+    "sass_provenance by line",
+    "build reply: registers, live_peak",
+    "named check plans with exact [expected]",
+    "run {same_as} across kernels",
+    "bench l2_start warm vs swept",
+    "sol",
+    "bench_pair outputs \"same\": one dispatch, one board",
+    "ktime warp lifetimes"
+  ],
+  "hardware": [
+    "kernel parameters in constant bank 0 (c[0x0])",
+    "constant-bank operands, broadcast to the warp",
+    "load instructions vs bytes moved",
+    "no integer divide: I2F, MUFU.RCP, F2I and a Newton step",
+    "IMAD.HI.U32 magic-number division",
+    "dp4a (IDP.4A.S8.S8)",
+    "byte sign-extension (PRMT)",
+    "issue rate vs DRAM and L2 bandwidth"
+  ],
+  "steps": [
+    {
+      "id": "fir_taps_sass",
+      "what": "fir_taps: 16 loads per thread, 8 for the samples and 8 for the weights",
+      "tool": "sass_range",
+      "args": {
+        "function": "fir_taps",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 16
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "fir_params_sass",
+      "what": "fir_params: only the 8 sample loads; the weights are FFMA operands",
+      "tool": "sass_range",
+      "args": {
+        "function": "fir_params",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 8
+        },
+        {
+          "at": "/opcodes/FFMA",
+          "equals": 7
+        },
+        {
+          "at": "/opcodes/FMUL",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "fir_params_listing",
+      "what": "fir_params' SASS: each FFMA names its weight as c[0x0][...]",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "fir_params",
+        "dump_only": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "build",
+      "what": "the build reply: each kernel's registers and live-register peak",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels"
+        ]
+      }
+    },
+    {
+      "id": "fir_taps_check",
+      "what": "fir_taps: a ramp comes out as the ramp plus 3.5, exactly",
+      "tool": "run",
+      "args": {
+        "function": "fir_taps",
+        "plan": "check",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "fir_params_check",
+      "what": "fir_params: the same ramp, exactly",
+      "tool": "run",
+      "args": {
+        "function": "fir_params",
+        "plan": "check",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "fir_warm_pair",
+      "what": "parameter weights against loaded weights from a warm L2, 20 launches a sample, in one dispatch on one board, fir_params held to fir_taps' outputs",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "fir_taps"
+        },
+        "b": {
+          "function": "fir_params"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 20
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "fir_taps_dram",
+      "what": "fir_taps at the dram shape (128 MB each way), from a swept L2, with sol",
+      "tool": "run",
+      "args": {
+        "function": "fir_taps",
+        "shape": "dram",
+        "bench": true,
+        "sol": {
+          "bytes": 268435484
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "fir_params_dram",
+      "what": "fir_params at the dram shape, held to fir_taps' outputs",
+      "tool": "run",
+      "args": {
+        "function": "fir_params",
+        "shape": "dram",
+        "bench": true,
+        "sol": {
+          "bytes": 268435484
+        },
+        "detail": "standard",
+        "same_as": {
+          "$from": "fir_taps_dram",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/same_as",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "fir_dram_pair",
+      "what": "the same two kernels from DRAM (128 MB each way)",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "fir_taps",
+          "shape": "dram"
+        },
+        "b": {
+          "function": "fir_params",
+          "shape": "dram"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "permute_div_sass",
+      "what": "permute_div: three reciprocal sequences (I2F, MUFU.RCP, F2I) for / and %",
+      "tool": "sass_range",
+      "args": {
+        "function": "permute_div",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/MUFU.RCP",
+          "equals": 3
+        },
+        {
+          "at": "/opcodes/I2F.U32.RP",
+          "equals": 3
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "permute_div_lines",
+      "what": "permute_div's rows per source line, with their opcodes",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "permute_div",
+        "by": "line",
+        "opcodes": true,
+        "rows": false,
+        "format": "text"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "permute_fastdiv_sass",
+      "what": "permute_fastdiv: each division is an IMAD.HI.U32 and a SHF.R",
+      "tool": "sass_range",
+      "args": {
+        "function": "permute_fastdiv",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/IMAD.HI.U32",
+          "equals": 3
+        },
+        {
+          "at": "/opcodes/SHF.R.U32.HI",
+          "equals": 3
+        },
+        {
+          "at": "/insns",
+          "max": 40
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "permute_div_check",
+      "what": "permute_div: a 2 x 3 x 4 x 5 permute of known values, exactly",
+      "tool": "run",
+      "args": {
+        "function": "permute_div",
+        "plan": "check",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "permute_fastdiv_check",
+      "what": "permute_fastdiv: the same permute, exactly",
+      "tool": "run",
+      "args": {
+        "function": "permute_fastdiv",
+        "plan": "check",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "permute_warm_pair",
+      "what": "the multiply against the divide from a warm L2, 20 launches a sample, permute_fastdiv held to permute_div's outputs",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "permute_div"
+        },
+        "b": {
+          "function": "permute_fastdiv"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 20
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "permute_div_ktime",
+      "what": "the Warp Timeline of permute_div, warm: a warp's lifetime and its top waits",
+      "tool": "ktime",
+      "args": {
+        "function": "permute_div",
+        "quick": true,
+        "summary_only": true,
+        "l2_start": "warm"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "permute_fastdiv_ktime",
+      "what": "the Warp Timeline of permute_fastdiv, warm",
+      "tool": "ktime",
+      "args": {
+        "function": "permute_fastdiv",
+        "quick": true,
+        "summary_only": true,
+        "l2_start": "warm"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "gemv_scalar_sass",
+      "what": "gemv_i8_scalar: 128 IMAD for 128 products, and the byte extraction around them",
+      "tool": "sass_range",
+      "args": {
+        "function": "gemv_i8_scalar",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/IMAD",
+          "min": 128
+        },
+        {
+          "at": "/insns",
+          "min": 600
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "gemv_dp4a_sass",
+      "what": "gemv_i8_dp4a: 32 IDP.4A.S8.S8 and 16 128-bit loads",
+      "tool": "sass_range",
+      "args": {
+        "function": "gemv_i8_dp4a",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/IDP.4A.S8.S8",
+          "equals": 32
+        },
+        {
+          "at": "/opcodes/LDG.E.128.CONSTANT",
+          "equals": 16
+        },
+        {
+          "at": "/insns",
+          "max": 120
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "gemv_scalar_dram",
+      "what": "gemv_i8_scalar timed from a swept L2 (16.8 MB from DRAM), with sol",
+      "tool": "run",
+      "args": {
+        "function": "gemv_i8_scalar",
+        "bench": true,
+        "sol": {
+          "bytes": 16814080
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "gemv_dp4a_dram",
+      "what": "gemv_i8_dp4a from DRAM, held to the scalar kernel's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "gemv_i8_dp4a",
+        "bench": true,
+        "sol": {
+          "bytes": 16814080
+        },
+        "detail": "standard",
+        "same_as": {
+          "$from": "gemv_scalar_dram",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/same_as",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "gemv_dram_pair",
+      "what": "dp4a against scalar from DRAM, the dp4a outputs held to the scalar ones",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "gemv_i8_scalar"
+        },
+        "b": {
+          "function": "gemv_i8_dp4a"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "gemv_scalar_warm",
+      "what": "gemv_i8_scalar timed from a warm L2, with sol",
+      "tool": "run",
+      "args": {
+        "function": "gemv_i8_scalar",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 20
+        },
+        "sol": {
+          "bytes": 16814080
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "gemv_dp4a_warm",
+      "what": "gemv_i8_dp4a from a warm L2, held to the scalar kernel's outputs",
+      "tool": "run",
+      "args": {
+        "function": "gemv_i8_dp4a",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 20
+        },
+        "sol": {
+          "bytes": 16814080
+        },
+        "detail": "standard",
+        "same_as": {
+          "$from": "gemv_scalar_warm",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/same_as",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "gemv_warm_pair",
+      "what": "dp4a against scalar from a warm L2, 20 launches a sample",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "gemv_i8_scalar"
+        },
+        "b": {
+          "function": "gemv_i8_dp4a"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 20
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    }
+  ]
+}

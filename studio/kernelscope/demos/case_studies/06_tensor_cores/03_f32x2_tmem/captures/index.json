@@ -1,0 +1,243 @@
+{
+ "arch": "sm_103a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "sine_scalar",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "01_scalar_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "scalar_rows",
+   "what": "the scalar loop by opcode: FFMA, FMUL and FADD, 4 trips unrolled"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sine_f32x2",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "02_f32x2_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "f32x2_rows",
+   "what": "the f32x2 loop by opcode: FFMA2, FMUL2 and FADD2 in place of the scalar rows"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "sine_scalar"
+     },
+     "b": {
+      "function": "sine_f32x2"
+     },
+     "bench": true,
+     "gpu_type": "B300",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "03_sine_pair.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "sine_pair",
+   "what": "the scalar and f32x2 loops timed in one dispatch on one B300, f32x2's outputs held to the scalar kernel's bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sine_scalar",
+     "gpu_type": "B300",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "04_scalar_ktime.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "scalar_ktime",
+   "what": "ktime of the scalar loop: every warp's life in SM cycles"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_888d7715888ea7646a19c3a3",
+     "sql": "SELECT count(*) AS warps, max(t_exit) AS span_cy, min(cy) AS life_min, median(cy) AS life_med, max(cy) AS life_max, (SELECT value FROM meta WHERE key = 'clock_ghz') AS clock_ghz FROM warps"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "05_scalar_span.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "scalar_span",
+   "what": "the kernel's span in cycles, the spread of warp lives, and the clock it ran at"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sine_f32x2",
+     "gpu_type": "B300",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "06_f32x2_ktime.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "f32x2_ktime",
+   "what": "ktime of the f32x2 loop"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_ea412e1ae6dcf1adca9cf489",
+     "sql": "SELECT count(*) AS warps, max(t_exit) AS span_cy, min(cy) AS life_min, median(cy) AS life_med, max(cy) AS life_max, (SELECT value FROM meta WHERE key = 'clock_ghz') AS clock_ghz FROM warps"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "07_f32x2_span.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "f32x2_span",
+   "what": "the same query for the f32x2 loop"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "scores_tmem",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "08_tmem_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "tmem_rows",
+   "what": "the tcgen05 tile by opcode: 4 UTCHMMA, 1 UTCBAR commit, 4 LDTM.x16"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "scores_ffma"
+     },
+     "b": {
+      "function": "scores_tmem"
+     },
+     "bench": true,
+     "gpu_type": "B300",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "09_scores_pair.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "scores_pair",
+   "what": "the FFMA and tcgen05 tiles timed in one dispatch on one B300, the tcgen05 tile's S held to the FFMA tile's within the plan tolerance"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0.0001,
+     "dataset_a": "out_S",
+     "path_a": "case_studies__06-03_f32x2_tmem_f0079983/runs/rn_6a9f24638deba1898b2d0d11.h5",
+     "path_b": "case_studies__06-03_f32x2_tmem_f0079983/runs/rn_1a6ba42022c4915bce426790.h5",
+     "rtol": 1e-05,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "10_scores_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "scores_diff",
+   "what": "h5_diff of the two tiles, FFMA as the reference: within atol 1e-4, and the ULPs"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "scores_tmem",
+     "gpu_type": "B300",
+     "points": {
+      "kinds": [
+       "entry",
+       "exit",
+       "sb_wait",
+       "mbar_wait",
+       "bar"
+      ]
+     },
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "11_tmem_ktime.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "tmem_ktime",
+   "what": "ktime of the tcgen05 tile in full mode, with the commit's mbarrier wait and the CTA barriers timed too"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_b94787fc81c16a6bce57a493",
+     "sql": "SELECT row, kind, text, producer, n, med, p95 FROM points WHERE kind NOT IN ('entry', 'exit') ORDER BY row"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "12_tmem_waits.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "tmem_waits",
+   "what": "every wait of the tile's warps, in row order: the loads, the commit's mbarrier, the CTA barriers, the TMEM loads"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "scores_tmem",
+     "gpu_type": "B300",
+     "shape": "big",
+     "sol": {
+      "bytes": 68157440,
+      "flops": 2147483648
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "13_tmem_big.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "tmem_big",
+   "what": "the tcgen05 tile at shape big (L = 4096): S's 64 MB against the roofs"
+  }
+ ],
+ "gpu_type": "B300",
+ "lesson": "06-03_f32x2_tmem",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1"
+}

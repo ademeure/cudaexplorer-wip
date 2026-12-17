@@ -1,0 +1,13 @@
+# Launch plan for l2norm_rows: 4096 rows of 512 floats, 8 rows (warps) a block.
+grid = "ceil_div(rows, 8)"
+block = 256
+
+[dims]
+rows = 4096
+d = 512
+
+[args]
+x = { fill = "randn", n = "rows * d" }
+y = { fill = "zero", n = "rows * d" }
+rows = "rows"
+d = "d"

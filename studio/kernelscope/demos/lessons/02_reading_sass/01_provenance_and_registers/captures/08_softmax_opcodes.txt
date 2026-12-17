@@ -1,0 +1,51 @@
+# which sub-expression owns which opcodes: each row counted once, by mnemonic
+# sass_provenance {"format": "text", "function": "softmax_rows", "opcodes": true, "top": 25}
+# recorded 2026-10-16 (sm_89 build)
+
+SASS provenance of softmax_rows: 150 instructions, grouped by sub-expression (by part)
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+10 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 20, the 20 largest:
+      54  l:02_reading_sass/01_provenance_and_registers/provenance_and_registers.cu:241  provenance_and_registers.cu:241  direct 54, via inlining 0  | }
+          own rows: LOP3.LUT 10 · FFMA 5 · BRA 4 · MUFU.RCP 4 · IADD3 3 · SHF.L.U32 3 · SHF.R.U32.HI 3 · FADD.FTZ 2 · IMAD.MOV 2 · IMAD.MOV.U32 2 · SEL 2 · BSSY 1 · BSYNC 1 · EXIT 1 · FFMA.RM 1 · FFMA.RP 1 · FSETP.NEU.FTZ.AND 1 · IMAD.SHL.U32 1 · ISETP.GE.AND 1 · ISETP.GT.U32.AND 1 · ISETP.NE.AND 1 · ISETP.NE.U32.AND 1 · MOV 1 · PLOP3.LUT 1 · RET.REL.NODEC 1
+      20  p:126  provenance_and_registers.cu:237  direct 20, via inlining 0  | __expf(v[k] - m)
+          own rows: FMUL 12 · FSETP.GEU.AND 4 · MUFU.EX2 4
+      14  p:132  provenance_and_registers.cu:239  direct 14, via inlining 0  | __frcp_rn(s)
+          own rows: BRA 2 · FFMA 2 · BSSY 1 · BSYNC 1 · CALL.REL.NOINC 1 · FADD.FTZ 1 · IADD3 1 · IMAD.MOV.U32 1 · ISETP.GT.U32.AND 1 · LOP3.LUT 1 · MOV 1 · MUFU.RCP 1
+      10  p:154  lessons.cuh:25  direct 10, via inlining 0  | v += __shfl_xor_sync(KL_FULL_MASK, v, o)
+          own rows: FADD 5 · SHFL.BFLY 5
+      10  p:159  lessons.cuh:30  direct 10, via inlining 0  | v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+          own rows: FMNMX 5 · SHFL.BFLY 5
+       9  p:113  provenance_and_registers.cu:234  direct 9, via inlining 0  | xr[lane + 32 * k]
+          own rows: LDG.E.CONSTANT 4 · IADD3 1 · IADD3.X 1 · IMAD.SHL.U32 1 · LOP3.LUT 1 · SHF.L.U64.HI 1
+       6  p:144  provenance_and_registers.cu:240  direct 6, via inlining 0  | y[(size_t)row * 128 + lane + 32 * k]
+          own rows: STG.E 4 · IADD3 1 · IADD3.X 1
+       4  p:116  provenance_and_registers.cu:234  direct 4, via inlining 0  | fmaxf(m, v[k])
+          own rows: FMNMX 4
+       4  p:125  provenance_and_registers.cu:237  direct 4, via inlining 0  | v[k] - m
+          own rows: FADD 4
+       4  p:129  provenance_and_registers.cu:237  direct 4, via inlining 0  | s
+          own rows: FADD 4
+       4  p:138  provenance_and_registers.cu:240  direct 4, via inlining 0  | v[k] * inv
+          own rows: FMUL 4
+       2  p:104  provenance_and_registers.cu:232  direct 2, via inlining 0  | (size_t)row * 128
+          own rows: IMAD.WIDE 1 · ULDC.64 1
+       2  p:91  provenance_and_registers.cu:229  direct 2, via inlining 0  | blockDim.x / 32
+          own rows: ULDC 1 · USHF.R.U32.HI 1
+       1  l:02_reading_sass/01_provenance_and_registers/provenance_and_registers.cu:228  provenance_and_registers.cu:228  direct 1, via inlining 0  | extern "C" __global__ void softmax_rows(const float* __restrict__ x, fl…
+          own rows: IMAD.MOV.U32 1
+       1  p:100  provenance_and_registers.cu:231  direct 1, via inlining 0  | row >= rows
+          own rows: ISETP.GE.AND 1
+       1  p:102  provenance_and_registers.cu:231  direct 1, via inlining 0  | return
+          own rows: EXIT 1
+       1  p:89  provenance_and_registers.cu:229  direct 1, via inlining 0  | blockIdx.x
+          own rows: S2R 1
+       1  p:93  provenance_and_registers.cu:229  direct 1, via inlining 0  | threadIdx.x
+          own rows: S2R 1
+       1  p:94  provenance_and_registers.cu:229  direct 1, via inlining 0  | threadIdx.x / 32
+          own rows: SHF.R.U32.HI 1
+       1  p:95  provenance_and_registers.cu:229  direct 1, via inlining 0  | blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32
+          own rows: IMAD 1
+
+own rows: each row counted once, by mnemonic, under the group of the line or sub-expression it is attributed to; a group that owns none is not listed

@@ -1,0 +1,48 @@
+# masked_powi_sass patched: the guarded EXIT, R2UR, and the loop with its two BRA.U as nvdisasm labels them
+# sass_textedit {"ctrl": {"spans": true}, "dump_only": true, "function": "masked_powi_sass"}
+# recorded 2026-11-28 (sm_120a build)
+
+[0x0] {S1 W- R- B-} LDC R1, c[0x0][0x37c];
+[0x10] {S7 W0 R- B-} S2R R0, SR_TID.X;
+[0x20] {S1 W0 R- B-} S2UR UR4, SR_CTAID.X;
+[0x30] {S7 W1 R- B-} LDCU UR5, c[0x0][0x39c];
+[0x40] {S2 W0 R- B-} LDC R7, c[0x0][0x360];
+[0x50] {S5 Y W- R- B0} IMAD R7, R7, UR4, R0;
+[0x60] {S13 Y W- R- B1} ISETP.GE.AND P0, PT, R7, UR5, PT;
+[0x70] {S5 W- R- B-} @P0 EXIT;
+[0x80] {S1 W0 R- B-} LDC.64 R2, c[0x0][0x380];
+[0x90] {S7 W1 R- B-} LDCU.64 UR8, c[0x0][0x358];
+[0xa0] {S1 W2 R- B-} LDC.64 R4, c[0x0][0x388];
+[0xb0] {S1 W4 R- B-} LDC R6, c[0x0][0x398];
+[0xc0] {S6 Y W- R- B0} IMAD.WIDE R2, R7, 0x4, R2;
+[0xd0] {S1 W5 R0 B1} LDG.E.CONSTANT R2, desc[UR8][R2.64];
+[0xe0] {S6 Y W- R- B2} IMAD.WIDE R4, R7, 0x4, R4;
+[0xf0] {S2 W5 R0 B-} LDG.E.CONSTANT R4, desc[UR8][R4.64];
+[0x100] {S13 Y W- R- B5} ISETP.EQ.AND P0, PT, R4, RZ, PT;
+[0x110] {S5 W- R- B-} @P0 EXIT;
+[0x120] {S1 W- R- B0,4} R2UR UR0, R6;
+[0x130] {S1 W- R- B-} MOV R0, R2;
+[0x140] {S11 Y W- R- B-} MOV R5, 0x3f800000;
+L_0150:
+[0x150] {S9 Y W- R- B-} ULOP3.LUT UP0, URZ, UR0, 0x1, URZ, 0xc0, !UPT;
+[0x160] {S5 W- R- B-} BRA.U !UP0, L_0180;
+[0x170] {S7 W- R- B-} FMUL R5, R5, R0;
+L_0180:
+[0x180] {S1 W- R- B-} FMUL R0, R0, R0;
+[0x190] {S4 Y W- R- B-} USHF.R.U32.HI UR0, URZ, 0x1, UR0;
+[0x1a0] {S9 Y W- R- B-} UISETP.NE.U32.AND UP0, UPT, UR0, URZ, UPT;
+[0x1b0] {S5 W- R- B-} BRA.U UP0, L_0150;
+[0x1c0] {S2 W0 R- B-} LDC.64 R2, c[0x0][0x390];
+[0x1d0] {S5 Y W- R- B0} IMAD.WIDE R2, R7, 0x4, R2;
+[0x1e0] {S1 W- R- B-} STG.E desc[UR8][R2.64], R5;
+[0x1f0] {S5 W- R- B-} EXIT;
+L_0200:
+[0x200] {S0 Y W- R- B-} BRA L_0200;
+[0x210] {S0 Y W- R- B-} NOP;
+[0x220] {S0 Y W- R- B-} NOP;
+[0x230] {S0 Y W- R- B-} NOP;
+[0x240] {S0 Y W- R- B-} NOP;
+[0x250] {S0 Y W- R- B-} NOP;
+[0x260] {S0 Y W- R- B-} NOP;
+[0x270] {S0 Y W- R- B-} NOP;
+[0x280] {S0 Y W- R- B-} NOP;

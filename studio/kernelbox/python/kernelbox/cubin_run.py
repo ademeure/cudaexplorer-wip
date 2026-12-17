@@ -67,7 +67,7 @@ def _write_recipe(torch, view, recipe: dict, *, label: str) -> None:
     one the caller echoed, from the same memo), or, where this view takes none, as the expansion's
     bytes. Only the word route's echo names a recipe fill (ncu_run), and it is given while the
     generator is the one this process loaded, so a generator changed since refuses: its expansion
-    may differ from the bytes the echo names (fills2 round 3)."""
+    may differ from the bytes the echo names."""
     from ._seed_device import apply_fast_seed, generator_fixed
     if not generator_fixed():
         raise ValueError(f"{label}: the seed generator changed after this buffer's digest was "

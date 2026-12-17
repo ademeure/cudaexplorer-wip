@@ -1,0 +1,24 @@
+# Edge cases for the quantizers: 5 blocks of 16 literal values (TOML spells
+# nan and inf). With gs = 2^-8 a block whose largest |x| is 6 gets scale 256,
+# which E4M3 holds exactly, so its values reach the encoder unscaled and the
+# ties are real ties.
+#   block 0: every midpoint between two E2M1 values, both signs
+#   block 1: values a hair either side of a midpoint, tiny values, +-0
+#   block 2: amax 6.2, where the E4M3 scale rounds down, so 6.2 saturates to 6
+#   block 3: NaN and infinity, which saturate the scale to 448
+#   block 4: all zeros (and -0): scale code 0, every code 0
+grid = 1
+block = 32
+outputs = ["q", "sf"]
+readback = { q = 10, sf = 5 }
+
+[args]
+x = [6.0, 0.25, 0.75, 1.25, 1.75, 2.5, 3.5, 5.0, -0.25, -0.75, -1.25, -1.75, -2.5, -3.5, -5.0, -6.0,
+     6.0, 0.2499, 0.2501, 0.7499, 0.7501, 4.999, 5.001, -0.1, 0.1, -0.0, 0.0, 1e-30, -1e-30, 3.499, 3.501, 5.5,
+     6.2, -6.2, 6.1, 5.9, 1.0, 2.0, 3.0, 4.0, -1.0, -2.0, -3.0, -4.0, 0.5, -0.5, 1.5, -1.5,
+     6.0, nan, -nan, inf, -inf, 1.0, -1.0, 100.0, 0.0, 2.0, 3.0, 4.0, 5.0, 6.0, -6.0, 0.5,
+     0.0, -0.0, 0.0, -0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0]
+q = { fill = "zero", n = 10 }
+sf = { fill = "zero", n = 5 }
+gs = 0.00390625
+nblk = 5

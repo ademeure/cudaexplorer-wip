@@ -267,9 +267,9 @@ class Search:
     def order(self, rows, graph, defs, flow):
         deferred = False
         if flow and flow[1] and self.arch == "sm_120a":
-            prev = flow[0][flow[1]-1]
-            deferred = (prev[1].startswith("BAR.SYNC.DEFER_BLOCKING ") and
-                        cubin.decode_control(prev[2])["stall"] >= 6)
+            row_before = flow[0][flow[1]-1]
+            deferred = (row_before[1].startswith("BAR.SYNC.DEFER_BLOCKING ") and
+                        cubin.decode_control(row_before[2])["stall"] >= 6)
         for (_, text, enc), node, written in zip(rows, graph, defs):
             root = rs.root_of(text)
             ports = [-1]*4
@@ -415,8 +415,8 @@ class Search:
         return result, after, _verify(after, self.arch, mode), sum(m.bit_count() for m in candidates.values())
 
 
-def local_free(rows, runs, ceiling):
-    """Registers killed before their next read on every exit from a run.
+def local_free(rows, runs, regcount):
+    """Registers killed before their next read on every exit from a run, below `regcount`, the edit's register budget.
 
     Scan back only through known fallthroughs. Do not consume a conditional
     or partial definition as a kill. Exclude everything this run names.
@@ -436,7 +436,7 @@ def local_free(rows, runs, ceiling):
             continue
         writes, reads = rs.pair_defs_reads(t)
         block = rs._dest_block(t, writes)
-        if block and block[0] + block[1] <= ceiling - rs.RESERVED_TOP_REGS:
+        if block and block[0] + block[1] <= regcount - rs.RESERVED_TOP_REGS:
             dead.update(range(block[0], block[0] + block[1]))
         dead.difference_update(reads)
     return by_start

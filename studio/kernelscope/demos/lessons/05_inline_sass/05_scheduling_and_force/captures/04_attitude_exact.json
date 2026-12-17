@@ -1,0 +1,161 @@
+{
+ "call": {
+  "args": {
+   "function": "integrate_attitude_sass",
+   "mode": "exact",
+   "spans": true,
+   "verify": "inline"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/cubin_sha256": "d2117de31a4b964480f73f8eae956ad8a4214a60ad4bd6664eb5dba17930a57e",
+  "/sched/mode": "exact",
+  "/sched/mode_diff": {
+   "functions": {
+    "integrate_attitude_sass": {
+     "free_rows": [
+      46,
+      47,
+      49,
+      50
+     ],
+     "other_floor_layer": "conservative",
+     "other_ok": true,
+     "other_warnings": [],
+     "partner_seams": "placed",
+     "rows": [
+      {
+       "exact": {
+        "rd_barrier": 7,
+        "stall": 1,
+        "wait_mask": 0,
+        "wr_barrier": 0,
+        "yield": 1
+       },
+       "nvidia_mimicry": {
+        "rd_barrier": 7,
+        "stall": 1,
+        "wait_mask": 0,
+        "wr_barrier": 0,
+        "yield": 1
+       },
+       "row": 46,
+       "sass": "MUFU.RSQ R5, R3;",
+       "stall_delta": 0
+      },
+      {
+       "exact": {
+        "rd_barrier": 7,
+        "stall": 1,
+        "wait_mask": 0,
+        "wr_barrier": 7,
+        "yield": 1
+       },
+       "nvidia_mimicry": {
+        "rd_barrier": 7,
+        "stall": 1,
+        "wait_mask": 0,
+        "wr_barrier": 7,
+        "yield": 1
+       },
+       "row": 47,
+       "sass": "FMUL R11, R3, -0.5;",
+       "stall_delta": 0
+      },
+      {
+       "exact": {
+        "rd_barrier": 7,
+        "stall": 4,
+        "wait_mask": 0,
+        "wr_barrier": 7,
+        "yield": 0
+       },
+       "nvidia_mimicry": {
+        "rd_barrier": 7,
+        "stall": 4,
+        "wait_mask": 0,
+        "wr_barrier": 7,
+        "yield": 0
+       },
+       "row": 49,
+       "sass": "FFMA R12, R12, R11, 1.5;",
+       "stall_delta": 0
+      },
+      {
+       "exact": {
+        "rd_barrier": 7,
+        "stall": 4,
+        "wait_mask": 0,
+        "wr_barrier": 7,
+        "yield": 0
+       },
+       "nvidia_mimicry": {
+        "rd_barrier": 7,
+        "stall": 4,
+        "wait_mask": 0,
+        "wr_barrier": 7,
+        "yield": 0
+       },
+       "row": 50,
+       "sass": "FMUL R7, R5, R12;",
+       "stall_delta": 0
+      }
+     ],
+     "stall_exact": 10,
+     "stall_inflation": 0,
+     "stall_nvidia_mimicry": 10
+    }
+   },
+   "mode": "exact",
+   "other": "nvidia_mimicry",
+   "stall_exact": 10,
+   "stall_inflation": 0,
+   "stall_nvidia_mimicry": 10
+  },
+  "/spans": {
+   "integrate_attitude_sass block 0 instance 0": [
+    {
+     "pinned": false,
+     "row": 0,
+     "sass": "MUFU.RSQ R5, R3",
+     "span": "{S1 W0 R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 1,
+     "sass": "FMUL R11, R3, -0.5",
+     "span": "{S1 W- R- B-}"
+    },
+    {
+     "pinned": true,
+     "row": 2,
+     "sass": "FMUL R12, R5, R5",
+     "span": "{S4 Y W- R- B0}"
+    },
+    {
+     "pinned": false,
+     "row": 3,
+     "sass": "FFMA R12, R12, R11, 1.5",
+     "span": "{S4 Y W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 4,
+     "sass": "FMUL R7, R5, R12",
+     "span": "{S4 Y W- R- B-}"
+    }
+   ]
+  },
+  "/verification": {
+   "bytes": "verified",
+   "schedule": "unchecked",
+   "status": "passed"
+  }
+ },
+ "step": "attitude_exact",
+ "what": "mode exact: what ptxas would emit, no floor layer, schedule unchecked"
+}

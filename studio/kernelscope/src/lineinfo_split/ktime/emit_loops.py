@@ -633,7 +633,7 @@ class _LoopModes:
         self._drain_smem_ring_at_calls(sr)
 
     def emit_smem_ring_local_drains(self, sr) -> None:
-        """#5240 THE DRAIN'S WAIT HANDED ON. A batch-local tail ends in a NOP that waits for its
+        """THE DRAIN'S WAIT HANDED ON. A batch-local tail ends in a NOP that waits for its
         own STS's read barrier, so every batch stalled there until the store had read its
         registers. The NOP stays, so no row moves, and only its wait may move later, onto our own
         next row, if that row can carry it with nothing changed but the time the store's read

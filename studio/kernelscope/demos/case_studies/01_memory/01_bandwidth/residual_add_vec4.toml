@@ -1,0 +1,39 @@
+# Launch plan for residual_add_vec4: y = x + r in f32, read and written as float4
+# (n4 = kib * 64). kib is the size of ONE array in KiB, and a launch moves
+# three arrays (x and r in, y out), so it moves 3 * kib KiB.
+#   check (the default shape): 4 MiB per array, 12 MiB moved.
+#   fits: 12 MiB per array, 36 MiB moved, which fits the L4's 48 MB L2.
+#   big: 170 MiB per array, 510 MiB moved, 11 times the L2: the DRAM number.
+# The grid is one full wave, 6 CTAs of 256 threads on each SM (an L4 SM
+# holds 1536 threads), and each thread loops over the arrays with a stride
+# of the whole grid. residual_add_scalar and residual_add_vec4 have the same
+# plan, so their outputs compare by digest (run {same_as}).
+grid = "6*num_sms"
+block = 256
+readback = { y = 4096 }
+bench = { benchtime = 0.3 }
+
+[dims]
+kib = 4096
+n4 = "kib * 64"
+
+[args]
+x = { fill = "randn", n = "n4 * 4", seed = 2 }
+r = { fill = "randn", n = "n4 * 4", seed = 2, salt = 1 }
+y = { fill = "zero", n = "n4 * 4" }
+n4 = "n4"
+
+[shapes.check]
+kib = 4096
+
+[shapes.fits]
+kib = 12288
+
+[shapes.big]
+kib = 174080
+
+# 12 sizes of one array, from 256 KiB (0.75 MiB moved) to 170 MiB (510 MiB
+# moved), timed in one dispatch by sweep.
+[sweep]
+points = []
+product = { kib = [256, 1024, 4096, 8192, 12288, 14336, 16384, 18432, 20480, 32768, 65536, 174080] }

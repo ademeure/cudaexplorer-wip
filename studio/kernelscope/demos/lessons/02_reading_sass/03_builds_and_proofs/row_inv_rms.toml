@@ -1,0 +1,18 @@
+# Launch plan for row_inv_rms: RMSNorm's per-row scale, eight rows of 4096,
+# one block of TILE = 256 threads a row.
+grid = "rows"
+block = 256                              # TILE: change both together
+atol = 0
+rtol = 1e-6
+
+[dims]
+rows = 8
+n = 4096
+
+[args]
+x = { fill = "const", n = "rows * n", value = 2.0 }   # every x is 2: mean(x * x) = 4
+inv_rms = { fill = "zero", n = "rows" }
+n = "n"
+
+[expected]
+inv_rms = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]   # 1 / sqrt(4 + 1e-6), every row

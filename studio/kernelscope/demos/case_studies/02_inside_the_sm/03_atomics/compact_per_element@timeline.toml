@@ -1,0 +1,24 @@
+# Named plan "timeline" for compact_per_element: the check shape, for ktime.
+# ktime checks that its instrumented build writes what the plain build writes,
+# element for element. out_idx cannot pass that test (its order changes run to
+# run), so ktime_compare narrows the check to out_idx[n - 1], a slot past the
+# last kept index, which is always 0. count is checked whole.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+readback = { out_idx = "n" }
+ktime_compare = { out_idx = [1048575] }
+
+[dims]
+n = 1048576
+
+[args]
+score = { fill = "rand", n = "n" }
+thr = 0.5
+n = "n"
+out_idx = { fill = "zero", n = "n" }
+count = { fill = "zero", n = 1 }
+
+[expected]
+count = [524744]

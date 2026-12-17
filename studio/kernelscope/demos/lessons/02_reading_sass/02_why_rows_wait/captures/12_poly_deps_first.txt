@@ -1,0 +1,11 @@
+# the first FFMA: what feeds it, and the scoreboard it waits on (an in-order queue covers a fourth load)
+# sass_deps {"function": "poly_eval", "idx": 21}
+# recorded 2026-12-14 (sm_120a build)
+
+sass_deps lessons__02-02_why_rows_wait_b0849650 poly_eval p0: [21] FFMA R16, R3.reuse, R4, R2.reuse (the UI's #22); [idx] is 0-based
+reads R2 <- [11] LDG.E.CONSTANT R2, desc[UR4][R10.64+0x18]
+reads R3 <- [12] LDG.E.CONSTANT R3, desc[UR4][R10.64+0x1c]
+reads R4 <- [15] LDG.E.128.CONSTANT R4, desc[UR4][R4.64]
+writes R16 -> [26] FFMA R19, R4, R16, R15.reuse
+waits sb2 <- [11] LDG.E.CONSTANT R2, desc[UR4][R10.64+0x18] (write barrier), [12] LDG.E.CONSTANT R3, desc[UR4][R10.64+0x1c] (write barrier), [15] LDG.E.128.CONSTANT R4, desc[UR4][R4.64] (write barrier)
+  also covers (in-order queue): [14] LDG.E.CONSTANT R15, desc[UR4][R10.64+0x14] (behind [15], operands read)

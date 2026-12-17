@@ -1,0 +1,78 @@
+# B's marker loop as nvcc compiled it: one marker store or load per binder
+# sass_provenance {"format": "text", "function": "scale_shift_sass", "rows": [36, 52]}
+# recorded 2026-11-28 (sm_120a build)
+
+SASS provenance of scale_shift_sass: 57 instructions, grouped by sub-expression (by part); rows idx 36..51
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+15 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 19, the 19 largest:
+      23  p:25  first_blocks.cu:59  direct 23, via inlining 0  | i % channels
+       7  l:05_inline_sass/01_first_blocks/first_blocks.cu:65  first_blocks.cu:65  direct 7, via inlining 0  | FFMA $r, $v, $s, $b
+       6  l:05_inline_sass/01_first_blocks/first_blocks.cu:64  first_blocks.cu:64  direct 0, via inlining 6  | __sass__(in(v), in(s), in(b), out(r)) {
+       4  p:27  first_blocks.cu:60  direct 4, via inlining 0  | x[i]
+       3  p:31  first_blocks.cu:62  direct 3, via inlining 0  | shift[c]
+       3  p:37  first_blocks.cu:64  direct 3, via inlining 0  | auto __is0_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using …
+       3  p:48  first_blocks.cu:69  direct 3, via inlining 0  | y[i] = r
+       2  p:22  first_blocks.cu:58  direct 2, via inlining 0  | i >= n
+       2  p:29  first_blocks.cu:61  direct 2, via inlining 0  | scale[c]
+       1  l:05_inline_sass/01_first_blocks/first_blocks.cu:54  first_blocks.cu:54  direct 1, via inlining 0  | extern "C" __global__ void scale_shift_sass(const float* __restrict__ x…
+       1  l:05_inline_sass/01_first_blocks/first_blocks.cu:70  first_blocks.cu:70  direct 1, via inlining 0  | }
+       1  p:16  first_blocks.cu:57  direct 1, via inlining 0  | blockIdx.x
+       1  p:17  first_blocks.cu:57  direct 1, via inlining 0  | blockDim.x
+       1  p:19  first_blocks.cu:57  direct 1, via inlining 0  | threadIdx.x
+       1  p:20  first_blocks.cu:57  direct 1, via inlining 0  | blockIdx.x * blockDim.x + threadIdx.x
+       1  p:24  first_blocks.cu:58  direct 1, via inlining 0  | return
+       1  p:34  first_blocks.cu:64  direct 1, via inlining 0  | auto __is0_ref_0in = [](int off, auto& v) { auto t = v; using T = declt…
+       1  p:35  first_blocks.cu:64  direct 1, via inlining 0  | auto __is0_ref_1in = [](int off, auto& v) { auto t = v; using T = declt…
+       1  p:36  first_blocks.cu:64  direct 1, via inlining 0  | auto __is0_ref_2in = [](int off, auto& v) { auto t = v; using T = declt…
+
+instructions:
+  [36] 0x0240  IMAD.WIDE R4, R8, 0x4, R4
+      first_blocks.cu:61[1/2]*
+      = scale[c]
+  [37] 0x0250  IMAD.WIDE R6, R8, 0x4, R6
+      first_blocks.cu:62[2/3]*
+      = shift[c]
+  [38] 0x0260  LDG.E.CONSTANT R4, desc[UR6][R4.64]
+      first_blocks.cu:61[2/2]*
+      = scale[c]
+  [39] 0x0270  LDG.E.CONSTANT R6, desc[UR6][R6.64]
+      first_blocks.cu:62[3/3]*
+      = shift[c]
+  [40] 0x0280  S2R R8, SR_EQMASK
+      first_blocks.cu:65[1/7]*
+      | FFMA $r, $v, $s, $b
+  [41] 0x0290  UMOV UR4, URZ
+      first_blocks.cu:65[2/7]*
+      | FFMA $r, $v, $s, $b
+  [42] 0x02a0  ISETP.NE.U32.AND P0, PT, R8, RZ, PT
+      first_blocks.cu:65[3/7]*
+      | FFMA $r, $v, $s, $b
+  [43] 0x02b0  MOV R5, RZ
+      first_blocks.cu:64[1/6] › first_blocks.cu:64[1/3]*
+      = auto __is0_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [44] 0x02c0  STS [UR4+0x1], RZ
+      first_blocks.cu:65[4/7]*
+      | FFMA $r, $v, $s, $b
+  [45] 0x02d0  STS [UR4+0x5], R2
+      first_blocks.cu:64[2/6] › first_blocks.cu:64[1/1]*
+      = auto __is0_ref_0in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [46] 0x02e0  @P0 LDS R5, [UR4+0x11]
+      first_blocks.cu:64[3/6] › first_blocks.cu:64[2/3]*
+      = auto __is0_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [47] 0x02f0  STS [UR4+0x9], R4
+      first_blocks.cu:64[4/6] › first_blocks.cu:64[1/1]*
+      = auto __is0_ref_1in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [48] 0x0300  STS [UR4+0xd], R6
+      first_blocks.cu:64[5/6] › first_blocks.cu:64[1/1]*
+      = auto __is0_ref_2in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [49] 0x0310  STS [UR4+0x15], R5
+      first_blocks.cu:64[6/6] › first_blocks.cu:64[3/3]*
+      = auto __is0_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [50] 0x0320  CS2UR.32 UR5, SR_CLOCKLO
+      first_blocks.cu:65[5/7]*
+      | FFMA $r, $v, $s, $b
+  [51] 0x0330  ULOP3.LUT UP0, URZ, UR5, 0x3, URZ, 0xc0, !UPT
+      first_blocks.cu:65[6/7]*
+      | FFMA $r, $v, $s, $b

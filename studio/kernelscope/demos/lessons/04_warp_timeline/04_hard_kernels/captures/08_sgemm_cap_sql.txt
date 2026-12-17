@@ -1,0 +1,8 @@
+# what the capped log kept for warp 0: the loop's first 84 of 128 trips
+# ktime_query {"function": "sgemm_8x8", "run_id": "rn_0e665ca89da289a7ddd16e61", "sql": "SELECT p.pc, p.text, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med FROM stamps s JOIN points p ON p.id = s.point WHERE s.warp = 0 AND s.mark = 'log' AND p.pc IN ('0x970', '0x9f0', '0x2c20') GROUP BY p.pc ORDER BY p.pc"}
+# recorded 2026-10-16 (sm_120a build)
+
+pc	text	kept	iter_lo	iter_hi	med
+0x2c20	BAR.SYNC.DEFER_BLOCKING 0x0	83	0	82	97
+0x970	STS [R7], R84	84	0	83	518
+0x9f0	BAR.SYNC.DEFER_BLOCKING 0x0	84	0	83	120.5

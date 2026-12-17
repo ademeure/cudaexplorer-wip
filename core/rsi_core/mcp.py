@@ -1885,7 +1885,7 @@ def call(tool: str, args: dict, *, timeout_s: Optional[float] = None,
     later Run on another label that shares its stamp file, because the two labels differ only in
     characters other than letters, digits, ``-`` and ``_`` (``h100!`` and ``h100?``, say), and
     the later stamp then names the other pool. KernelScope's serve/run_preboot.py (its module
-    docstring and stamping_send), kbox_client._hearing_run_send and docs/COMPILE_LATENCY.md
+    docstring and stamping_send), kbox_client._hearing_run_send and studio/kernelscope/docs/COMPILE_LATENCY.md
     (twice), and _mcp_relay._relay_call_held point here rather than restate this.
 
     It runs once for each request the transport is about to write with its deadline not yet passed,

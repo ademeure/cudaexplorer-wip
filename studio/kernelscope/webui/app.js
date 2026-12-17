@@ -758,22 +758,33 @@ function refreshRefStrip() {
   if (window.RefCompare && !isPreVerifyArtifact(DATA)) RefCompare.refresh();
 }
 
-async function adoptVerdict(file, inlineData, opts) {
+// The upgrade's verdict over the panes on screen. `viewId` is the view the serve compared with the verified artifact
+// (panes_unchanged_view, serve/recompile_persist.py), always nvcc's whole parts view of this build: the verdict joins
+// in place only while the panes show exactly that view, and any other view takes the full load. NVRTC's preview, or a
+// view of one function the build ended without completing (partialEnded), never stands in for it. `cubinSha`: the
+// reply's cubin_sha256. An artifact read here rather than carried by the reply is this build's only when it names the
+// same cubin: another tab's build may have replaced the file since, and that one loads whole.
+async function adoptVerdict(file, inlineData, opts, viewId, cubinSha) {
   const tok = loadTok;
   let data = inlineData;
   if (!data) {
     const r = await (typeof BuildProfile !== "undefined" ? BuildProfile.fetch : fetch)("data/" + file, { cache: "no-cache" });
     if (!r.ok) throw new Error("HTTP " + r.status);
     data = await r.json();
+    if (!data || typeof cubinSha !== "string" || !cubinSha || data.cubin_sha256 !== cubinSha)
+      return tok === loadTok ? reloadKernel(file, data, opts) : false;
   }
   if (tok !== loadTok) return false;
   // a view of one function (phase A's `partial`) takes the full load: the function list and sections change
   const onScreen = DATA && loadedFile === file && DATA.phase === "parts" && !DATA.partial &&
+    !DATA.preview && !DATA.partialFunctions && typeof viewId === "string" && !!viewId && DATA.view_id === viewId &&
     !!DATA.compiled && data && typeof data === "object" && !!data.compiled &&
     !data.phase && data.kernel === DATA.kernel;
   if (!onScreen) return reloadKernel(file, data, opts);
   if (opts?.admit && !opts.admit(data)) return false;
   DATA = data;
+  // a listing the SASS pane still holds that is not the verified rows goes now (app_sass.js heldBesideVerdict)
+  if (typeof heldBesideVerdict === "function") heldBesideVerdict();
   noteDefaultFunc();                                  // the verified document's default, for the URL
   workingArtifactEpoch++;
   opts?.adopted?.(data);
@@ -796,11 +807,14 @@ async function adoptVerdict(file, inlineData, opts) {
 
 // Phase A's whole view over its view of one function (fast_function): the function on screen draws the same, so the
 // other functions and the sections it lacked join in place. The full reload drew every pane a second time, 1.8 s to
-// 4.2 s of main-thread time per megakernel build. A view that does not line up takes the full load.
+// 4.2 s of main-thread time per megakernel build. A view that does not line up takes the full load. Over NVRTC's
+// preview (lineinfo_split/nvrtc_preview.py) only nvcc's word keeps the rows drawn: its view says whether the preview
+// had its code bytes and rows (preview_check.same), and any other answer takes the full load.
 async function adoptWhole(file, view, data, opts) {
   const held = !!DATA && DATA === view && !!DATA.partial && loadedFile === file && !LOOK;
   const fns = held ? (DATA.partial.functions || []) : [];
-  const fits = held && !!data && !data.partial && !!data.functions && data.phase === DATA.phase &&
+  const confirmed = !DATA || !DATA.preview || (!!data && !!data.preview_check && data.preview_check.same === true);
+  const fits = held && confirmed && !!data && !data.partial && !!data.functions && data.phase === DATA.phase &&
     fns.length === Object.keys(data.functions).length && fns.every((fn) => data.functions[fn]) &&
     Object.keys(COMPILE_FUNCTIONS).every((fn) => sameListing(COMPILE_FUNCTIONS[fn], data.functions[fn]));
   if (!fits) return reloadKernel(file, data, opts);
@@ -809,15 +823,19 @@ async function adoptWhole(file, view, data, opts) {
   try {
   const waiting = partialWant && partialWant.file === file ? partialWant : null;
   const omitted = DATA.partial.sections_omitted || [];
-  // the functions on screen keep the rows they drew, with the sections they lacked
+  // The functions on screen keep the rows they drew, with the sections they lacked. A confirmed preview keeps nothing
+  // of NVRTC's: nvcc's rows replace its rows whole (their toolkit-header frames are new), and its other fields too.
   const drawn = {};
-  Object.keys(COMPILE_FUNCTIONS).forEach((fn) => {
+  if (!DATA.preview) Object.keys(COMPILE_FUNCTIONS).forEach((fn) => {
     const add = {};
     omitted.forEach((n) => { if (n in data.functions[fn]) add[n] = data.functions[fn][n]; });
     drawn[fn] = Object.assign({}, COMPILE_FUNCTIONS[fn], add);
   });
   COMPILE_FUNCTIONS = Object.assign({}, data.functions, drawn);
   DATA = data;
+  markArtifactPartial(DATA);                          // a preview's mark goes with it
+  // the library headers nvcc's line table names, which NVRTC's preview could not list (app_load.js libraryFiles)
+  LIBFILES = libraryFiles(DATA);
   noteDefaultFunc();                                  // the whole view's default, which the first view could not know
   // the pick that waited for this view; fn null is a link without k, which means that default
   const want = waiting ? (waiting.fn || defaultFuncNow()) : null;
@@ -827,7 +845,10 @@ async function adoptWhole(file, view, data, opts) {
   settlePartial();
   opts?.adopted?.(data);
   if (window.Panes && Panes.primePipes) Panes.primePipes(DATA);
-  omitted.forEach((n) => { try { if (SECTION_REFRESH[n]) SECTION_REFRESH[n](false); } catch (e) { /* the pane redraws on its next use */ } });
+  // each pane once: four of the sections redraw the function on screen
+  new Set(omitted.map((n) => SECTION_REFRESH[n]).filter(Boolean)).forEach((update) => {
+    try { update(false); } catch (e) { /* the pane redraws on its next use */ }
+  });
   // the selector's tooltips count each function's instructions, unknown until now for the ones not drawn; and the
   // rows that arrived can place a kernel the partial view could not (artifactFuncs' source order), so a changed
   // order fills the selector again, as the breadcrumb's menu reads it
@@ -887,6 +908,7 @@ async function adoptSlice(file, payload, opts, unchanged, error) {
       .filter((n) => !(n in COMPILE_FUNCTIONS[fn]) && !(GLOBAL_SECTIONS.includes(n) && n in payload)) });
   }
   DATA = payload;
+  if (typeof heldBesideVerdict === "function") heldBesideVerdict();   // as adoptVerdict: held rows the verdict does not cover go
   sectionInFlight.clear();
   wireSectionPanes();          // a pane opened during the build reads what is still omitted, from this artifact
   workingArtifactEpoch++;
@@ -924,6 +946,10 @@ async function adoptSlice(file, payload, opts, unchanged, error) {
 function withHeldPanes(file, view, token, reply) {
   const a = reply && reply.artifact_json;
   if (!a || typeof a !== "object" || !Array.isArray(reply.artifact_keys) || !holdsBuildView(file, view, token))
+    return null;
+  // only the view the serve compared (panes_unchanged_view) fills what the reply left out: any other is read whole
+  if (typeof reply.panes_unchanged_view !== "string" || !reply.panes_unchanged_view ||
+      DATA.view_id !== reply.panes_unchanged_view)
     return null;
   const held = new Set(reply.artifact_json_omits);
   const out = {};
@@ -1253,7 +1279,7 @@ window.AppLive = { refreshIndex, refreshSubjects: loadSubjects, reloadKernel,
     return true;
   },
   applyArtifact: (file, data, opts) => reloadKernel(file, data, opts),
-  adoptVerdict: (file, data, opts) => adoptVerdict(file, data, opts),
+  adoptVerdict: (file, data, opts, viewId, cubinSha) => adoptVerdict(file, data, opts, viewId, cubinSha),
   adoptWhole: (file, view, data, opts) => adoptWhole(file, view, data, opts),
   adoptSlice: (file, payload, opts, unchanged, error) => adoptSlice(file, payload, opts, unchanged, error),
   beginSliceBuild: (token, file) => beginSliceBuild(token, file),
@@ -1263,6 +1289,7 @@ window.AppLive = { refreshIndex, refreshSubjects: loadSubjects, reloadKernel,
   withHeldSlice,
   arch: () => DATA && DATA.arch,
   storedListing,
+  seedSassColumns, sassColumnsAsk, sassSeeded: () => SASS_SEEDED,
   refreshActiveSass, installActiveSass,
   peekPatchSass, clearPatchSassPeek,
   patchPeek: () => (PATCH_PEEK
@@ -1537,10 +1564,13 @@ async function main() {
   const shareId = KSubject.parseHash(location.hash).share;
   const navigateBoot = () => {
     if (first && !startingBusy) {
-      // A deep link's function and version bind only to the artifact they named.
+      // A deep link's function and version bind only to the artifact they named. A function alone, with no kernel in
+      // the link (subjectFromHash reads one that names a kernel as that kernel's link), binds to the kernel opened,
+      // which says when it has no such function rather than dropping it unsaid.
       const named = hr.status === "ok" && hr.file === first;
+      const funcAlone = hr.status === "none" && !!hr.func;
       navigateSubject({ file: first,
-                        kernel: named ? hr.func : null,
+                        kernel: named || funcAlone ? hr.func : null,
                         version: named ? hr.version : null,
                         look: named ? hr.look : null, fromHash: true,
                         preserveHash: hr.status !== "ok" && hr.status !== "none" });

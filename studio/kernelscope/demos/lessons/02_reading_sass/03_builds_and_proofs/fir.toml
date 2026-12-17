@@ -1,0 +1,22 @@
+# Launch plan for fir: eight samples 0..7, a three-tap box filter of ones,
+# zero padding at both ends, so the answer is written out below.
+grid = 1
+block = 32
+atol = 0
+rtol = 0
+outputs = ["y"]
+
+[dims]
+n = 8
+ntaps = 3
+
+[args]
+x = { fill = "seq", n = "n" }
+taps = { fill = "const", n = "ntaps", value = 1 }
+y = { fill = "zero", n = "n" }
+ntaps = "ntaps"
+n = "n"
+
+[expected]
+# y[i] = x[i-1] + x[i] + x[i+1], a missing neighbour counting 0
+y = [1, 3, 6, 9, 12, 15, 18, 13]

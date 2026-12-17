@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# pre-commit: the checks that take a few seconds, so they can run at every commit.
+#
+# Install with `make install-hooks`. It refuses a commit in a primary checkout that its owner made a
+# read-only mirror (primary-read-only), then runs the privacy scan and, when a workflow is staged, the
+# workflow lint. The slower secret lint runs before each push (pre-push). Skip it once with
+# `git commit --no-verify`.
+set -uo pipefail
+ROOT=$(git rev-parse --show-toplevel)
+guard="$(dirname "$0")/primary-read-only"
+[ ! -x "$guard" ] || "$guard" pre-commit || exit 1
+
+python3 "$ROOT/scripts/privacy_scan.py" || exit 1
+if git diff --cached --name-only -- .github/workflows | grep -q .; then
+  python3 "$ROOT/scripts/workflow_lint.py" || exit 1
+fi
+exit 0

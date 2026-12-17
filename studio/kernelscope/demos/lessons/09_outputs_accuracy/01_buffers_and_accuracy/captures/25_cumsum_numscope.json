@@ -1,0 +1,66 @@
+{
+ "call": {
+  "args": {
+   "diff_h5": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_483d874b154b1c8adc88b0c1.h5"
+  },
+  "tool": "numscope_diff"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-17",
+ "reply": {
+  "/html_file": "reports/9204c8e30bcb4017.numscope.html",
+  "/mode": "diff_h5",
+  "/ok": true,
+  "/report/headline": "1 outputs; worst = 'y': clean; p99=26 ULP, max=40 ULP, max abs=0.00488",
+  "/report/outputs/y/abs": {
+   "at": {
+    "candidate": 1913.0743408203125,
+    "index": 990938,
+    "pos": [
+     990938
+    ],
+    "truth": 1913.0792236328125
+   },
+   "max": 0.0048828125,
+   "mean": 0.0006021904500812525,
+   "p99": 0.003173828125
+  },
+  "/report/outputs/y/bf16_rne": {
+   "match_frac": 0.9999027252197266,
+   "mismatch_count": 102,
+   "mismatch_frac": 9.72747802734375e-05,
+   "zero_subnormal_equal": true
+  },
+  "/report/outputs/y/bias_ulp": -0.2431802749633789,
+  "/report/outputs/y/bits_correct": {
+   "p1": 19.0,
+   "p50": 21.0,
+   "p99": 24.0
+  },
+  "/report/outputs/y/diagnosis": "y [float32] vs reference: excess error p99=26 ULP, max=40 ULP. Finite error concentrates near output value\u22481821 (p90 20 ULP there). Worst element: output[808967] \u2192 finite (ulp=40, candidate=1023, truth=1023).",
+  "/report/outputs/y/n": 1048576,
+  "/report/outputs/y/ulp": {
+   "max": 40.0,
+   "mean": 6.2379655838012695,
+   "p100": 40.0,
+   "p50": 5.0,
+   "p90": 14.0,
+   "p99": 26.0,
+   "rms": 8.45466794300937
+  },
+  "/report/outputs/y/within_ulp": {
+   "0": 0.06792831420898438,
+   "0.5": 0.06792831420898438,
+   "1": 0.1939229965209961,
+   "16": 0.9387016296386719,
+   "2": 0.30759716033935547,
+   "256": 1.0,
+   "4": 0.49271678924560547,
+   "64": 1.0,
+   "8": 0.7339229583740234
+  }
+ },
+ "step": "cumsum_numscope",
+ "what": "numscope_diff {diff_h5} on the compare run's file: bits correct, the fraction within N ULPs, the mean signed error, a diagnosis and an HTML report"
+}

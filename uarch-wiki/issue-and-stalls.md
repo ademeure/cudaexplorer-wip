@@ -329,15 +329,15 @@ compiler output [U].
 |---|---|---|
 | ISETP to @P guard on an ALU op | 13 on B200, B300 and GB202 [E0437, E0592] | 13 |
 | ISETP to @P0 BRA | 13 on B200, B300 and GB202, taken and not taken, 1 and 10 warps per SMSP [E0592] | 13 |
-| ISETP to predicate data operand | 4 on B300 [R0005]; not measured on GB202 | 4, and 5 on sm_107a and sm_120a [U: compiler only] |
-| 64-bit ISETP (.EX or .S64) to guard | not measured | 14 on sm_107a and sm_120a [U: compiler only] |
-| UISETP to BRA.U | 8 on B300, stale at 7 or less [R0013] | 9 on every architecture [U: compiler only] |
+| ISETP to predicate data operand | 4 on B300 [R0005]; not measured on GB202 | 4, and 5 on sm_120a [U: compiler only] |
+| 64-bit ISETP (.EX or .S64) to guard | not measured | 14 on sm_120a [U: compiler only] |
+| UISETP to BRA.U | 8 on B300, stale at 7 or less [R0013] | 9 on sm_100a, sm_103a and sm_120a [U: compiler only] |
 
 - **There is no single predicate latency,** and no single fallback rule. The ISETP rule above is a
   guard rule for a 32-bit producer. The data-operand read is shorter, UISETP reaches BRA.U in 8
   cycles, DSETP's scoreboard works, and the compiler-only rows are untested on silicon.
-- **There is no Rubin silicon,** so every sm_107a number is compiler output. The same holds for the
-  sm_120a compiler bound of 5.
+- **The sm_120a data-operand bound of 5 is compiler output,** like the 64-bit row, and no silicon cell
+  checks either yet.
 - **Variable-latency predicate producers have no measured bound.** In the corpus ptxas never
   emitted a read of one without a scoreboard wait, so no silicon cell exists.
 

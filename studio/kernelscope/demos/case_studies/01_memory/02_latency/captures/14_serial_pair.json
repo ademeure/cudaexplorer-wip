@@ -1,0 +1,41 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "conv1d_plain",
+    "shape": "serial"
+   },
+   "b": {
+    "function": "conv1d_cp_async",
+    "shape": "serial"
+   },
+   "bench": {
+    "benchtime": 0.3,
+    "l2_start": "warm"
+   },
+   "gpu_type": "L4",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 43.007999658584595,
+  "/b/median_us": 32.255999743938446,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -25.41938111466443,
+  "/timing/noise_pct": 0.2928375540701872
+ },
+ "step": "serial_pair",
+ "what": "cp.async against the plain loop on 24 CTAs, one per SM, from a warm L2"
+}

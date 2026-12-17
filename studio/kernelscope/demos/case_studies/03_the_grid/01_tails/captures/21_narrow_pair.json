@@ -1,0 +1,161 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "pool_per_sequence",
+    "shape": "narrow"
+   },
+   "b": {
+    "function": "pool_chunked",
+    "shape": "narrow"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 209.9440023303032,
+  "/b/median_us": 139.26400244235992,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/compare": [
+   {
+    "atol": 1e-05,
+    "compared": "digest+window",
+    "count": 16777216,
+    "digest": {
+     "nbytes": 67108864,
+     "side0": "3a29089e65f711885dd95a8613ac58f7a02599193683b39978874bf2bd80d1a5",
+     "side1": "3a29089e65f711885dd95a8613ac58f7a02599193683b39978874bf2bd80d1a5"
+    },
+    "digest_equal": true,
+    "elem": "f32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "x",
+    "param": 0,
+    "read_back": 16384,
+    "role": "input",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0.0,
+     "idx": 0,
+     "out": -0.8222039937973022,
+     "ref": -0.8222039937973022,
+     "rel": 0.0
+    }
+   },
+   {
+    "atol": 1e-05,
+    "compared": "full",
+    "digest": {
+     "nbytes": 256,
+     "side0": "aa6aa14d0850034177e0db8b6be23143798dac5d25b2160e8f074161228cbd5a",
+     "side1": "aa6aa14d0850034177e0db8b6be23143798dac5d25b2160e8f074161228cbd5a"
+    },
+    "digest_equal": true,
+    "elem": "i32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_abs_diff_int": 0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "lengths",
+    "param": 1,
+    "read_back": 64,
+    "role": "input",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0,
+     "idx": 0,
+     "out": 1705,
+     "ref": 1705,
+     "rel": 0.0
+    }
+   },
+   {
+    "atol": 1e-05,
+    "compared": "full",
+    "digest": {
+     "nbytes": 32768,
+     "side0": "d429b0803a382f799fcec49ae9eae6952bddb0b142231e5f6b11d381a4692c5d",
+     "side1": "18f94c6512673b96ce6be97a0d34782f0f4357d9bfa4f9b3ff67ca2966583273"
+    },
+    "digest_equal": false,
+    "elem": "f32",
+    "first_diff_index": 0,
+    "first_diffs": [
+     {
+      "abs": 1.7229467630386353e-08,
+      "idx": 0,
+      "out": -0.0012422234285622835,
+      "ref": -0.0012422061990946531,
+      "rel": 1.3870054458707068e-05
+     },
+     {
+      "abs": 2.3283064365386963e-09,
+      "idx": 1,
+      "out": -0.0030913883820176125,
+      "ref": -0.003091390710324049,
+      "rel": 7.531582561735252e-07
+     },
+     {
+      "abs": 1.1175870895385742e-08,
+      "idx": 2,
+      "out": -0.015849392861127853,
+      "ref": -0.015849381685256958,
+      "rel": 7.051297720832542e-07
+     }
+    ],
+    "identical": false,
+    "max_abs_diff": 1.7136335372924805e-07,
+    "max_rel_diff": 0.004774702430342471,
+    "n_bad": 0,
+    "n_diff": 7582,
+    "name": "y",
+    "param": 2,
+    "read_back": 8192,
+    "role": "output",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 1.7136335372924805e-07,
+     "idx": 5892,
+     "out": 0.11619308590888977,
+     "ref": 0.1161932572722435,
+     "rel": 1.4748132357434454e-06
+    }
+   }
+  ],
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/caveat": "the two runs launch differently (grid): the call compares whole-kernel times on the same inputs, GPU, timing mode and L2 policy, not one launch shape against another",
+  "/timing/delta_pct": -33.73215957808148,
+  "/timing/launch_differs": [
+   "grid"
+  ],
+  "/timing/noise_pct": 0.2550405261203021
+ },
+ "step": "narrow_pair",
+ "what": "chunks against one CTA per sequence at D = 128 in one dispatch, the chunks' y held to the per-sequence y within the plan's tolerance"
+}

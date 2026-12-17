@@ -1,0 +1,54 @@
+# Functions that rename a file next to writing one, or rename from a temp-like name, without
+# going through rsi_core.io's atomic writers (scripts/atomic_writer_lint.py). Each entry says why
+# it is not a hand-rolled atomic writer of new bytes (a move, a directory swap, a backup restore, a
+# finished tool output), or why it cannot use the shared one (no rsi_core where it runs, the frozen
+# factory, an option the helper lacks). A new site fails until it calls rsi_core.io or is answered
+# here; an entry whose site is gone fails too, so delete it.
+core/rsi_core/toolkit.py::oracle_bin  # a directory swap: renames a temp dir of symlinks to the nvdisasm oracle into place, and writes no file
+sass-isa/tools/isa_forms.py::build  # a step inside the build's own staging: it rewrites the temp index into a second temp file and renames that back over the first temp, and the finished index is published later
+sass-isa/tools/stall/artifact_io.py::dump_pickle_atomic  # it cannot import rsi_core. studio/cloud/app.py _install_bundle runs bundle_pins.py --install from /opt/kg/stalltool, a copy of tools/stall with no rsi_core link (the image build step has no rsi_core on its path), and ...
+sass-isa/tools/stall/bundle_pins.py::write_stamp  # it cannot import rsi_core, because the image build runs bundle_pins.py --check --stamp from /opt/kg/stalltool
+scripts/dedicated.py::nvrtc_folder  # a standalone uv script for a dedicated machine, run where rsi_core may not be on its path
+scripts/modal_account.py::write_private  # a standalone uv script that writes a token file with mode 600 from mkstemp, which rsi_core.io's writers do not set
+scripts/universal_viewer_bundle.py::build_bundle  # a directory swap: it moves a sealed staged bundle folder into place
+studio/cloud/door_backup.py::restore  # a staged set, not one file's write: it writes and fsyncs every door file of a snapshot under a temp name, moves them into place together and moves the old ones back if one move fails, which rsi_core.io's one-file writers do not do
+studio/cloud/door_backup.py::take  # a directory move, not a file write: it renames a dotted part folder of fsynced copies to the snapshot's name, so a snapshot is whole or absent
+studio/cloud/selfhost/activity_page.py::write  # a person copies activity_page.py alone to their own machine, where it needs only Python and ssh, so it cannot import rsi_core
+studio/cloud/selfhost/build_bundle.py::layer_blob  # it moves a finished layer archive into the cache under the digest of its bytes, which is known only once the archive is written
+studio/cloud/selfhost/installer.py::Bundle.blob  # the installer uses only the standard library, because install.sh runs it from stdin with no repository beside it; it is also a link or copy from a shared cache into place
+studio/cloud/selfhost/installer.py::_rewrite_members  # the installer uses only the standard library, because install.sh runs it from stdin with no repository beside it; it puts each checked member of an archive in place of the file it replaces
+studio/cloud/selfhost/installer.py::build_import_ptxas  # the installer uses only the standard library, because install.sh runs it from stdin with no repository beside it
+studio/cloud/selfhost/installer.py::fetch_checked  # the installer uses only the standard library, because install.sh runs it from stdin with no repository beside it
+studio/cloud/selfhost/installer.py::install_launcher  # the installer uses only the standard library, because install.sh runs it from stdin with no repository beside it
+studio/cloud/selfhost/installer.py::relink  # swaps the current and previous symlinks, and writes no file
+studio/cloud/selfhost/installer.py::replace_file  # the installer uses only the standard library, because install.sh runs it from stdin with no repository beside it; hotupdate.py's _replace is this function
+studio/cloud/selfhost/installer.py::replace_link  # swaps a symlink, not a file's bytes
+studio/cloud/selfhost/installer.py::write_private  # the installer uses only the standard library, because install.sh runs it from stdin with no repository beside it
+studio/cloud/selfhost/scrub.py::publish  # it renames a staged repair over a release file through the folder descriptors it pinned, only while the file is still the inode it judged, which rsi_core.io cannot express
+studio/cloud/selfhost/scrub.py::_written  # it writes its report through KG_HOME/run's descriptor with O_NOFOLLOW and O_EXCL, never through a link, which rsi_core.io's path-based writers do not do
+studio/kernelbox/python/kernelbox/remote_cuda/shim.py::apply_reply  # cannot import rsi_core: the shim deliberately imports no rsi_core (its own docstring says so) and runs on hosts and in the CUDA-tools image that ship kernelbox without it
+studio/kernelbox/python/kernelbox/remote_cuda/shim.py::run  # cannot import rsi_core: the shim imports no rsi_core by design and runs on hosts and in the CUDA-tools image that ship without it
+studio/kernelscope/capture/kscope_capture/bundle.py::_write_tree  # the capture client is stdlib only by its declared surface (units.toml: kscope_capture, stdlib only) and does not import rsi_core; it is also a directory swap (a mkdtemp tree renamed to its name), not a single-file write
+studio/kernelscope/capture/kscope_capture/load.py::write_entry  # stdlib-only capture client, so no rsi_core import; it swaps a whole entry directory (the old one moved aside, the new one renamed in, the old put back on failure)
+studio/kernelscope/capture/kscope_capture/sinks.py::TarSink._put  # stdlib-only capture client (units.toml: kscope_capture, stdlib only; capture/pyproject.toml has no dependencies), so no rsi_core import; where a file system has no hard links it also claims a new name with O_EXCL and writes through that descriptor, a fallback rsi_core.io's writers do not have
+studio/kernelscope/demos/lessons/install.py::run_steps  # a staged set, not one file's write: it writes every capture of a lesson under a temp name first, then renames them together and names the files that moved if one rename fails
+studio/kernelscope/scripts/gen_plan_keys.py::main  # stdlib only, so that the system python3 its shebang names can run it without rsi_core
+studio/kernelscope/scripts/pair_demo.py::write_atomic  # a stdlib-only demo of the pair protocol (its docstring says so), run from any python3 without the repository's packages
+studio/kernelscope/src/lineinfo_split/items/__init__.py::reencode  # publishes a re-encoded publication directory, built under .stage (its plain copies written new with O_EXCL under the payload's own name, its encoded files by gzip_writer), by one directory rename that _sync_payloads then makes durable with its files; it renames no file
+studio/kernelscope/src/lineinfo_split/items/run_payloads.py::_move  # moves a finished scratch file into a staged item by rename (copyfile only across filesystems); it publishes no bytes of its own, and the item's prepare wave flushes it
+studio/kernelscope/src/lineinfo_split/nvtools_compile.py::_compile_cubin_host  # renames nvcc's finished -o output out of a private scratch_dir beside the destination (the worker pool's held-scratch removal owns that dir); the compiler writes the file, and the mkstemp there is only nvcc's --time csv
+studio/kernelscope/src/lineinfo_split/pipeline.py::_build_artifact_unsplit  # the PTX temp is a compiler's -o output that a late, abandoned nvcc may still write; only the joined path renames it and _settle_wave removes it otherwise
+studio/kernelscope/src/lineinfo_split/proof_link.py::point_proof_link  # it swaps a symlink (a temp symlink plus a rename) and writes no file
+studio/kernelscope/src/lineinfo_split/run_dirs.py::_hold_run_dir  # makes an empty lock marker, flocks it and renames it into place while keeping the locked descriptor open for the caller; it is a lock, not a file write, and atomic_open closes its file
+studio/kernelscope/src/lineinfo_split/serve/agent_copy.py::write_marker  # publishes a new copy's claim directory (its marker already written through rsi_core.io) by one directory rename, then note_rename
+studio/kernelscope/src/lineinfo_split/serve/person_view.py::_fresh_copy  # a 30 MB interpreter copy whose temp name must not match the AppArmor profile's name pattern; the module stays standard-library only because the probe process loads this one file by path
+studio/kernelscope/src/lineinfo_split/serve/plan_files.py::_put_back  # the census hit restores a snapshotted symlink (symlink at a per-thread temp name, then os.replace) and a kept hard link of the inputs.h5 (os.replace); its regular-file branch already uses _atomic_output
+studio/kernelscope/src/lineinfo_split/serve/plan_files.py::_put_in_place  # moves a finished file: the evaluator child wrote it with atomic_path or atomic_write_json into this evaluation's stage folder, and the serve renames it into place itself, holding its descriptor across the rename to read the inputs file's version, unwatched and unflushed as the child wrote it (rsi_core.io.put_in_place would flush the folder and tell watchers)
+studio/kernelscope/src/lineinfo_split/tutorial_bundle.py::take_aside  # renames an existing file aside within its own directory fd so its bytes can be judged; it is a move, not a write
+studio/kernelscope/webui/kgo.py::send  # the agent's request helper, which the page copies into the paired folder and the agent runs there as `python3 kgo.py`, far from this repo, so it is stdlib only and cannot import rsi_core
+studio/kerneltools/python/kerneltools/nvrtc_compile.py::private_link  # swaps a symlink (os.symlink to a temp name, then os.replace); it publishes a link, not file bytes, and the helper has no symlink writer
+studio/kerneltools/python/kerneltools/regflow_emit.py::_emit_stages  # the scheduler writes the cubin to a temp that two verification gates check before the rename; a failed gate ends in a refusal record, not an exception, so it cannot sit inside atomic_path yet
+studio/kerneltools/python/kerneltools/sassedit/sched_waiver.py::_pristine_kept  # its temp is named .tmp-<pid>-* on purpose so _reap_ahead can glob and remove the temp a killed warm-up child left; the shared writer's names carry no pid (option needed)
+studio/kerneltools/python/kerneltools/workflow_pool.py::_open_slot_log  # rotates the slot log to .1 with os.replace before appending; a rotation, not a whole-file write
+torchgraph/recipes/nanochat_wrapper.py::_ensure_repo  # a directory move: it renames a finished git clone into place, and writes no file
+torchgraph/torch_graph/kbox_render.py::_write_case_h5  # torchgraph is a separate package that does not depend on rsi_core, and h5py writes the temp file itself

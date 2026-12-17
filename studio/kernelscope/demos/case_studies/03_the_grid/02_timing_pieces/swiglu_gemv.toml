@@ -1,0 +1,33 @@
+# Launch plan for swiglu_gemv: one token of a SwiGLU MLP with int8 weights,
+#   h[n] = SiLU(sg[n] * Wg[n].x) * su[n] * Wu[n].x
+# Wg, Wu: N x 4096 int8 (random bytes), x ~ N(0, 1), scales ~ 2e-4.
+#   check (the default): N = 16 rows (2 blocks); [expected] holds the 16
+#     outputs computed on the host in float64 from these very inputs.
+#   decode: N = 11008 (Llama-7B's MLP), 2 x 45 MB of weights, past the
+#     L4's 48 MB L2: the shape to time and to cut into stages.
+grid = "N / 8"
+block = 256
+atol = 1e-5
+rtol = 1e-4
+readback = { h = "N" }
+bench = { benchtime = 0.3 }
+
+[dims]
+N = 16
+
+[args]
+x = { fill = "randn", n = 4096, seed = 21 }
+wg = { fill = "randbytes", n = "N * 4096", dtype = "uint8", seed = 22 }
+wu = { fill = "randbytes", n = "N * 4096", dtype = "uint8", seed = 23 }
+sg = { fill = "randn", n = "N", mean = 0.0002, std = 0.00002, seed = 24 }
+su = { fill = "randn", n = "N", mean = 0.0002, std = 0.00002, seed = 25 }
+h = { fill = "zero", n = "N" }
+
+[shapes.check]
+N = 16
+
+[shapes.decode]
+N = 11008
+
+[shapes.check.expected]        # float64 on the host from the check inputs, rounded to f32
+h = [-0.027412109076976776, 0.04082878679037094, -0.001087554614059627, -0.12334463000297546, -0.13752226531505585, 0.11826958507299423, -0.034329768270254135, -0.025644756853580475, 0.13731274008750916, -0.001168843125924468, 0.2797514796257019, 0.311732679605484, -0.10816533118486404, -0.5189622640609741, -0.21337571740150452, -0.2523600459098816]

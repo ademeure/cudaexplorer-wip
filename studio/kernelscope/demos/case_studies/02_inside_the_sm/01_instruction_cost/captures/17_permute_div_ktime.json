@@ -1,0 +1,45 @@
+{
+ "call": {
+  "args": {
+   "function": "permute_div",
+   "gpu_type": "L4",
+   "l2_start": "warm",
+   "quick": true,
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief": {
+   "caveats": 9,
+   "counts": "15 of 16 points fired; 12 of 12 wait points measured",
+   "coverage": {
+    "by": "the read-back budget kept CTAs 0..6552",
+    "captured": 52424,
+    "pct": 65.5,
+    "total": 80000
+   },
+   "headline": "wait at STG.E (0x4a0) for LDG.E.CONSTANT (0x480) \u2014 median 721 cy exposed, 42.4% of median kernel time; 739 cy total from the producer's issue, 13 cy hidden under other work (12 of 12 wait points measured) [NVIDIA L4 <board>] \u2014 over 52,424 of 80,000 warps (65.5%; the read-back budget kept CTAs 0..6\u2026",
+   "median_is": "one warp's entry-to-exit lifetime, not the kernel's time; compare the versions' run {bench: true} times",
+   "next": "ktime_report {run_id}: the digest; ktime_query {run_id, sql}: any per-warp question",
+   "overhead": "not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+   "plan": {
+    "hash8": "5d5c3b95",
+    "name": "main",
+    "shape": "l2"
+   },
+   "run_id": "rn_1b8095ad0136ec1b2e7d4429",
+   "top_waits": [
+    "STG.E [R4.64], R3 (0x4a0) <- LDG.E.CONSTANT R3, [R2.64] (line 194 of instruction_cost.cu): median 721 cy, 42.4% of the median warp",
+    "IMAD R0, R0, c[0x0][0x0], R3 (0x30) <- join of 2 producers: S2R at 0x10, 0x20 (line 189 of instruction_cost.cu): median 63 cy, 3.7% of the median warp",
+    "MOV R2, RZ (0xe0) <- F2I.FTZ.U32.TRUNC.NTZ R3, R2 (line 191 of instruction_cost.cu): median 19 cy, 1.1% of the median warp"
+   ],
+   "warp_lifetime_median_cy": 1699
+  }
+ },
+ "step": "permute_div_ktime",
+ "what": "the Warp Timeline of permute_div, warm: a warp's lifetime and its top waits"
+}

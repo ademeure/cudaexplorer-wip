@@ -1,0 +1,13 @@
+# the A-tile store's wait (0x970) trip by trip, 16 trips a row, over the 64 warps
+# ktime_query {"function": "sgemm_8x8", "run_id": "rn_878f6e25bbe38f2f63393c8a", "sql": "SELECT s.iter / 16 * 16 AS from_trip, count(*) AS n, median(s.wait) AS med, pctl(s.wait, 95) AS p95, max(s.wait) AS max FROM stamps s JOIN points p ON p.id = s.point WHERE p.pc = '0x970' GROUP BY s.iter / 16 ORDER BY 1"}
+# recorded 2026-10-16 (sm_120a build)
+
+from_trip	n	med	p95	max
+0	1024	523.5	859	1383
+16	1024	503	1001	1314
+32	1024	495	855	1026
+48	1024	494	834	1133
+64	1024	522	1098	1420
+80	1024	482	833	1104
+96	1024	504	882	1130
+112	1024	513	869	1062

@@ -1,0 +1,350 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "function": "residual_add_scalar",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "01_scalar_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "scalar_sass",
+   "what": "the scalar spelling: forty 4-byte loads (LDG.E.CONSTANT) in the 4x unrolled loop"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "residual_add_scalar",
+     "gpu_type": "L4",
+     "shape": "big",
+     "sol": {
+      "bytes": 534773760
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "02_scalar_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "scalar_big",
+   "what": "510 MiB moved from a full-clean L2: the time, and sol's share of the 300 GB/s DRAM roof"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "function": "residual_add_vec4",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "03_vec4_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "vec4_sass",
+   "what": "the float4 spelling: ten 16-byte loads and five 16-byte stores"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "residual_add_scalar",
+      "shape": "big"
+     },
+     "b": {
+      "function": "residual_add_vec4",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_big_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "big_pair",
+   "what": "float4 against scalar at 510 MiB from a full-clean L2, in one dispatch on one board, the float4 output held to the scalar one"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "function": "residual_add_vec4",
+     "gpu_type": "L4",
+     "limit": 12
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "05_sweep_clean.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "sweep_clean",
+   "what": "the sweep from a full-clean L2 (the bench's default): twelve sizes in one dispatch"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm"
+     },
+     "function": "residual_add_vec4",
+     "gpu_type": "L4",
+     "limit": 12
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "06_sweep_warm.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "sweep_warm",
+   "what": "the same sweep from a warm L2: the kernel's own previous launch left its arrays there"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "full-dirty"
+     },
+     "function": "residual_add_vec4",
+     "gpu_type": "L4",
+     "limit": 12
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "07_sweep_dirty.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "sweep_dirty",
+   "what": "the same sweep from a full-dirty L2: every line it brings in first evicts a dirty one"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm"
+     },
+     "detail": "standard",
+     "function": "residual_add_scalar",
+     "gpu_type": "L4",
+     "shape": "fits",
+     "sol": {
+      "bytes": 37748736
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_scalar_fits.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "scalar_fits",
+   "what": "36 MiB moved from a warm L2: the scalar kernel's time when its bytes are close"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm"
+     },
+     "detail": "standard",
+     "function": "residual_add_vec4",
+     "gpu_type": "L4",
+     "same_as": "rn_4fc9ff3bfaac4564642d2ea1",
+     "shape": "fits",
+     "sol": {
+      "bytes": 37748736
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_vec4_fits.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "vec4_fits",
+   "what": "the float4 kernel at 36 MiB from a warm L2: sol past 100% of the DRAM roof, and the same output"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "residual_add_scalar",
+      "shape": "fits"
+     },
+     "b": {
+      "function": "residual_add_vec4",
+      "shape": "fits"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 20
+     },
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_fits_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "fits_pair",
+   "what": "float4 against scalar at 36 MiB from a warm L2, 20 launches a sample so the timer's step cannot hide the gap"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "function": "step_aos_fields",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "11_aos_fields_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "aos_fields_sass",
+   "what": "AoS read field by field: seven 4-byte loads and six 4-byte stores"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "function": "step_aos_vec4",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "12_aos_vec4_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "aos_vec4_sass",
+   "what": "AoS read as two float4: two 16-byte loads and two 16-byte stores"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "step_aos_fields"
+     },
+     "b": {
+      "function": "step_aos_vec4"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "13_aos_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "aos_pair",
+   "what": "AoS read as two float4 against AoS read field by field, 8M particles, the float4 step held to the field step's whole array"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "function": "step_soa",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "14_soa_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "soa_sass",
+   "what": "SoA: one 4-byte load per array (inv_m on the read-only path) and six stores"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "step_aos_vec4",
+     "gpu_type": "L4",
+     "plan": "check"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_aos_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "aos_check",
+   "what": "eight hand-picked particles in AoS, judged against the exact host model"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "step_soa",
+     "gpu_type": "L4",
+     "plan": "check"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_soa_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "soa_check",
+   "what": "the same eight particles in SoA, judged against the same host model"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "step_aos_fields"
+     },
+     "b": {
+      "function": "step_soa"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each",
+     "vouch": {
+      "plan": "check"
+     },
+     "work": "differs"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_soa_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "soa_pair",
+   "what": "SoA against AoS on one board, with work: \"differs\" and a vouch: each side's own cubin also runs its check plan's eight particles in the same dispatch, so the pair can call"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "01-01_bandwidth",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1"
+}

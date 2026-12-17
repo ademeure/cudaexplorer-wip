@@ -65,6 +65,12 @@ ISA_SEARCH_PARAMS = frozenset(("q", *ISA_SEARCH_LIMITS, "nocase", "arch", "ctrl"
 ISA_FILE_SUFFIXES = (".html", ".js", ".mjs", ".css", ".json", ".gz", ".svg", ".png", ".ico", ".woff", ".woff2",
                      ".ttf")
 ISA_HIDDEN_FOLDERS = ("server", "tests", "docs")
+#: the docs the viewer serves on their own (viewer/server/http.py _DOC_PATHS), which its coverage report links to
+ISA_DOC_PATHS = ("/docs/METRICS.md",)
+#: the viewer's scripts and styles, which a visitor reads with turns of their own kind (frontdoor.py Door._visitor_isa,
+#: VISITOR_ISA_FILES_AT_ONCE): an Atlas pane's frame loads about 30 of them before it can say ready. Each is under
+#: 256 KiB (test_door_public_isa.py checks), where a data file (.json, .gz) or an /api/ answer reaches megabytes
+ISA_CODE_SUFFIXES = (".js", ".mjs", ".css")
 #: a page's counters, which differ on every request and mean nothing to the reply
 VOLATILE = ("req_id", "cancel_id")
 #: the reply headers a snapshot may carry besides its type, so the page keeps the policy the serve sent it with
@@ -90,16 +96,23 @@ BUILDS_MARK = "data-kg-preview-builds"
 #: its token in a header (KernelScope's share_store.SHARE_HEADER), so no URL holds it. Its page is marked SHARES_MARK.
 SHARE_PATH = "/lineinfo/api/share"
 SHARES_MARK = "data-kg-share-links"
-#: the largest body of a guest request the door reads, as the box's public front and the gateway let one through: a build
-#: of a few dozen KiB of source as JSON, or a bigger one gzipped (MAX_UNPACKED_BUILD), or one of its SASS columns
+#: the largest plain body of a guest request the door reads: a build of a few dozen KiB of source as JSON, or one of its
+#: SASS columns. A bigger build or pane read comes gzipped (MAX_PACKED_BODY).
 MAX_BUILD_BODY = 96 << 10
 #: A visitor's build whose JSON is over MAX_BUILD_BODY comes gzipped (Content-Encoding: gzip, webui/preview.js
-#: packBody), still at most MAX_BUILD_BODY on the wire, so the box's public front and the gateway let it through as they
-#: let any build (2026-12-16: a 244 KiB Llama megakernel link could not be built). The door unpacks it to at most this,
+#: packBody), as does the SASS pane's read of a big link's listing, at most MAX_PACKED_BODY on the wire (without
+#: it a 244 KiB Llama megakernel link could not be built). The door unpacks it to at most this,
 #: the whole JSON body KernelScope's serve reads (8 MiB), which holds the source of any share link: a link holds at most
 #: 8 MiB in all (share_store.MAX_INFLATED_BYTES), its source twice among it. The people front takes as much on a build
 #: alone (serve/guests.py MAX_BUILD_BODY), which must stay equal to it.
 MAX_UNPACKED_BUILD = 8 << 20
+#: A gzipped build or pane read (PACKED_PATHS) may be this long on the wire, so a visitor can build every link the store
+#: keeps: a link's gzip (level 9) is at most 512 KiB (share_store.MAX_STORED_BYTES) and holds the link's source, and a
+#: browser's gzip of that source, at its own level, fits with room to spare. At 96 KiB a stored link of a few MiB of
+#: source could not be built. It stays under 1,000,000 bytes, the longest Content-Length the door reads (body_length).
+#: It unpacks to MAX_UNPACKED_BUILD at most, as before, and the door counts these bytes in its room for bodies too
+#: (_frontdoor_preview._visitor_build). A gateway in front of the door must let as much through on these paths.
+MAX_PACKED_BODY = 960 << 10
 #: what a visitor's build too big for this preview is told, the door's and the guest build's words alike
 TOO_BIG = "Too big to build here."
 #: the builds one network may ask for within BUILD_WINDOW_S
@@ -243,9 +256,9 @@ def body_key(raw: bytes) -> "str | None":
 def isa_visitor_get(path: str) -> bool:
     """Whether a visitor may GET or HEAD ``path`` under /isa regardless of its query. The corpus search takes only
     a GET and checks its query separately (isa_visitor_search). Page and data files must have a suffix in
-    ISA_FILE_SUFFIXES and be outside ISA_HIDDEN_FOLDERS. The door refuses paths with an escape, a backslash,
-    an empty segment or a segment that starts with a dot or an underscore."""
-    if path == "/":
+    ISA_FILE_SUFFIXES and be outside ISA_HIDDEN_FOLDERS, but for the docs of ISA_DOC_PATHS. The door refuses paths
+    with an escape, a backslash, an empty segment or a segment that starts with a dot or an underscore."""
+    if path == "/" or path in ISA_DOC_PATHS:
         return True
     parts = path.split("/")[1:]
     if "%" in path or "\\" in path or any(not p or p.startswith((".", "_")) for p in parts):
@@ -253,6 +266,12 @@ def isa_visitor_get(path: str) -> bool:
     if path.startswith("/api/"):
         return path != ISA_SEARCH
     return parts[-1].endswith(ISA_FILE_SUFFIXES) and not set(parts[:-1]) & set(ISA_HIDDEN_FOLDERS)
+
+
+def isa_code_file(path: str) -> bool:
+    """Whether ``path`` under /isa is one of the viewer's scripts or styles (ISA_CODE_SUFFIXES) that a visitor may GET
+    (isa_visitor_get): never an /api/ read, a page or a data file."""
+    return path.endswith(ISA_CODE_SUFFIXES) and not path.startswith("/api/") and isa_visitor_get(path)
 
 
 def isa_visitor_search(target: str) -> bool:
@@ -315,7 +334,8 @@ MAX_BUILD_SHAPE = 4096
 MAX_PANE_SHAPE, MAX_PANE_STRINGS = 1 << 20, 256 << 10
 # Visitors' unpacked builds share this much of the door's room for bodies (_frontdoor_proxy.BodyRoom), as one sender,
 # so builds that wait on the compiler never hold the room people's own uploads need.
-VISITOR_BUILD_SENDER, VISITOR_BUILD_ROOM = "visitor builds", 32 << 20
+# Four at once, each its unpacked JSON and its gzip.
+VISITOR_BUILD_SENDER, VISITOR_BUILD_ROOM = "visitor builds", 4 * (MAX_UNPACKED_BUILD + MAX_PACKED_BODY)
 # one JSON string, once the escapes are out: a run of anything but a quote, which the regex reads with no backtracking
 _STRING = re.compile(rb'"[^"]*"')
 
@@ -473,7 +493,7 @@ class Snapshot:
 
         Raises ValueError for HTML that is not the builder's plain page (_page_head): a visitor only ever gets a page
         that knows it is a preview from its first line, so a page that is a preview by its status alone is a person's
-        own tab whose session ended (docs/VISITOR_PREVIEW.md). The snapshot on disk is not changed."""
+        own tab whose session ended (studio/kernelscope/docs/VISITOR_PREVIEW.md). The snapshot on disk is not changed."""
         return self._marked({**({"data-kg-cpu-only": "1"} if gpu is None else
                                 {"data-kg-preview-gpu": gpu, **({"data-kg-preview-arch": arch} if arch else {})}),
                              **({BUILDS_MARK: "1"} if builds else {}), **({SHARES_MARK: "1"} if shares else {})})
@@ -552,11 +572,11 @@ def _page_head(path: str, r: Reply) -> "tuple[int, bytes, list]":
     m = _PAGE_HEAD.match(r.data)
     if m is None:
         raise ValueError(f"the preview's page at {path} does not start with <!doctype html> and a plain <html> tag, "
-                         "as `kernelgod preview-build` writes it")
+                         "as `cudaexplorer preview-build` writes it")
     attrs = [(name.decode(), value.decode()) for name, value in _HEAD_ATTR.findall(m.group(2))]
     if not stamped_for_a_visitor(attrs):
         raise ValueError(f"the preview's page at {path} is not stamped data-kg-preview=\"1\" or names a person; "
-                         "`kernelgod preview-build` records a stamped one")
+                         "`cudaexplorer preview-build` records a stamped one")
     names = [name for name, _ in attrs]
     if len(set(names)) != len(names):
         raise ValueError(f"the preview's page at {path} names an attribute of its <html> tag twice, which a browser "

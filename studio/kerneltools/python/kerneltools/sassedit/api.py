@@ -21,7 +21,7 @@ __all__ = [
     "locate_nv_root", "locate_cuda_edit", "locate_cuobjdump", "nvdisasm_bin",
     "assembler_available", "assembler_for_schema", "sched_unavailable_reason",
     "sched_stall_dir", "sched_arch_for_sm", "sm_from_cubin", "load_sass_rw",
-    "oracle_gate_bytes", "GateNotRun", "gate_listing", "gated_write", "gate_ran",
+    "oracle_gate_bytes", "GateNotRun", "gate_refusal_words", "gate_listing", "gated_write", "gate_ran",
     "rewrite_dump_input_path",
     "read_text_program", "decode_words", "sched_texts", "name_hidden_pairs", "SCHED_LEPC",
     "schema_path_for", "reuse_note_line", "reuse_word_ports",
@@ -40,7 +40,8 @@ __all__ = [
     "jump_table_copy_offset",
     "record_write", "record_why", "record_stress", "contract_audit", "relaxed", "cold_start", "while_gate",
     "text_sections", "beside_verify", "verdict_root", "legacy_dump_replay_roots",
-    "shared_walk", "ctrl_render", "share_identity", "verifier_identity",
+    "shared_walk", "ctrl_render", "ctrl_render_variant", "ctrl_keep_listed",
+    "ctrl_warm_words", "share_identity", "verifier_identity",
     "LinkedFunction", "linked_functions", "resolve_linked_function",
     "CubinText", "assembler_dir", "control_str", "decode_control", "encode_control", "patch_words",
     "disasm_by_idx", "strip_pred",
@@ -53,7 +54,7 @@ __all__ = [
 ]
 
 from kerneltools.sassedit.jumptables import brx_imm, check as jump_table_problems  # noqa: E402,F401  (inline SASS reads a BRX word's immediate)
-# jump-table copies (docs/SASS_EDITING.md): a program's declarations, copy row map and landings,
+# jump-table copies (studio/kernelbox/docs/SASS_EDITING.md): a program's declarations, copy row map and landings,
 # cuda-edit's jtcopy@1 records, and the jump_table_run ops a later edit of a doubled kernel needs
 from kerneltools.sassedit.jtcopy import (  # noqa: E402,F401
     declarations as jtcopy_declarations, copy_row_map as jtcopy_copy_row_map,
@@ -304,6 +305,7 @@ _PUBLIC_BINDINGS = {
     'sm_from_cubin': ('tools', '_sm_from_cubin'), 'load_sass_rw': ('defuse', '_load_sass_rw'),
     'oracle_gate_bytes': ('edit_cli', 'oracle_gate_bytes'),
     'GateNotRun': ('edit_cli', 'GateNotRun'),
+    'gate_refusal_words': ('edit_cli', 'gate_refusal_words'),
     'gate_listing': ('edit_cli', 'gate_listing'),
     'gated_write': ('edit_cli', 'gated_write'),
     'rewrite_dump_input_path': ('project', '_rewrite_dump_input_path'),
@@ -361,6 +363,14 @@ _PUBLIC_BINDINGS = {
     # made from that cubin's listing of the same pass (ctrl_delta.render), as the oracle gate makes its
     # own -g -hex pass of it
     'ctrl_render': ('ctrl_delta', 'render'),
+    # the -hex listing of an instruction variant of a cubin this session's gate accepted, made from
+    # that cubin's listing and one word-mode call under the gate's accept rule (ctrl_delta.render_variant)
+    'ctrl_render_variant': ('ctrl_delta', 'render_variant'),
+    # keep bytes a caller's own clean listing accepted for their variants (ctrl_delta.keep_listed), for a gate
+    # that was handed a path, whose bytes it cannot keep itself
+    'ctrl_keep_listed': ('ctrl_delta', 'keep_listed'),
+    # start the word decoder an instruction variant's rendering reads with (ctrl_delta.warm_words)
+    'ctrl_warm_words': ('ctrl_delta', 'warm_words'),
     # the verifier identity a fill reads beyond its arguments (code, silicon rules, bundle), as JSON,
     # or None: KernelScope's forked partner fill is taken only under the identity it started from
     'share_identity': ('sched', 'share_identity'),

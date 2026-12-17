@@ -1,0 +1,615 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "compact_per_element",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "01_per_element_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "per_element_sass",
+   "what": "compact_per_element: one ATOMG, no vote"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "compact_naive",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "02_naive_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "naive_sass",
+   "what": "compact_naive: ptxas aggregated the one-liner, one VOTEU.ANY, one ATOMG, one SHFL.IDX"
+  },
+  {
+   "call": {
+    "args": {
+     "dump_only": true,
+     "function": "compact_naive"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "03_naive_listing.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "naive_listing",
+   "what": "compact_naive's SASS: the vote, the leader, the one atomic and the shuffle that nobody wrote"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "compact_per_element",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_per_element_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "per_element_check",
+   "what": "compact_per_element at the check shape: count is the host's 524744"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "compact_naive",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_naive_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "naive_check",
+   "what": "compact_naive at the check shape: the same count"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "compact_per_warp",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "06_per_warp_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "per_warp_sass",
+   "what": "compact_per_warp: the vote, the counts and the shuffle"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "compact_per_cta",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "07_per_cta_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "per_cta_sass",
+   "what": "compact_per_cta: two barriers, shared memory, one atomic"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "compact_per_warp",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_per_warp_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "per_warp_check",
+   "what": "compact_per_warp at the check shape: the same count"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "compact_per_cta",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_per_cta_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "per_cta_check",
+   "what": "compact_per_cta at the check shape: the same count"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "compact_per_element",
+      "shape": "big"
+     },
+     "b": {
+      "function": "compact_per_warp",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each",
+     "vouch": {
+      "shape": "check"
+     }
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_warp_element_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "warp_element_pair",
+   "what": "one atomic per warp against one per element at the big shape (16M scores, half kept), in one dispatch on one board, each side's own cubin checked at shape check in the same dispatch"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "compact_per_warp",
+      "shape": "big"
+     },
+     "b": {
+      "function": "compact_naive",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each",
+     "vouch": {
+      "shape": "check"
+     }
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_naive_warp_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "naive_warp_pair",
+   "what": "ptxas's aggregation against the hand-written one, half kept"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "compact_per_warp",
+      "shape": "big"
+     },
+     "b": {
+      "function": "compact_per_cta",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each",
+     "vouch": {
+      "shape": "check"
+     }
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "12_cta_warp_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "cta_warp_pair",
+   "what": "one atomic per CTA against one per warp, half kept"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "args": {
+       "thr": {
+        "value": 0.9
+       }
+      },
+      "function": "compact_per_element",
+      "shape": "big"
+     },
+     "b": {
+      "args": {
+       "thr": {
+        "value": 0.9
+       }
+      },
+      "function": "compact_per_warp",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each",
+     "vouch": {
+      "shape": "check"
+     }
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "13_warp_element_90_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "warp_element_90_pair",
+   "what": "per warp against per element with thr 0.9 (10% kept); the vouch keeps the check shape's own thr, where its count holds"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "args": {
+       "thr": {
+        "value": 0.9
+       }
+      },
+      "function": "compact_per_warp",
+      "shape": "big"
+     },
+     "b": {
+      "args": {
+       "thr": {
+        "value": 0.9
+       }
+      },
+      "function": "compact_per_cta",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each",
+     "vouch": {
+      "shape": "check"
+     }
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_cta_warp_90_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "cta_warp_90_pair",
+   "what": "per CTA against per warp with thr 0.9"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "args": {
+       "thr": {
+        "value": 0.99
+       }
+      },
+      "function": "compact_per_element",
+      "shape": "big"
+     },
+     "b": {
+      "args": {
+       "thr": {
+        "value": 0.99
+       }
+      },
+      "function": "compact_per_warp",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each",
+     "vouch": {
+      "shape": "check"
+     }
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_warp_element_99_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "warp_element_99_pair",
+   "what": "per warp against per element with thr 0.99 (1% kept)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "compact_per_element",
+     "gpu_type": "L4",
+     "plan": "timeline",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_per_element_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "per_element_ktime",
+   "what": "the Warp Timeline of compact_per_element: the wait for the atomic's old value"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "compact_per_warp",
+     "gpu_type": "L4",
+     "plan": "timeline",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_per_warp_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "per_warp_ktime",
+   "what": "the Warp Timeline of compact_per_warp"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "route_count_atomic",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "18_atomic_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "atomic_sass",
+   "what": "route_count_atomic: one RED per id"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "route_count_match",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "19_match_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "match_sass",
+   "what": "route_count_match: MATCH.ANY groups the lanes, one RED per group"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "route_count_smem",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "20_smem_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "smem_sass",
+   "what": "route_count_smem: a shared-memory atomic, two barriers, one RED to flush"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "route_count_atomic",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "21_atomic_e8.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "atomic_e8",
+   "what": "route_count_atomic counts 8 experts exactly (host-counted)"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "route_count_match",
+     "gpu_type": "L4",
+     "shape": "collapsed"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "22_match_collapsed.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "match_collapsed",
+   "what": "route_count_match counts the collapsed router exactly"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "route_count_smem",
+     "gpu_type": "L4",
+     "shape": "e64"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "23_smem_e64.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "smem_e64",
+   "what": "route_count_smem counts 64 experts exactly"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "route_count_atomic",
+      "shape": "big"
+     },
+     "b": {
+      "function": "route_count_match",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "24_match_atomic_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "match_atomic_pair",
+   "what": "MATCH.ANY groups against one RED per id at the big shape (16M ids, 8 experts), in one dispatch on one board, the match kernel's counts held to the atomic kernel's"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "route_count_match",
+      "shape": "big"
+     },
+     "b": {
+      "function": "route_count_smem",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "25_smem_match_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "smem_match_pair",
+   "what": "the shared-memory histogram against MATCH.ANY at the big shape"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "route_count_atomic",
+     "gpu_type": "L4",
+     "shape": "bigcollapsed"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "26_atomic_bigcol.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "atomic_bigcol",
+   "what": "route_count_atomic with the collapsed router at the big shape"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "route_count_match",
+     "gpu_type": "L4",
+     "same_as": "rn_65491cb85a535a875c3b5e74",
+     "shape": "bigcollapsed"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "27_match_bigcol.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "match_bigcol",
+   "what": "route_count_match with the collapsed router, held to the atomic kernel's counts"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "route_count_smem",
+     "gpu_type": "L4",
+     "same_as": "rn_65491cb85a535a875c3b5e74",
+     "shape": "bigcollapsed"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "28_smem_bigcol.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "smem_bigcol",
+   "what": "route_count_smem with the collapsed router, held to the atomic kernel's counts"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "route_count_atomic",
+     "gpu_type": "L4",
+     "quick": true,
+     "shape": "big",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "29_atomic_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "atomic_ktime",
+   "what": "the Warp Timeline of route_count_atomic at the big shape"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "route_count_smem",
+     "gpu_type": "L4",
+     "quick": true,
+     "shape": "big",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "30_smem_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "smem_ktime",
+   "what": "the Warp Timeline of route_count_smem at the big shape"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "02-03_atomics",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

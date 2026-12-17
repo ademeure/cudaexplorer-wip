@@ -1,0 +1,334 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fake_bf16_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_bf16_atlas.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "bf16_atlas",
+   "what": "B's dry run: the rows as bound, and the atlas's reading (it lists only the rows it does not read exactly)"
+  },
+  {
+   "call": {
+    "args": {
+     "dump_only": true,
+     "function": "fake_bf16_sass"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "02_bf16_patched.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "bf16_patched",
+   "what": "B as patched, as nvdisasm prints it: every immediate in its canonical spelling, IADD3's carry-outs filled in"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "function": "fake_bf16_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_21723a2a39764e452b8d7a3c"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "03_bf16_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "bf16_same_as",
+   "what": "B, the SASS kernel, held to A's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fake_bf16_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "04_mistake_typo.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "mistake_typo",
+   "what": "FMULL: no read/write rule, so the free registers cannot be proved"
+  },
+  {
+   "call": {
+    "args": {
+     "arch": "sm_120a",
+     "detail": "brief",
+     "name": "lesson_0506_lowercase",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "source": {
+      "$source": [
+       {
+        "new": "\n        fmul V_u, $v, $scale",
+        "old": "\n        FMUL V_u, $v, $scale"
+       }
+      ]
+     }
+    },
+    "tool": "propose_version"
+   },
+   "device": null,
+   "file": "05_mistake_lowercase.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "mistake_lowercase",
+   "what": "a lower-case opcode never reaches the compiler: the build refuses it (a throwaway build under a fresh name: refused, so nothing is saved)"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fake_bf16_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "06_mistake_elided.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "mistake_elided",
+   "what": "the assembler would read FMUL R0, R2, RZ: refused"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fake_bf16_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "07_mistake_write_in.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "mistake_write_in",
+   "what": "write_to_in: v is read-only"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fake_bf16_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "08_mistake_read_before_write.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "mistake_read_before_write",
+   "what": "scratch_read_before_write: V2 would hold whatever the kernel left there"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fake_bf16_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "09_mistake_misaligned.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "mistake_misaligned",
+   "what": "width_mismatch: DV0.y is 32 bits, but IMAD.WIDE.U32 writes 64"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fake_bf16_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "10_mistake_float_int.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "mistake_float_int",
+   "what": "1.0 in an integer slot: the refusal names the bits to write"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fake_bf16_sass"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "11_mistake_reordered.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "mistake_reordered",
+   "what": "the dry run refuses it at bind: nvdisasm would read the emitted word back as another spelling, and the atlas says reordered, use SHF.R.U32.HI"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "gpu_type": "RTX-PRO-6000",
+     "name": "my_sass_playground",
+     "template": "sass_playground"
+    },
+    "tool": "kernel_new"
+   },
+   "device": null,
+   "file": "12_play_new_dry.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "play_new_dry",
+   "what": "kernel_new's dry run: the template, its plan, a free name (nothing is built)"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "gpu_type": "L4",
+     "name": "my_sass_playground",
+     "template": "sass_playground"
+    },
+    "tool": "kernel_new"
+   },
+   "device": null,
+   "file": "13_play_new_l4.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "play_new_l4",
+   "what": "the same request for the L4 refuses: the template's lines are sm_100+ SASS"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "sass_playground"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "14_play_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "play_bind",
+   "what": "the dry run of sass_playground alone: every binder's register, every playground line as it will be assembled, the atlas's reading"
+  },
+  {
+   "call": {
+    "args": {
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "15_play_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "play_patch",
+   "what": "the patch of the whole file: each playground line's control span (MUFU and F2I set scoreboards) and the proof"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "sass_playground",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "16_play_run.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "play_run",
+   "what": "B's run: lane 0's ten f slots and ten u slots (what Execution > Overview shows)"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "sass_playground",
+     "gpu_type": "RTX-PRO-6000",
+     "plan": "more",
+     "remember": false
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "17_play_run_more.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "play_run_more",
+   "what": "the same build under the plan sass_playground@more.toml: other inputs, no rebuild"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "sass_playground_cuda",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_ece6f0faa3ed29ca80e39dfc"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "18_ask_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-17",
+   "step": "ask_cuda",
+   "what": "A: CUDA's answers in the same slots, and same_as against B's run"
+  },
+  {
+   "call": {
+    "args": {
+     "dump_only": true,
+     "function": "sass_playground_cuda"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "19_ask_cuda_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "ask_cuda_sass",
+   "what": "what A compiled to: rsqrtf's denormal fix-up around MUFU.RSQ, and no FMNMX for fminf(qnan, qnan)"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "kind": "diff",
+     "limit": 1
+    },
+    "tool": "trace_list"
+   },
+   "device": null,
+   "file": "20_ask_vs_cuda_verdict.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "ask_vs_cuda_verdict",
+   "what": "the block trace's verdict: the first binder line where SASS and CUDA differ"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "05-06_atlas_and_playground",
+ "recorded": "2026-10-17",
+ "schema": "kscope-lesson-captures@1"
+}

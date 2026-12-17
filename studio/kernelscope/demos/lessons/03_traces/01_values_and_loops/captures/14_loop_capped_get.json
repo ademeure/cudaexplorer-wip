@@ -1,0 +1,26 @@
+{
+ "call": {
+  "args": {
+   "id": "tr_434b21b2eae21a6446d9",
+   "lanes": "0-3",
+   "lines": "222,232"
+  },
+  "tool": "trace_get"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/instances": {
+   "count": 12,
+   "matched": 12,
+   "offset": 0
+  },
+  "/summary/partial": [
+   "the device cap (the first 4 firings per warp and sub-expression) dropped 314 warp firings"
+  ],
+  "/text": "# idx line label iter | lanes 0-3 ('.' inactive, '!' NaN/Inf, '=' one value on every active lane)\n   0 L222 v [float] it0 | 0.3971095085144043 -0.2655562162399292 0.8085172772407532 3.109642267227173  `row[j]`\n   1 L222 v [float] it1 | 1.3290917873382568 2.4013564586639404 1.753373146057129 1.820162057876587  `row[j]`\n   2 L222 v [float] it2 | -0.11017996072769165 -0.35917001962661743 -5.155940532684326 -8.081520080566406  `row[j]`\n   3 L222 v [float] it3 | -0.27443861961364746 -0.9009575843811035 3.633111000061035 -3.4443507194519043  `row[j]`\n   4 L232 o [int] it0 | = 16 (4 lanes)\n   5 L232 ? [bool] it0 | = True (4 lanes)  `o > 0`\n   6 L232 o [int] it1 | = 8 (4 lanes)\n   7 L232 ? [bool] it1 | = True (4 lanes)  `o > 0`\n   8 L232 o [int] it2 | = 4 (4 lanes)\n   9 L232 ? [bool] it2 | = True (4 lanes)  `o > 0`\n  10 L232 o [int] it3 | = 2 (4 lanes)\n  11 L232 ? [bool] it3 | = True (4 lanes)  `o > 0`\n"
+ },
+ "step": "loop_capped_get",
+ "what": "the capped trace says what it dropped, and the merge loop is cut at 4 too"
+}

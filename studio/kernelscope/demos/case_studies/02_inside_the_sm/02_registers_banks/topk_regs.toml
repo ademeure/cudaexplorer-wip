@@ -1,0 +1,26 @@
+# Launch plan for topk_regs: the top 8 of `chunk` logits per thread. T = grid x
+# block threads, and thread t reads x[i * T + t] for i < chunk (coalesced),
+# then writes its 8 best, largest first, to top[t * 8 ...]. Both top-k
+# kernels take the same plan, so their outputs compare bit for bit.
+#   vocab (the default shape): 64K threads x 512 = 32M logits, 128 MB (say
+#     256 rows of a 128K vocabulary), far past the L2, so it reads DRAM.
+#   l2: 64K threads x 64 = 4M logits, 16 MB, which fits the L2 (time it warm).
+grid = "ceil_div(threads, 256)"
+block = 256
+readback = { top = 4096 }
+bench = { benchtime = 0.3 }
+
+[dims]
+threads = 65536
+chunk = 512
+
+[args]
+x = { fill = "randn", n = "threads * chunk", seed = 11 }
+top = { fill = "zero", n = "threads * 8" }
+chunk = "chunk"
+
+[shapes.vocab]
+chunk = 512
+
+[shapes.l2]
+chunk = 64

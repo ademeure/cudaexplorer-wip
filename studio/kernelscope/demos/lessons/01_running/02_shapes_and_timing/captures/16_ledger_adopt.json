@@ -1,0 +1,130 @@
+{
+ "call": {
+  "args": {
+   "files": {
+    "01_running/02_shapes_and_timing/shapes_and_timing.cu": {
+     "$source": [
+      {
+       "new": "    for (int o = 16; o > 0; o >>= 1) v += __shfl_down_sync(0xffffffffu, v, o);  // warp: 5 shuffles\n    if ((threadIdx.x & 31) == 0) s[threadIdx.x >> 5] = v;                        // a partial per warp\n    __syncthreads();                                                             // the one barrier\n    if (threadIdx.x < 32) {                                                      // warp 0 adds them\n        v = threadIdx.x < blockDim.x / 32 ? s[threadIdx.x] : 0.0f;\n        for (int o = 16; o > 0; o >>= 1) v += __shfl_down_sync(0xffffffffu, v, o);\n        if (threadIdx.x == 0) y[blockIdx.x] = v;\n    }\n",
+       "old": "    s[threadIdx.x] = v;\n    __syncthreads();\n    for (int k = blockDim.x / 2; k > 0; k >>= 1) {         // the tree: halve, add, barrier\n        if (threadIdx.x < k) s[threadIdx.x] += s[threadIdx.x + k];\n        __syncthreads();\n    }\n    if (threadIdx.x == 0) y[blockIdx.x] = s[0];\n"
+      }
+     ]
+    }
+   },
+   "gpu_type": "L4",
+   "id": "lessons",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "01-02_shapes_and_timing"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-19",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "row_sum",
+    "live_peak": 10,
+    "live_top": [
+     {
+      "file": "shapes_and_timing.cu",
+      "line": 206,
+      "live": 10,
+      "text": "for (int c = threadIdx.x; c < cols; c += bloc..."
+     },
+     {
+      "file": "shapes_and_timing.cu",
+      "line": 204,
+      "live": 9,
+      "text": "const float* row = x + (size_t)blockIdx.x * c..."
+     },
+     {
+      "file": "shapes_and_timing.cu",
+      "line": 207,
+      "live": 6,
+      "text": "for (int o = 16; o > 0; o >>= 1) v += __shfl_..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "reg_cap": 64,
+    "registers": 13,
+    "shared_bytes": 4096,
+    "stack_bytes": 0,
+    "symbol": "row_sum"
+   },
+   {
+    "function": "row_sum_shfl",
+    "live_peak": 10,
+    "live_top": [
+     {
+      "file": "shapes_and_timing.cu",
+      "line": 224,
+      "live": 10,
+      "text": "for (int c = threadIdx.x; c < cols; c += bloc..."
+     },
+     {
+      "file": "shapes_and_timing.cu",
+      "line": 222,
+      "live": 9,
+      "text": "const float* row = x + (size_t)blockIdx.x * c..."
+     },
+     {
+      "file": "shapes_and_timing.cu",
+      "line": 225,
+      "live": 6,
+      "text": "for (int o = 16; o > 0; o >>= 1) v += __shfl_..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "reg_cap": 64,
+    "registers": 13,
+    "shared_bytes": 128,
+    "stack_bytes": 0,
+    "symbol": "row_sum_shfl"
+   },
+   {
+    "function": "vec_rms",
+    "live_peak": 13,
+    "live_top": [
+     {
+      "file": "shapes_and_timing.cu",
+      "line": 72,
+      "live": 13,
+      "text": "if (threadIdx.x == 0) rms[0] = sqrtf(t / n);"
+     },
+     {
+      "file": "shapes_and_timing.cu",
+      "line": 74,
+      "live": 12,
+      "text": "}"
+     },
+     {
+      "file": "lessons.cuh",
+      "line": 25,
+      "live": 9,
+      "text": "for (int o = 16; o > 0; o >>= 1) v += __shfl_..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 16,
+    "shared_bytes": 132,
+    "stack_bytes": 0,
+    "symbol": "vec_rms"
+   }
+  ],
+  "/write_back": {
+   "skipped": [],
+   "wrote": [
+    "01_running/02_shapes_and_timing/shapes_and_timing.cu"
+   ]
+  }
+ },
+ "step": "ledger_adopt",
+ "what": "project_build {files}: this file with A's tree replaced by B's reduction, built as a new version of the target (row_sum changed, row_sum_shfl as it was)"
+}

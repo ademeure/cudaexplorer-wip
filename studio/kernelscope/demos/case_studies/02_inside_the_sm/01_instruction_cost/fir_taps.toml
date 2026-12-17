@@ -1,0 +1,36 @@
+# Launch plan for fir_taps: an 8-tap smoothing filter over n outputs (x holds
+# n + 7 samples). The weights are the binomial row 1 7 21 35 35 21 7 1 over
+# 128, a cheap Gaussian-like low-pass whose weights sum to 1. They are given
+# twice, as the scalars w0..w7 and as the buffer taps, because the two FIR
+# kernels take the same parameters: fir_taps reads taps and fir_params reads
+# w0..w7. Its twin fir_params.toml is the same plan, so the two runs do the
+# same work on the same bytes.
+#   l2 (the default shape): 2M outputs, 8 MB in and 8 MB out, fits the L2.
+#   dram: 32M outputs, 128 MB each way, well past the L4's 48 MB L2.
+grid = "ceil_div(n, 256)"
+block = 256
+readback = { y = 4096 }
+bench = { benchtime = 0.3 }
+
+[dims]
+n = 2097152
+
+[args]
+x = { fill = "randn", n = "n + 7", seed = 3 }
+y = { fill = "zero", n = "n" }
+n = "n"
+w0 = 0.0078125
+w1 = 0.0546875
+w2 = 0.1640625
+w3 = 0.2734375
+w4 = 0.2734375
+w5 = 0.1640625
+w6 = 0.0546875
+w7 = 0.0078125
+taps = [0.0078125, 0.0546875, 0.1640625, 0.2734375, 0.2734375, 0.1640625, 0.0546875, 0.0078125]
+
+[shapes.l2]
+n = 2097152
+
+[shapes.dram]
+n = 33554432

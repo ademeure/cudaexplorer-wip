@@ -418,7 +418,7 @@ fn modorder_refuses_a_table_of_another_shape() {
 
 use std::alloc::{GlobalAlloc, Layout, System};
 
-/// An allocator that counts what a caller did wrong by #6040's rule: a block given back while it
+/// An allocator that counts what a caller did wrong by the zeroing rule: a block given back while it
 /// still held a byte that was not zero, and a call of its `realloc`, which may move a block and
 /// keep the old bytes where nobody zeroes them.
 #[derive(Default)]

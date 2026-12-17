@@ -1,0 +1,376 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "embed_gather",
+     "gpu_type": "L4",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "01_gather_detailed.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gather_detailed",
+   "what": "the default capture: every wait of every warp, summary and per-point table only"
+  },
+  {
+   "call": {
+    "args": {
+     "buckets": 12,
+     "function": "embed_gather",
+     "run_id": "rn_003f2b4f318b26b367a7b8cd"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "02_gather_report.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gather_report",
+   "what": "the same run as text: the per-point table, the median warp's timeline, the warps over time"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "embed_gather",
+     "rows": [
+      9,
+      31
+     ],
+     "top": 8
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "03_gather_provenance.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "gather_provenance",
+   "what": "the waiting rows and their producers, mapped to the lines of this file"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "embed_gather",
+     "gpu_type": "L4",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_gather_quick.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gather_quick",
+   "what": "quick: one shard, no overhead control"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "embed_gather",
+     "gpu_type": "L4",
+     "latency": "exposed",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_gather_exposed.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gather_exposed",
+   "what": "latency exposed: only the cycles the warp stood still at each wait"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "embed_gather",
+     "gpu_type": "L4",
+     "latency": "total",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "06_gather_total.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gather_total",
+   "what": "latency total: a producer stamp on every scoreboard wait, so total and hidden for each"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "embed_gather",
+     "gpu_type": "L4",
+     "points": {
+      "classes": [
+       "global-load"
+      ]
+     },
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_gather_classes.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gather_classes",
+   "what": "points.classes [global-load]: only the waits on global loads (plus entry and exit)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "embed_gather",
+     "gpu_type": "L4",
+     "points": {
+      "force": [
+       "0x260"
+      ],
+      "kinds": [
+       "bar"
+      ]
+     },
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_gather_kinds_force.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gather_kinds_force",
+   "what": "points.kinds [bar] plus force 0x260: the barrier, and one wait asked for by its pc"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "embed_gather",
+     "gpu_type": "L4",
+     "points": {
+      "opcodes": [
+       "LDS*"
+      ]
+     },
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_gather_opcodes.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gather_opcodes",
+   "what": "points.opcodes [LDS*]: only the waits whose producer is a shared-memory load"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "embed_gather",
+     "gpu_type": "L4",
+     "plan_only": true,
+     "points": {
+      "force": [
+       "0x270"
+      ]
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": null,
+   "file": "10_gather_force_refused.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "gather_force_refused",
+   "what": "force on a row that has no point: refused, with the nearest wait rows"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "masked_mean",
+     "gpu_type": "L4",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_mean_capture.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "mean_capture",
+   "what": "one detailed capture of every warp: the run_id the other steps read"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "12_mean_report.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_report",
+   "what": "ktime_report's text: lens, per-point table, median timeline, warps over time, load returns, occupancy"
+  },
+  {
+   "call": {
+    "args": {
+     "buckets": 8,
+     "by": "point",
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0",
+     "top": 3
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "13_mean_report_by_point.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_report_by_point",
+   "what": "by point: one series per wait instead of per class, 8 buckets, the top 3"
+  },
+  {
+   "call": {
+    "args": {
+     "by_sm": true,
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "14_mean_by_sm.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_by_sm",
+   "what": "one row per SM, the latest end first"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0",
+     "warp_table": "slowest:8,median:4"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "15_mean_warp_table.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_warp_table",
+   "what": "the 8 slowest and 4 median warps as TSV; each cell the gap since the previous point"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0",
+     "warp_cols": "wait",
+     "warp_table": "slowest:8,median:4"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "16_mean_warp_table_wait.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_warp_table_wait",
+   "what": "the same warps; each cell the point's own wait"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0",
+     "sql": ".schema"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "17_mean_schema.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_schema",
+   "what": "the database behind ktime_query: every table and view, a line per column"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0",
+     "sql": "SELECT CAST(cy / 20000 AS INT) * 20000 AS cy_from, count(*) AS warps FROM warps GROUP BY 1 ORDER BY 1"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "18_mean_q_lifetimes.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_q_lifetimes",
+   "what": "question 1: how are the warp lifetimes spread? (20000-cycle bins)"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0",
+     "sql": "SELECT w.warp, w.cta, w.sm, w.t_entry, w.cy, s.ctas AS sm_ctas, s.t_exit AS sm_end, s.busy AS sm_busy FROM warps w JOIN sms s USING (sm) ORDER BY w.cy DESC LIMIT 8"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "19_mean_q_slowest_sms.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_q_slowest_sms",
+   "what": "question 2: the slowest warps, and the SMs they ran on"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0",
+     "sql": "SELECT w.wave, count(*) AS warps, min(s.wait) AS min, median(s.wait) AS med, pctl(s.wait, 95) AS p95, max(s.wait) AS max FROM stamps s JOIN warps w USING (warp) WHERE s.home = 1 AND s.point = (SELECT id FROM points WHERE pc = '0xc0') GROUP BY w.wave ORDER BY w.wave"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "20_mean_q_wait_spread.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_q_wait_spread",
+   "what": "question 3: the length load's wait, warp by warp, by CTA wave"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_3813621fa2ba8cc61e0bd6f0",
+     "sql": "WITH a AS (SELECT warp, c1 FROM stamps WHERE home = 1 AND point = (SELECT id FROM points WHERE pc = '0xe0')), b AS (SELECT warp, c1 FROM stamps WHERE home = 1 AND point = (SELECT id FROM points WHERE pc = '0x200')) SELECT count(*) AS warps, min(b.c1 - a.c1) AS loop_min, median(b.c1 - a.c1) AS loop_med, max(b.c1 - a.c1) AS loop_max, median(w.cy) AS life_med, round(median((b.c1 - a.c1) * 1.0 / w.cy), 3) AS loop_share FROM a JOIN b USING (warp) JOIN warps w USING (warp)"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "21_mean_q_loop_share.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "mean_q_loop_share",
+   "what": "question 4: how much of each warp's life is the loop (loop entry to the shuffle after it)"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "04-01_waits_and_reports",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

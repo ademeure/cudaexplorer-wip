@@ -1,0 +1,6 @@
+# the same loop with sb_scope program+stalls: the compiler's rows re-stalled
+# sass_range {"function": "integrate_attitude_sass", "patch_id": 4, "rows": [21, 54]}
+# recorded 2026-11-28 (sm_120a build)
+
+idx 21 -> 53, both included (the UI's #22 -> #54) · 33 insns · 56 stall cy · SB waits 1 global load · 4 other (2 with no earlier setter) · bank +2 cy on 2 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).

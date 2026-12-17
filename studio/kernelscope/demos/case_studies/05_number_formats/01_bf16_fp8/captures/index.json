@@ -1,0 +1,379 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_bf16_f32w",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "01_f32w_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "f32w_rows",
+   "what": "the one-rounding norm by opcode: the weights unpacked (PRMT) and multiplied in f32, 8 packs at the store"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "rmsnorm_bf16_f32w",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "02_f32w_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "f32w_run",
+   "what": "a run at the check shape: y read back whole into the run's .h5"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "rmsnorm_bf16x2",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "03_bf16x2_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "bf16x2_rows",
+   "what": "the two-rounding norm by opcode: 8 HFMA2.BF16_V2 and no weight unpacks"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "rmsnorm_bf16x2",
+     "gpu_type": "L4",
+     "same_as": "rn_6c98a753df65becceae6c62e"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_bf16x2_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "bf16x2_run",
+   "what": "the same inputs through the two-rounding norm: same_as says the outputs differ"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0,
+     "dataset_a": "out_y",
+     "path_a": "case_studies__05-01_bf16_fp8_ae9e1685/runs/rn_b6e236ef5d1e312a015d80e9.h5",
+     "path_b": "case_studies__05-01_bf16_fp8_ae9e1685/runs/rn_6c98a753df65becceae6c62e.h5",
+     "rtol": 0.0079,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "05_bf16x2_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "bf16x2_diff",
+   "what": "h5_diff of the two outputs, the one-rounding norm as the reference: how many differ, and by how much"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "bf16x2",
+     "detail": "full",
+     "format": "table",
+     "function": "rmsnorm_bf16x2",
+     "gpu_type": "L4",
+     "lanes": [
+      0
+     ],
+     "opcode": [
+      "LDG",
+      "F2FP",
+      "HFMA2",
+      "MUFU"
+     ],
+     "warps": {
+      "count": 1,
+      "first": 0
+     }
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "06_bf16x2_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "bf16x2_trace",
+   "what": "the SASS trace of warp 0, lane 0, as bf16x2: the loads, the packs and the bf16 multiplies"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "rmsnorm_bf16_f32w",
+     "gpu_type": "L4",
+     "shape": "big",
+     "sol": {
+      "bytes": 268443648
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_f32w_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "f32w_big",
+   "what": "the one-rounding norm at shape big (16384 tokens, 268 MB moved), timed against the DRAM roof"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "rmsnorm_bf16x2",
+     "gpu_type": "L4",
+     "shape": "big",
+     "sol": {
+      "bytes": 268443648
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_bf16x2_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "bf16x2_big",
+   "what": "the two-rounding norm at shape big, timed the same way"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "rmsnorm_bf16_f32w",
+      "shape": "big"
+     },
+     "b": {
+      "function": "rmsnorm_bf16x2",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same",
+     "vouch": {
+      "a": {
+       "shape": "check"
+      },
+      "b": {
+       "plan": "vouch"
+      }
+     }
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_rms_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "rms_pair",
+   "what": "bf16x2 against f32w at 16,384 tokens in one dispatch on one board, with a vouch: each side's own cubin also runs the check shape, all of y read back, b's y held to a's within rtol 0.0079"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "kv_quant_e4m3",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "10_e4m3_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "e4m3_rows",
+   "what": "the E4M3 writer by opcode: 2 converts make 4 codes, 2 decodes, a 5-round shuffle max"
+  },
+  {
+   "call": {
+    "args": {
+     "capture": "both",
+     "detail": "standard",
+     "function": "kv_quant_e4m3",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_e4m3_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "e4m3_run",
+   "what": "a run with capture both: the input kv and the round trip recon whole in one .h5"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 2e-05,
+     "dataset_a": "out_recon",
+     "dataset_b": "kv",
+     "path_a": "case_studies__05-01_bf16_fp8_ae9e1685/runs/rn_3f554d328f707b4c8c120307.h5",
+     "rtol": 0.0625,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "12_e4m3_err.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "e4m3_err",
+   "what": "h5_diff of recon against the input it came from: every value within half an E4M3 step"
+  },
+  {
+   "call": {
+    "args": {
+     "dataset_a": "kv",
+     "dataset_b": "out_recon",
+     "dataset_x": "kv",
+     "heat_cols": 8,
+     "heat_rows": 8,
+     "max_points": 16,
+     "path_a": "case_studies__05-01_bf16_fp8_ae9e1685/runs/rn_3f554d328f707b4c8c120307.h5"
+    },
+    "tool": "h5_accuracy"
+   },
+   "device": null,
+   "file": "13_e4m3_accuracy.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "e4m3_accuracy",
+   "what": "h5_accuracy of recon against kv, plotted against the input: the worst errors and where they sit"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "kv_quant_e4m3",
+     "gpu_type": "L4"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_e4m3_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "e4m3_trace",
+   "what": "the CUDA trace of warp 0 (vector 0): every sub-expression of every lane"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_e9c7a365373fe5ae8e2f",
+     "lanes": "0-1"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "15_e4m3_amax.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "e4m3_amax",
+   "what": "lanes 0 and 1 of the trace: the bf16 inputs, the shuffle rounds of the amax, the scale"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "hex",
+     "detail": "full",
+     "format": "table",
+     "function": "kv_quant_e4m3",
+     "gpu_type": "L4",
+     "lanes": [
+      0,
+      1
+     ],
+     "opcode": "F2FP",
+     "warps": {
+      "count": 1,
+      "first": 0
+     }
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_e4m3_codes.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "e4m3_codes",
+   "what": "the SASS trace of warp 0, lanes 0 and 1, as hex: the E4M3 codes as the converts wrote them"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "kv_quant_e5m2",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "17_e5m2_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "e5m2_rows",
+   "what": "the E5M2 writer by opcode: the same rows with the other format's converts"
+  },
+  {
+   "call": {
+    "args": {
+     "capture": "both",
+     "detail": "standard",
+     "function": "kv_quant_e5m2",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "18_e5m2_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "e5m2_run",
+   "what": "the E5M2 writer on the same inputs, capture both"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 2e-05,
+     "dataset_a": "out_recon",
+     "dataset_b": "kv",
+     "path_a": "case_studies__05-01_bf16_fp8_ae9e1685/runs/rn_8322e6d8d439b5ceb703a4d8.h5",
+     "rtol": 0.0625,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "19_e5m2_err.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "e5m2_err",
+   "what": "the same h5_diff for E5M2: half an E4M3 step is no longer enough"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "05-01_bf16_fp8",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

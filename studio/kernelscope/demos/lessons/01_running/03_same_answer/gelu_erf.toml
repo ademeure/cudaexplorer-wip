@@ -1,0 +1,30 @@
+# Launch plan for gelu_erf (and gelu_tanh: the same inputs, so their outputs compare):
+# y = GELU(x + bias), f32, one grid row per token, 1024 float4 (4096 features) per row.
+#   check (the default shape): 256 tokens, 4 MB in and 4 MB out. Every output is
+#     read back into the run's .h5, so h5_diff can compare all of them.
+#   big: 16384 tokens, 256 MB in and 256 MB out, far past the L4's 48 MB L2: the
+#     size that is timed. Only the first 65536 outputs are read back.
+grid = "(ceil_div(cols4, 256), rows, 1)"
+block = 256
+atol = 1e-3
+rtol = 0
+readback = { y = "judged" }
+saved = { y = "judged" }                      # the .h5 keeps every judged y, which h5_diff compares
+
+[dims]
+rows = 256
+cols4 = 1024
+judged = 1048576                              # every element of y at the check shape
+
+[args]
+x = { fill = "randn", n = "rows * cols4 * 4" }
+bias = { fill = "randn", n = "cols4 * 4", std = 0.1 }
+y = { fill = "zero", n = "rows * cols4 * 4" }
+cols4 = "cols4"
+
+[shapes.check]
+rows = 256
+
+[shapes.big]
+rows = 16384
+judged = 65536

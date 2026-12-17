@@ -62,12 +62,15 @@
   function headRows(flow) {
     let k = HEADK.get(flow);
     if (k) return k;
-    // The window's height: a pane's own would force a layout mid-render.
-    const h = window.innerHeight || 0;
-    const vis = h > 0 ? Math.ceil(h / 12) + 16 : 0;
-    k = Math.max(HEAD_MIN, Math.min(HEAD_MAX, Math.ceil(vis / 100) * 100));
+    k = windowHead();
     HEADK.set(flow, k);
     return k;
+  }
+  // The window's height: a pane's own would force a layout mid-render.
+  function windowHead() {
+    const h = window.innerHeight || 0;
+    const vis = h > 0 ? Math.ceil(h / 12) + 16 : 0;
+    return Math.max(HEAD_MIN, Math.min(HEAD_MAX, Math.ceil(vis / 100) * 100));
   }
   function headOf(flow) {
     const P = pipe(), insns = flow ? ROWS.get(flow) : null, k = flow ? HEADK.get(flow) : null;
@@ -352,7 +355,28 @@
     return new Promise((res) => document.addEventListener("kscope:sass-pipe", () => res(), { once: true }));
   }
 
+  // What the next build's reply should carry for the column (app_sass.js sassColumnsAsk): the extras of the request
+  // ask() would send for a listing of the window's head, or null when the column draws nothing. The serve asks the
+  // whole answer for a listing the head would cover whole, as ask() does.
+  function askNext() {
+    const P = pipe();
+    if (!P || !SassCols.isOn(ID) || SassCols.narrowHidden(ID) || !CAPS || !lawFor(arch())) return null;
+    const out = { head: windowHead(), mem_cycles: P.memWanted() };
+    if (P.hidesWanted()) out.bank_stall_hides = true;
+    return out;
+  }
+  // A build's reply brought the listing's answer (app_sass.js takeSassSeed): the head ask() would ask, or the whole.
+  function seed(flow, insns, r) {
+    const P = pipe();
+    if (!P || !P.seed || !flow || !Array.isArray(flow.rw) || !r) return false;
+    const k = headRows(flow);
+    return r.head === true ? r.n === k && flow.rw.length > k && P.seed(flow, insns, r, k)
+      : flow.rw.length <= k && P.seed(flow, insns, r);
+  }
+
   window.SassBank = {
+    askNext,
+    seed,
     // tests + console: the answer for a listing (the pipeline view's entry), or null
     entry: (flow) => entryOf(flow, false),
     patch: () => patchCells(),     // tests + console: redraw the column's cells in place

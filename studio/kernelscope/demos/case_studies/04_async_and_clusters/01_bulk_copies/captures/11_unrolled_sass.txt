@@ -1,0 +1,7 @@
+# the unrolled plain gather by opcode: all 16 key loads
+# sass_range {"function": "kv_scores_ldg_unrolled", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 535, both included (the UI's #1 -> #536) · 536 insns · 1459 stall cy · SB waits 36 global load · 87 other · bank +12 cy on 10 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FADD 80 · SHFL.BFLY 80 · FFMA 48 · FMUL 32 · LOP3.LUT 32 · LEA 30 · LEA.HI.X 30 · SHF.R.U32.HI 30 · LDG.E.128.CONSTANT 17 · IADD.64 16 · SHF.R.U64 16 · STG.E 16 · IADD 15 · IMAD.WIDE 15 · LDG.E.CONSTANT 14 · IMAD.SHL.U32 11 · EXIT 9 · MOV 8 · HFMA2 7 · ISETP.GT.U32.AND 7 · IMAD.WIDE.U32 4 · LDC 3 · LDC.64 3 · IMAD 2 · LDCU.64 2 · S2R 2 · SHF.L.U32 2 · ISETP.NE.U32.AND 1 · S2UR 1 · SHF.R.S32.HI 1 · UMOV 1 · USHF.L.U32 1

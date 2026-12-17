@@ -1,0 +1,7 @@
+# the bulk gather by opcode: one UBLKCP, one expect_tx, one mbarrier wait, inside an ELECT loop
+# sass_range {"function": "kv_scores_bulk", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 141, both included (the UI's #1 -> #142) · 142 insns + 11 labels · 428 stall cy · SB waits 5 global load · 34 other (3 with no earlier setter) · bank +2 cy on 2 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: MOV 16 · SHFL.BFLY 10 · FADD 9 · HFMA2 6 · ENDCOLLECTIVE 5 · IADD 5 · LEA 5 · WARPSYNC.COLLECTIVE 5 · IMAD 4 · PLOP3.LUT 4 · UMOV 4 · BRA 3 · FFMA 3 · LDC.64 3 · R2UR.BROADCAST 3 · S2R 3 · USHF.L.U32 3 · VOTEU.ALL 3 · FMUL 2 · IADD.64 2 · IMAD.WIDE 2 · IMAD.WIDE.U32 2 · ISETP.NE.U32.AND 2 · LDC 2 · LDCU.64 2 · LEA.HI.X 2 · LOP3.LUT 2 · S2UR 2 · SHF.R.U32.HI 2 · UIADD3 2 · ULEA 2 · BAR.SYNC.DEFER_BLOCKING 1 · BRA.DIV 1 · BRA.U.ANY 1 · BSSY 1 · BSYNC 1 · ELECT 1 · EXIT 1 · ISETP.GE.U32.AND 1 · ISETP.GT.U32.AND 1 · LDCU 1 · LDG.E.128.CONSTANT 1 · LDG.E.CONSTANT 1 · LDS.128 1 · NOP 1 · R2UR 1 · SHF.L.U32 1 · STG.E 1 · SYNCS.ARRIVE.TRANS64 1 · SYNCS.EXCH.64 1 · SYNCS.PHASECHK.TRANS64.TRYWAIT 1 · UBLKCP.S.G 1 · USHF.R.S32.HI 1

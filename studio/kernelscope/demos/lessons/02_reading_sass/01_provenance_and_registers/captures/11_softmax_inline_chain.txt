@@ -1,0 +1,42 @@
+# one group, warp_max(m): ten rows it owns only through inlining, each with its call chain
+# sass_provenance {"format": "text", "function": "softmax_rows", "key": "p:118"}
+# recorded 2026-10-16 (sm_89 build)
+
+SASS provenance of softmax_rows: 150 instructions, grouped by sub-expression (by part); the 10 of group p:118
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+10 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 1 of 23 (key p:118), the 1 largest:
+      10  p:118  provenance_and_registers.cu:235  direct 0, via inlining 10  | warp_max(m)
+
+instructions:
+  [25] 0x0190  SHFL.BFLY PT, R13, R2, 0x10, 0x1f
+      provenance_and_registers.cu:235[1/10] › lessons.cuh:30[1/10]* › sm_30_intrinsics.hpp:448(raw)[1/10]
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+  [26] 0x01a0  FMNMX R13, R2, R13, !PT
+      provenance_and_registers.cu:235[2/10] › lessons.cuh:30[2/10]*
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+  [27] 0x01b0  SHFL.BFLY PT, R8, R13, 0x8, 0x1f
+      provenance_and_registers.cu:235[3/10] › lessons.cuh:30[3/10]* › sm_30_intrinsics.hpp:448(raw)[2/10]
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+  [28] 0x01c0  FMNMX R8, R13, R8, !PT
+      provenance_and_registers.cu:235[4/10] › lessons.cuh:30[4/10]*
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+  [29] 0x01d0  SHFL.BFLY PT, R15, R8, 0x4, 0x1f
+      provenance_and_registers.cu:235[5/10] › lessons.cuh:30[5/10]* › sm_30_intrinsics.hpp:448(raw)[3/10]
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+  [30] 0x01e0  FMNMX R15, R8, R15, !PT
+      provenance_and_registers.cu:235[6/10] › lessons.cuh:30[6/10]*
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+  [31] 0x01f0  SHFL.BFLY PT, R6, R15, 0x2, 0x1f
+      provenance_and_registers.cu:235[7/10] › lessons.cuh:30[7/10]* › sm_30_intrinsics.hpp:448(raw)[4/10]
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+  [32] 0x0200  FMNMX R6, R15, R6, !PT
+      provenance_and_registers.cu:235[8/10] › lessons.cuh:30[8/10]*
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+  [33] 0x0210  SHFL.BFLY PT, R7, R6, 0x1, 0x1f
+      provenance_and_registers.cu:235[9/10] › lessons.cuh:30[9/10]* › sm_30_intrinsics.hpp:448(raw)[5/10]
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))
+  [34] 0x0220  FMNMX R10, R6, R7, !PT
+      provenance_and_registers.cu:235[10/10] › lessons.cuh:30[10/10]*
+      = v = fmaxf(v, __shfl_xor_sync(KL_FULL_MASK, v, o))

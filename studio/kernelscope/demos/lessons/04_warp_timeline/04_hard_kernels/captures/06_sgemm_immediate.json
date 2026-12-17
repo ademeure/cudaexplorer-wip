@@ -1,0 +1,24 @@
+{
+ "call": {
+  "args": {
+   "capture_mode": "direct",
+   "function": "sgemm_8x8",
+   "gpu_type": "RTX-PRO-6000",
+   "loops": "immediate",
+   "summary_only": true,
+   "wait_s": 600
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/counts": "44 of 44 points fired; 39 of 39 wait points measured",
+  "/brief/headline": "wait at STS (0x970) for LDG.E.CONSTANT (0x860) \u2014 median 523 cy, retained firings (39 of 39 wait points measured) \u2014 overhead x1.63 vs the duration control at the selected declaration [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>]",
+  "/brief/overflow_fix": "the firing log overflowed on 512 of 512 warps at K=512 (up to 6272 firings a warp); K is at most 4096, so no setting keeps them all: warps: {\"cta_ranges\": [[0, 14]]} (120 warp(s) and 2 discard slot(s): 3.90 MiB, the firing log at K=4096) keeps 4096 of them in the same budget",
+  "/brief/overhead": "overhead x1.63 (+243287 cy) worst shard 0; exit block 28 rows, 755 cy measured (median, block_end - block_start)"
+ },
+ "step": "sgemm_immediate",
+ "what": "loops immediate over the whole grid: K = 512 and every warp's log overflows"
+}

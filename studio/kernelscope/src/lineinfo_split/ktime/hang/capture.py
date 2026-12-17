@@ -12,7 +12,8 @@ from .. import regcount as regcount_mod
 from ..model import FILE_HEADER, KtimeError, KtimePlan, WarpFilter
 from .kit import (ENTRY_SLOT, FLAG_ENTERED, GT_SLOT, HangLayout, LAUNCHED_WORD, RULES,
                   WAIT_KINDS, _root, choose_kit, emit_exits, emit_points, entry_rows,
-                  plan_layout, raise_note, section_spans, section_untimed, warps_per_cta)
+                  plan_layout, raise_note, record_words, section_spans, section_untimed,
+                  slot_width, warps_per_cta)
 from .analysis import _fault_states, _rel, analyze, decode, headline, section_texts, untimed_texts
 
 
@@ -121,12 +122,14 @@ def _narrow(grid, block, words_per_warp: int, nbytes: int, budget: int):
 
 
 #: The order a hang capture keeps its points in when a slot for every point of every warp does not
-#: fit: first the points the caller named (:func:`_keep_rank`), then the waits a warp can stand in for
+#: fit: first the points the caller named (:func:`keep_rank`), then the waits a warp can stand in for
 #: ever (an mbarrier wait, a barrier), then the other waits, then the rest, each kind in row order.
+#: A detailed plan leaves points out in the same order, read backwards (driver/planner.py
+#: _points_to_leave_out).
 KEEP_FIRST = {"mbar_wait": 0, "bar": 0, "sb_wait": 1}
 
 
-def _keep_rank(q) -> int:
+def keep_rank(q) -> int:
     """A point's place in :data:`KEEP_FIRST` order: -1 for one the caller named (forced, pinned, a
     bracket, a mark or the point a mark rides on), which a hunt for the hang chose."""
     from ..model import NAMED_KINDS
@@ -143,30 +146,22 @@ def _fit_points(points, facts, block, sections, untimed, room_words: int):
     (``HangLayout.omitted``), so the analysis never reads a record that stopped as a deadlock."""
     fixed = [q for q in points if q.kind in ("entry", "exit")]
     body = sorted((q for q in points if q.kind not in ("entry", "exit")),
-                  key=lambda q: (_keep_rank(q), q.row, q.pid))
-
-    def words(kept) -> int:
-        return layout_of(kept).words_per_warp
-
-    def layout_of(kept) -> HangLayout:
-        return plan_layout(fixed + list(kept), facts, block=block, sections=sections,
-                           sections_untimed=untimed)
-    if words([]) > room_words:
+                  key=lambda q: (keep_rank(q), q.row, q.pid))
+    # A record's words depend on its slot count alone (kit.record_words), so one pass in keep
+    # order counts the fit: it keeps the longest run that fits, then any later point that still
+    # does. Laying out a record per point was quadratic, 23 s for 16,384 points.
+    n_exits = len(facts.exit_rows)
+    if record_words(0, n_exits) > room_words:
         return None
-    lo, hi = 0, len(body)                       # body[:lo] always fits
-    while lo < hi:
-        mid = (lo + hi + 1) // 2
-        if words(body[:mid]) <= room_words:
-            lo = mid
-        else:
-            hi = mid - 1
-    kept, left_out = body[:lo], []
-    for q in body[lo:]:
-        if words(kept + [q]) <= room_words:
+    used, kept, left_out = 0, [], []
+    for q in body:
+        if record_words(used + slot_width(q), n_exits) <= room_words:
             kept.append(q)
+            used += slot_width(q)
         else:
             left_out.append(q)
-    return layout_of(kept), left_out
+    return plan_layout(fixed + kept, facts, block=block, sections=sections,
+                       sections_untimed=untimed), left_out
 
 
 def _points_note(full: HangLayout, small: HangLayout, left_out, warp_slots: int, nbytes: int,

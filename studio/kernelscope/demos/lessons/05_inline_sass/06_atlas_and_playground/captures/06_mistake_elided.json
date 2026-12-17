@@ -1,0 +1,70 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "fake_bf16_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/atlas/lines": [
+   {
+    "also": [
+     "FMUL.FTZ",
+     "FMUL.RM",
+     "FMUL.RZ"
+    ],
+    "block": 0,
+    "differs": [
+     "missing B (register)"
+    ],
+    "head": "FMUL",
+    "info": [
+     "scratch registers read as registers of their file: V_u"
+    ],
+    "line": 86,
+    "text": "FMUL V_u, $v",
+    "verdict": "guess"
+   },
+   {
+    "also": [
+     "IADD3.X"
+    ],
+    "block": 0,
+    "differs": [
+     "missing Pd (predicate); nvdisasm prints PT when unused",
+     "missing Pd2 (predicate); nvdisasm prints PT when unused"
+    ],
+    "head": "IADD3",
+    "info": [
+     "scratch registers read as registers of their file: V_lsb, V_u"
+    ],
+    "line": 91,
+    "text": "IADD3 V_lsb, V_u, 0x7fff, V_lsb",
+    "verdict": "guess"
+   }
+  ],
+  "/code": "REFUSED_BIND",
+  "/detail/code": "assemble",
+  "/detail/detail": {
+   "block": 0,
+   "problems": [
+    {
+     "line": 86,
+     "message": "FMUL R0, R2: REFUSED FMUL R0, R2: the assembler read it as `FMUL R0, R2, RZ`, filling operand 3 (RZ, a source) with a null register the text does not write. A left-out source changes the result (sm_80 `DFMA R4, R2, R6` read as R2 * URZ + R6). Write every source operand, as nvdisasm prints the instruction you mean: `FMUL R0, R2, RZ` if that is it. Only a discarded destination (a PT or RZ the instruction writes) may be left out."
+    }
+   ],
+   "rows": {
+    "0": "REFUSED FMUL R0, R2: the assembler read it as `FMUL R0, R2, RZ`, filling operand 3 (RZ, a source) with a null register the text does not write. A left-out source changes the result (sm_80 `DFMA R4, R2, R6` read as R2 * URZ + R6). Write every source operand, as nvdisasm prints the instruction you mean: `FMUL R0, R2, RZ` if that is it. Only a discarded destination (a PT or RZ the instruction writes) may be left out."
+   }
+  },
+  "/error": "Inline SASS in 05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu on line 86: The inline SASS instruction did not assemble. FMUL R0, R2: REFUSED FMUL R0, R2: the assembler read it as `FMUL R0, R2, RZ`, filling operand 3 (RZ, a source) with a null register the text does not write. A left-out source changes the result (sm_80 `DFMA R4, R2, R6` read as R2 * URZ + R6). Write every source operand, as nvdisasm prints the instruction you mean: `FMUL R0, R2, RZ` if that is it. Only a discarded destination (a PT or RZ the instruction writes) may be left out. Check the block and build again.",
+  "/ok": false,
+  "/stage": "bind"
+ },
+ "step": "mistake_elided",
+ "what": "the assembler would read FMUL R0, R2, RZ: refused"
+}

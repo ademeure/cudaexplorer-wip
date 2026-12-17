@@ -1,0 +1,732 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "NVFP4: quantize on the fly, then block-scaled FP4 MMA",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "A/B kernels in one file + run {same_as}",
+    "named plan with literal edge cases (nan, inf)",
+    "SASS trace as hex",
+    "run capture both",
+    "h5_diff, h5_stats and h5_accuracy within one run",
+    "quantized fills (nvfp4_randn pairs)",
+    "plan shapes",
+    "bench with sol in bytes",
+    "bench_pair: one dispatch, ABBA rounds, outputs \"same\"",
+    "ktime (Warp Timeline)"
+  ],
+  "hardware": [
+    "NVFP4: E2M1 codes, an E4M3 scale per 16, a per-tensor f32 scale",
+    "cvt.rn.satfinite.e2m1x2.f32 (F2FP.SATFINITE.E2M1)",
+    "round to nearest even, saturation, NaN canonicalisation",
+    "rcp.approx.ftz.f32 (MUFU.RCP)",
+    "mma.sync kind::mxf4nvf4 block_scale m16n8k64 (OMMA.SF.16864)",
+    "fragment and scale-register layouts",
+    "memory request pattern against the DRAM roof"
+  ],
+  "steps": [
+    {
+      "id": "sw_rows",
+      "what": "the software encoder by opcode: the compares (FSETP) and the adds that count them",
+      "tool": "sass_range",
+      "args": {
+        "function": "nvfp4_quant_sw",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/insns",
+          "equals": 470
+        },
+        {
+          "at": "/opcodes/FSETP.GT.AND",
+          "equals": 64
+        },
+        {
+          "at": "/opcodes/FSETP.GE.AND",
+          "equals": 48
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "hw_rows",
+      "what": "the hardware encoder by opcode: 8 E2M1 converts, one per pair, and 1 E4M3 convert for the scale",
+      "tool": "sass_range",
+      "args": {
+        "function": "nvfp4_quant_hw",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/insns",
+          "equals": 84
+        },
+        {
+          "at": "/opcodes/F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C",
+          "equals": 8
+        },
+        {
+          "at": "/opcodes/F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sw_run",
+      "what": "the software encoder at the check shape: the digests of q and sf",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_quant_sw",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "hw_same_as",
+      "what": "the hardware encoder held to the software one, bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_quant_hw",
+        "detail": "standard",
+        "same_as": {
+          "$from": "sw_run",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "sw_edge",
+      "what": "the software encoder on the edge plan: ties, saturation, NaN, infinity and zeros",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_quant_sw",
+        "detail": "standard",
+        "plan": "edge",
+        "readback": "all"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/brief/output_head/sf",
+          "equals": [
+            120,
+            120,
+            120,
+            126,
+            0
+          ]
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "hw_edge",
+      "what": "the hardware encoder on the edge plan, held to the software one",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_quant_hw",
+        "detail": "standard",
+        "plan": "edge",
+        "readback": "all",
+        "same_as": {
+          "$from": "sw_edge",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "hw_nan_trace",
+      "what": "the SASS trace of lane 3 (block 3: 6, NaN, -NaN, inf, -inf) on the edge plan: the loads, the multiplies and the converts, as hex",
+      "tool": "sass_trace",
+      "args": {
+        "function": "nvfp4_quant_hw",
+        "plan": "edge",
+        "warps": {
+          "first": 0,
+          "count": 1
+        },
+        "format": "table",
+        "as": "hex",
+        "opcode": [
+          "LDG",
+          "FMUL",
+          "F2FP"
+        ],
+        "lanes": [
+          3
+        ],
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/sasstrace/summary/lost",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sasstrace/summary",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "sw_big",
+      "what": "the software encoder at the big shape, timed, with sol in bytes",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_quant_sw",
+        "detail": "standard",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 306184192
+        },
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "hw_big",
+      "what": "the hardware encoder at the big shape, timed, and held to the software one by digest",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_quant_hw",
+        "detail": "standard",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 306184192
+        },
+        "wait_s": 300,
+        "same_as": {
+          "$from": "sw_big",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol",
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "quant_pair",
+      "what": "the hardware encoder against the software one at the big shape, in one dispatch on one board, its q and sf held to the software one's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "nvfp4_quant_sw",
+          "shape": "big"
+        },
+        "b": {
+          "function": "nvfp4_quant_hw",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "rt_run",
+      "what": "the round trip at 1M values, storing the input as well as the output",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_roundtrip",
+        "detail": "standard",
+        "capture": "both"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "rt_diff",
+      "what": "h5_diff of the decoded y against the input x, in one run's file",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "rt_run",
+          "at": "/h5_path"
+        },
+        "dataset_a": "x",
+        "dataset_b": "y",
+        "atol": 1.0,
+        "rtol": 0,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/n",
+          "equals": 1048576
+        },
+        {
+          "at": "/allclose",
+          "equals": true
+        },
+        {
+          "at": "/mean_abs",
+          "min": 0.06,
+          "max": 0.08
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/max_abs",
+          "/mean_abs",
+          "/max_rel",
+          "/exact",
+          "/worst",
+          "/abs_histogram"
+        ]
+      }
+    },
+    {
+      "id": "rt_zeros",
+      "what": "h5_stats of y: how many values the quantizer flushed to zero",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "rt_run",
+          "at": "/h5_path"
+        },
+        "dataset": "y",
+        "bins": 8
+      },
+      "expect": [
+        {
+          "at": "/numel",
+          "equals": 1048576
+        },
+        {
+          "at": "/zero_count",
+          "min": 60000,
+          "max": 80000
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/numel",
+          "/nan_count",
+          "/zero_count",
+          "/min",
+          "/max",
+          "/mean",
+          "/std"
+        ]
+      }
+    },
+    {
+      "id": "rt_accuracy",
+      "what": "h5_accuracy of y against x, plotted against x: the error's sawtooth and its worst points",
+      "tool": "h5_accuracy",
+      "args": {
+        "path_a": {
+          "$from": "rt_run",
+          "at": "/h5_path"
+        },
+        "dataset_a": "x",
+        "dataset_b": "y",
+        "dataset_x": "x",
+        "max_points": 64,
+        "heat_rows": 8,
+        "heat_cols": 8
+      },
+      "expect": [
+        {
+          "at": "/special_mismatch",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/special_mismatch",
+          "/heat/vmax",
+          "/scatter"
+        ]
+      }
+    },
+    {
+      "id": "gemv_ffma_rows",
+      "what": "the CUDA-core GEMV by opcode: the decodes (F2FP ... UNPACK_B, HADD2.F32) and the FFMAs",
+      "tool": "sass_range",
+      "args": {
+        "function": "nvfp4_gemv_ffma",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/FFMA",
+          "equals": 68
+        },
+        {
+          "at": "/opcodes/F2FP.F16.E2M1.UNPACK_B",
+          "equals": 32
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gemv_ffma_run",
+      "what": "the CUDA-core GEMV at the check shape: the digest of Y",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_gemv_ffma",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "gemv_mma_rows",
+      "what": "the MMA GEMV by opcode: OMMA.SF and the 32-bit loads that feed it",
+      "tool": "sass_range",
+      "args": {
+        "function": "nvfp4_gemv_mma",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/OMMA.SF.16864.F32.E2M1.E2M1.UE4M3.4X",
+          "equals": 5
+        },
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 40
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gemv_mma_same_as",
+      "what": "the MMA GEMV held to the CUDA-core one, bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_gemv_mma",
+        "detail": "standard",
+        "same_as": {
+          "$from": "gemv_ffma_run",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "gemv_ffma_big",
+      "what": "the CUDA-core GEMV at the big shape, timed, with sol in bytes",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_gemv_ffma",
+        "detail": "standard",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 303112192
+        },
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "gemv_mma_big",
+      "what": "the MMA GEMV at the big shape, timed, and held to the CUDA-core one by digest",
+      "tool": "run",
+      "args": {
+        "function": "nvfp4_gemv_mma",
+        "detail": "standard",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 303112192
+        },
+        "wait_s": 300,
+        "same_as": {
+          "$from": "gemv_ffma_big",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol",
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "gemv_pair",
+      "what": "the MMA GEMV against the CUDA-core one at the big shape, in one dispatch on one board, its Y held to the CUDA-core one's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "nvfp4_gemv_ffma",
+          "shape": "big"
+        },
+        "b": {
+          "function": "nvfp4_gemv_mma",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "gemv_mma_ktime",
+      "what": "the Warp Timeline of the MMA GEMV at the big shape: what each OMMA waits for",
+      "tool": "ktime",
+      "args": {
+        "function": "nvfp4_gemv_mma",
+        "shape": "big",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/brief/coverage/captured",
+          "equals": 2048
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "gemv_ffma_ktime",
+      "what": "the Warp Timeline of the CUDA-core GEMV at the big shape, for contrast",
+      "tool": "ktime",
+      "args": {
+        "function": "nvfp4_gemv_ffma",
+        "shape": "big",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    }
+  ]
+}

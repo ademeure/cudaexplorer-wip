@@ -363,6 +363,7 @@ def recipe_query(
                 "arches": r.get("arches") or [],
                 "symptoms": r.get("symptoms") or [],
                 "contract": r.get("contract"),
+                "measured_win": r.get("measured_win"),
             }
             for r in items
             if not target or target in (r.get("arches") or ())
@@ -407,6 +408,7 @@ def recipe_query(
                 "title": r["title"],
                 "arches": r.get("arches") or [],
                 "symptoms": r.get("symptoms") or [],
+                "measured_win": r.get("measured_win"),
             }
             for _, r in scored
         ],
@@ -418,9 +420,17 @@ def startup_card(arch: Optional[str] = None, skim: Optional[dict] = None) -> str
     target = _norm_arch(arch)
     data = skim if skim is not None else skim_data()
     prof = (data.get("arch_profiles") or {}).get(target) or {}
+    prov = (data.get("provenance") or {}).get(target) or {}
+    measured = ", ".join(prov.get("measured_boards") or ())
+    unmeasured = ", ".join(prov.get("unmeasured_boards") or ())
+    prov_line = (f"- **Provenance:** Measured on {measured}." if measured
+                 else "- **Provenance:** From the ISA specification only, not measured on silicon.")
+    if unmeasured:
+        prov_line += f" Unmeasured sibling(s) (same ISA, measure perf empirically): {unmeasured}."
     smem_kb = f"~{int(prof['smem_max_bytes']) // 1024} KB SMEM" if prof.get("smem_max_bytes") else "SMEM per arch spec"
     lines = [
         f"# `{target}` Tier-0 SASS Startup Card",
+        prov_line,
         f"- **SM Limits:** {prof.get('warp_slots_per_sm', '?')} warps/SM, {prof.get('cta_slots_per_sm', '?')} CTAs/SM, "
         f"{smem_kb}, NO dual-issue (4 SMSPs/SM, in-order).",
         f"- **Regs & UR:** {prof.get('regs_usable_rule', 'R0..R(N-3) usable')} | UR cap `{prof.get('ur_software_cap', '?')}` SW (`UR{prof.get('ur_silicon_max', '?')}` silicon).",
@@ -472,6 +482,7 @@ def _query_line(
              or re.search(rf"\b{re.escape(root)}\b", e.get("consumer", "")))
     ]
     sil = info.get("silicon") or {}
+    prov = (data.get("provenance") or {}).get(target)
     return {
         "schema": data["schema"],
         "kind": "line",
@@ -509,6 +520,7 @@ def _query_line(
         "edges": edges[:5],
         **({"ptx_ops": rec["ptx_ops"]} if rec.get("ptx_ops") else {}),
         "recipes": _recipes_for_op(root, target, recipes)[:4],
+        **({"provenance": prov} if prov else {}),
     }
 
 
@@ -555,6 +567,7 @@ def _query_pair(data: dict, producer: str, consumer: str, arch: Optional[str] = 
         silicon_cy = p_info.get("rawx") or ((p_info.get("raw") or 4) + 1 if p_info.get("raw") else None)
         note = f"Cross-side forwarding ({p_cls} -> {c_cls}): typically +1 cy over same-side RAW."
 
+    prov = (data.get("provenance") or {}).get(target)
     return {
         "schema": data["schema"],
         "kind": "pair",
@@ -567,6 +580,7 @@ def _query_pair(data: dict, producer: str, consumer: str, arch: Optional[str] = 
         "raw_cross": p_info.get("rawx"),
         "matched_edges": matched_edges,
         "note": note,
+        **({"provenance": prov} if prov else {}),
     }
 
 
@@ -634,6 +648,7 @@ def skim_query(
         used_arch, info = _pick_arch(rec, target)
         present = target in rec["arches"]
         absent_on = [a for a in data["arches"] if a not in rec["arches"]]
+        prov = (data.get("provenance") or {}).get(target)
         return {
             "schema": data["schema"],
             "kind": "op",
@@ -647,6 +662,7 @@ def skim_query(
             "desc": rec["desc"],
             "formula": rec["formula"],
             **({"ptx_ops": rec["ptx_ops"]} if rec.get("ptx_ops") else {}),
+            **({"provenance": prov} if prov else {}),
             "detail": info,
             "arches": rec["arches"] if all_arches else {
                 a: {
@@ -776,7 +792,7 @@ def skim_query(
                     " ".join(r.get("symptoms") or ()), str(r.get("mechanism") or ""),
                 ]).lower()
                 if all(t in rb for t in terms):
-                    rec_matches.append({"id": r["id"], "title": r["title"]})
+                    rec_matches.append({"id": r["id"], "title": r["title"], "measured_win": r.get("measured_win")})
         return {
             "schema": data["schema"],
             "kind": "search",
@@ -897,14 +913,17 @@ def skim_markdown(res: dict) -> str:
     if kind == "recipe_index":
         lines = [f"# Ninja SASS Recipes ({len(res['recipes'])})", ""]
         for r in res["recipes"]:
-            lines.append(f"- `{r['id']}` ({', '.join(r.get('arches') or ())}): {r['title']}")
+            win = f" — _{r['measured_win']}_" if r.get("measured_win") else ""
+            lines.append(f"- `{r['id']}` ({', '.join(r.get('arches') or ())}): {r['title']}{win}")
         return "\n".join(lines) + "\n"
     if kind == "recipe":
         r = res["recipe"]
         lines = [
             f"# Recipe `{r['id']}`: {r['title']}",
-            f"- **Arches:** {', '.join(f'`{a}`' for a in r.get('arches') or ())} | **Contract:** `{r.get('contract')}`",
+            f"- **Arches:** {', '.join(f'`{a}`' for a in r.get('arches') or ())} | **Contract:** `{r.get('contract')}`"
+            f" | **Win:** {r.get('measured_win') or '-'}",
             f"- **Symptoms:** {', '.join(f'`{s}`' for s in r.get('symptoms') or ())}",
+            f"- **Why it wins:** {r.get('cycle_math') or '-'}",
             f"- **Limits:** {r.get('losing_regime') or '-'}",
             "```sass",
             *(r.get("sass_after") or ()),
@@ -927,7 +946,8 @@ def skim_markdown(res: dict) -> str:
         if res.get("recipes"):
             lines.extend(["", "## Matching Recipes"])
             for r in res["recipes"]:
-                lines.append(f"- `{r['id']}`: {r['title']}")
+                win = f" ({r['measured_win']})" if r.get("measured_win") else ""
+                lines.append(f"- `{r['id']}`: {r['title']}{win}")
         return "\n".join(lines) + "\n"
     if kind == "startup":
         return str(res["markdown"])

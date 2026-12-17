@@ -1,6 +1,7 @@
 """Per-opcode timing for the ISA atlas, read from the timing law
 (sass-isa/timing/resolve.py)."""
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -12,6 +13,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 
 TIMING_RESOLVE = os.path.join(os.path.dirname(_HERE), "timing", "resolve.py")
 TIMING_LAW = os.path.join(os.path.dirname(_HERE), "timing", "law.json")
+TIMING_EVIDENCE = os.path.join(os.path.dirname(_HERE), "timing", "law_evidence.json")
 
 
 def _quiet(ask, default=None):
@@ -25,9 +27,10 @@ def _quiet(ask, default=None):
 
 def identical_inputs(arch: str) -> tuple:
     """The files an arch's timing reads beyond the law and its own catalog,
-    with their identities: a cache key."""
+    with their identities: a cache key. The evidence sidecar is one of them."""
     try:
-        return tuple(_timing_module().identical_inputs(arch))
+        return tuple(_timing_module().identical_inputs(arch)) + (
+            (TIMING_EVIDENCE, identity.file_sig(TIMING_EVIDENCE)),)
     except Exception as e:
         return (("identical_inputs", repr(e)),)
 
@@ -107,6 +110,75 @@ def _timing_module():
     return _TIMING_MOD["mod"]
 
 
+def _law_node(node, path: str):
+    """(the law node a law_evidence.json path names, whether it is an item) or (None, False). A key may
+    hold dots ("forward.half_pairs.IADD3.X|IMAD.WIDE|h1"), so the longest key that exists wins, and
+    "pipe_map[FFMA]" is the pipe_map rule whose first form is FFMA, as table.py names it."""
+    parts = [(seg[1:-1], True) if seg.startswith("[") else (seg, False)
+             for seg in re.findall(r"[^.\[\]]+|\[[^\]]*\]", path)]
+    i, item = 0, False
+    while i < len(parts):
+        if not isinstance(node, dict):
+            return None, False
+        key, bracketed = parts[i]
+        if bracketed and isinstance(node.get("rules"), list):
+            rule = next((r for r in node["rules"] if isinstance(r, dict)
+                         and ((r.get("forms") or [None])[0] or r.get("class")) == key), None)
+            if rule is None:
+                return None, False
+            node, i, item = rule, i + 1, True
+            continue
+        for j in range(len(parts), i, -1):
+            if any(b for _, b in parts[i + 1:j]):
+                continue
+            joined = ".".join(k for k, _ in parts[i:j])
+            if joined in node:
+                node, i, item = node[joined], j, False
+                break
+        else:
+            return None, False
+    return node, item
+
+
+def _with_evidence(raw: bytes, evidence: dict) -> dict:
+    """The parsed law with each value's measured GPU, date and method put back where the full law
+    kept them: a section's in its `_prov`, an item's in its own `source`."""
+    data = json.loads(raw)
+    for arch, ev in (evidence.get("archs") or {}).items():
+        entry = (data.get("archs") or {}).get(arch)
+        for path, x in [*(ev.get("scopes") or {}).items(), *(ev.get("rows") or {}).items()]:
+            node, item = _law_node(entry, path)
+            if not isinstance(node, dict) or not x.get("source"):
+                continue
+            if item or path in (ev.get("rows") or {}):
+                node["source"] = x["source"]      # an item's own evidence (resolve's _prov(sec, own))
+            else:
+                node["_prov"] = dict(node.get("_prov") or {}, source=x["source"])
+    return data
+
+
+_EVIDENCE_LAW = {}
+
+
+def _evidence_law(R):
+    """law.json with the evidence of timing/law_evidence.json, as a law object resolve() reads, so
+    each field carries the GPU, date and method that measured it. None, and the plain law is read,
+    when the sidecar is missing or was cut for another law.json."""
+    # The law object belongs to this resolver module: a reloaded resolve.py needs its own.
+    ident = (id(R), identity.file_sig(TIMING_LAW), identity.file_sig(TIMING_EVIDENCE))
+    if _EVIDENCE_LAW.get("ident") != ident:
+        def build():
+            with open(TIMING_LAW, "rb") as f:
+                raw = f.read()
+            with open(TIMING_EVIDENCE) as f:
+                evidence = json.load(f)
+            if evidence.get("law_sha256") != hashlib.sha256(raw).hexdigest():
+                return None
+            return R.law_from_bytes(json.dumps(_with_evidence(raw, evidence)).encode(), TIMING_LAW)
+        _EVIDENCE_LAW.update(ident=ident, law=_quiet(build))
+    return _EVIDENCE_LAW["law"]
+
+
 def _timing(arch: str, mnemonic: str) -> "dict | None":
     """An opcode's timing from the law: pipe, cadence (cy/op/SMSP), peak
     (inst/SM/cy) and RAW latencies, each a field {value, unit, status, source,
@@ -117,7 +189,7 @@ def _timing(arch: str, mnemonic: str) -> "dict | None":
         err = _TIMING_MOD.get("err")
         return {"error": err} if err else None
     try:
-        r = R.resolve(arch, mnemonic)
+        r = R.resolve(arch, mnemonic, path=_evidence_law(R))
     except Exception as e:         # the law cannot place it: the page says so
         return {"error": f"{type(e).__name__}: {e}"}
     out = {k: r[k] for k in _TIMING_FIELDS if isinstance(r.get(k), dict)}
@@ -128,7 +200,7 @@ def _timing(arch: str, mnemonic: str) -> "dict | None":
     if gr:
         out["pred_read"] = gr
     # a warp MMA: issue distance from a fixed-latency producer to each source (resolve.mma_in)
-    mi = _quiet(lambda: R.mma_in(arch, mnemonic)) or {}
+    mi = _quiet(lambda: R.mma_in(arch, mnemonic, _evidence_law(R))) or {}
     if mi.get("positions"):
         out["mma_in"] = {"positions": mi["positions"], "producers": mi.get("producers") or [],
                          "note": mi.get("note") or ""}
@@ -136,7 +208,7 @@ def _timing(arch: str, mnemonic: str) -> "dict | None":
         out["far"] = r["far"]
     # a global load's result per serving level (resolve.load_level)
     if mnemonic.split(".")[0] in R.LOAD_ROOTS:
-        levels = _quiet(lambda: {L: R.load_level(arch, mnemonic, L) for L in R.LEVELS}, {})
+        levels = _quiet(lambda: {L: R.load_level(arch, mnemonic, L, path=_evidence_law(R)) for L in R.LEVELS}, {})
         if any(isinstance(f, dict) and f.get("value") is not None for f in levels.values()):
             out["levels"] = levels
     # other memory results: the level the release record names (None: no latency shown)
@@ -147,10 +219,10 @@ def _timing(arch: str, mnemonic: str) -> "dict | None":
     out["fixed"] = bool(r.get("fixed"))
     out["calibration"] = r.get("calibration")
     # a rule the operands settle (DFMA's bubble, S2R's special register)
-    rule = _quiet(lambda: R.pipe_rule(arch, mnemonic)[1])
+    rule = _quiet(lambda: R.pipe_rule(arch, mnemonic, _evidence_law(R))[1])
     if rule and rule.get("bubble"):
         c_only = rule.get("bubble_operand", "any") == "c"
-        b = R.resolve(arch, mnemonic, f"{mnemonic} R0, R2, R4, RZ")
+        b = R.resolve(arch, mnemonic, f"{mnemonic} R0, R2, R4, RZ", path=_evidence_law(R))
         out["operand_rule"] = {
             "when": "an immediate, UR or RZ " + ("in the last source" if c_only else "source"),
             **{k: b[k] for k in ("cadence", "peak") if isinstance(b.get(k), dict)}}
@@ -181,7 +253,7 @@ def _timing_control(R, arch: str, mnemonic: str) -> "dict | None":
     rows = [r for r in _CONTROL_ROWS.get(parts[0], ()) if set(r[2]) <= set(parts[1:])]
     if not rows:
         return None
-    sec = _quiet(lambda: R.arch_section(arch, "control") or {})
+    sec = _quiet(lambda: R.arch_section(arch, "control", _evidence_law(R)) or {})
     if sec is None:
         return None
     prov = sec.get("_prov") or {}
@@ -211,7 +283,7 @@ def _timing_guard_read(R, arch: str, mnemonic: str) -> "dict | None":
     resolve.guard_read gives it for each producer the law names. The field
     is the best-timed 32-bit producer's, with value64/status64, data/data64
     and by_producer rows. None for other roots."""
-    pr = _quiet(lambda: R.arch_section(arch, "predicate") or {})
+    pr = _quiet(lambda: R.arch_section(arch, "predicate", _evidence_law(R)) or {})
     if pr is None:
         return None
     gm = pr.get("guard_reader_measured") or {}
@@ -220,7 +292,7 @@ def _timing_guard_read(R, arch: str, mnemonic: str) -> "dict | None":
                              for p in (g.get("producers") or ()))])
     rows, src = [], None
     for p in cands:
-        r = _quiet(lambda p=p: R.guard_read(arch, mnemonic, p))
+        r = _quiet(lambda p=p: R.guard_read(arch, mnemonic, p, _evidence_law(R)))
         if not isinstance(r, dict) or r.get("value") is None:
             continue
         rows.append({"producer": p, "wide": bool(set(p.split(".")[1:]) & {"64", "S64", "U64"}),
@@ -251,7 +323,7 @@ def _timing_up_read(arch: str, mnemonic: str) -> "dict | None":
     R = _timing_module()
     if R is None:
         return None
-    up = _quiet(lambda: R.arch_section(arch, "upredicate"))
+    up = _quiet(lambda: R.arch_section(arch, "upredicate", _evidence_law(R)))
     if not isinstance(up, dict):
         return None
     root = mnemonic.split(".")[0]
@@ -283,7 +355,7 @@ def _law_fields(ask) -> "dict | None":
 
 def _timing_upred(arch: str, mnemonic: str) -> "dict | None":
     """A UP result's {data, chain, bra, guard} (resolve.upred_result), or None."""
-    r = _law_fields(lambda R: R.upred_result(arch, mnemonic))
+    r = _law_fields(lambda R: R.upred_result(arch, mnemonic, _evidence_law(R)))
     if not r or not any(v.get("value") is not None for v in r.values()):
         return None
     return _with_donor(r, arch, mnemonic, _timing_upred)
@@ -291,7 +363,7 @@ def _timing_upred(arch: str, mnemonic: str) -> "dict | None":
 
 def _timing_pred(arch: str, mnemonic: str) -> "dict | None":
     """{pred_data, pred_guard} of the predicate result (resolve.pred_result), or None."""
-    r = _law_fields(lambda R: R.pred_result(arch, mnemonic))
+    r = _law_fields(lambda R: R.pred_result(arch, mnemonic, _evidence_law(R)))
     return _with_donor(r, arch, mnemonic, _timing_pred) if r else None
 
 

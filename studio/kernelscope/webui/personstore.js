@@ -56,7 +56,7 @@
 // their own workspace's shell carries. The storage is taken for them as for their own page, so what their workspace
 // stored (unbuilt edits, the Your Modal GPU link, a Pair folder) stays, and anyone else's goes. It is never the
 // demo's to use, though: mine() is false there and wait() refuses, so the demo stores and removes none of their
-// content and opens none of their databases (round two).
+// content and opens none of their databases.
 (function () {
   "use strict";
   const OWNER = "ks:storage-owner";           // in localStorage and in sessionStorage: whose that area is

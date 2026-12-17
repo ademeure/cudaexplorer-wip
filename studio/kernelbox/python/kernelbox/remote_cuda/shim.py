@@ -2,7 +2,8 @@
 Arguments naming files are sent (with headers beside sources and under ``-I``); the cwd and
 directories of not-yet-existing paths are watched, and only changed files inside them come
 back. ``--version`` answers are cached. Unreachable Modal exits 125, which nvdisasm callers
-read as "the tool did not run"."""
+read as "the tool did not run". A cpu-only server (KG_CPU_ONLY) compiles through these shims too:
+they are the machine's compiler, and the switch only turns off GPU work and KernelBox."""
 from __future__ import annotations
 
 import json
@@ -102,8 +103,9 @@ def _quoted_includes(src: str, exclude: str, limit: int = MAX_HEADER_FILES) -> l
     return list(seen)
 
 
-def _headers_under(top: str, budget: list, exclude: str, recursive: bool = True):
-    """Header-like files under ``top`` within ``budget`` = [files, bytes]."""
+def _headers_under(top: str, budget: list, exclude: str, recursive: bool = True, counted: set | None = None):
+    """Header-like files under ``top`` within ``budget`` = [files, bytes]. A file in ``counted`` (the call's
+    earlier scans) is charged once, so a flat scan and a recursive one of the same folder never charge it twice."""
     walker = os.walk(top) if recursive else [(top, [], sorted(os.listdir(top)))]
     for root, dirs, names in walker:
         dirs[:] = sorted(d for d in dirs if not d.startswith("."))
@@ -117,7 +119,7 @@ def _headers_under(top: str, budget: list, exclude: str, recursive: bool = True)
                 st = os.stat(p)
             except OSError:
                 continue
-            if not stat.S_ISREG(st.st_mode):
+            if not stat.S_ISREG(st.st_mode) or (counted is not None and p in counted):
                 continue
             if budget[0] <= 0 or budget[1] < st.st_size:
                 raise BudgetExceeded(
@@ -127,6 +129,8 @@ def _headers_under(top: str, budget: list, exclude: str, recursive: bool = True)
                     "narrower -I paths")
             budget[0] -= 1
             budget[1] -= st.st_size
+            if counted is not None:
+                counted.add(p)
             yield p
 
 
@@ -139,7 +143,11 @@ def build_request(tool: str, argv, *, cwd: str, home: str,
     stage: dict[str, None] = {}
     watch: dict[str, None] = {cwd: None}
     budget = [MAX_HEADER_FILES, MAX_STAGE_BYTES]
-    scanned: set = set()
+    counted: set = set()                  # the headers the scans below charged to ``budget``
+    # A source's own folder is scanned flat and an include folder recursively, so a flat scan never stands in
+    # for the recursive one: `nvcc a.cu -I.` must send what `nvcc -I. a.cu` sends.
+    scanned_flat: set = set()
+    scanned_deep: set = set()
     for val, is_inc in _path_candidates(argv):
         if not val or val == "-":
             continue
@@ -154,15 +162,15 @@ def build_request(tool: str, argv, *, cwd: str, home: str,
             if p.endswith(SOURCE_EXTS):
                 for h in _quoted_includes(p, home):
                     stage[h] = None
-                if top not in scanned:       # same-dir headers a macro names
-                    scanned.add(top)
-                    for h in _headers_under(top, budget, home, recursive=False):
+                if top not in scanned_flat and top not in scanned_deep:   # same-dir headers a macro names
+                    scanned_flat.add(top)
+                    for h in _headers_under(top, budget, home, recursive=False, counted=counted):
                         stage[h] = None
         elif os.path.isdir(p):
             watch[p] = None
-            if is_inc and p not in scanned:
-                scanned.add(p)
-                for h in _headers_under(p, budget, home):
+            if is_inc and p not in scanned_deep:
+                scanned_deep.add(p)
+                for h in _headers_under(p, budget, home, counted=counted):
                     stage[h] = None
         elif os.path.isdir(os.path.dirname(p)):
             watch[os.path.dirname(p)] = None
@@ -254,24 +262,9 @@ def _version_cache(home: str, tool: str) -> str:
     return os.path.join(home, ".remote-cuda", f"{tool}.{sha}.version.json")
 
 
-def _cpu_only_refusal() -> str | None:
-    """A cpu-only server (KG_CPU_ONLY, rsi_core.serve_mode's switch) calls neither KernelBox nor
-    Modal, and these tools run on Modal. Any value but unset, empty or 0 refuses, as a typo
-    must never open a connection. Read here, not through rsi_core, which this shim does not
-    import."""
-    raw = (os.environ.get("KG_CPU_ONLY") or "").strip()
-    if raw in ("", "0"):
-        return None
-    return (f"KG_CPU_ONLY={raw!r}: this server is cpu-only and calls no Modal app; "
-            "install the CUDA toolkit on this machine to compile here")
-
-
 def call_remote(req: dict, home: str) -> dict:
     """Through the relay when one runs, else directly. A lost reply
     raises rather than run twice."""
-    off = _cpu_only_refusal()
-    if off is not None:
-        raise RuntimeError(off)
     from . import _daemon
     if os.environ.get("KG_REMOTE_CUDA_RELAY", "1") != "0":
         try:
@@ -308,10 +301,6 @@ def _trace_line(tool: str, argv, cwd: str, fields: dict) -> None:
 
 
 def run(tool: str, argv, *, home: str | None = None, cwd: str | None = None) -> int:
-    off = _cpu_only_refusal()
-    if off is not None:
-        print(f"remote-cuda: {tool} runs on Modal, and {off}", file=sys.stderr)
-        return EXIT_TRANSPORT
     home = home or cuda_home()
     cwd = cwd or os.getcwd()
     cache = _version_cache(home, tool) if list(argv) in VERSION_ARGVS else None

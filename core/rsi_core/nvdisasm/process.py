@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 
@@ -98,6 +99,12 @@ def _run_cancellable(argv, limit, out_cap, mem_cap, pass_fds, env, cancel, shown
         if p.poll() is None:            # an exception of our own: the child never outlives it
             p.kill()
             p.wait()
+
+
+#: an allocation the address-space cap refused, in nvdisasm's own words: a refused allocation exits 1 with
+#: "nvdisasm fatal : Memory allocation failure", or aborts on std::bad_alloc. Such a run judged nothing.
+ALLOC_FAILED_RE = re.compile(
+    r"bad_alloc|memory allocation fail|cannot allocate memory|out of memory|memory exhausted", re.I)
 
 
 def _checked(shown, out, err, rc, mem_cap) -> str:

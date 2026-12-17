@@ -421,10 +421,13 @@ def build_sidecar(kernels: List[dict], *, symbol: str,
         rows.append({"addr": offs[i], **row})
     # nvdisasm text: ncu's branch operands hold absolute runtime targets
     texts = {a: " ".join(str(t).split()) for a, _ic, t in dis}
-    totals = {"samples": 0, "not_issued": 0, "executed": 0, "threads": 0,
-              "stall": {}, "stall_ni": {}}
+    # a count whose column no result lists was not collected: None, never 0
+    listed = {_COUNT_COLS[c] for b in blocks for c in b["columns"] if c in _COUNT_COLS}
+    counted = [k for k in ("samples", "not_issued", "executed", "threads") if k in listed]
+    totals = {k: 0 if k in listed else None for k in ("samples", "not_issued", "executed", "threads")}
+    totals.update(stall={}, stall_ni={})
     for row in rows:
-        for k in ("samples", "not_issued", "executed", "threads"):
+        for k in counted:
             totals[k] += row.get(k, 0) or 0
         for k in ("stall", "stall_ni"):
             for rk, v in (row.get(k) or {}).items():
@@ -452,7 +455,10 @@ def top_rows(doc: dict, n: int = TOP_ROWS,
              texts: Optional[Dict[int, str]] = None) -> List[dict]:
     """The ``n`` most-sampled rows; ``reason`` is the largest, ties alphabetical."""
     if texts is None and isinstance(doc.get("top"), list):
-        return doc["top"][:n]
+        # a page stored before the rule for a row with threads and no count kept a zero: read it again from its row
+        rows = {r.get("addr"): r for r in doc.get("rows") or []}
+        return [dict(t, executed=_executed(doc, rows[t.get("addr")])) if t.get("addr") in rows else t
+                for t in doc["top"][:n]]
     total = (doc.get("totals") or {}).get("samples") or 0
     hot = sorted((r for r in doc.get("rows") or [] if r.get("samples")),
                  key=lambda r: (-r["samples"], r["addr"]))[:n]
@@ -463,8 +469,17 @@ def top_rows(doc: dict, n: int = TOP_ROWS,
         out.append({"addr": r["addr"], "text": (texts or {}).get(r["addr"], ""),
                     "samples": r["samples"],
                     "share": (r["samples"] / total) if total else None,
-                    "reason": top, "executed": r.get("executed", 0)})
+                    "reason": top, "executed": _executed(doc, r)})
     return out
+
+
+def _executed(doc: dict, row: dict) -> Optional[int]:
+    """A row's executed count, as the page reads it (ncusource.js timesRun): None where the page counted no
+    instructions (its total is None), or where the row has threads but no count, since the page leaves out a zero and
+    a value ncu did not give alike; else the count, 0 for none."""
+    if "executed" in (doc.get("totals") or {}) and doc["totals"]["executed"] is None:
+        return None
+    return row.get("executed") or (None if row.get("threads") else 0)
 
 
 def sampled(doc: dict) -> Optional[bool]:
@@ -477,6 +492,8 @@ def sampled(doc: dict) -> Optional[bool]:
 
 
 def summary_of(doc: dict) -> dict:
+    """The page's counts at a glance; a count the profile did not collect is None (a page parsed before that rule
+    says 0)."""
     t = doc.get("totals") or {}
     return {"rows": len(doc.get("rows") or []), "samples": t.get("samples", 0),
             "not_issued": t.get("not_issued", 0),
@@ -531,7 +548,7 @@ def view_rows(doc: dict, *, top: int = 0, min_share: float = 0.0,
         if reason:
             row["reason_samples"] = (r.get("stall") or {}).get(reason, 0)
         row["reason"] = _top_reason(r)
-        row["executed"] = r.get("executed", 0)
+        row["executed"] = _executed(doc, r)
         for k, v in r.items():
             if k not in row and k != "addr":
                 row[k] = v
@@ -561,7 +578,7 @@ def view_text(view: dict, *, samples: int, reason: Optional[str] = None,
                  "-" if r["share"] is None else f"{r['share'] * 100:.3g}%"]
         if reason:
             cells.append(str(r.get("reason_samples", 0)))
-        cells += [r.get("reason") or "-", str(r.get("executed", 0))]
+        cells += [r.get("reason") or "-", "-" if r.get("executed", 0) is None else str(r.get("executed", 0))]
         if with_text:
             cells.append(" ".join(str(r.get("text") or "").split()))
         lines.append("\t".join(cells))

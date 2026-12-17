@@ -2,8 +2,8 @@
 //
 // Licensed under the Apache License, Version 2.0 (the "License").
 
-//! The decompression of a compressed fatbin member, which `sassforge/sassforge/materialize/extract.py`
-//! otherwise leaves to `cuobjdump --extract-elf` (its `_decoded_extraction` is the caller).
+//! The decompression of a compressed fatbin member, which a cubin extractor would otherwise leave to
+//! `cuobjdump --extract-elf`.
 //!
 //! A fatbin entry whose flags carry 0x2000 holds an LZ4 block (a token, literals, a 2-byte back
 //! offset, lengths extended by 255-runs), and one whose flags carry 0x8000 (CUDA 12.8 and later)

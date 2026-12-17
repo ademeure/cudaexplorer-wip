@@ -48,7 +48,9 @@ CUDA_BUILD = "13.5.37"
 KEPT = ("VIEWER_MEMORY_MAX", "VIEWER_WARM_AT_BOOT", "KBOX_LOCAL_WORKER_RESERVE",
         "KBOX_LOCAL_WORKER_IDLE_S", "KBOX_LOCAL_PREWARM", "KBOX_MCP_PRIORITY_SCHED", "KBOX_NCU_BIN",
         "KBOX_VMM_INPUT_ARENA_MIN_MIB", "KBOX_VMM_OUTPUT_ARENA_MIN_MIB",
-        "KBOX_VMM_SIDE_INPUT_ARENA_MIN_MIB", "KBOX_VMM_SIDE_OUTPUT_ARENA_MIN_MIB")
+        "KBOX_VMM_SIDE_INPUT_ARENA_MIN_MIB", "KBOX_VMM_SIDE_OUTPUT_ARENA_MIN_MIB",
+        # the operator's switch for the NVRTC preview, off unless it says on (lineinfo_split/nvrtc_path.py)
+        "KSCOPE_NVRTC_PREVIEW")
 
 
 def has_nvcc(home):
@@ -161,8 +163,6 @@ def local_environment():
         env["LD_LIBRARY_PATH"] = os.pathsep.join(filter(None, [lend, env.get("LD_LIBRARY_PATH")]))
     if not env.get("KBOX_NCU_BIN") and (ncu := find_ncu(env)):
         env["KBOX_NCU_BIN"] = ncu
-    if not epoch:
-        env.setdefault("KG_ORACLE_BUILD", CUDA_BUILD)
     env.pop("KG_CPU_ONLY", None)
     # The viewer, studio and worker load many of the same modules. Keep
     # Python's normal import cache in the ignored local build directory.
@@ -203,6 +203,12 @@ def toolkit_advice(report, env):
 
 def check_build_tools(env):
     """Catch missing headers and unsupported host compilers before downloading a toolchain."""
+    if sys.platform == "darwin":
+        # Rust links with Apple's compiler. Without the command line tools, cc only offers to install them.
+        if subprocess.run(["xcode-select", "-p"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+            raise SystemExit("The native build needs Apple's command line tools. Run xcode-select --install, "
+                             "then start again.")
+        return
     missing = [c for c in ("bash", "curl", "tar", "xz", "cc", "readelf") if not shutil.which(c)]
     if missing:
         raise SystemExit("Install the missing Linux build tools first. Missing " +
@@ -345,11 +351,19 @@ def wait_worker(proc, port, client_env, info):
 def forward(destination, ports):
     """Serve the Linux studio's ports on this computer. Each connection runs a relay as your own
     account on the server, so the studio's same-account check passes through any SSH server,
-    including those that forward ports as another account (Tailscale SSH, for one)."""
+    including those that forward ports as another account (Tailscale SSH, for one). That would let
+    every account on this computer in as you, Linux included, since the relay is no studio and reads
+    no caller's account, so the relay makes a launch key for each start on every platform and lets a
+    connection on only when its first request carries it, or is one of the viewer's keyless GETs of
+    the public tables, which then goes on alone (core/rsi_core/launch_key.py's admit)."""
+    import contextlib
     import shlex
     import signal
     import socketserver
     import tempfile
+
+    sys.path.insert(0, str(ROOT / "core"))
+    from rsi_core import launch_key
 
     try:
         check_ports(ports)
@@ -378,9 +392,16 @@ def forward(destination, ports):
                              f"the studio there first, for example with uv run local.py --cpu --port "
                              f"{ports[0]} --viewer-port {ports[1]}, and leave it running.")
 
+        key = launch_key.make(Path(folder) / "launch-key")
+        names = dict(zip(ports, ("IDE", "ISA viewer")))
+        keyless = {ports[0]: frozenset(), ports[1]: launch_key.VIEWER_KEYLESS_GETS}
+
         class Relay(socketserver.BaseRequestHandler):
             def handle(self):
                 port = self.server.server_address[1]
+                verdict, head = launch_key.admit(self.request, key, names[port], keyless[port])
+                if verdict is None:
+                    return
                 # Copy both ways until the studio closes its side, or for 30 s more once the
                 # browser closes its side. stdin moves to fd 4 first, because bash gives a
                 # background job /dev/null as its stdin.
@@ -388,8 +409,20 @@ def forward(destination, ports):
                           "cat <&4 >&3 & w=$!; wait -n; kill -0 $r 2>/dev/null && "
                           "{ sleep 30 & s=$!; wait -n; kill $s; }; kill $r $w 2>/dev/null")
                 with subprocess.Popen([*ssh, "-T", destination, "bash -c " + shlex.quote(script)],
-                                      stdin=self.request, stdout=self.request) as proc:
+                                      stdin=self.request if head is None else subprocess.PIPE,
+                                      stdout=self.request) as proc:
+                    if head is not None:            # one keyless request, and nothing more of this connection
+                        proc.stdin.write(head)
+                        proc.stdin.close()
                     proc.wait()
+                if head is not None:
+                    # read off what the client sent after it, so the close sends no reset that could take the
+                    # answer with it
+                    self.request.settimeout(2)
+                    with contextlib.suppress(OSError):
+                        self.request.shutdown(socket.SHUT_WR)
+                        while self.request.recv(65536):
+                            pass
 
         class Server(socketserver.ThreadingTCPServer):
             allow_reuse_address = daemon_threads = True
@@ -398,8 +431,13 @@ def forward(destination, ports):
         servers = [Server((HOST, port), Relay) for port in ports]
         for server in servers[1:]:
             threading.Thread(target=server.serve_forever, daemon=True).start()
-        print(f"Open the studio at http://{HOST}:{ports[0]}/ and the ISA viewer at "
-              f"http://{HOST}:{ports[1]}/ on this computer. Ctrl+C stops forwarding.", flush=True)
+        ide = launch_key.keyed_url(f"http://{HOST}:{ports[0]}/", key)
+        viewer = launch_key.keyed_url(f"http://{HOST}:{ports[1]}/", key)
+        print(f"Open the studio at {ide} and the ISA viewer at {viewer} on this computer. "
+              "Ctrl+C stops forwarding.", flush=True)
+        print("Each start makes a new key, which keeps other accounts on this computer out. The browser keeps "
+              f"it until it closes; another program sends it in the {launch_key.HEADER} header, from "
+              f"{Path(folder) / 'launch-key'}.", flush=True)
         servers[0].serve_forever()
     except KeyboardInterrupt:
         pass

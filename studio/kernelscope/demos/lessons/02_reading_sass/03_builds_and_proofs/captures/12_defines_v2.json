@@ -1,0 +1,184 @@
+{
+ "call": {
+  "args": {
+   "files": {
+    "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu": {
+     "$source": [
+      {
+       "new": "#define USE_VEC4 1 ",
+       "old": "#define USE_VEC4 0 "
+      }
+     ]
+    }
+   },
+   "gpu_type": "L4",
+   "id": "lessons",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "02-03_builds_and_proofs"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "dequant",
+    "live_peak": 11,
+    "live_top": [
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 65,
+      "live": 11,
+      "text": "out[i] = (q[i] - zero[0]) * scale[0]; // one ..."
+     },
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 64,
+      "live": 10,
+      "text": "for (int i = blockIdx.x * blockDim.x + thread..."
+     },
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 62,
+      "live": 1,
+      "text": "extern \"C\" __global__ void dequant(const sign..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 16,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "dequant"
+   },
+   {
+    "function": "fir",
+    "live_peak": 22,
+    "live_top": [
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 353,
+      "live": 22,
+      "text": "for (int k = 0; k < ntaps; ++k) {"
+     },
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 355,
+      "live": 22,
+      "text": "if (j >= 0 && j < n) acc = fmaf(taps[k], x[j]..."
+     },
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 350,
+      "live": 9,
+      "text": "const int i = blockIdx.x * blockDim.x + threa..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 24,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "fir"
+   },
+   {
+    "function": "fir_norm",
+    "live_peak": 24,
+    "live_top": [
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 366,
+      "live": 24,
+      "text": "for (int k = 0; k < ntaps; ++k) {"
+     },
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 369,
+      "live": 24,
+      "text": "acc = fmaf(taps[k], x[j], acc);"
+     },
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 370,
+      "live": 24,
+      "text": "w += taps[k];"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 26,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "fir_norm"
+   },
+   {
+    "function": "row_inv_rms",
+    "live_peak": 13,
+    "live_top": [
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 224,
+      "live": 13,
+      "text": "inv_rms[blockIdx.x] = rsqrtf(part[0] / n + 1e..."
+     },
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 202,
+      "live": 12,
+      "text": "for (int i = threadIdx.x; i < n / 4; i += TIL..."
+     },
+     {
+      "file": "builds_and_proofs.cu",
+      "line": 203,
+      "live": 12,
+      "text": "float4 v = row4[i];"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 14,
+    "shared_bytes": 1024,
+    "stack_bytes": 0,
+    "symbol": "row_inv_rms"
+   }
+  ],
+  "/version_id": "v_e3c9c4c36f804dfe13b3fd54",
+  "/vs_previous/kernels": [
+   {
+    "function": "row_inv_rms",
+    "lines": [],
+    "live_lines": [
+     {
+      "delta": 12,
+      "file": "builds_and_proofs.cu",
+      "line": 202,
+      "live": 12,
+      "text": "for (int i = threadIdx.x; i < n / 4; i += TIL..."
+     },
+     {
+      "delta": 12,
+      "file": "builds_and_proofs.cu",
+      "line": 203,
+      "live": 12,
+      "text": "float4 v = row4[i];"
+     },
+     {
+      "delta": -9,
+      "file": "builds_and_proofs.cu",
+      "line": 208,
+      "live": 9,
+      "text": "for (int i = threadIdx.x; i < n; i += TILE)"
+     }
+    ],
+    "live_peak": -3,
+    "registers": -2
+   }
+  ]
+ },
+ "step": "defines_v2",
+ "what": "version 2: the default of USE_VEC4 edited to 1, built"
+}

@@ -67,12 +67,17 @@
       if (timesRun(r) === null) unknown = true;
     }
     const t = (page && page.totals) || {};
+    // a page whose total is null counted no instructions (the hardware part alone, ncu_source._executed): its rows'
+    // missing counts are unknown, not 0
+    const collected = (k) => !(Object.hasOwn(t, k) && t[k] === null);
+    const counted = collected("executed");
     return { byAddr, sampled: sampledOf(page), all: { total: t.samples || 0, max: maxAll },
-             ni: { total: t.not_issued || 0, max: maxNi },
+             ni: { total: t.not_issued || 0, max: maxNi, counted: collected("not_issued") },
+             threads: collected("threads"),
              // launches: ncu's results, one per launch; null when the page does not say, and it is never taken for one.
              // total: null when a row's count is unknown (`partial`), as any total then leaves it out; with every
              // row's count known, the rows' sum where the page has no total, as the serve sums it
-             exec: { total: unknown ? null : t.executed || sumEx, partial: unknown, max: maxEx,
+             exec: { total: unknown || !counted ? null : t.executed || sumEx, partial: unknown, max: maxEx, counted,
                      launches: (page && page.results) || null, warps: warpsOf(page && page.launch) } };
   }
 
@@ -98,7 +103,7 @@
     if (!row) return null;
     const P = pop === "ni" ? index.ni : index.all;
     const n = (pop === "ni" ? row.not_issued : row.samples) || 0;
-    if (!n || !P.total) return { zero: true, executed: row.executed || 0 };
+    if (!n || !P.total) return { zero: true, executed: countOf(row, index) };
     const share = n / P.total, rel = P.max ? n / P.max : 0;
     const key = topReason(row, pop);
     const R = reasonOf(key);
@@ -120,6 +125,12 @@
       .join(" · ");
   }
 
+  // " · N predicated on" when that differs from the row's threads, else ""
+  const predOnText = (row) => row.pred_on != null && row.pred_on !== (row.threads || 0)
+    ? ` · ${fmtInt(row.pred_on)} predicated on` : "";
+  // a row with threads but no count (ncu gave none for it): its threads still say what ran
+  const threadsNoCount = (row) => `${fmtInt(row.threads)} threads, with no count of how often it ran` + predOnText(row);
+
   /** The hover: every number the page has for the row. */
   function tipText(row, index, pop) {
     if (!row) return "";
@@ -129,13 +140,17 @@
     if (pop === "ni")
       L.push(`${fmtInt(ni)} of ${fmtInt(N.total)} not-issued samples (${fmtShare(N.total ? ni / N.total : 0)}) · ${fmtInt(all)} in all`);
     else
-      L.push(`${fmtInt(all)} of ${fmtInt(A.total)} stall samples (${fmtShare(A.total ? all / A.total : 0)}) · ${fmtInt(ni)} not issued`);
+      L.push(`${fmtInt(all)} of ${fmtInt(A.total)} stall samples (${fmtShare(A.total ? all / A.total : 0)})` +
+             (N.counted ? ` · ${fmtInt(ni)} not issued` : ""));
     const d = pop === "ni" ? row.stall_ni : row.stall;
     if (d && Object.keys(d).length) L.push(reasonList(d, pop === "ni" ? ni : all));
-    const ex = row.executed || 0, th = row.threads || 0;
-    let exl = `executed ${fmtInt(ex)}×` + (ex ? ` · ${fmtInt(th)} threads (${(th / ex).toFixed(1)} per warp)` : "");
-    if (row.pred_on != null && row.pred_on !== th) exl += ` · ${fmtInt(row.pred_on)} predicated on`;
-    L.push(exl);
+    // a count NCU did not collect (the hardware part alone) is null, and says nothing rather than 0 (ncu_source._executed);
+    // so is a page total of not-issued samples or threads that ncu_source left null
+    const ex = countOf(row, index), th = row.threads || 0;
+    if (ex != null)
+      L.push(`executed ${fmtInt(ex)}×` +
+             (ex && index.threads ? ` · ${fmtInt(th)} threads (${(th / ex).toFixed(1)} per warp)` : "") + predOnText(row));
+    else if (th) L.push(threadsNoCount(row));
     if (row.divergent) L.push(`${fmtInt(row.divergent)} divergent branch${row.divergent === 1 ? "" : "es"}`);
     const m = row.mem;
     if (m) {
@@ -154,8 +169,9 @@
     const M = cellModel(row, index, pop);
     if (!M) return `<span class="sc-cell sc-ncu ncu-blank"></span>`;
     if (M.zero) {
-      const t = M.executed ? `no ${pop === "ni" ? "not-issued " : ""}samples · executed ${fmtInt(M.executed)}×`
-        : "never executed";
+      const none = `no ${pop === "ni" ? "not-issued " : ""}samples`;
+      const t = M.executed == null ? (row.threads ? `${none} · ${threadsNoCount(row)}` : none)
+        : M.executed ? `${none} · executed ${fmtInt(M.executed)}×` : "never executed";
       return `<span class="sc-cell sc-ncu ncu-zero" title="${esc(t)}" data-tip="row"><b>·</b></span>`;
     }
     // Three lanes, nothing drawn over the text.
@@ -188,6 +204,9 @@
   // The page leaves out a zero and a value ncu did not give alike. So a row without a count never ran, unless threads
   // are recorded for it: then its count is unknown (null).
   const timesRun = (row) => row.executed || (row.threads ? null : 0);
+  // A row's count as the ncu cell and the hover say it: null on a page that counted no instructions (its total null)
+  // and where timesRun calls it unknown, so the cell, the hover and the exec column agree
+  const countOf = (row, index) => (index.exec.counted && row.executed !== null ? timesRun(row) : null);
 
   /** A count in at most six characters: whole up to 99,999, then three digits and K, M, G or T. An average under 1,000
    *  keeps a decimal, so it does not read as a whole count. The hover has every number in full. */
@@ -315,7 +334,8 @@
     const rows = top.map((t) => {
       const R = reasonOf(t.reason);
       const w = sum.top[0] && sum.top[0].samples ? (t.samples / sum.top[0].samples) * 100 : 0;
-      const tip = `${fmtInt(t.samples)} of ${fmtInt(sum.samples)} samples · ${R[1]} · executed ${fmtInt(t.executed)}×` +
+      const tip = `${fmtInt(t.samples)} of ${fmtInt(sum.samples)} samples · ${R[1]}` +
+        (t.executed == null ? "" : ` · executed ${fmtInt(t.executed)}×`) +
         (jump ? " — click: show the row" : "");
       const inner = `<span class="ncu-t" style="--ncu-f:${w.toFixed(1)}%"></span><b>${esc(fmtShare(t.share))}</b>` +
         `<i>${esc(R[1])}</i><span class="ncu-src-num">#${Number(t.addr) / 16 + 1}</span>` +
@@ -382,6 +402,22 @@
   // The state an entry answers for: "" for the working copy, else the looked version and the profile that measured it.
   const lookKey = () => (looking() ? (KSubject.looking() + "\u00b7" + (lookRun() || "")) : "");
   // `peek`: the entry in hand, never a new ask (a column that is off reads no profile)
+  // A build's reply brought the profile answer for this listing (app_sass.js takeSassSeed), for the digest of its
+  // rows the serve read: loadInto takes it in place of its own read when the page's digest of the rows is the same.
+  function seed(flow, r) {
+    // only where the column asks itself, and with the digest it asks by (none without WebCrypto)
+    if (!wanted() || !(window.crypto && window.crypto.subtle)) return false;
+    const L = listingOf(flow);
+    if (!L || !r || typeof r.sass_sha256 !== "string" || lookKey()) return false;
+    let ident = IDENT.get(L.insns);
+    if (ident === undefined) { ident = identityOf(L.insns); IDENT.set(L.insns, ident); }
+    if (!ident || STATE.has(ident)) return false;
+    const e = { name: L.name, fn: L.fn, ident, lk: "", status: "new", look: null, seeded: r };
+    STATE.set(ident, e);
+    while (STATE.size > STATE_CAP) STATE.delete(STATE.keys().next().value);
+    load(e);
+    return true;
+  }
   function entryFor(flow, peek) {
     const L = listingOf(flow);
     if (!L) return null;
@@ -418,11 +454,17 @@
     try {
       const sha = await sha256Hex(e.ident);
       e.sha = sha;
-      const body = { name: e.name, function: e.fn };
-      if (sha) body.sass_sha256 = sha;
-      if (e.look) body.run_id = e.look.run;
-      const t = await window.Panes.httpPost("api/profile_source", body);
-      r = t && t.json;
+      // a build's reply brought the answer for this listing's digest (seed): the request this page would send
+      const seeded = e.seeded;
+      e.seeded = null;
+      if (seeded && sha && !e.look && seeded.sass_sha256 === sha) r = seeded;
+      else {
+        const body = { name: e.name, function: e.fn };
+        if (sha) body.sass_sha256 = sha;
+        if (e.look) body.run_id = e.look.run;
+        const t = await window.Panes.httpPost("api/profile_source", body);
+        r = t && t.json;
+      }
     } catch (err) { r = { ok: false, code: "unreachable", error: String(err) }; }
     const page = r && r.ok ? r.page : null;
     // The proof: the page's pairs are this listing's, byte for byte.
@@ -762,7 +804,7 @@
 
   register();
   window.NcuSource = Object.assign({}, PURE, {
-    adopt, showAddr, pending,
+    adopt, showAddr, pending, seed, wanted,
     // test and debug hooks
     _otherBuild: otherBuild,
     _state: () => ({ shown: SHOWN ? { status: SHOWN.status, run_id: SHOWN.page && SHOWN.page.run_id } : null,

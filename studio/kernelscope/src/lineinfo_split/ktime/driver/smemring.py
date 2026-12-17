@@ -425,7 +425,7 @@ def _try_alloc_drain_why(facts, slots, who: str = "its capture") -> Optional[str
         if root in ("RET", "CALL") and spent < floor:
             # facts.cfg has no return edges (a CALL only falls through), and the law's call graph
             # returns a callee's RET to every call site, or lets an unresolved transfer land on
-            # the TRY_ALLOC itself (round 3)
+            # the TRY_ALLOC itself
             return (f"{who} would sit {spent} cycle(s) before the {root} at {row_ref(r)}, whose "
                     f"return the TRY_ALLOC drain check cannot follow (law-val D2)")
         b = cfg.block_of[r]
@@ -757,7 +757,7 @@ def _ring_local_registers(lv, facts, elig, used, dropped=None):
             busy = lv.busy_span(b.first_row, b.last_row)
             # A batch whose last capture sits after last_row stores in a tail before
             # last_row + 1 (emit_loops), so its registers must sit under that row's ceiling too:
-            # a USETMAXREG row's own ceiling is the count after it (round 9). Only
+            # a USETMAXREG row's own ceiling is the count after it. Only
             # the ceiling: the tail drains its store before that row runs, so its writes are no
             # hazard.
             hi = _tail_row(b, len(facts.texts))
@@ -853,15 +853,14 @@ def _ring_heads_behind_a_release(batches, facts) -> Dict[int, str]:
     targets = facts.branch_target_rows()
     why = ("its stamp sits behind a deferred barrier (BAR.SYNC.DEFER_BLOCKING) that is a branch "
            "target, where the ring's head would go between the barrier and the NOP that reads "
-           "its release, so the stamp would read late (#4609)")
+           "its release, so the stamp would read late")
     return {i: why for i, b in enumerate(batches)
             if b.last_row in targets and defers_barrier(facts.texts[b.last_row])}
 
 
 #: the plan's reason when the the reported case rule leaves no batch, and no point failed the budget
 _ALL_BEHIND_A_RELEASE = ("every ring batch sits behind a deferred barrier that is a branch "
-                             "target, where its head would delay the stamp that reads the release "
-                             "(#4609)")
+                             "target, where its head would delay the stamp that reads the release")
 
 
 def _ring_take_heads_behind_a_release(batches, facts, elig: list, state, warnings) -> list:
@@ -963,6 +962,7 @@ def _global_ur_pick(pool: list[int], entry_free: list[int], *, need_t: bool) -> 
 def _smem_ring_plan(lv, facts, elig: list, *, arch: str, block, shmem: int,
                     ring_bytes: Optional[int], static_bytes: int, regcount: int,
                     register_mode: str, used: set, kit_sb: int, warnings: List[str],
+                    ring_cap: Optional[int] = None,
                     cluster: Optional[tuple] = None, cooperative: bool = False, grid=None,
                     num_sms: Optional[int] = None, state: Optional[dict] = None,
                     warp_filter: Optional[WarpFilter] = None,
@@ -1205,7 +1205,7 @@ def _smem_ring_plan(lv, facts, elig: list, *, arch: str, block, shmem: int,
                                 f"{sb_shared['indices']} across {len(batches)} batches), and its "
                                 f"drain comes before any kernel row that touches that index or "
                                 f"the batch's registers, so the kernel never waits on a ring "
-                                f"store (D14.4)")
+                                f"store")
     if why is None and real_cluster:
         bare = ctas_per_sm(arch, regcount, bx * by * bz, lay_min["alloc_base"])
         if ctas_per_sm(arch, regcount, bx * by * bz, lay_min["alloc"]) < bare:
@@ -1267,6 +1267,9 @@ def _smem_ring_plan(lv, facts, elig: list, *, arch: str, block, shmem: int,
                 low = ("" if auto or register_mode == "lower-occupancy"
                        else f" under register_mode={register_mode!r}")
                 return lay, after, f"lowers the resident CTAs per SM below {base_ctas}{low}"
+            if auto and ring_cap is not None and size > ring_cap:
+                # the planner found the record keeps every warp with this ring alone
+                return lay, after, f"is over the {ring_cap} B that lets the record keep every warp"
             if bounded and size > RING_MIN_BYTES and size * total_warps > budget // 2:
                 return lay, after, (f"needs more than half the {mib_text(budget)} read-back "
                                     f"budget over the filter's {total_warps} warps")
@@ -1276,7 +1279,9 @@ def _smem_ring_plan(lv, facts, elig: list, *, arch: str, block, shmem: int,
             # D14.2 THE DEFAULT SIZE (owner: as much shared memory as we can use without hurting
             # occupancy): the largest power of two that keeps the resident CTAs per SM, fits the
             # per-CTA maximum, and still co-resides a cooperative grid. With an
-            # explicit warp filter it is also bounded by half the read-back budget.
+            # explicit warp filter it is also bounded by half the read-back budget. Where the
+            # size law would cut CTAs off the record its words grow, the planner plans once more
+            # with the largest ring that keeps every warp (``ring_cap``).
             size = RING_MAX_BYTES
             reasons = []
             while size >= RING_MIN_BYTES:
@@ -1306,6 +1311,8 @@ def _smem_ring_plan(lv, facts, elig: list, *, arch: str, block, shmem: int,
                                 if pass_words else "")
                              + (f"; at most half the {mib_text(budget)} read-back budget over "
                                 f"the filter's {total_warps} warps" if bounded
+                                # the planner's cap already says the record keeps every warp
+                                else "" if ring_cap is not None
                                 else "; not bounded by the read-back budget: the size law narrows "
                                      "the captured blocks instead (D11)"))
                 if over:
@@ -1314,7 +1321,7 @@ def _smem_ring_plan(lv, facts, elig: list, *, arch: str, block, shmem: int,
                     auto_note += (f" — the smallest ring still needs {size * total_warps} B, over "
                                   f"that half: the run needs readback_bytes, warps.early (counted "
                                   f"mode) or a smaller grid")
-                warnings.append(f"ring size auto: {auto_note} (D14.2)")
+                warnings.append(f"ring size auto: {auto_note}")
                 ring_bytes = size
         else:
             # An explicit size: halved by the residency rule, any fit under lower-occupancy.
@@ -1329,7 +1336,7 @@ def _smem_ring_plan(lv, facts, elig: list, *, arch: str, block, shmem: int,
                 size //= 2
             if why is None and size != ring_bytes:
                 warnings.append(f"the ring shrank to {size} B per warp so the launch keeps its "
-                                f"resident CTAs per SM ({after}; D14.1)")
+                                f"resident CTAs per SM ({after})")
         if why is None and coop_proof:
             own = getattr(facts, "regcount", None) or regcount
             before = ctas_per_sm(arch, own, threads, lay_min["alloc_base"])

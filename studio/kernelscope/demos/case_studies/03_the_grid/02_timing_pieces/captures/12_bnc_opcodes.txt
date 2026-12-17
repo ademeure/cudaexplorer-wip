@@ -1,0 +1,7 @@
+# bn_per_channel by opcode: CTA reductions (shuffles, BAR.SYNC), no grid barrier
+# sass_range {"function": "bn_per_channel", "opcodes": true}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 0 -> 421, both included (the UI's #1 -> #422) · 422 insns + 25 labels · 1310 stall cy · SB waits 52 global load · 25 other · bank +25 cy on 25 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FADD 88 · LDG.E.CONSTANT 71 · FFMA 40 · IADD3 28 · MOV 23 · BRA 22 · BSSY 10 · BSYNC 10 · IMAD.WIDE 10 · SHFL.BFLY 10 · ISETP.NE.AND 9 · IADD3.X 8 · LEA 8 · LEA.HI.X 8 · FMUL 7 · STG.E 7 · PLOP3.LUT 6 · S2R 6 · ISETP.GE.AND 5 · ISETP.GT.AND 5 · LOP3.LUT 5 · BAR.SYNC.DEFER_BLOCKING 4 · LDS.128 4 · ISETP.GE.U32.AND 3 · SHF.L.U32 3 · SHF.L.U64.HI 3 · EXIT 2 · FSETP.GEU.AND 2 · ISETP.LT.OR 2 · SHF.R.U32.HI 2 · STS 2 · BRA.U 1 · CALL.REL.NOINC 1 · FSEL 1 · I2FP.F32.S32 1 · LEA.HI 1 · MUFU.RCP 1 · MUFU.RSQ 1 · SHF.R.S32.HI 1 · ULDC.64 1

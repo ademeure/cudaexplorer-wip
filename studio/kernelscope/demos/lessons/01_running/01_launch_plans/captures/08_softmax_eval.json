@@ -1,0 +1,87 @@
+{
+ "call": {
+  "args": {
+   "function": "row_softmax"
+  },
+  "tool": "plan_eval"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/on_run": {
+   "action": "use"
+  },
+  "/plan_name": "main",
+  "/resolved/args": [
+   {
+    "count": 16,
+    "elem": "f32",
+    "fill": {
+     "pattern": "seq",
+     "wrap": 8
+    },
+    "fill_digest": "blake3:dbfded03cc343d9061717b8ee63b171da7acb8bdf6043229e1f11d55c22c5566",
+    "kind": "buffer",
+    "name": "x",
+    "param": 0,
+    "role": "input"
+   },
+   {
+    "count": 16,
+    "elem": "f32",
+    "expected": {
+     "atol": 1e-06,
+     "dataset": "ref_y",
+     "path": "row_softmax.inputs.h5",
+     "rtol": 0.0001
+    },
+    "fill": {
+     "pattern": "zero"
+    },
+    "kind": "buffer",
+    "name": "y",
+    "param": 1,
+    "role": "output",
+    "tol": {
+     "atol": 1e-06,
+     "rtol": 0.0001
+    }
+   },
+   {
+    "elem": "i32",
+    "kind": "scalar",
+    "name": "cols",
+    "param": 2,
+    "role": null,
+    "value": 8
+   }
+  ],
+  "/resolved/block": "threads",
+  "/resolved/dims": {
+   "cols": 8,
+   "rows": 2,
+   "threads": 32
+  },
+  "/resolved/grid": "rows",
+  "/resolved/has_expected": true,
+  "/resolved/shmem": "cols * 4",
+  "/summary": {
+   "bench": false,
+   "block": "threads",
+   "buffers": 2,
+   "cooperative": false,
+   "expected": [
+    "y"
+   ],
+   "format": "toml",
+   "gpu_type": null,
+   "grid": "rows",
+   "notes": [],
+   "shmem": "cols * 4",
+   "warp": null
+  }
+ },
+ "step": "softmax_eval",
+ "what": "the main plan evaluated: dims, each buffer's count and fill, the expected answer; grid, block and smem still expressions"
+}

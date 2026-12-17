@@ -6,6 +6,7 @@ import math
 import contextlib
 import json
 import os
+import stat
 import sys
 import threading
 from rsi_core import forksafe
@@ -104,15 +105,26 @@ def start_assembler(arch: Optional[str]) -> bool:
         return False
 
 
+#: the largest inline-SASS store open_arch reads; a real one is a few KiB
+_STORE_MAX_BYTES = 4 << 20
+
+
 def open_arch(workdir: str, name: str) -> Optional[str]:
     """The arch of ``name``'s stored inline-SASS build when it holds __sass__ blocks, else None. It reads
-    one small file and never raises."""
+    one small file and never raises. It opens without blocking and without following a link, and reads only a
+    regular file of at most _STORE_MAX_BYTES, so a FIFO or a device in a restored workspace cannot hold the
+    serve's start (zygote.first_arch) or its restart warm-up."""
     try:
-        with open(inline_sass_manifest_path(workdir, name), "rb") as f:
-            store = json.loads(f.read().decode("utf-8"))
+        fd = os.open(inline_sass_manifest_path(workdir, name),
+                     os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC)
+        with os.fdopen(fd, "rb") as f:
+            st = os.fstat(f.fileno())
+            if not stat.S_ISREG(st.st_mode) or st.st_size > _STORE_MAX_BYTES:
+                return None
+            store = json.loads(f.read(_STORE_MAX_BYTES + 1).decode("utf-8"))
         if not isinstance(store, dict) or not int(store.get("blocks") or 0):
             return None
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, RecursionError):
         return None
     arch = store.get("arch")
     return arch if isinstance(arch, str) and arch.startswith("sm_") else None

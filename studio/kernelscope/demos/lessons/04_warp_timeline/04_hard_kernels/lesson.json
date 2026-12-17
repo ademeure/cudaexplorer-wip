@@ -1,0 +1,542 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Hard kernels to time: one at its register cap, and one that never finishes",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "ktime capture_mode direct",
+    "ktime {check: true}: registers, record size, log K",
+    "quick and its unmeasured points",
+    "loops immediate (direct's firing log)",
+    "log_overflow ring / cap",
+    "warps.cta_ranges",
+    "points.classes",
+    "ktime_query on the firing log (stamps, mark = log)",
+    "ktime capture_mode hang (deadlock / livelock verdict, hang_groups)",
+    "CUDA trace hang verdict",
+    "trace_get",
+    "trace_explain",
+    "plan shapes and timeout",
+    "run same_as digests",
+    "cooperative launches in the plan"
+  ],
+  "hardware": [
+    "__launch_bounds__ and the register cap",
+    "a register-blocked SGEMM (8 x 8 accumulators per thread)",
+    "block residency: a 1024-thread block per SM",
+    "a grid barrier needs every block resident",
+    "cooperative launch and grid.sync()"
+  ],
+  "steps": [
+    {
+      "id": "sgemm_check_detailed",
+      "what": "the default capture at the cap: no R free from entry to exit, and 2 launches for 46 points",
+      "tool": "ktime",
+      "args": {
+        "check": true,
+        "function": "sgemm_8x8"
+      },
+      "expect": [
+        {
+          "at": "/facts/regcount",
+          "equals": 128
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/summary",
+          "/facts/regcount",
+          "/facts/points",
+          "/facts/registers/entry",
+          "/facts/registers/waits/R",
+          "/facts/registers/waits/UR",
+          "/estimate/measurement_shards",
+          "/estimate/planned_points"
+        ]
+      }
+    },
+    {
+      "id": "sgemm_check_quick",
+      "what": "in one launch (quick), 19 of the 46 points find no room",
+      "tool": "ktime",
+      "args": {
+        "check": true,
+        "function": "sgemm_8x8",
+        "quick": true
+      },
+      "capture": {
+        "keep": [
+          "/estimate/measurement_shards",
+          "/estimate/planned_points",
+          "/estimate/selected_points",
+          "/estimate/omitted_reasons"
+        ]
+      }
+    },
+    {
+      "id": "sgemm_quick",
+      "what": "the default capture in one launch: the waits it could not place are unmeasured",
+      "tool": "ktime",
+      "args": {
+        "function": "sgemm_8x8",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 600
+      },
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/unmeasured",
+          "/brief/counts",
+          "/brief/overhead"
+        ]
+      }
+    },
+    {
+      "id": "sgemm_direct",
+      "what": "capture_mode direct: one launch, every point, each stamp stored where it is taken",
+      "tool": "ktime",
+      "args": {
+        "function": "sgemm_8x8",
+        "capture_mode": "direct",
+        "summary_only": true,
+        "wait_s": 600
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/shards",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/counts",
+          "/brief/overhead",
+          "/summary/caveats"
+        ]
+      }
+    },
+    {
+      "id": "sgemm_check_log",
+      "what": "the firing log's size: K entries per warp for the whole grid, and for 8 CTAs",
+      "tool": "ktime",
+      "args": {
+        "check": true,
+        "capture_mode": "direct",
+        "loops": "immediate",
+        "function": "sgemm_8x8",
+        "warps": {
+          "cta_ranges": [
+            [
+              0,
+              7
+            ]
+          ]
+        }
+      },
+      "capture": {
+        "keep": [
+          "/summary",
+          "/facts/record_bytes",
+          "/facts/log_k"
+        ]
+      }
+    },
+    {
+      "id": "sgemm_immediate",
+      "what": "loops immediate over the whole grid: K = 512 and every warp's log overflows",
+      "tool": "ktime",
+      "args": {
+        "capture_mode": "direct",
+        "loops": "immediate",
+        "function": "sgemm_8x8",
+        "summary_only": true,
+        "wait_s": 600
+      },
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/overflow_fix",
+          "/brief/counts",
+          "/brief/overhead"
+        ]
+      }
+    },
+    {
+      "id": "sgemm_cap",
+      "what": "8 CTAs (cta_ranges) and log_overflow cap: K = 4096, the first 4095 firings and the last",
+      "tool": "ktime",
+      "args": {
+        "capture_mode": "direct",
+        "loops": "immediate",
+        "function": "sgemm_8x8",
+        "log_overflow": "cap",
+        "warps": {
+          "cta_ranges": [
+            [
+              0,
+              7
+            ]
+          ]
+        },
+        "summary_only": true,
+        "wait_s": 600
+      },
+      "expect": [
+        {
+          "at": "/brief/coverage/captured",
+          "equals": 64
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/overhead",
+          "/summary/caveats"
+        ]
+      }
+    },
+    {
+      "id": "sgemm_cap_sql",
+      "what": "what the capped log kept for warp 0: the loop's first 84 of 128 trips",
+      "tool": "ktime_query",
+      "args": {
+        "function": "sgemm_8x8",
+        "run_id": {
+          "$from": "sgemm_cap",
+          "at": "/run_id"
+        },
+        "sql": "SELECT p.pc, p.text, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med FROM stamps s JOIN points p ON p.id = s.point WHERE s.warp = 0 AND s.mark = 'log' AND p.pc IN ('0x970', '0x9f0', '0x2c20') GROUP BY p.pc ORDER BY p.pc"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sgemm_loads",
+      "what": "only the global-load waits (points.classes): 6 loop points, all 128 trips fit in K = 4096",
+      "tool": "ktime",
+      "args": {
+        "capture_mode": "direct",
+        "loops": "immediate",
+        "function": "sgemm_8x8",
+        "warps": {
+          "cta_ranges": [
+            [
+              0,
+              7
+            ]
+          ]
+        },
+        "points": {
+          "classes": [
+            "global-load"
+          ]
+        },
+        "summary_only": true,
+        "wait_s": 600
+      },
+      "expect": [
+        {
+          "at": "/brief/coverage/captured",
+          "equals": 64
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/counts",
+          "/brief/overhead",
+          "/summary/caveats"
+        ]
+      }
+    },
+    {
+      "id": "sgemm_loads_sql",
+      "what": "every firing of every logged point, warp 0: 128 each, numbered 0 to 127",
+      "tool": "ktime_query",
+      "args": {
+        "function": "sgemm_8x8",
+        "run_id": {
+          "$from": "sgemm_loads",
+          "at": "/run_id"
+        },
+        "sql": "SELECT p.pc, p.loop, p.text, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med FROM stamps s JOIN points p ON p.id = s.point WHERE s.warp = 0 GROUP BY p.id ORDER BY p.id"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sgemm_loads_trips",
+      "what": "the A-tile store's wait (0x970) trip by trip, 16 trips a row, over the 64 warps",
+      "tool": "ktime_query",
+      "args": {
+        "function": "sgemm_8x8",
+        "run_id": {
+          "$from": "sgemm_loads",
+          "at": "/run_id"
+        },
+        "sql": "SELECT s.iter / 16 * 16 AS from_trip, count(*) AS n, median(s.wait) AS med, pctl(s.wait, 95) AS p95, max(s.wait) AS max FROM stamps s JOIN points p ON p.id = s.point WHERE p.pc = '0x970' GROUP BY s.iter / 16 ORDER BY 1"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sgemm_max_warps",
+      "what": "direct capture takes ranges, not counted warp filters: max_warps is refused by name",
+      "tool": "ktime",
+      "refusal": true,
+      "args": {
+        "check": true,
+        "function": "sgemm_8x8",
+        "capture_mode": "direct",
+        "warps": {
+          "max_warps": 64
+        }
+      },
+      "capture": {
+        "keep": [
+          "/code",
+          "/blockers"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/blockers/0/code",
+          "equals": "ktime_selection"
+        }
+      ]
+    },
+    {
+      "id": "hang_fits",
+      "what": "32 blocks: all of them fit on the GPU at once, and the kernel finishes",
+      "tool": "run",
+      "args": {
+        "function": "absmax_scale",
+        "shape": "fits",
+        "remember": false,
+        "detail": "brief"
+      },
+      "expect": [
+        {
+          "at": "/brief/verdict",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/verdict",
+          "/brief/launch",
+          "/brief/output_head",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "hang_capture",
+      "what": "256 blocks under capture_mode hang: where every warp is when the watchdog fires",
+      "tool": "ktime",
+      "args": {
+        "capture_mode": "hang",
+        "shape": "full",
+        "readback_bytes": 16777216,
+        "function": "absmax_scale",
+        "points": {
+          "skip": [
+            "0x3d0"
+          ]
+        },
+        "summary_only": true,
+        "wait_s": 600
+      },
+      "expect": [
+        {
+          "at": "/brief/coverage/total",
+          "equals": 8192
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/counts",
+          "/brief/coverage",
+          "/launch"
+        ]
+      }
+    },
+    {
+      "id": "hang_report",
+      "what": "the digest's hang section: each group of warps, the wait it never left, its lanes",
+      "tool": "ktime_report",
+      "args": {
+        "function": "absmax_scale",
+        "run_id": {
+          "$from": "hang_capture",
+          "at": "/run_id"
+        },
+        "format": "both"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "hang_groups",
+      "what": "the same in SQL: hang_groups, and the verdict in meta",
+      "tool": "ktime_query",
+      "args": {
+        "function": "absmax_scale",
+        "run_id": {
+          "$from": "hang_capture",
+          "at": "/run_id"
+        },
+        "sql": "SELECT g.*, (SELECT value FROM meta WHERE key = 'hang_verdict') AS verdict FROM hang_groups g"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "hang_trace",
+      "what": "the CUDA trace of warp 0 on the same launch: the hang verdict and where each thread stopped",
+      "tool": "trace",
+      "args": {
+        "function": "absmax_scale",
+        "shape": "full"
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/deadlock",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/deadlock",
+          "/kernels/0/hang",
+          "/kernels/0/records",
+          "/kernels/0/overflow",
+          "/kernels/0/threads",
+          "/kernels/0/warp",
+          "/kernels/0/launch"
+        ]
+      }
+    },
+    {
+      "id": "hang_trace_spin",
+      "what": "the spin's values, thread 0: gridDim.x and the loop test, trip after trip",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "hang_trace",
+          "at": "/kernels/0/id"
+        },
+        "lines": "243-246",
+        "lanes": "0",
+        "limit": 8
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "hang_explain",
+      "what": "trace_explain's verdict on the stored trace",
+      "tool": "trace_explain",
+      "args": {
+        "id": {
+          "$from": "hang_trace",
+          "at": "/kernels/0/id"
+        }
+      },
+      "capture": {
+        "keep": [
+          "/verdict"
+        ]
+      }
+    },
+    {
+      "id": "coop_run",
+      "what": "the fix: a cooperative launch of one block per SM and grid.sync(); it finishes",
+      "tool": "run",
+      "args": {
+        "function": "absmax_scale_coop",
+        "shape": "full",
+        "remember": false,
+        "detail": "brief"
+      },
+      "expect": [
+        {
+          "at": "/brief/verdict",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/verdict",
+          "/brief/launch",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "coop_same",
+      "what": "the fix on the small input gives the very bytes of y the old kernel gave there",
+      "tool": "run",
+      "args": {
+        "function": "absmax_scale_coop",
+        "shape": "fits",
+        "remember": false,
+        "detail": "brief",
+        "same_as": {
+          "$from": "hang_fits",
+          "at": "/brief/run_id"
+        },
+        "same_as_outputs": [
+          "y"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/brief/verdict",
+          "in": [
+            "pass",
+            "identical"
+          ]
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/verdict",
+          "/brief/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "coop_hang",
+      "what": "the fixed kernel under capture_mode hang: the kernel finished",
+      "tool": "ktime",
+      "args": {
+        "function": "absmax_scale_coop",
+        "capture_mode": "hang",
+        "shape": "full",
+        "readback_bytes": 16777216,
+        "summary_only": true,
+        "wait_s": 600
+      },
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/coverage",
+          "/launch"
+        ]
+      }
+    }
+  ]
+}

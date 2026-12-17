@@ -1,0 +1,29 @@
+# Launch plan for scores_tmem: S = Q K^T / 8 for one attention head, L queries and
+# L keys, head_dim 64, f16 in, f32 out. One CTA (4 warps, 128 threads)
+# computes a 128 x 64 tile of S: grid (L / 64, L / 128). scores_ffma and
+# scores_tmem take the same inputs, so h5_diff can compare their S.
+#   check (the default shape): L = 512, S is 1 MB, read back whole.
+#   big: L = 4096, S is 64 MB; nothing is read back (judged = 0).
+grid = "(L / 64, L / 128, 1)"
+block = 128
+readback = { S = "judged" }
+saved = { S = "judged" }      # the .h5 keeps every judged S, which h5_diff compares
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+L = 512
+judged = 262144
+
+[args]
+Q = { fill = "randn", n = "L * 64" }
+K = { fill = "randn", n = "L * 64" }
+S = { fill = "zero", n = "L * L" }
+L = "L"
+
+[shapes.check]
+L = 512
+
+[shapes.big]
+L = 4096
+judged = 0

@@ -82,11 +82,36 @@ map existing allocations.
 | --- | --- |
 | [Monaco Editor](studio/kernelscope/webui/vendor/monaco/MANIFEST.json) | Microsoft, [MIT](studio/kernelscope/webui/vendor/monaco/LICENSE). The editor bundle also includes [DOMPurify](licenses/DOMPurify.txt), [marked](licenses/marked.txt) and a port of the Node.js path library (Joyent and Node contributors, MIT), which Monaco's [own notices](studio/kernelscope/webui/vendor/monaco/ThirdPartyNotices.txt) cover. [srcide_index.js](studio/kernelscope/webui/srcide_index.js) adapts Monaco's indentation range provider, [srcearly.js](studio/kernelscope/webui/srcearly.js) follows its grammar, color, line break and indentation guide rules, and [launchedit.js](studio/kernelscope/webui/launchedit.js) follows its grammars' string and number rules. |
 | [Codicons](https://github.com/microsoft/vscode-codicons) | Monaco's CSS embeds the unmodified [font from VS Code](https://github.com/microsoft/vscode/tree/86f5a62f058e3905f74a9fa65d04b2f3b533408e/src/vs/base/browser/ui/codicons) by Microsoft and contributors. The icons use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [notices](licenses/Codicons.txt) also include the MIT license for code. |
-| [Lucide and Feather](studio/kernelscope/webui/icons.js) | Adapted icons. The file credits the Lucide contributors and Cole Bemis. See the [ISC and MIT licenses](licenses/Lucide.txt). |
-| [H5Web viewer](torchgraph/torch_graph/h5web_bundle/THIRD_PARTY_LICENSES.md) | The [license texts](licenses/h5web.txt) cover the locked runtime dependencies, including h5wasm and the HDF5 library compiled to WebAssembly. |
+| [Lucide and Feather](studio/kernelscope/webui/icons.js) | Adapted icons. The file credits the Lucide contributors and Cole Bemis, and the ISA viewer's [comment switch](sass-isa/viewer/tipswitch.js) repeats two of them. See the [ISC and MIT licenses](licenses/Lucide.txt). |
+| [H5Web viewer](torchgraph/torch_graph/h5web_bundle/THIRD_PARTY_LICENSES.md) | The [license texts](licenses/h5web.txt) cover the locked runtime dependencies, including h5wasm and the HDF5 library compiled to WebAssembly. The graph pages that torch-graph's visualizer writes embed the bundle together with these texts. |
+| [KernelBench-Hard and KernelBench-Mega](studio/kernelbox/bench/NOTICE) | Elliot Arledge, MIT. The [benchmark suite](studio/kernelbox/bench/) adapts problem shapes, grading formulas, assumed peaks and published numbers from `benchmarks/hard` and `benchmarks/mega` of kernelbench.com at a pinned commit. Each ported task's README names its upstream path, and the NOTICE holds the license and says what was not taken. |
 | [Python MCP SDK](licenses/mcp.txt) | Anthropic, PBC, MIT. [The transport](core/rsi_core/mcp.py) adapts the SDK's server-sent event handler. |
+| [Zstandard](https://github.com/facebook/zstd) | The self-host bundle's `bin/zstd`, version 1.5.7, built from its release tarball. Meta Platforms, Inc. and affiliates, [BSD 3-Clause](licenses/zstd.txt). |
 | [Rust crates](licenses/rust-crates.txt) | The native tools and libraries are linked with these crates. The file lists each one with its license and copyright notices. |
 | [serde_json](sass-isa/regen-rs/vendor/serde_json/) | Vendored with a change to the hash implementation. The [number parser](sass-isa/regen-rs/vendor/serde_json/src/lexical/mod.rs) includes code derived from `lexical`, copyright Alexander Huszagh. The [MIT](sass-isa/regen-rs/vendor/serde_json/LICENSE-MIT) and [Apache 2.0](sass-isa/regen-rs/vendor/serde_json/LICENSE-APACHE) licenses are included. |
+
+The [torch-graph recipes](torchgraph/recipes/) clone Andrej Karpathy's nanoGPT, llm.c and nanochat
+(each under the MIT license) from GitHub when they run. The recipes include none of their code. The torch-graph
+examples `02_nanogpt.py` and `04_aten_export.py` and the test model `extra-tests/torchgraph/test_repo/model.py`
+adapt nanoGPT's model, copyright (c) 2022 Andrej Karpathy, under the MIT license, whose terms are those of the
+[llm.c license](studio/kernelscope/examples/llmc/LICENSE).
+
+The [llm.c example](studio/kernelscope/examples/llmc/) includes kernels and headers from
+[llm.c](https://github.com/karpathy/llm.c) by Andrej Karpathy under its [MIT license](studio/kernelscope/examples/llmc/LICENSE),
+with one marked local edit. Three of those files carry code that llm.c took from others:
+`dev_cuda/attention_forward.cu` adapts a kernel of Peter Kim's
+[flash-attention-minimal](https://github.com/tspeterkim/flash-attention-minimal) under the
+[Apache License 2.0](cudaparsers/LICENSE), `train/llmc/rand.h` implements the MT19937 Mersenne Twister of Makoto
+Matsumoto and Takuji Nishimura under its [BSD 3-Clause license](licenses/MT19937.txt), and
+`dev_cuda/nccl_all_reduce.cu` and `train/llmc/zero.cuh` copy a short example from NVIDIA's NCCL documentation.
+Its captured activations (`data/*.h5`) come from OpenAI's GPT-2 small model, whose
+weights OpenAI released under a modified MIT license, run through Hugging Face Transformers. The
+[nanochat example](studio/kernelscope/examples/nanochat/) ports three operations of
+[nanochat](https://github.com/karpathy/nanochat) by Andrej Karpathy, under its [MIT license](studio/kernelscope/examples/nanochat/LICENSE),
+and its captured activations come from nanochat's modules with seeded random weights.
+[validate_corpus2.sh](studio/kernelscope/scripts/validate_corpus2.sh) fetches flash-attention-minimal, the CUDA samples
+and CCCL at pinned commits when it runs, and [validate_real_kernels.sh](studio/kernelscope/scripts/validate_real_kernels.sh)
+fetches llm.c's `dev/cuda` files. Neither script itself includes their code.
 
 The [Triton example](studio/kernelscope/demos/starting/triton_dsl/) includes the
 project's vector addition source and its Triton 3.7.1 compiler output for two targets.

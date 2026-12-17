@@ -3,7 +3,6 @@
 A *spelling* names how the scheduler of record (sass-isa `tools/stall/sass_sched`) spaces the rows it
 fills: a preset, optionally followed by lowering options joined with "+", such as
 ``nvidia_mimicry+rows``. The old mode names stay as aliases, so nothing a user typed breaks.
-docs/sched/SCHED_MODES.md explains each part and the decisions behind the table.
 
 A setting can come from four levels, and the most specific one that is set wins: per edit (or per
 inline block), then the request, then the global default, then the built-in default (`resolve`). A
@@ -103,7 +102,7 @@ PRESETS: Dict[str, Preset] = {p.name: p for p in (
 )}
 
 OPTIONS: Dict[str, Option] = {o.name: o for o in (
-    Option("rows", "the owner-ruled measured pairs run at the spacing silicon was seen to need "
+    Option("rows", "the measured pairs run at the spacing silicon was seen to need "
                    "(unsafe_rows.json: sm_120a and sm_103a)"),
     Option("throughput", "a stall that only spaces two ops of one pipe drops to the dependency need, "
                          "on pipes silicon proved to throttle (sm_103a)"),
@@ -119,7 +118,7 @@ ALIASES: Dict[str, str] = {
 }
 
 #: the compositions the scheduler runs today, each one Scheduler posture. A Scheduler holds one
-#: lowering hook, so options compose with nothing else yet (SCHED_MODES.md, "What composes").
+#: lowering hook, so options compose with nothing else yet.
 _COMPOSED: Dict[Tuple[str, Tuple[str, ...]], str] = {
     ("nvidia_mimicry", ("rows",)): "unsafe_measured",
     ("nvidia_mimicry", ("throughput",)): "exact_fast",

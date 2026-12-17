@@ -1,7 +1,7 @@
 """What code outside KernelBox may use to boot the GPU app's classes as the router does: the
 class handles, the cancel, and the memory-snapshot setting.
 
-Its one user is the KernelBox deploy's background snapshot step, ops/mcp/modal_snapshots.py,
+Its one user is the KernelBox deploy's background snapshot step,
 which boots each class with exactly the handle the router dispatches a run with, because Modal
 keeps a snapshot per with_options variant. Its three functions hand on to KernelBox's own code
 when they are called, so each is always what the router and the GPU app use, and nothing here

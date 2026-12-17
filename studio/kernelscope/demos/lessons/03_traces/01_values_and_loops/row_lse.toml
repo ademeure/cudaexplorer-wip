@@ -1,0 +1,13 @@
+# Launch plan for row_lse: 4096 rows of 1024 logits, N(0, 3); one warp per
+# row, 8 rows a block. The trace records warp 0 (row 0).
+grid = "ceil_div(rows * 32, 256)"
+block = 256
+trace = { warp = 0 }
+
+[dims]
+rows = 4096
+
+[args]
+x = { fill = "randn", n = "rows * 1024", std = 3.0, seed = 31 }
+lse = { fill = "zero", n = "rows" }
+rows = "rows"

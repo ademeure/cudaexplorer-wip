@@ -1,0 +1,22 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "L4",
+   "id": "lessons",
+   "program": "sum_chain",
+   "readback": "all"
+  },
+  "tool": "project_run"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "program_no_readback",
+  "/error": "project_run {program} takes no 'readback': a program run returns each buffer's sha256 after the last step, not its values, and no step's output on its own",
+  "/hint": "to judge the chain up to a step, save a shorter program that ends there and pin [expected] sha256 values; to read one step's output on made-up inputs, run that step alone: project_run {id, plan: {project, program, step}, readback: ...} (it starts from each buffer's declared fill, not from what earlier steps write, so a step that reads an earlier step's output sees that fill (often zeros))",
+  "/ok": false
+ },
+ "step": "prog_no_readback",
+ "what": "a program run reads back no values: only each buffer's sha256 after the last step"
+}

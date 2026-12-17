@@ -1,0 +1,40 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "halo_ldg",
+    "shape": "big"
+   },
+   "b": {
+    "function": "halo_tma",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "RTX-PRO-6000",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 422.62399196624756,
+  "/b/median_us": 406.3519984483719,
+  "/gpu": {
+   "device": "RTX PRO 6000 Blackwell Server Edition",
+   "gpu_type": "RTX-PRO-6000",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": null,
+  "/timing/delta_pct": -3.6874637127384755,
+  "/timing/noise_pct": 0.49653475925495716,
+  "/timing/why": "the two sides do different work: img_map (only b has it); only a launch-shape difference (grid, block, shared memory, cluster) keeps the call (work: \"differs\" asks for one anyway)",
+  "/timing/why_code": "pair_work_differs"
+ },
+ "step": "halo_big_pair",
+ "what": "the same pair at big (8192 x 8192), one launch a sample from a clean L2, and no call for the same reason"
+}

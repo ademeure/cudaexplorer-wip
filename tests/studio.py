@@ -13,8 +13,10 @@ from pathlib import Path
 import shlex
 import socket
 import subprocess
+import sys
 import tempfile
 import time
+import tomllib
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
@@ -111,15 +113,32 @@ def cli_config(output):
     raise AssertionError("The Linux launcher did not print a CLI configuration.")
 
 
+def keyed_address(output):
+    """The IDE's address as the launcher printed it. On a Mac it ends in ?launch_key=, and it answers with the cookie
+    that every later request needs (core/rsi_core/launch_key.py)."""
+    deadline = time.monotonic() + 300      # as long as the launcher waits for both home pages
+    while time.monotonic() < deadline:
+        lines = os.pread(output.fileno(), os.fstat(output.fileno()).st_size, 0).decode(errors="replace")
+        for line in lines.split("\n")[:-1]:
+            if line.startswith("Open CUDA Explorer at "):
+                return line.split()[4]
+        time.sleep(0.2)
+    raise AssertionError("The launcher did not print the IDE's address.")
+
+
 def check_raw_controls(output):
     """Exercise the local MCP client. Raw instruction words are for inspection only."""
     record = cli_config(output)
-    source = (ROOT / "studio/kernelscope/demos/tutorial/raw_sass/raw_sass.cu").read_text()
+    lesson = ROOT / "studio/kernelscope/demos/tutorial/raw_sass"
+    source = (lesson / "raw_sass.cu").read_text()
+    # The rows read #CLIP_LO and #CLIP_HI, and #if picks the raw word, from the plan's [defines].
+    defines = tomllib.loads((lesson / "quantize_int8.toml").read_text())["defines"]
     short = source.replace("{S4} FFMA", "{S1} FFMA", 1)
     forced = source.replace("sched(exact)", "force", 1)
     assert len({source, short, forced}) == 3
     for detail, code in (("standard", source), ("standard", short), ("brief", forced)):
-        request = {"name": "raw_controls", "gpu_type": "RTX-PRO-6000", "source": code, "detail": detail}
+        request = {"name": "raw_controls", "gpu_type": "RTX-PRO-6000", "source": code, "detail": detail,
+                   "defines": defines}
         result = subprocess.run(
             ["uv", "run", "cx.py", "--config", record, "--studio", "call", "propose_version", "-"],
             cwd=ROOT, input=json.dumps(request), text=True, stdout=subprocess.PIPE, timeout=180, check=True)
@@ -382,7 +401,7 @@ def check(page, studio, viewer):
     page.locator("#kcNewExamples").wait_for()
     assert page.locator('#kcNewExamples optgroup[label="Starters"] option').count() == 6
     assert page.locator('#kcNewExamples optgroup[label="Short examples"] option').count() == 18
-    assert page.locator('#kcNewExamples optgroup[label="Tutorials"] option').count() == 16
+    assert page.locator('#kcNewExamples optgroup[label="Tutorials"] option').count() == 17
     page.select_option("#kcNewExamples", "starter_saxpy_fma")
     assert "FFMA" in page.inner_text("#kcNewGlimpse")
     page.select_option("#kcNewExamples", "starter_complex_math")
@@ -404,15 +423,18 @@ def check(page, studio, viewer):
     plan = ROOT / "studio/kernelscope/demos/inline_sass/demo13_sched.toml"
     assert info.get("ok") and not info.get("broken") and info["source"] == plan.read_text()
 
-    # The studio link opens the original word. A synthetic schema sample can
-    # contain reserved modifier names and is no substitute for its operands.
+    # The studio link opens the original word, which the Decode readout shows. The heading names the word's
+    # variant beside that variant's schema sample, whose reserved modifier names (FMUL.FTZ's variant samples
+    # as FMUL.INVALID0) must be marked as placeholders and never read as the word itself.
     page.goto(viewer + "#" + fmul.fragment)
     page.wait_for_function(
         '() => /FMUL(\\.FTZ)? R/.test(document.getElementById("detailDecodeReadout")?.innerText || "")',
         timeout=90_000,
     )
     heading = page.locator("#detailInner .sample-line").first
-    assert "Variant FMUL_" in heading.inner_text() and "INVALID" not in heading.inner_text()
+    text = heading.inner_text()
+    marked = "".join(heading.locator(".tok-rsv").all_inner_texts())
+    assert "Variant FMUL_" in text and text.count("INVALID") == marked.count("INVALID"), (text, marked)
     check_generated_example(page, viewer, int(fmul.fragment.split("/ic:", 1)[1], 16))
     heading.get_by_role("link", name="Find FMUL examples").click()
     page.locator(".search-kernel").first.wait_for(timeout=45_000)
@@ -432,6 +454,9 @@ if __name__ == "__main__":
     with sync_playwright() as driver, driver.chromium.launch() as browser, servers() as (studio, viewer, output):
         page = browser.new_page(viewport={"width": 1560, "height": 950},
                                 permissions=["clipboard-read", "clipboard-write"])
+        if sys.platform == "darwin":
+            # the cookie that the IDE's and the viewer's every later request needs, kept by the page's context
+            assert page.request.get(keyed_address(output)).ok
         check(page, studio, viewer)
         if args.starters:
             check_starters(page, studio)

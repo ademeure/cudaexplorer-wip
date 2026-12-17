@@ -112,7 +112,7 @@ _SOCK_DIRS: set = set()
 
 def _hide_sock_dirs(text: str) -> str:
     """``text`` with each socket folder of this process's workers shown as <sock-dir>, exactly as named.
-    The longest goes first, so a folder inside another recorded one is hidden whole (round 5)."""
+    The longest goes first, so a folder inside another recorded one is hidden whole."""
     for folder in sorted(_SOCK_DIRS, key=len, reverse=True):
         text = text.replace(folder + "/", "<sock-dir>/")
     return text
@@ -176,7 +176,7 @@ def _cuda_include_list() -> list:
 
 def resolve_math(math=None) -> list:
     """A user build's ``math`` choice as the math switches NVRTC gets: None or "fast" is the
-    product default (``--use_fast_math``, owner ruling 10-14), "ieee" the opt-out (nvcc's
+    product default (``--use_fast_math``), "ieee" the opt-out (nvcc's
     IEEE defaults spelled out), a list of switches goes through ``with_default_math`` (a
     single precision switch keeps fast math and overrides only its own setting)."""
     from rsi_core.mathmode import NO_FAST_MATH, with_default_math

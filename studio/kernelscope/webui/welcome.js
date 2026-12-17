@@ -8,6 +8,8 @@
 // its top (:::register), which Register in the top bar opens again (openSignUp).
 // Shared links never open it automatically. Automated browsers are left alone unless ?welcome=auto,
 // ?welcome=show or #welcome. ?welcome=off quiets it.
+// Where the file also holds the Public introduction, the Welcome of www.cudaexplorer.com, a button in the footer shows
+// it in the same box, and a button there goes back.
 (function () {
   // Read the landing address as app.js does, before a failed share or a later navigation can replace it.
   const sharedLanding = !!(window.KSubject && KSubject.parseHash(location.hash).share);
@@ -625,12 +627,14 @@
       if (s !== root) foldBodies.push(s);
       return s;
     };
-    // The visitor entry or guest bar, or a temporary account's two buttons, come before the written blocks.
-    const bar = guestBar();
+    // The visitor entry or guest bar, or a temporary account's two buttons, come before the written blocks. They are
+    // this server's, so the public introduction (doc.elsewhere) has none.
+    const here = !doc.elsewhere;
+    const bar = here ? guestBar() : null;
     if (bar) root.appendChild(bar.el);
-    const entry = visitorEntry(bar);
+    const entry = here ? visitorEntry(bar) : null;
     if (entry) root.appendChild(entry.el);
-    const account = entry ? null : accountEntry();
+    const account = here && !entry ? accountEntry() : null;
     if (account) root.appendChild(account);
     const top = entry ? entry.el : account;
     const flush = () => {
@@ -693,10 +697,11 @@
       if (pic) { flush(); const fig = picture(pic[1], pic[2]); if (fig) sink.appendChild(fig); continue; }
       // a bullet: [its number in a numbered list, its words]
       const li = /^(?:[-*]|(\d+)\.)\s+(.*)$/.exec(l);
-      // A link to a missing ISA viewer leads nowhere: drop its bullet, or the link and its " · " from a line that is only
-      // links (in a sentence it stays as its plain label).
+      // A link to a missing ISA viewer leads nowhere: drop its bullet or a line it leads, which is about the viewer, or
+      // the link and its " · " from a line that is only links (inside a sentence it stays as its plain label).
       if (/\]\(viewer:\)/.test(l) && !viewerHref()) {
         if (li) { item = null; dropped = true; continue; }
+        if (/^\s*\[[^\]]*\]\(viewer:\)/.test(l)) continue;
         if (LINK_ROW.test(l))
           l = l.replace(/\s*·\s*\[[^\]]*\]\(viewer:\)|\[[^\]]*\]\(viewer:\)(\s*·)?\s*/g, "");
         if (!l.trim()) continue;
@@ -740,19 +745,23 @@
 
   // ------------------------------------------------------------------ loading
   let docP = null, doc = null, isReady = false, dlg = null, shownHere = false;
+  // whether the open dialog shows the public introduction (doc.intro) in place of this server's Welcome
+  let showingIntro = false;
+  const shownDoc = () => (showingIntro && doc && doc.intro) || doc;
   const FIRST_KEY = "ks:welcome:first-open";     // this page session showed the Welcome (firstOpen)
 
-  // The Welcome section of first_words.md: the lines after "# Welcome" up to the next message's heading
+  // A section of first_words.md: the lines after "# <heading>" up to the next message's heading
   // (lineinfo_split/first_words.py MESSAGES), or "" without one.
-  function welcomeOf(text) {
+  const MESSAGE = /^# (Welcome|Public introduction|About|Login page|Sign in to do this)[ \t]*$/;
+  function sectionOf(text, heading) {
     const lines = String(text).replace(/\r\n?/g, "\n").split("\n");
-    const at = lines.findIndex((l) => /^# Welcome[ \t]*$/.test(l));
+    const at = lines.findIndex((l) => (MESSAGE.exec(l) || [])[1] === heading);
     if (at < 0) return "";
-    const end = lines.findIndex((l, i) => i > at && /^# (About|Login page|Sign in to do this)[ \t]*$/.test(l));
+    const end = lines.findIndex((l, i) => i > at && MESSAGE.test(l));
     return lines.slice(at + 1, end < 0 ? lines.length : end).join("\n");
   }
   async function fetchDoc() {
-    let text = null;
+    let text = null, intro = "";
     const ctl = typeof AbortController === "function" ? new AbortController() : null;
     const timer = ctl ? setTimeout(() => ctl.abort(), FETCH_MS) : 0;
     try {
@@ -762,11 +771,15 @@
       // notes before its first heading may open with an HTML comment, which is no page.
       if (r.ok) {
         const raw = await r.text();
-        text = /^\s*<(!doctype|html|head|body)\b/i.test(raw) ? null : welcomeOf(raw);
+        if (!/^\s*<(!doctype|html|head|body)\b/i.test(raw)) {
+          text = sectionOf(raw, "Welcome");
+          intro = sectionOf(raw, "Public introduction");
+        }
       }
     } catch (e) { text = null; } finally { clearTimeout(timer); }
     if (text == null || !text.trim()) text = FALLBACK;
-    return parse(text);
+    // the Welcome of www.cudaexplorer.com, which the footer's button shows in this one's place, or null without it
+    return { ...parse(text), intro: intro.trim() ? { ...parse(intro), elsewhere: true } : null };
   }
   const load = () => (docP || (docP = fetchDoc().then((d) => (doc = d))));
 
@@ -803,12 +816,14 @@
       '<button type="button" class="ks-wc-x" aria-label="Close">×</button></div>' +
       '<div class="ks-wc-main"></div>' +
       '<div class="ks-wc-foot"><span class="ks-wc-hint"></span>' +
+      '<button type="button" class="ks-wc-btn ks-wc-switch" hidden></button>' +
       '<button type="button" class="ks-wc-ok">Got it</button></div>' +
       // A screen reader announces the selected film and the place Show me where rings.
       '<p class="ks-wc-said" role="status" aria-live="polite"></p>';
     document.body.appendChild(dlg);
     dlg.querySelector(".ks-wc-x").addEventListener("click", close);
     dlg.querySelector(".ks-wc-ok").addEventListener("click", close);
+    dlg.querySelector(".ks-wc-switch").addEventListener("click", () => switchIntro(!showingIntro));
     onBackdropPress(dlg, close);
     // a close by any route ends a flash, any Show me where still bringing its place out, and a press being swallowed
     dlg.addEventListener("close", () => {
@@ -882,7 +897,7 @@
     if (pointing || pending) { redrawDue = true; return; }
     redrawDue = false;
     const main = dlg.querySelector(".ks-wc-main"), y = main.scrollTop, back = focusSpot(main);
-    putBody(main, render(doc));
+    putBody(main, render(shownDoc()));
     main.scrollTop = y;
     if (back) focusSpot.restore(main, back);
   }
@@ -921,16 +936,8 @@
     redrawDue = false;
     endPointing("close");
     say("");
-    // a last word in brackets ("Welcome to CUDA Explorer [BETA]") is a small tag after the title
-    const title = dlg.querySelector("#ksWcTitle"), tag = /^(.*\S)\s*\[([^\][]+)\]\s*$/.exec(d.title);
-    title.textContent = tag ? tag[1] : d.title;
-    if (tag) {
-      const t = document.createElement("span");
-      t.className = "ks-wc-tag";
-      t.textContent = tag[2];
-      title.append(" ", t);
-    }
-    dlg.querySelector(".ks-wc-notice").textContent = d.notice;
+    showingIntro = false;                     // each opening starts with this server's own Welcome
+    paintHead(d);
     openFolds.clear();
     openFolds.add(DISCOVER);
     barOpen = false;
@@ -950,6 +957,39 @@
     lsSet(SEEN_KEY, d.id);                    // opening it is reading it
     paintDot(false);
     dlg.querySelector(".ks-wc-ok").focus();
+  }
+  // The title, the notice and the footer's switch for the text `d`, which is shown now.
+  function paintHead(d) {
+    // a last word in brackets ("Welcome to CUDA Explorer [BETA]") is a small tag after the title
+    const title = dlg.querySelector("#ksWcTitle"), tag = /^(.*\S)\s*\[([^\][]+)\]\s*$/.exec(d.title);
+    title.textContent = tag ? tag[1] : d.title;
+    if (tag) {
+      const t = document.createElement("span");
+      t.className = "ks-wc-tag";
+      t.textContent = tag[2];
+      title.append(" ", t);
+    }
+    dlg.querySelector(".ks-wc-notice").textContent = d.notice;
+    // the public introduction's notice says whose text it is, which is no request to the reader (welcome.css)
+    dlg.classList.toggle("ks-wc-public", showingIntro);
+    const sw = dlg.querySelector(".ks-wc-switch");
+    sw.hidden = !(doc && doc.intro);
+    sw.textContent = showingIntro ? "Back to the self-hosted welcome" : "See public deployment's introduction";
+  }
+  // The footer's switch: the public introduction in this server's Welcome's place, or back, from its top.
+  function switchIntro(on) {
+    if (!(dlg && dlg.open && doc && doc.intro)) return;
+    showingIntro = on;
+    pointSeq++;
+    pending = 0;
+    redrawDue = false;
+    endPointing("close");
+    openFolds.clear();
+    openFolds.add(DISCOVER);
+    paintHead(shownDoc());
+    const main = dlg.querySelector(".ks-wc-main");
+    putBody(main, render(shownDoc()));
+    main.scrollTop = 0;
   }
   async function open() {
     if (window.KChrome && KChrome.closeAll) KChrome.closeAll(true);
@@ -974,7 +1014,7 @@
   // ------------------------------------------------------------------ the film
   // The door serves each film as an AV1 WebM, an H.264 MP4 and a WebVTT file (studio/cloud/door_film.py).
   // The first available Overview supplies its stage's poster. Each version plays straight through from the start.
-  const POSTER = "guide/quickstart_click_open.png";                 // the Welcome's own picture, also shown if a frame cannot load
+  const POSTER = "welcome.png";                 // the Welcome's own picture, also shown if a frame cannot load
   const FILM_KEY = "ks:welcome:film";           // localStorage: {line, at}, the second the reader left the film at
   const VOLUME_KEY = "ks:welcome:volume";
   const OVERVIEWS = { promo: "Chiptune", "promo-plain": "Not Chiptune" };
@@ -1040,11 +1080,23 @@
     overviews = Object.keys(OVERVIEWS).map((key) => f[key]).filter(Boolean);
     return !!stageFilm();
   }
-  // An independent studio has no hosted film endpoint.
+  // Which film the door has, learned once per page load, at the Welcome's first opening. A preview page, which the
+  // door stamps data-kg-preview="1", reads the door's mark and asks nothing: the snapshot's builder walks that page
+  // with no mark, so its walk never asks the door. Any other page asks GET <door root>/_kg/film, which a self-hosted
+  // install answers from its film folder (KG_HOME/film, or install.json's welcome_film). Its 404 (no film, or a serve
+  // with no door) and any failure leave no film. A film learned late draws the open Welcome again.
   function askFilm() {
     if (filmAsked) return;
     filmAsked = true;
-    if (stampedPreview()) takeFilms(document.documentElement.getAttribute("data-kg-film"));
+    if (stampedPreview()) {
+      takeFilms(document.documentElement.getAttribute("data-kg-film"));
+      return;
+    }
+    if (typeof fetch !== "function") return;
+    fetch(filmUrl(), { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (takeFilms(j && j.film)) redraw(); })
+      .catch(() => { /* no film: the Welcome stays as it is */ });
   }
 
   // The bar, chapter row and Resume button share one clock. It rounds to the chapters file's millisecond before
@@ -2296,7 +2348,7 @@
 
   window.KWelcome = {
     open, openSignUp, close, firstOpen, quiet, isOpen: () => !!(dlg && dlg.open), ready: () => isReady,
-    contentId: () => (doc ? doc.id : null), parse, render, tipsToggle, FALLBACK, SEEN_KEY, pointing: pointingNow,
-    lastEnd: () => lastEnd, flash, film: filmNow, FILM_KEY,
+    contentId: () => (doc ? doc.id : null), parse, sectionOf, render, tipsToggle, FALLBACK, SEEN_KEY,
+    pointing: pointingNow, lastEnd: () => lastEnd, flash, film: filmNow, FILM_KEY,
   };
 })();

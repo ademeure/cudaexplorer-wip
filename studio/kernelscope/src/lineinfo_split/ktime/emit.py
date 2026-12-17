@@ -327,7 +327,7 @@ class Emitter(_LoopModes, _ExitBlock):
                 op["clear_reuse"] = True
 
     def _free_ops(self) -> None:
-        """#4482 REPAIR: each kernel row the build frees (schedule.freed_pcs) hands its control
+        """REPAIR: each kernel row the build frees (schedule.freed_pcs) hands its control
         word to the scheduler of record (recipe ``schedule``), on the row's own replace when it
         has one. A row whose control ktime sets itself (a D5 read barrier, a stall gift) keeps
         what ktime sets, and the note says so."""

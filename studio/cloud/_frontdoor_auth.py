@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import hmac
+import html
 import json
 import math
 import posixpath
@@ -48,6 +49,7 @@ from _frontdoor_consts import (
     NOT_HERE,
     OLD_VIEWER_BASE,
     OTHER_SIGN_IN,
+    OPEN_COMMAND,
     OWNER_PROOF_ASKED,
     OWNER_PROOF_WRONG,
     OWNER_SUBJECT,
@@ -1054,7 +1056,7 @@ class _DoorAuthMixin:
             by_code = True
             code = req["code"]
             ok, subject = self.tokens.check_code(code, since)
-            said = ("This sign-in link expired or was already used. For a new one, run uv run deploy.py open "
+            said = (f"This sign-in link expired or was already used. For a new one, run {self.open_command} "
                     "where you installed the studio.")
             owner_code = ok and subject == OWNER_SUBJECT
             person = None if owner_code else subject
@@ -1243,7 +1245,7 @@ class _DoorAuthMixin:
             self.used_codes.pop(code, None)
 
     def _owner_code(self, proof, since: int) -> str:
-        """``proof`` when it is the code of an owner sign-in link (uv run deploy.py open) made under the owner's login
+        """``proof`` when it is the code of an owner sign-in link (open_command) made under the owner's login
         time ``since`` (Tokens.check_code) and not used yet, else ''."""
         if not isinstance(proof, str) or not proof.strip():
             return ""
@@ -1261,14 +1263,14 @@ class _DoorAuthMixin:
         good for the next try."""
         proof = proof.strip() if isinstance(proof, str) else ""
         if not proof:
-            return 403, "owner_proof", OWNER_PROOF_ASKED, []
+            return 403, "owner_proof", OWNER_PROOF_ASKED.format(open=self.open_command), []
         if self._owner_code(proof, since):
             return None
         ok = self.tokens.bearer("Bearer " + proof) == ("owner", "")
         if not self._token_try(owner=ok):
             return 429, "owner_proof", SIGN_IN_LIMITED, [("Retry-After", "600")]
         if not ok:
-            return 403, "owner_proof", OWNER_PROOF_WRONG, []
+            return 403, "owner_proof", OWNER_PROOF_WRONG.format(open=self.open_command), []
         return None
 
     def _token_try(self, owner: bool) -> bool:
@@ -1359,7 +1361,9 @@ class _DoorAuthMixin:
         if self.command != "POST":
             self._unread_closes()                      # only a POST's body is ever read here
         if self.command in ("GET", "HEAD") and not query:
-            return self._send(200, ACCOUNT_HTML.encode(), "text/html; charset=utf-8", PAGE_HEADERS)
+            # the page names the hosted studio's command for an owner link, which a self-hosted door swaps for its own
+            page = ACCOUNT_HTML.replace(OPEN_COMMAND, html.escape(self.open_command))
+            return self._send(200, page.encode(), "text/html; charset=utf-8", PAGE_HEADERS)
         since = self._owner_since()            # an owner's change is let in by it, and refused once it moves (add)
         owner_session = self._session()
         session = None if owner_session else self._person_session()
@@ -1498,7 +1502,8 @@ class _DoorAuthMixin:
                 # only one sets a login. A login that is then not written gives the code back.
                 link_code = self._owner_code(owner_proof, since) if first_owner_login else ""
                 if link_code and not self._spend_code(link_code):
-                    raise door_people.PeopleRefusal("owner_proof", OWNER_PROOF_WRONG, 403)
+                    raise door_people.PeopleRefusal("owner_proof", OWNER_PROOF_WRONG.format(open=self.open_command),
+                                                    403)
                 try:
                     # by the door's clock, which the owner's sessions are judged by (_session); an owner's change
                     # is refused when another one landed since this request was let in

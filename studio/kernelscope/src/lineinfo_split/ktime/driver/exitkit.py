@@ -22,7 +22,7 @@ from ..model import (
     point_homes)
 from .reglimits import _planned_ids, _growth_stop
 from .cfgfacts import _callee_rows, _exit_regions, _fix_words, _guard_of, exit_sites
-from .sizelaw import _resolve_warp_mode
+from .sizelaw import _resolve_warp_mode, buffer_shapes, running_shards
 
 
 def _block_ur_order(free_ur, unread, untouched, n_keep, counted=False):
@@ -1056,9 +1056,10 @@ def _loop_clock_scratch(lv, shard, loops, exit_units=()) -> list:
     return list(loops)
 
 
-def _ends_counted(sel, grid, block, arch, c: dict) -> bool:
+def _ends_counted(sel, grid, block, arch, c: dict, duration: bool = True) -> bool:
     """Will this candidate build in counted mode (D11)? The same arithmetic the driver
-    reruns after the pick."""
+    reruns after the pick, over the clock buffers that run (``duration``: the plan keeps its
+    duration shard)."""
     wf = sel.warps
     if wf.counted:
         return True
@@ -1071,7 +1072,7 @@ def _ends_counted(sel, grid, block, arch, c: dict) -> bool:
                                        ring=any(s.smem_ring is not None for s in shards),
                                        immediate=any(q.ring is not None for s in shards
                                                      for q in s.planned),
-                                       buffers=len(shards))
+                                       shapes=buffer_shapes(running_shards(shards, duration)))
     except KtimeError:
         return False  # the pick's own run raises the same
     return out.warps.counted

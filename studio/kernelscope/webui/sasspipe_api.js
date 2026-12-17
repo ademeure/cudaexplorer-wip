@@ -403,6 +403,32 @@
     return bk ? fresh(HEADS.get(headKey(bk, rows))) : null;
   }
 
+  /**
+   * Keeps a build reply's answer for `flow` and `insns` (app_sass.js takeSassSeed) as the answer to the request this
+   * page would send: the head of `rows` rows when `rows` is given, else the whole answer. Only an answer of the
+   * request's shape under the law in force, and only where nothing is kept for that request yet.
+   * @param {Object} flow Control-flow graph and register metadata.
+   * @param {Array<Object>} insns Instruction rows.
+   * @param {Object} r The serve's `/api/sass_pipe` reply.
+   * @param {number=} rows The head's row count, or undefined for the whole answer.
+   * @returns {boolean}
+   */
+  function seed(flow, insns, r, rows) {
+    const bk = bodyKey(flow, insns);
+    if (!bk || !bk.body || bk.body.refused || !r || r.ok !== true) return false;
+    const n = flow.rw.length;
+    if ((rows ? headShapeError(r, n) : shapeError(r, n)) ||
+        (LAW && typeof r.law_sha === "string" && r.law_sha && r.law_sha !== LAW)) return false;
+    const M = rows ? HEADS : MEMO, key = rows ? headKey(bk, rows) : bk.key;
+    if (M.has(key)) return false;
+    const e = { key, st: "ok", res: r, err: null, at: performance.now(), m: null, seq: ASK_SEQ++,
+                req: rows ? Object.assign({}, bk.body, { head: rows }) : bk.body };
+    M.set(key, e);
+    trim(M, M === HEADS ? HEADS_CAP : MEMO_CAP, M === MEMO ? MEMO_ROWS : 0);
+    if (typeof r.law_sha === "string" && r.law_sha && LAW == null) { LAW = r.law_sha; LAW_SEQ = e.seq; }
+    return true;
+  }
+
   function current() {
     const c = window.SassFlow && SassFlow.current ? SassFlow.current() : null;
     return c && c.flow ? c : null;
@@ -443,7 +469,7 @@
 
   window.SassPipeApi = {
     bind, caps, arch, funcName, law, listingKey, requestOf, shapeError, headShapeError,
-    demand, peek, demandHead, peekHead, current, entry, scheduleFetch,
+    demand, peek, demandHead, peekHead, seed, current, entry, scheduleFetch,
     sectionAsked: () => (listingKey() != null && KEYC.body && KEYC.body.section) || null,
     bumpGen: () => { GEN++; },
     getCaps: () => CAPS,

@@ -220,7 +220,7 @@ LiveParts.inline = function (S, T) {
   const patchOutEnd = (id) => { PATCHES_OUT.delete(id); };
   // A patch sent ahead stays out until the patch step takes it, whose own entry began before (inlineSassPatch), even
   // when its reply lands while the panes still reload: otherwise the save line asked in that gap, for the body
-  // without the patch, and its ask took the kernel's lane just ahead of the armed Run (round 2). The function
+  // without the patch, and its ask took the kernel's lane just ahead of the armed Run. The function
   // returned lets go of it, once. A throw between the send and the take (a bug elsewhere) leaves it out until the next
   // patch goes ahead, and the save line's own wait bounds what that costs (outputpane_insass.js deferForPatch).
   function patchOutAhead(name, resp) {
@@ -614,23 +614,33 @@ LiveParts.inline = function (S, T) {
       if (typeof T !== "undefined" && T.inlineFailure) r = T.inlineFailure(r);
       announceInlineSass(name, file, r);
     }
-    if (!S.DOC.dirty && window.OutputPane && OutputPane.showInlineSass) {
-      // The two stage ledgers sit side by side. A broken renderer must not swallow the verdict.
-      try {
-        OutputPane.showInlineSass(r, {compile: ctx, capture});
-        provisionalPainted = r.ok === true;
+    const showReport = () => {
+      if (!S.DOC.dirty && window.OutputPane && OutputPane.showInlineSass) {
+        // The two stage ledgers sit side by side. A broken renderer must not swallow the verdict.
+        try {
+          OutputPane.showInlineSass(r, {compile: ctx, capture});
+          provisionalPainted = r.ok === true;
+        }
+        catch (e) { console.error("inline-SASS report render", e); }
       }
-      catch (e) { console.error("inline-SASS report render", e); }
-    }
+    };
     if (r.ok !== true) {
       renderRun();
-      if (window.LiveEdit?.reportInlineError) LiveEdit.reportInlineError(r);
-      else {
-        const report = OutputPane.inlineSassStatus(r, ctx);
-        say(report.html, report.kind, report);
-      }
+      const failure = r;
+      const show = () => {
+        showReport();
+        if (window.LiveEdit?.reportInlineError) LiveEdit.reportInlineError(failure);
+        else {
+          const report = OutputPane.inlineSassStatus(failure, ctx);
+          say(report.html, report.kind, report);
+        }
+      };
+      // an automatic build's block error waits for the editor's quiet, as its compile error does (livebuild.js)
+      const outcome = {kind: "error", status: 200, ...patchSnapshot, p: failure, inlineSass: {compile: ctx, subject}};
+      if (!(S.DOC === patchDocument && patchSnapshot && T.holdsAutoFailure(patchOperation, outcome, show))) show();
       return false;
     }
+    showReport();
     // The patch is the active cubin now (an inline-sass history node): show it as after an apply.
     if (window.SassEdit && SassEdit.historyChanged) {
       try { SassEdit.historyChanged(r); } catch (e) { /* pane keeps its view */ }

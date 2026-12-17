@@ -1003,6 +1003,35 @@ export class AtlasViews {
         el('span', { class: 'mono' }, c.head), ' →'));
     }
   }
+  // "Where this comes from": the document's format and engine, each evidence source, the input files'
+  // identities and the schema's SHA-256, folded away until asked for.
+  buildEvidence() {
+    const el = (...args) => this.lifecycle.element(makeEl, ...args);
+    const lifecycle = this.lifecycle;
+    const d = this.doc;
+    const b = el('div', { class: 'body ev', id: 'at-ev-body' });
+    b.append(el('div', { class: 'ev-row' }, el('b', null, 'document'), el('span', { class: 'mono' }, `${d.format} · engine ${d.engine}`)));
+    for (const [k, v] of Object.entries(d.evidence || {})) b.append(el('div', { class: 'ev-row' }, el('b', null, k), el('span', null, v)));
+    if (d.inputs) b.append(el('div', { class: 'ev-row' }, el('b', null, 'inputs'), el('span', { class: 'mono' }, Object.entries(d.inputs).map(([k, v]) => `${k}: ${typeof v === 'string' ? v.slice(0, 16) : v}`).join(' · '))));
+    b.append(el('div', { class: 'ev-row' }, el('b', null, 'schema'), el('span', { class: 'mono' }, d.schema_sha256)));
+    const t = el('button', { type: 'button', class: 'at-ev-t', 'aria-controls': 'at-ev-body' }, el('span', { class: 'car', 'aria-hidden': 'true' }), 'Where this comes from');
+    const head = el('div', { class: 'at-card-h' }, el('h3', null, t), el('span', { class: 'at-sub' }, 'sources, inputs, schema'));
+    const c = el('section', { class: 'at-card at-ev' }, head, b);
+    const show = open => {
+      c.classList.toggle('open', open);
+      b.hidden = !open;
+      t.setAttribute('aria-expanded', String(open));
+      t.title = open ? 'fold the provenance away' : 'where each part of this page comes from';
+    };
+    show(store('atlas.evidence') === '1');
+    lifecycle.listen(head, 'click', () => {
+      this.moved();
+      const open = !c.classList.contains('open');
+      show(open);
+      store('atlas.evidence', open ? '1' : '0');
+    });
+    return c;
+  }
   renderMap(ix, q) {
     const el = (...args) => this.lifecycle.element(makeEl, ...args);
     const lifecycle = this.lifecycle;

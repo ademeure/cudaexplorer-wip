@@ -1,0 +1,34 @@
+# the register-file reads of the 28 FFMAs per bank, and the reads the reuse cache serves
+# sass_banks {"format": "text", "function": "poly_eval", "rows": [21, 50]}
+# recorded 2026-12-14 (sm_120a build)
+
+sass_banks sm_120a: 64 rows, 2 banks, rows idx 21..49; law sm_120a
+legend: [idx] is 0-based (the UI's # is idx + 1). reads: register-file reads per bank (bank = register parity; IMAD.WIDE: first pass), reuse as encoded; hits: registers the reuse cache serves (port); conf/stall: conflict cycles and the stall they cost, with reuse.
+[21] 2/1 - 1 0  FFMA R16, R3.reuse, R4, R2.reuse
+[22] 0/1 R3.A,R2.C 0 0  FFMA R18, R3.reuse, R5, R2.reuse
+[23] 1/0 R3.A,R2.C 0 0  FFMA R17, R3.reuse, R6, R2.reuse
+[24] 1/2 R3.A,R2.C 1 0  FFMA R20, R3, R7, R2
+[26] 2/1 - 1 1  FFMA R19, R4, R16, R15.reuse
+[27] 1/1 R15.C 0 0  FFMA R18, R5, R18, R15.reuse
+[28] 1/1 R15.C 0 0  FFMA R17, R6, R17, R15.reuse
+[29] 1/1 R15.C 0 0  FFMA R20, R7, R20, R15
+[30] 2/1 - 1 1  FFMA R19, R4, R19, R14.reuse
+[31] 1/1 R14.C 0 0  FFMA R18, R5, R18, R14.reuse
+[32] 1/1 R14.C 0 0  FFMA R17, R6, R17, R14.reuse
+[33] 1/1 R14.C 0 0  FFMA R20, R7, R20, R14
+[34] 1/2 - 1 0  FFMA R19, R4, R19, R13.reuse
+[35] 1/1 R13.C 0 0  FFMA R18, R5, R18, R13.reuse
+[36] 1/1 R13.C 0 0  FFMA R17, R6, R17, R13.reuse
+[37] 1/1 R13.C 0 0  FFMA R20, R7, R20, R13
+[38] 2/1 - 1 1  FFMA R19, R4, R19, R12.reuse
+[39] 1/1 R12.C 0 0  FFMA R18, R5, R18, R12.reuse
+[40] 1/1 R12.C 0 0  FFMA R17, R6, R17, R12.reuse
+[41] 1/1 R12.C 0 0  FFMA R20, R7, R20, R12
+[42] 2/1 - 1 1  FFMA R19, R4, R19, R0.reuse
+[43] 1/1 R0.C 0 0  FFMA R18, R5, R18, R0.reuse
+[44] 1/1 R0.C 0 0  FFMA R17, R6, R17, R0.reuse
+[45] 1/1 R0.C 0 0  FFMA R20, R7, R20, R0
+[46] 2/1 - 1 1  FFMA R4, R4, R19, R8.reuse
+[47] 1/1 R8.C 0 0  FFMA R5, R5, R18, R8.reuse
+[48] 1/1 R8.C 0 0  FFMA R6, R6, R17, R8.reuse
+[49] 1/1 R8.C 0 0  FFMA R7, R7, R20, R8

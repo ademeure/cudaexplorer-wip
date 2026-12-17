@@ -1,0 +1,33 @@
+# Corpus Search's native helper: packs a corpus index (tools/build_corpus_index.py writes its
+# input), verifies it, and serves regex searches over it from a resident process that the viewer
+# talks to over a Unix socket (viewer/server/corpus.py). Its own workspace, like the other native
+# helpers, so its dependencies stay out of the assembler's regen-rs workspace. Unix only.
+[workspace]
+
+[package]
+name = "corpus-index"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Pack, verify and search the ISA viewer's Corpus Search index."
+
+[dependencies]
+ahash = "0.8"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+hashbrown = "0.17"
+memchr = "2"
+regex = "1"
+rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+zstd = { version = "0.13", default-features = false, features = ["zstdmt"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

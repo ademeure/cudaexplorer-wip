@@ -378,7 +378,7 @@ def _smem_ring_kw(ctx: TrialContext, kit, units: tuple, declared: Optional[int])
     if drain and (storage == RING_STORAGE_GLOBAL or loops == LOOP_RING_EARLY):
         drain = False
     return dict(arch=ctx.arch, block=ctx.block, shmem=req.shmem, ring_bytes=req.ring_bytes,
-                static_bytes=ctx.static_bytes,
+                ring_cap=getattr(req, "ring_cap", None), static_bytes=ctx.static_bytes,
                 regcount=(declared or ctx.facts.regcount), register_mode=req.register_mode,
                 used=set(units), kit_sb=kit.sb, cluster=ctx.cluster,
                 cooperative=req.cooperative, grid=ctx.grid, num_sms=req.num_sms,

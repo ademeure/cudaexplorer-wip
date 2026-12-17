@@ -949,7 +949,7 @@ class LaneRunsMixin:
                     and isinstance(run.admit.get("follow"), dict):
                 # a cancel not the shutdown's decides a run in its follow job, at any stage of it: no release's
                 # restart hands it over (run_pending._resume_of), though its follow job has not ended when the
-                # shutdown's pass reads its row (fourth review, ruling L). One key's store, made here so no pass
+                # shutdown's pass reads its row. One key's store, made here so no pass
                 # comes between: _pending_lock, which guards the row's other writes, is taken before
                 # _lanes_lock and so not under it
                 from .run_follow import NO_HAND_OVER

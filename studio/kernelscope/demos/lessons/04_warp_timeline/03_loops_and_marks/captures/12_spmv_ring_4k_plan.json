@@ -1,0 +1,39 @@
+{
+ "call": {
+  "args": {
+   "function": "csr_spmv",
+   "gpu_type": "RTX-PRO-6000",
+   "loops": "ring",
+   "plan_only": true,
+   "ring_bytes": 4096
+  },
+  "tool": "ktime"
+ },
+ "device": null,
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/plan/loops": {
+   "in_loops": 4,
+   "keep": "ring",
+   "loops": 1,
+   "loops_with_points": 1,
+   "outside": {
+    "exit_rows": 278,
+    "extra_registers": 14,
+    "extra_uniform_registers": 5,
+    "smem_bytes_per_warp": 2048
+   },
+   "points": 29
+  },
+  "/plan/warnings": [
+   "2 wait producers are in another block than their wait: each comes before the wait in program order, which suggests it feeds the wait but does not prove it (the producer is a best match), and each such wait's point note names its own. They are producer #30 (0x1d0) for the wait at #44; producer #62 (0x3d0) for the wait at #65",
+   "12 row(s) are unreachable from #1 (trailing padding or dead code) and got no point: a capture there cannot fire",
+   "register ceiling 40: selected declaration 40 from 4 evaluated home-order candidates; 1 planned measurement shard(s). Register-limited warps per SM: 48 -> 48.",
+   "the ring shrank to 2048 B per warp so the launch keeps its resident CTAs per SM (6)"
+  ],
+  "/plan/work/words_per_warp": 568
+ },
+ "step": "spmv_ring_4k_plan",
+ "what": "ring_bytes 4096 under the default register_mode: the plan shrinks it back (no GPU)"
+}

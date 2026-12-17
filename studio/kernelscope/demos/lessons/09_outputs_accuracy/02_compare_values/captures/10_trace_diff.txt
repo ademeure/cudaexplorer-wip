@@ -1,0 +1,32 @@
+# trace_diff of the two traces: per thread, per sub-expression
+# trace_diff {"a": "tr_1e48c3bfa1aefa7346e3", "b": "tr_62d1c1f584dd66ded62a", "store": false, "threads": 4}
+# recorded 2026-10-16 (sm_89 build)
+
+# trace diff: A = quantize_i8 (sm_89)   vs   B = quantize_i8 (sm_89)
+# grid=[256, 1, 1] block=[256, 1, 1]  ·  aligned by content (temp,text,line,col)  ·  subexprs matched 16 (A-only 3, B-only 3)
+
+## sub-expressions changed (kernel edited) — not value-compared:
+  - line 54: `-127.f`  →  `-128.f`
+  - line 54: `fmaxf(v, -127.f)`  →  `fmaxf(v, -128.f)`
+  - line 54: `fminf(fmaxf(v, -127.f), 127.f)`  →  `fminf(fmaxf(v, -128.f), 127.f)`
+
+## FIRST DIVERGENCE — thread 3, line 55: `(signed char)c` (q[i])
+     A = -127      B = -128      [signed char]
+     1 of 32 threads diverge; 319/320 matched records equal overall.
+
+### context — thread 3 dataflow into the divergence (= equal in both, ! diverges, ~ changed):
+   = t5    i >= n                         False
+   = t6    x[i]                           -1.9064509868621826
+   = t7    x[i] * inv_scale               -152.51608276367188
+   = v     rintf(x[i] * inv_scale)        -153.0
+   ~ t9    -127.f                         changed vs B (not compared)
+   ~ t10   fmaxf(v, -127.f)               changed vs B (not compared)
+   ~ c     fminf(fmaxf(v, -127.f), 127.f) changed vs B (not compared)
+   ! q[i]  (signed char)c                 A=-127  B=-128
+
+## per-thread
+  thread   0: 10/10 equal — identical
+  thread   1: 10/10 equal — identical
+  thread   2: 10/10 equal — identical
+  thread   3: 9/10 equal — first diff line 55 `(signed char)c`  A=-127 B=-128
+  … 28 more thread(s) not shown (the diverging ones come first)

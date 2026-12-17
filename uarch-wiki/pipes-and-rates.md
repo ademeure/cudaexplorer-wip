@@ -80,9 +80,9 @@ A result on the same pipe side needs 4 cycles of issue distance, and a result th
 | producer and consumer | route | dependency spacing |
 |---|---|---|
 | FFMA, FMUL, FADD among themselves | FMA-lite and FMA-heavy | 4 cycles within or between them [E0558] |
-| IADD3 on GB202 | ALU-heavy and ALU-lite, which runs on FMA-heavy | 4 cycles within one route, 5 between routes [U: gb202 validation] |
+| IADD3 on GB202 | ALU-heavy and ALU-lite, which runs on FMA-heavy | 4 cycles within one route, 5 between routes [U: unpublished GB202 measurement] |
 
-On B200 and B300, MOV and IADD3 share the ALU side, so all four pairings of MOV and IADD3 take 4 cycles [E0558, R0033]. On GB202 MOV sits on the FMA side, so MOV against IADD3 crosses and needs 5 [E0558]. The GB202 IADD routing model explains why preceding IMAD or LOP3 work changes whether an otherwise identical dependency passes at encoded gap 4 [U: gb202 validation]. Individual routes were not observed, so their assignment is an interpretation, and NVIDIA documents ALU-lite as part of physical FMA-heavy [U: Nsight pipeline definitions]. A compiler that cannot guarantee the route reserves 5 cycles.
+On B200 and B300, MOV and IADD3 share the ALU side, so all four pairings of MOV and IADD3 take 4 cycles [E0558, R0033]. On GB202 MOV sits on the FMA side, so MOV against IADD3 crosses and needs 5 [E0558]. The GB202 IADD routing model explains why preceding IMAD or LOP3 work changes whether an otherwise identical dependency passes at encoded gap 4 [U: unpublished GB202 measurement]. Individual routes were not observed, so their assignment is an interpretation, and NVIDIA documents ALU-lite as part of physical FMA-heavy [U: Nsight pipeline definitions]. A compiler that cannot guarantee the route reserves 5 cycles.
 
 ## XU: MUFU, POPC and bit operations
 

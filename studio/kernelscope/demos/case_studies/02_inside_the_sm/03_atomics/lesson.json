@@ -1,0 +1,980 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "One counter, few bins: atomics and contention",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "sass_textedit listing",
+    "plan shapes with host-counted [expected]",
+    "run and bench_pair side args override (thr)",
+    "run {same_as} across kernels",
+    "bench_pair outputs \"same\": one dispatch, one board",
+    "bench_pair vouch: outputs \"each\" checked at shape check in the dispatch",
+    "named plan for ktime (ktime_compare)",
+    "ktime top waits"
+  ],
+  "hardware": [
+    "ATOMG (returns) vs RED (fire and forget)",
+    "ptxas's own warp aggregation (VOTEU.ANY)",
+    "warp vote, POPC and %lanemask_lt, SHFL.IDX",
+    "same-address atomic contention in one L2 slice",
+    "__match_any_sync (MATCH.ANY)",
+    "shared-memory atomics and privatized histograms"
+  ],
+  "steps": [
+    {
+      "id": "per_element_sass",
+      "what": "compact_per_element: one ATOMG, no vote",
+      "tool": "sass_range",
+      "args": {
+        "function": "compact_per_element",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/ATOMG.E.ADD.STRONG.GPU",
+          "equals": 1
+        },
+        {
+          "at": "/insns",
+          "max": 30
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "naive_sass",
+      "what": "compact_naive: ptxas aggregated the one-liner, one VOTEU.ANY, one ATOMG, one SHFL.IDX",
+      "tool": "sass_range",
+      "args": {
+        "function": "compact_naive",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/VOTEU.ANY",
+          "equals": 1
+        },
+        {
+          "at": "/opcodes/ATOMG.E.ADD.STRONG.GPU",
+          "equals": 1
+        },
+        {
+          "at": "/opcodes/SHFL.IDX",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "naive_listing",
+      "what": "compact_naive's SASS: the vote, the leader, the one atomic and the shuffle that nobody wrote",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "compact_naive",
+        "dump_only": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "per_element_check",
+      "what": "compact_per_element at the check shape: count is the host's 524744",
+      "tool": "run",
+      "args": {
+        "function": "compact_per_element",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "naive_check",
+      "what": "compact_naive at the check shape: the same count",
+      "tool": "run",
+      "args": {
+        "function": "compact_naive",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "per_warp_sass",
+      "what": "compact_per_warp: the vote, the counts and the shuffle",
+      "tool": "sass_range",
+      "args": {
+        "function": "compact_per_warp",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/VOTE.ANY",
+          "min": 1
+        },
+        {
+          "at": "/opcodes/POPC",
+          "min": 2
+        },
+        {
+          "at": "/opcodes/SHFL.IDX",
+          "min": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "per_cta_sass",
+      "what": "compact_per_cta: two barriers, shared memory, one atomic",
+      "tool": "sass_range",
+      "args": {
+        "function": "compact_per_cta",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/BAR.SYNC.DEFER_BLOCKING",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "per_warp_check",
+      "what": "compact_per_warp at the check shape: the same count",
+      "tool": "run",
+      "args": {
+        "function": "compact_per_warp",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "per_cta_check",
+      "what": "compact_per_cta at the check shape: the same count",
+      "tool": "run",
+      "args": {
+        "function": "compact_per_cta",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "warp_element_pair",
+      "what": "one atomic per warp against one per element at the big shape (16M scores, half kept), in one dispatch on one board, each side's own cubin checked at shape check in the same dispatch",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "compact_per_element",
+          "shape": "big"
+        },
+        "b": {
+          "function": "compact_per_warp",
+          "shape": "big"
+        },
+        "outputs": "each",
+        "vouch": {
+          "shape": "check"
+        },
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "ran"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/vouched",
+          "/timing/vouch_caveat"
+        ]
+      }
+    },
+    {
+      "id": "naive_warp_pair",
+      "what": "ptxas's aggregation against the hand-written one, half kept",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "compact_per_warp",
+          "shape": "big"
+        },
+        "b": {
+          "function": "compact_naive",
+          "shape": "big"
+        },
+        "outputs": "each",
+        "vouch": {
+          "shape": "check"
+        },
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "ran"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/vouched",
+          "/timing/vouch_caveat"
+        ]
+      }
+    },
+    {
+      "id": "cta_warp_pair",
+      "what": "one atomic per CTA against one per warp, half kept",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "compact_per_warp",
+          "shape": "big"
+        },
+        "b": {
+          "function": "compact_per_cta",
+          "shape": "big"
+        },
+        "outputs": "each",
+        "vouch": {
+          "shape": "check"
+        },
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "ran"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/vouched",
+          "/timing/vouch_caveat"
+        ]
+      }
+    },
+    {
+      "id": "warp_element_90_pair",
+      "what": "per warp against per element with thr 0.9 (10% kept); the vouch keeps the check shape's own thr, where its count holds",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "compact_per_element",
+          "shape": "big",
+          "args": {
+            "thr": {
+              "value": 0.9
+            }
+          }
+        },
+        "b": {
+          "function": "compact_per_warp",
+          "shape": "big",
+          "args": {
+            "thr": {
+              "value": 0.9
+            }
+          }
+        },
+        "outputs": "each",
+        "vouch": {
+          "shape": "check"
+        },
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "ran"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/vouched",
+          "/timing/vouch_caveat"
+        ]
+      }
+    },
+    {
+      "id": "cta_warp_90_pair",
+      "what": "per CTA against per warp with thr 0.9",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "compact_per_warp",
+          "shape": "big",
+          "args": {
+            "thr": {
+              "value": 0.9
+            }
+          }
+        },
+        "b": {
+          "function": "compact_per_cta",
+          "shape": "big",
+          "args": {
+            "thr": {
+              "value": 0.9
+            }
+          }
+        },
+        "outputs": "each",
+        "vouch": {
+          "shape": "check"
+        },
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "ran"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/vouched",
+          "/timing/vouch_caveat"
+        ]
+      }
+    },
+    {
+      "id": "warp_element_99_pair",
+      "what": "per warp against per element with thr 0.99 (1% kept)",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "compact_per_element",
+          "shape": "big",
+          "args": {
+            "thr": {
+              "value": 0.99
+            }
+          }
+        },
+        "b": {
+          "function": "compact_per_warp",
+          "shape": "big",
+          "args": {
+            "thr": {
+              "value": 0.99
+            }
+          }
+        },
+        "outputs": "each",
+        "vouch": {
+          "shape": "check"
+        },
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "ran"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/vouched",
+          "/timing/vouch_caveat"
+        ]
+      }
+    },
+    {
+      "id": "per_element_ktime",
+      "what": "the Warp Timeline of compact_per_element: the wait for the atomic's old value",
+      "tool": "ktime",
+      "args": {
+        "function": "compact_per_element",
+        "quick": true,
+        "summary_only": true,
+        "plan": "timeline"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "per_warp_ktime",
+      "what": "the Warp Timeline of compact_per_warp",
+      "tool": "ktime",
+      "args": {
+        "function": "compact_per_warp",
+        "quick": true,
+        "summary_only": true,
+        "plan": "timeline"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "atomic_sass",
+      "what": "route_count_atomic: one RED per id",
+      "tool": "sass_range",
+      "args": {
+        "function": "route_count_atomic",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/RED.E.ADD.STRONG.GPU",
+          "equals": 1
+        },
+        {
+          "at": "/insns",
+          "max": 25
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "match_sass",
+      "what": "route_count_match: MATCH.ANY groups the lanes, one RED per group",
+      "tool": "sass_range",
+      "args": {
+        "function": "route_count_match",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/MATCH.ANY",
+          "min": 1
+        },
+        {
+          "at": "/opcodes/RED.E.ADD.STRONG.GPU",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "smem_sass",
+      "what": "route_count_smem: a shared-memory atomic, two barriers, one RED to flush",
+      "tool": "sass_range",
+      "args": {
+        "function": "route_count_smem",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/BAR.SYNC.DEFER_BLOCKING",
+          "equals": 2
+        },
+        {
+          "at": "/opcodes/RED.E.ADD.STRONG.GPU",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "atomic_e8",
+      "what": "route_count_atomic counts 8 experts exactly (host-counted)",
+      "tool": "run",
+      "args": {
+        "function": "route_count_atomic",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "match_collapsed",
+      "what": "route_count_match counts the collapsed router exactly",
+      "tool": "run",
+      "args": {
+        "function": "route_count_match",
+        "shape": "collapsed",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "smem_e64",
+      "what": "route_count_smem counts 64 experts exactly",
+      "tool": "run",
+      "args": {
+        "function": "route_count_smem",
+        "shape": "e64",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "match_atomic_pair",
+      "what": "MATCH.ANY groups against one RED per id at the big shape (16M ids, 8 experts), in one dispatch on one board, the match kernel's counts held to the atomic kernel's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "route_count_atomic",
+          "shape": "big"
+        },
+        "b": {
+          "function": "route_count_match",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "smem_match_pair",
+      "what": "the shared-memory histogram against MATCH.ANY at the big shape",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "route_count_match",
+          "shape": "big"
+        },
+        "b": {
+          "function": "route_count_smem",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "atomic_bigcol",
+      "what": "route_count_atomic with the collapsed router at the big shape",
+      "tool": "run",
+      "args": {
+        "function": "route_count_atomic",
+        "shape": "bigcollapsed",
+        "bench": true,
+        "detail": "brief"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "match_bigcol",
+      "what": "route_count_match with the collapsed router, held to the atomic kernel's counts",
+      "tool": "run",
+      "args": {
+        "function": "route_count_match",
+        "shape": "bigcollapsed",
+        "bench": true,
+        "detail": "brief",
+        "same_as": {
+          "$from": "atomic_bigcol",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "smem_bigcol",
+      "what": "route_count_smem with the collapsed router, held to the atomic kernel's counts",
+      "tool": "run",
+      "args": {
+        "function": "route_count_smem",
+        "shape": "bigcollapsed",
+        "bench": true,
+        "detail": "brief",
+        "same_as": {
+          "$from": "atomic_bigcol",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "atomic_ktime",
+      "what": "the Warp Timeline of route_count_atomic at the big shape",
+      "tool": "ktime",
+      "args": {
+        "function": "route_count_atomic",
+        "quick": true,
+        "summary_only": true,
+        "shape": "big"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "smem_ktime",
+      "what": "the Warp Timeline of route_count_smem at the big shape",
+      "tool": "ktime",
+      "args": {
+        "function": "route_count_smem",
+        "quick": true,
+        "summary_only": true,
+        "shape": "big"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    }
+  ]
+}

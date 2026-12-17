@@ -1,0 +1,7 @@
+# wave_tail by opcode: the walk's step unrolled 16 times, nearly all of it integer ALU work
+# sass_range {"function": "wave_tail", "opcodes": true}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 0 -> 251, both included (the UI's #1 -> #252) · 252 insns + 8 labels · 941 stall cy · SB waits 2 global load · 21 other (2 with no earlier setter) · bank +6 cy on 6 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: LOP3.LUT 55 · IMAD.SHL.U32 32 · LEA.HI.SX32 16 · SHF.R.U32.HI 16 · IMAD.MOV.U32 15 · IADD3 13 · IMAD 13 · IMAD.MOV 10 · BRA 7 · IMAD.HI.U32 6 · IMAD.U32 5 · IABS 4 · ISETP.GE.AND 4 · ISETP.GE.U32.AND 4 · EXIT 3 · F2I.FTZ.U32.TRUNC.NTZ 3 · IMAD.IADD 3 · IMAD.WIDE 3 · ISETP.NE.AND 3 · MUFU.RCP 3 · S2R 3 · BSSY 2 · BSYNC 2 · I2F.RP 2 · ISETP.EQ.U32.AND 2 · ISETP.GT.AND 2 · ISETP.GT.U32.AND 2 · ISETP.LE.AND 2 · RED.E.ADD.STRONG.GPU 2 · REDUX.SUM 2 · REDUX.SUM.S32 2 · UFLO.U32 2 · VOTEU.ANY 2 · I2F.U32.RP 1 · ISETP.NE.U32.AND 1 · LDG.E.CONSTANT 1 · S2UR 1 · UIADD3 1 · ULDC.64 1 · UMOV 1

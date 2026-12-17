@@ -1,0 +1,25 @@
+# Launch plan for rmsnorm_sass (and rmsnorm_cuda: the same inputs, so their
+# outputs compare): 256 rows x 4096 features, f32, one 256-thread CTA per row.
+# 4 MB in, 4 MB out, and one 1/rms per row.
+grid = "rows"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+rows = 256
+
+[args]
+x = { fill = "randn", n = "rows * 4096" }
+w = { fill = "randn", n = 4096, mean = 1.0, std = 0.1 }
+y = { fill = "zero", n = "rows * 4096" }
+rstd = { fill = "zero", n = "rows" }
+
+# With [shapes], a verb with no shape runs the first one: check.
+[shapes.check]          # the [dims] above: 4 MB each way
+rows = 256
+
+[shapes.big]            # 8192 rows, 128 MB each way: the timing that matters
+rows = 8192

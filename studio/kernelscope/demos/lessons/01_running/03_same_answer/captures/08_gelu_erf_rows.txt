@@ -1,0 +1,7 @@
+# A, the erf GELU, by opcode: a polynomial, about twice the rows
+# sass_range {"function": "gelu_erf", "opcodes": true}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 0 -> 132, both included (the UI's #1 -> #133) · 133 insns · 225 stall cy · SB waits 1 global load · 6 other · bank +30 cy on 30 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FSEL 32 · FFMA 28 · FMUL 16 · FADD 12 · MOV 9 · FSETP.GE.AND 4 · LOP3.LUT 4 · MUFU.EX2 4 · IADD3 3 · S2R 3 · EXIT 2 · IADD3.X 2 · IMAD 2 · LDG.E.128.CONSTANT 2 · IMAD.WIDE 1 · IMAD.WIDE.U32 1 · ISETP.GE.AND 1 · SHF.L.U32 1 · SHF.L.U64.HI 1 · SHF.R.S32.HI 1 · STG.E.128 1 · ULDC 1 · ULDC.64 1 · USHF.R.S32.HI 1

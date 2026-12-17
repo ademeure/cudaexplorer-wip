@@ -1,0 +1,14 @@
+# as auto: each record read by its opcode (FMUL as f32, F2FP.BF16 as bf16x2, the rest as hex)
+# sass_trace_get {"as": "auto", "detail": "full", "format": "table", "lanes": [0, 1, 2, 3], "rows": [17, 24], "run_id": "rn_0bd72978efc87c5a986cb071"}
+# recorded 2026-10-16 (sm_89 build)
+
+warp 0: 8 of 8 matching record(s) (27 held) from offset 0
+  seq  row     pc dest      exec           l0          l1          l2          l3  sass
+   19   17  0x110 R4    0xffffffff   0x3fbdbf86  0xbe91bfb6  0xbff3bdbb  0x3f103e68  [hex]  LDG.E.CONSTANT R4, [R4.64]
+   20   18  0x120 R6    0xffffffff   0x00100800  0x00100804  0x00100808  0x0010080c  [hex]  IMAD.WIDE R6, R6, R7, c[0x0][0x170]
+   21   18  0x120 R7    0xffffffff   0x00005004  0x00005004  0x00005004  0x00005004  [hex]  IMAD.WIDE R6, R6, R7, c[0x0][0x170]
+   22   19  0x130 R0    0xffffffff   0xbf860000  0xbfb60000  0xbdbb0000  0x3e680000  [hex]  PRMT R0, RZ, 0x5410, R4.reuse
+   23   20  0x140 R2    0xffffffff   0x3fbd0000  0xbe910000  0xbff30000  0x3f100000  [hex]  PRMT R2, RZ, 0x7610, R4
+   24   21  0x150 R0    0xffffffff   -11.844038   -16.08668  -1.0330389    2.563262  [f32]  FMUL R0, R0, c[0x0][0x178]
+   25   22  0x160 R9    0xffffffff    16.705397  -3.2040775  -21.478369   6.3639607  [f32]  FMUL R9, R2, c[0x0][0x178]
+   26   23  0x170 R9    0xffffffff   -11.9 16.8  -16.1 -3.2 -1.03 -21.5   2.56 6.38  [bf16x2]  F2FP.BF16.F32.PACK_AB R9, R9, R0

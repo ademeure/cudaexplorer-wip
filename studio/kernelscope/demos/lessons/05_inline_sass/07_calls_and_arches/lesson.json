@@ -1,0 +1,1355 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Inline SASS beside a CALL and a jump table, on the L4, and across four arches",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "a __sass__ block in a function with a CALL.REL.NOINC subroutine",
+    "a __sass__ block in a function with a BRX jump table",
+    "the edit re-bakes the CALL's return address; BRX words and tables unchanged",
+    "schedule_verdict unverified: changed outside nvidia_mimicry's fill",
+    "REFUSED_SCHED on ptxas's rows with explain (headline, cause, fix)",
+    "sb_scope program+stalls",
+    "sass_trace refusal (sasstrace_sched_verify)",
+    "global loads and stores in a __sass__ block on sm_89 (LDG, STG; plain or desc[AUTO])",
+    "inline_sass dry run: desc_ur, desc_materialized (the function's pair or the block's own load)",
+    "sched.hidden_desc_words, hidden_desc_min_gap; mode_diff unsupported",
+    "refusals on sm_89: sched_mode, descriptor_not_dominating, hidden_desc_ur",
+    "sass_textedit {read_only: true}: a refused build's listing",
+    "block trace on sm_89: the traced kernel built alone",
+    "one project target built for sm_89, sm_90a, sm_103a and sm_120a (project_build {gpu_type})",
+    "register binding and scheduler-filled control spans per arch",
+    "sched.raised (a compiler row raised before the block)",
+    "sass_deps on a block row",
+    "A/B kernels in one file + run {same_as} on each GPU",
+    "project_build {files}: edited copies of this file, then the file as written"
+  ],
+  "hardware": [
+    "IEEE f32 divide: FCHK and the slow-path subroutine (CALL.REL.NOINC ... RET.REL.NODEC)",
+    "switch lowering: LDC from c[0x2] + BRX (vector) or BRXU (uniform)",
+    "sm_89's hidden global-memory descriptor (ULDC.64 UR4, c[0x0][0x118]; no desc[...] in the text)",
+    "where ptxas loads the descriptor, and why a block needs that load before it",
+    "int8 to f32 with the 2^23 magic number (LOP3, PRMT, FADD), against I2F.S8",
+    "MUFU.RCP + one Newton step (FFMA)",
+    "scoreboards: variable-latency results and load read barriers"
+  ],
+  "steps": [
+    {
+      "id": "call_marker_loop",
+      "what": "B's marker build around the block and the switch: the marker loop, then acts[g] loaded and dispatched through LDC c[0x2] + BRX",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "bias_act_sass",
+        "rows": [
+          43,
+          66
+        ],
+        "format": "text",
+        "top": 8
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "call_call_site",
+      "what": "B's marker build around the divide: FCHK, the return-address bake (MOV R2), the CALL.REL.NOINC, EXIT and the subroutine after it",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "bias_act_sass",
+        "rows": [
+          108,
+          138
+        ],
+        "format": "text",
+        "top": 3
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "call_bind",
+      "what": "the dry run: the function shape is accepted; each binder's register and V_sum's",
+      "tool": "inline_sass",
+      "args": {
+        "function": "bias_act_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/function",
+          "equals": "bias_act_sass"
+        },
+        {
+          "at": "/instances/0/rows/0/sass",
+          "equals": "FADD R3, R2, R6"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances",
+          "/regcount",
+          "/atlas/rows",
+          "/atlas/exact",
+          "/sched/sb_scope"
+        ]
+      }
+    },
+    {
+      "id": "call_patch",
+      "what": "the patch: the control words the scheduler of record gave the two rows, and the verdict",
+      "tool": "inline_sass",
+      "args": {
+        "function": "bias_act_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/spans",
+          "/sched/sb_scope",
+          "/sched/tier",
+          "/sched/filled_rows",
+          "/schedule_verdict/line",
+          "/schedule_verdict/why",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "call_patched_sass",
+      "what": "B as patched: the BRX words are the same, the bake now says 0x710",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "bias_act_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "call_cuda",
+      "what": "A, the CUDA kernel: its outputs' digests and its time",
+      "tool": "run",
+      "args": {
+        "function": "bias_act_cuda",
+        "bench": true,
+        "detail": "brief"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "call_same_as",
+      "what": "B held to A's outputs bit for bit: all six groups, every case, silu's slow path included",
+      "tool": "run",
+      "args": {
+        "function": "bias_act_sass",
+        "bench": true,
+        "detail": "brief",
+        "same_as": {
+          "$from": "call_cuda",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "call_trace_refused",
+      "what": "a limit: the SASS trace cannot instrument this function",
+      "tool": "sass_trace",
+      "args": {
+        "function": "bias_act_sass",
+        "warps": {
+          "cta": 512,
+          "warp": 0
+        }
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "sasstrace_sched_verify"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "switch_build",
+      "what": "edit B: one activation for the whole launch, a kernel argument act (posted to the project as this file, edited)",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "void bias_act_sass(const float* __restrict__ x,",
+                "new": "void bias_act_sass(int act, const float* __restrict__ x,"
+              },
+              {
+                "old": "}\n    y[g * n + i] = activation(h, acts[g]);",
+                "new": "}\n    y[g * n + i] = activation(h, act);"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/07_calls_and_arches/calls_and_arches.cu"
+        }
+      ]
+    },
+    {
+      "id": "switch_dispatch",
+      "what": "the edited switch as ptxas built it: on uniform registers, UISETP.GT, BRA.U, UVIMNMX.U32 ... BRXU",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "bias_act_sass",
+        "rows": [
+          52,
+          64
+        ],
+        "format": "text",
+        "top": 1
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "switch_refused",
+      "what": "its patch refuses: REFUSED_SCHED on ptxas's own switch rows, explained",
+      "tool": "inline_sass",
+      "args": {
+        "function": "bias_act_sass",
+        "verify": "inline"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_SCHED"
+        },
+        {
+          "at": "/stage",
+          "equals": "sched"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/explain/headline",
+          "/explain/cause",
+          "/explain/fix",
+          "/explain/forceable"
+        ]
+      }
+    },
+    {
+      "id": "switch_fixed",
+      "what": "the fix the refusal names: sb_scope program+stalls re-stalls the compiler's rows",
+      "tool": "inline_sass",
+      "args": {
+        "function": "bias_act_sass",
+        "sb_scope": "program+stalls",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/spans",
+          "/sched/sb_scope",
+          "/sched/tier",
+          "/schedule_verdict/line",
+          "/schedule_verdict/why",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "l4_build",
+      "what": "the lesson's target built for sm_89 (L4) from the file as written: a new version of the same artifact",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/arch",
+          "equals": "sm_89"
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/07_calls_and_arches/calls_and_arches.cu"
+        }
+      ]
+    },
+    {
+      "id": "l4_bind",
+      "what": "B's dry run: its registers, and the descriptor pair its LDG and STG read (the function's own)",
+      "tool": "inline_sass",
+      "args": {
+        "function": "dequant_i8_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/desc_ur",
+          "equals": 4
+        },
+        {
+          "at": "/instances/0/desc_materialized",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/mapping",
+          "/instances/0/pool_source",
+          "/instances/0/desc_ur",
+          "/instances/0/desc_materialized",
+          "/instances/0/rows",
+          "/regcount",
+          "/atlas"
+        ]
+      }
+    },
+    {
+      "id": "l4_bind_all",
+      "what": "C's dry run: no global op outside its block, so the block loads the descriptor itself",
+      "tool": "inline_sass",
+      "args": {
+        "function": "dequant_i8_all",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/desc_materialized",
+          "equals": true
+        },
+        {
+          "at": "/instances/0/rows/0/note",
+          "equals": "desc materialize"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/mapping",
+          "/instances/0/desc_ur",
+          "/instances/0/desc_materialized",
+          "/instances/0/rows",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "l4_patch",
+      "what": "dequant_i8_sass patched: its control spans, the descriptor field encoded in its LDG and STG words, the byte proof",
+      "tool": "inline_sass",
+      "args": {
+        "function": "dequant_i8_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        },
+        {
+          "at": "/sched/mode_diff/status",
+          "equals": "unsupported"
+        },
+        {
+          "at": "/sched/hidden_desc_words",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/spans",
+          "/sched/mode",
+          "/sched/hidden_desc_words",
+          "/sched/hidden_desc_min_gap",
+          "/sched/mode_diff",
+          "/verification",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "l4_patched_sass",
+      "what": "B as patched: ptxas's ULDC.64 UR4, then the block's LDG and STG, printed with no descriptor",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "dequant_i8_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "l4_cuda_opcodes",
+      "what": "what A, the CUDA kernel, compiles to: I2F conversions",
+      "tool": "sass_range",
+      "args": {
+        "function": "dequant_i8_cuda",
+        "opcodes": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "l4_cuda",
+      "what": "A on the L4: its outputs' digests and its time",
+      "tool": "run",
+      "args": {
+        "function": "dequant_i8_cuda",
+        "bench": true,
+        "detail": "brief",
+        "gpu_type": "L4"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "l4_same_as",
+      "what": "B on the L4, held to A's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "dequant_i8_sass",
+        "bench": true,
+        "detail": "brief",
+        "same_as": {
+          "$from": "l4_cuda",
+          "at": "/brief/run_id"
+        },
+        "gpu_type": "L4"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as/state",
+          "/same_as/n",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "l4_patch_all",
+      "what": "dequant_i8_all patched: the descriptor load it adds is pinned, and every gap from a write of the pair to a read of it is checked",
+      "tool": "inline_sass",
+      "args": {
+        "function": "dequant_i8_all",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        },
+        {
+          "at": "/instances/0/desc_materialized",
+          "equals": true
+        },
+        {
+          "at": "/sched/hidden_desc_words",
+          "equals": 3
+        },
+        {
+          "at": "/sched/hidden_desc_min_gap",
+          "equals": 3
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/spans",
+          "/sched/hidden_desc_words",
+          "/sched/hidden_desc_min_gap",
+          "/verification",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "l4_same_as_all",
+      "what": "C on the L4, held to A's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "dequant_i8_all",
+        "bench": true,
+        "detail": "brief",
+        "same_as": {
+          "$from": "l4_cuda",
+          "at": "/brief/run_id"
+        },
+        "gpu_type": "L4"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as/state",
+          "/same_as/n",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "l4_block_trace",
+      "what": "the block trace of dequant_i8_sass on sm_89 runs and matches the CUDA reference; the early-return branch rejoins at the preserved marker-loop entry",
+      "tool": "trace",
+      "args": {
+        "function": "dequant_i8_sass",
+        "scope": "block",
+        "gpu_type": "L4"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/kernels/0/diff/identical",
+          "equals": true
+        },
+        {
+          "at": "/kernels/0/diff/n_compared",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "l4_refuse_exact",
+      "what": "exact mode refuses on sm_89 (no measured laws); asked on the request, no edit needed",
+      "tool": "inline_sass",
+      "args": {
+        "function": "dequant_i8_sass",
+        "mode": "exact",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/detail/code",
+          "equals": "sched_mode"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail"
+        ]
+      }
+    },
+    {
+      "id": "l4_try_store_out",
+      "what": "edit C: its store moved back to CUDA after the block, under an if (posted to the project as this file, edited)",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "    if (i >= words) return;\n    __sass__(in_64(pq = q + i), in_64(ps",
+                "new": "    if (i >= words) return;\n    float4 v;\n    __sass__(in_64(pq = q + i), in_64(ps"
+              },
+              {
+                "old": "\n             in_64(py = y + i)) {",
+                "new": "\n             out(v)) {"
+              },
+              {
+                "old": "\n        STG.E.128 [$py.64], Q_y\n    } else {\n        y[i] = dequant4(q[i], scale[i / (GROUP / 4)]);\n    }\n",
+                "new": "\n        MOV $v.x, Q_y.x\n        MOV $v.y, Q_y.y\n        MOV $v.z, Q_y.z\n        MOV $v.w, Q_y.w\n    } else {\n        v = dequant4(q[i], scale[i / (GROUP / 4)]);\n    }\n    if (v.x != 0.0f || v.y != 0.0f || v.z != 0.0f || v.w != 0.0f) y[i] = v;\n"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/07_calls_and_arches/calls_and_arches.cu"
+        }
+      ]
+    },
+    {
+      "id": "l4_refuse_store_out",
+      "what": "no global op before C's block, and ptxas loads the descriptor after it: descriptor_not_dominating",
+      "tool": "inline_sass",
+      "args": {
+        "function": "dequant_i8_all",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/detail/code",
+          "equals": "descriptor_not_dominating"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail"
+        ]
+      }
+    },
+    {
+      "id": "l4_store_out_sass",
+      "what": "that build's listing (the marker build, read only): ptxas's ULDC.64 UR4 comes after the block's marker loop",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "dequant_i8_all",
+        "dump_only": true,
+        "read_only": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "l4_try_fix",
+      "what": "the fix: the same edit, with the scale's load in CUDA before the block (as B has it)",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "    if (i >= words) return;\n    __sass__(in_64(pq = q + i), in_64(ps",
+                "new": "    if (i >= words) return;\n    float4 v;\n    __sass__(in_64(pq = q + i), in_64(ps"
+              },
+              {
+                "old": "\n             in_64(py = y + i)) {",
+                "new": "\n             out(v)) {"
+              },
+              {
+                "old": "\n        STG.E.128 [$py.64], Q_y\n    } else {\n        y[i] = dequant4(q[i], scale[i / (GROUP / 4)]);\n    }\n",
+                "new": "\n        MOV $v.x, Q_y.x\n        MOV $v.y, Q_y.y\n        MOV $v.z, Q_y.z\n        MOV $v.w, Q_y.w\n    } else {\n        v = dequant4(q[i], scale[i / (GROUP / 4)]);\n    }\n    if (v.x != 0.0f || v.y != 0.0f || v.z != 0.0f || v.w != 0.0f) y[i] = v;\n"
+              },
+              {
+                "old": "__sass__(in_64(pq = q + i), in_64(ps = scale + i / (GROUP / 4)),",
+                "new": "__sass__(in_64(pq = q + i), in(s = scale[i / (GROUP / 4)]),"
+              },
+              {
+                "old": "\n        LDG.E.CONSTANT V_scale, [$ps.64]              // the scale, now in the block\n",
+                "new": "\n        MOV V_scale, $s\n"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/07_calls_and_arches/calls_and_arches.cu"
+        }
+      ]
+    },
+    {
+      "id": "l4_fixed",
+      "what": "a CUDA load before the block: ptxas loads the descriptor before it, and the block reads that pair",
+      "tool": "inline_sass",
+      "args": {
+        "function": "dequant_i8_all",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/desc_ur",
+          "equals": 4
+        },
+        {
+          "at": "/instances/0/desc_materialized",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/instances/0/desc_ur",
+          "/instances/0/desc_materialized"
+        ]
+      }
+    },
+    {
+      "id": "l4_try_ur",
+      "what": "edit B: the 2^23 constant staged through UR4, half of the descriptor pair",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "\n        MOV V_magic, 0x4b000000 ",
+                "new": "\n        UMOV UR4, 0x4b000000\n        MOV V_magic, UR4 "
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/07_calls_and_arches/calls_and_arches.cu"
+        }
+      ]
+    },
+    {
+      "id": "l4_refuse_ur",
+      "what": "a row that writes the descriptor pair refuses (hidden_desc_ur)",
+      "tool": "inline_sass",
+      "args": {
+        "function": "dequant_i8_sass",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/detail/code",
+          "equals": "hidden_desc_ur"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail"
+        ]
+      }
+    },
+    {
+      "id": "l4_rebuild",
+      "what": "back to the file as written, still built for sm_89 (section 5 starts there)",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/07_calls_and_arches/calls_and_arches.cu"
+        }
+      ]
+    },
+    {
+      "id": "patch_sm89",
+      "what": "sm_89: the binders' registers, the four rows and their control spans",
+      "tool": "inline_sass",
+      "args": {
+        "function": "softmax_div_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        },
+        {
+          "at": "/instances/0/mapping/$d",
+          "equals": "R2"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/mapping",
+          "/instances/0/auto_released",
+          "/regcount",
+          "/spans",
+          "/sched/raised",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "sass_sm89",
+      "what": "sm_89: B as patched, every row with its control span",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "softmax_div_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "cuda_sm89",
+      "what": "on the L4: A, the CUDA kernel",
+      "tool": "run",
+      "args": {
+        "function": "softmax_div_cuda",
+        "detail": "brief",
+        "gpu_type": "L4"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "same_sm89",
+      "what": "on the L4: B held to A's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "softmax_div_sass",
+        "detail": "brief",
+        "gpu_type": "L4",
+        "same_as": {
+          "$from": "cuda_sm89",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "build_sm90a",
+      "what": "the same target built for sm_90a (H100): a new version of the lesson's artifact, from the project's file",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "H100",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/arch",
+          "equals": "sm_90a"
+        }
+      ]
+    },
+    {
+      "id": "patch_sm90a",
+      "what": "sm_90a: the binders' registers, the four rows and their control spans",
+      "tool": "inline_sass",
+      "args": {
+        "function": "softmax_div_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        },
+        {
+          "at": "/instances/0/mapping/$d",
+          "equals": "R2"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/mapping",
+          "/instances/0/auto_released",
+          "/regcount",
+          "/spans",
+          "/sched/raised",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "sass_sm90a",
+      "what": "sm_90a: B as patched, every row with its control span",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "softmax_div_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "deps_sm90a",
+      "what": "sm_90a: what the MUFU.RCP waits for, and what waits for it",
+      "tool": "sass_deps",
+      "args": {
+        "function": "softmax_div_sass",
+        "idx": 18
+      },
+      "expect": [
+        {
+          "at": "/sass",
+          "equals": "MUFU.RCP R3, R2"
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "cuda_sm90a",
+      "what": "on the H100: A, the CUDA kernel",
+      "tool": "run",
+      "args": {
+        "function": "softmax_div_cuda",
+        "detail": "brief",
+        "gpu_type": "H100"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "same_sm90a",
+      "what": "on the H100: B held to A's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "softmax_div_sass",
+        "detail": "brief",
+        "gpu_type": "H100",
+        "same_as": {
+          "$from": "cuda_sm90a",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "build_sm103a",
+      "what": "the same target built for sm_103a (B300): a new version of the lesson's artifact, from the project's file",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "B300",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/arch",
+          "equals": "sm_103a"
+        }
+      ]
+    },
+    {
+      "id": "patch_sm103a",
+      "what": "sm_103a: the binders' registers, the four rows and their control spans",
+      "tool": "inline_sass",
+      "args": {
+        "function": "softmax_div_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        },
+        {
+          "at": "/instances/0/mapping/$d",
+          "equals": "R2"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/mapping",
+          "/instances/0/auto_released",
+          "/regcount",
+          "/spans",
+          "/sched/raised",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "sass_sm103a",
+      "what": "sm_103a: B as patched, every row with its control span",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "softmax_div_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "cuda_sm103a",
+      "what": "on the B300: A, the CUDA kernel",
+      "tool": "run",
+      "args": {
+        "function": "softmax_div_cuda",
+        "detail": "brief",
+        "gpu_type": "B300"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "same_sm103a",
+      "what": "on the B300: B held to A's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "softmax_div_sass",
+        "detail": "brief",
+        "gpu_type": "B300",
+        "same_as": {
+          "$from": "cuda_sm103a",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "build_sm120a",
+      "what": "back to the lesson as installed: the target built for sm_120a again (the build memo gives back that version)",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/memo",
+          "equals": "hit"
+        }
+      ]
+    },
+    {
+      "id": "patch_sm120a",
+      "what": "sm_120a: the binders' registers, the four rows and their control spans",
+      "tool": "inline_sass",
+      "args": {
+        "function": "softmax_div_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        },
+        {
+          "at": "/instances/0/mapping/$d",
+          "equals": "R2"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/mapping",
+          "/instances/0/auto_released",
+          "/regcount",
+          "/spans",
+          "/sched/raised",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "sass_sm120a",
+      "what": "sm_120a: B as patched, every row with its control span",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "softmax_div_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "deps_sm120a",
+      "what": "sm_120a: what the MUFU.RCP waits for, and what waits for it",
+      "tool": "sass_deps",
+      "args": {
+        "function": "softmax_div_sass",
+        "idx": 17
+      },
+      "expect": [
+        {
+          "at": "/sass",
+          "equals": "MUFU.RCP R3, R2"
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "cuda_sm120a",
+      "what": "on the RTX PRO 6000: A, the CUDA kernel",
+      "tool": "run",
+      "args": {
+        "function": "softmax_div_cuda",
+        "detail": "brief",
+        "gpu_type": "RTX-PRO-6000"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "same_sm120a",
+      "what": "on the RTX PRO 6000: B held to A's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "softmax_div_sass",
+        "detail": "brief",
+        "gpu_type": "RTX-PRO-6000",
+        "same_as": {
+          "$from": "cuda_sm120a",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "repatch",
+      "what": "and every block of the file patched again, as installed",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ]
+    }
+  ]
+}

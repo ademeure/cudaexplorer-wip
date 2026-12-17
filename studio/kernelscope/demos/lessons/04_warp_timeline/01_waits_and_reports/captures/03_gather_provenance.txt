@@ -1,0 +1,85 @@
+# the waiting rows and their producers, mapped to the lines of this file
+# sass_provenance {"format": "text", "function": "embed_gather", "rows": [9, 31], "top": 8}
+# recorded 2026-10-16 (sm_89 build)
+
+SASS provenance of embed_gather: 46 instructions, grouped by sub-expression (by part); rows idx 9..30
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+10 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 15, the 8 largest:
+      12  p:15  waits_and_reports.cu:60  direct 12, via inlining 0  | table[(size_t)row[k] * dim + c]
+       9  p:21  waits_and_reports.cu:60  direct 9, via inlining 0  | out[(size_t)(t0 + k) * dim + c]
+       4  p:14  waits_and_reports.cu:60  direct 4, via inlining 0  | (size_t)row[k] * dim + c
+       4  p:16  waits_and_reports.cu:60  direct 4, via inlining 0  | table[(size_t)row[k] * dim + c] * scale
+       4  p:5  waits_and_reports.cu:56  direct 4, via inlining 0  | ids[t0 + c]
+       3  p:1  waits_and_reports.cu:55  direct 3, via inlining 0  | const int t0 = blockIdx.x * TOK, dim = blockDim.x, c = threadIdx.x;
+       2  p:13  waits_and_reports.cu:60  direct 2, via inlining 0  | (size_t)row[k] * dim
+       1  l:04_warp_timeline/01_waits_and_reports/waits_and_reports.cu:52  waits_and_reports.cu:52  direct 1, via inlining 0  | extern "C" __global__ void embed_gather(const int* __restrict__ ids, co…
+
+instructions:
+  [9] 0x0090  @!P0 LDG.E.CONSTANT R2, [R2.64]
+      waits_and_reports.cu:56[4/4]*
+      = ids[t0 + c]
+  [10] 0x00a0  SHF.R.S32.HI R9, RZ, 0x1f, R17.reuse
+      waits_and_reports.cu:60[1/2]*
+      = (size_t)row[k] * dim
+  [11] 0x00b0  IMAD.MOV.U32 R8, RZ, RZ, R17
+      waits_and_reports.cu:60[2/2]*
+      = (size_t)row[k] * dim
+  [12] 0x00c0  @!P0 STS [R17.X4], R2
+      waits_and_reports.cu:56[1/1]*
+      = row[c]
+  [13] 0x00d0  BAR.SYNC.DEFER_BLOCKING 0x0
+      waits_and_reports.cu:57[1/1]*
+      = __syncthreads()
+  [14] 0x00e0  LDS.128 R4, [RZ]
+      waits_and_reports.cu:60[1/1]*
+      = row[k]
+  [15] 0x00f0  IMAD.WIDE R10, R4, c[0x0][0x0], R8
+      waits_and_reports.cu:60[1/4]*
+      = (size_t)row[k] * dim + c
+  [16] 0x0100  IMAD.WIDE R4, R5, c[0x0][0x0], R8
+      waits_and_reports.cu:60[2/4]*
+      = (size_t)row[k] * dim + c
+  [17] 0x0110  LEA R14, P0, R10, c[0x0][0x168], 0x2
+      waits_and_reports.cu:60[1/12]*
+      = table[(size_t)row[k] * dim + c]
+  [18] 0x0120  IMAD.WIDE R12, R6, c[0x0][0x0], R8
+      waits_and_reports.cu:60[3/4]*
+      = (size_t)row[k] * dim + c
+  [19] 0x0130  LEA.HI.X R15, R10, c[0x0][0x16c], R11, 0x2, P0
+      waits_and_reports.cu:60[2/12]*
+      = table[(size_t)row[k] * dim + c]
+  [20] 0x0140  LEA R10, P0, R4, c[0x0][0x168], 0x2
+      waits_and_reports.cu:60[3/12]*
+      = table[(size_t)row[k] * dim + c]
+  [21] 0x0150  IMAD.WIDE R6, R7, c[0x0][0x0], R8
+      waits_and_reports.cu:60[4/4]*
+      = (size_t)row[k] * dim + c
+  [22] 0x0160  LEA R16, P1, R12, c[0x0][0x168], 0x2
+      waits_and_reports.cu:60[4/12]*
+      = table[(size_t)row[k] * dim + c]
+  [23] 0x0170  LDG.E.CONSTANT R14, [R14.64]
+      waits_and_reports.cu:60[5/12]*
+      = table[(size_t)row[k] * dim + c]
+  [24] 0x0180  LEA.HI.X R11, R4, c[0x0][0x16c], R5, 0x2, P0
+      waits_and_reports.cu:60[6/12]*
+      = table[(size_t)row[k] * dim + c]
+  [25] 0x0190  LEA R18, P2, R6, c[0x0][0x168], 0x2
+      waits_and_reports.cu:60[7/12]*
+      = table[(size_t)row[k] * dim + c]
+  [26] 0x01a0  LEA.HI.X R17, R12, c[0x0][0x16c], R13, 0x2, P1
+      waits_and_reports.cu:60[8/12]*
+      = table[(size_t)row[k] * dim + c]
+  [27] 0x01b0  LDG.E.CONSTANT R10, [R10.64]
+      waits_and_reports.cu:60[9/12]*
+      = table[(size_t)row[k] * dim + c]
+  [28] 0x01c0  LEA.HI.X R19, R6, c[0x0][0x16c], R7, 0x2, P2
+      waits_and_reports.cu:60[10/12]*
+      = table[(size_t)row[k] * dim + c]
+  [29] 0x01d0  LDG.E.CONSTANT R16, [R16.64]
+      waits_and_reports.cu:60[11/12]*
+      = table[(size_t)row[k] * dim + c]
+  [30] 0x01e0  LDG.E.CONSTANT R18, [R18.64]
+      waits_and_reports.cu:60[12/12]*
+      = table[(size_t)row[k] * dim + c]

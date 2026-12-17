@@ -1,0 +1,16 @@
+# Every block streams from the buffer on ITS OWN die side.
+# docs/LAUNCH_PLAN.md 1.5 (places) and 1.6 (sm_side)
+grid = [1024, 1, 1]
+block = [256, 1, 1]
+bench = { benchtime = 0.5, warmup = 10 }
+
+[places]
+side0 = "side0"
+side1 = "side1"
+
+[args]
+side0 = { fill = "randn", n = 67108864, seed = 1, fast = true }
+side1 = { fill = "randn", n = 67108864, seed = 2, fast = true }
+sm_side = { fill = "sm_side" }        # u8, always 256 bytes
+out = "float32;n=262144"
+n = 67108864

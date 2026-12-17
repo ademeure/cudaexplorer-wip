@@ -121,6 +121,14 @@ function resetCorpusForArch() {
   return corpusState.inited ? loadCorpusMeta() : Promise.resolve();
 }
 
+// The search page's lead names only what this corpus carries: a corpus of cubins alone has no PTX or
+// source to open (index.html starts with the gallery's words, for a meta that fails).
+function searchLeadText(ptxKernels, srcKernels) {
+  const has = [srcKernels > 0 && 'CUDA kernels', ptxKernels > 0 && 'PTX examples'].filter(Boolean);
+  return has.length ? `Find a SASS instruction in ${has.join(' and ')}. Open a result to compare the code with its machine instructions.`
+    : 'Find a SASS instruction in compiled kernels.';
+}
+
 function loadCorpusMeta() {
   const selectedArch = state.arch;
   const scope = corpusState.scope;
@@ -134,6 +142,8 @@ function loadCorpusMeta() {
       corpusState.meta = d && d.ok ? d.meta : null;
       const nSrc = (d && d.ok && Number.isFinite(d.src_kernels)) ? d.src_kernels : 0;
       corpusState.hasSrcIndex = nSrc > 0;
+      const lead = document.getElementById('searchLead');
+      if (lead) lead.textContent = searchLeadText(Number(corpusState.meta?.ptx_kernels) || 0, nSrc);
       syncCorpusFilterSummary();
       const srcOpt = document.getElementById('corpusSrcOpt');
       if (srcOpt) srcOpt.hidden = !corpusState.hasSrcIndex;
@@ -1011,7 +1021,7 @@ function ctrlCellHtml(c) {
     + `<span class="skr-cw-sb">${sb}</span><span class="skr-cw-wt">${dots}</span></span>`;
 }
 
-export { CORPUS_STALL_SELECTS, PANE_KINDS, applySearchHashQuery, atlasPinsForHead, bindGlobalSassSearch,
+export { CORPUS_STALL_SELECTS, PANE_KINDS, applySearchHashQuery, atlasPinsForHead, bindGlobalSassSearch, searchLeadText,
   buildAtlasHash, buildSearchHash, compileSearchRegex, corpusPersistHash, corpusScopeArch,
   corpusSearchHashParts, corpusStallValues, corpusState, ctrlCellHtml, cubinSource, escapeRegex,
   exactHeadOfQuery, exactHeadPattern, fnShort, focusKernelSassAddr, focusPaneRef, headFacetRows,

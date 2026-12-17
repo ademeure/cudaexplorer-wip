@@ -25,7 +25,8 @@ from rsi_core.mathmode import with_default_math
 from rsi_core import forksafe, identity, io as _rio, plain_pickle
 from rsi_core import serve_mode
 
-from . import code_identity, items as _items, library_sources, nvtools, product_cache, regmap, sassflow, toolbox
+from . import code_identity, items as _items, library_sources, nvrtc_preview, nvtools, product_cache, regmap
+from . import sassflow, toolbox
 from . import source_text
 from . import stages as _stages
 from . import verify
@@ -318,7 +319,8 @@ _ARTIFACT_PREFETCH = {side: list(dict.fromkeys(fl for twins in (False, True)
 def _disassemble_pair(oc: str, sc: str, file_key=None, cancel=None):
     same = os.path.realpath(oc) == os.path.realpath(sc)
     twins = not same and nvtools.declare_twins(oc, sc)
-    jobs = _artifact_disasm_jobs(oc, sc, twins, twins and nvtools.renders_split(oc))
+    with toolbox.op_cancel(cancel):             # a twin check renders_split starts stops with the build
+        jobs = _artifact_disasm_jobs(oc, sc, twins, twins and nvtools.renders_split(oc))
     if same:
         jobs = [j for j in jobs if j[1] != nvtools.disasm_flags(inline_info=True)]
     liveness = None
@@ -443,11 +445,13 @@ def _parts_view_artifact(r_emit, sc_path: str, oc_path: str, *, kernel: str, arc
                          max_library_bytes: int = 2_000_000, lineinfo_mode: str = "project-first",
                          lineinfo_files: Optional[List[str]] = None, first_function: Optional[str] = None,
                          on_partial=None, embed_roots: Optional[List[str]] = None, library_policy=None,
-                         same_tree_note: Optional[str] = None):
+                         same_tree_note: Optional[str] = None, rows_only: bool = False):
     """The early parts view, or None. With ``first_function`` naming one of several functions,
     ``on_partial`` first gets a view holding that function alone, without its latency, and with a
     ``partial`` key naming what is missing; the whole view returned after it is unchanged. A same tree's
-    view, which no proof follows, says ``same_tree`` and has its final note (``same_tree_note``)."""
+    view, which no proof follows, says ``same_tree`` and has its final note (``same_tree_note``).
+    ``rows_only`` leaves out the liveness flow and the latency model, which cost as much as the listing
+    (the NVRTC preview's view)."""
     try:
         files = mark_unplaceable([{"path": f.path, "orig_source": f.orig_src, "split_source": f.output_src,
                                    "line_map": getattr(f, "line_map", None)} for f in r_emit.files])
@@ -483,9 +487,10 @@ def _parts_view_artifact(r_emit, sc_path: str, oc_path: str, *, kernel: str, arc
                 ptx_source = fh.read()
         pbf = nvtools.by_function(nvtools.parse_ptx(ptx_source or "", include_labels=True))
         code_key, plr_tables, plr_errors = None, {}, {"*": "liveness pass unavailable"}
-        with contextlib.suppress(Exception), _stages.span("parts_view:plr"):
-            code_key = sassflow._nondebug_sha(sc_path)
-            plr_tables, plr_errors = sassflow.disasm_plr(sc_path)
+        if not rows_only:
+            with contextlib.suppress(Exception), _stages.span("parts_view:plr"):
+                code_key = sassflow._nondebug_sha(sc_path)
+                plr_tables, plr_errors = sassflow.disasm_plr(sc_path)
         order = list(dict.fromkeys(list(obf) + list(sbf)))
         first = first_function if on_partial is not None and len(order) > 1 and first_function in order \
             else None
@@ -505,11 +510,12 @@ def _parts_view_artifact(r_emit, sc_path: str, oc_path: str, *, kernel: str, arc
             row = {"orig_insns": _insns_json(obf.get(fn, [])), "split_insns": split_json,
                    "ptx_insns": _ptx_insns_json(pbf.get(fn, []), line_to_part, line_src)}
             flow = None
-            with contextlib.suppress(Exception):
-                with _stages.span("parts_view:flow"):
-                    flow, _fnotes = _flow_cached(code_key, fn, split_ins, plr_tables.get(fn),
-                                                 plr_errors.get(fn, plr_errors.get("*")))
-                row["flow"] = flow
+            if not rows_only:
+                with contextlib.suppress(Exception):
+                    with _stages.span("parts_view:flow"):
+                        flow, _fnotes = _flow_cached(code_key, fn, split_ins, plr_tables.get(fn),
+                                                     plr_errors.get(fn, plr_errors.get("*")))
+                    row["flow"] = flow
             with contextlib.suppress(Exception), _stages.span("parts_view:regmap"):
                 row["register_map"] = (regmaps[fn] if first is not None else
                                        _function_register_map(split_ins, part_dicts, main_rel, unplaced))
@@ -582,7 +588,7 @@ def build_artifact(src_path: str, arch: str = "sm_89", opt_ptxas: str = "-O3", w
                    linked_split: Optional["verify.LinkedSplit"] = None,
                    embed_roots: Optional[List[str]] = None, library_policy=None, verbatim: bool = False,
                    quick: bool = False, phase_a: Optional[tuple] = None, original_ready=None,
-                   original_listed=None) -> dict:
+                   original_listed=None, preview: bool = False) -> dict:
     """Phase B: the split, verified artifact@1 of one source (the build owns its PTX readers).
     ``verbatim`` (verify "off", with ``verify_identity=False``): no split, the source as written
     compiled once (verify._split_tree_verified). ``quick`` (verify "quick", with
@@ -591,7 +597,9 @@ def build_artifact(src_path: str, arch: str = "sm_89", opt_ptxas: str = "-O3", w
     None) of phase A's compile of this source with these flags, which a quick build serves instead
     of compiling the source again (quick_split), once ``original_ready()``, when given, has returned.
     ``original_listed()``: called once the proof has asked for ``adopt_original`` and compiled the
-    split, before it reads their listings (PhasedBuild._original_listed).
+    split, before it reads their listings (PhasedBuild._original_listed). ``preview``: show NVRTC's
+    view of the first split tree before nvcc's, when the kernel may take one and the serve turned the
+    preview on (nvrtc_preview.wanted).
 
     ``parts_first`` names the function ``on_parts_view`` gets alone first (a partial view).
     ``on_orig_failed(result)`` hears that the proof's early original-side compile failed.
@@ -599,6 +607,8 @@ def build_artifact(src_path: str, arch: str = "sm_89", opt_ptxas: str = "-O3", w
     artifact stage. ``embed_roots``, which a serve passes, bounds the cited files the artifact
     embeds (pipeline_rows._collect_library_files)."""
     with contextlib.ExitStack() as _stack:
+        # entered first, so left last: no twin check this build starts runs on after it
+        _stack.enter_context(nvtools.owned_twin_checks())
         _check_cancel(cancel, "the build started")
         name = _kernel_name(src_path)
         # the build's own flags enter its command lines here, each comma list of theirs one option per path
@@ -637,6 +647,24 @@ def build_artifact(src_path: str, arch: str = "sm_89", opt_ptxas: str = "-O3", w
             if until is None:
                 _adopt["why"], _adopt["adopted"] = why, bool(cubin)
             return cubin, why
+        nv_preview = None
+        if preview and on_parts_view is not None and verify_identity and not (verbatim or quick) \
+                and nvrtc_preview.wanted(src_path):
+            def _preview_view(r_emit, cubin):
+                # nvcc alone compiles the original and the PTX, so the preview lists neither
+                return _parts_view_artifact(
+                    r_emit, cubin, "", kernel=name, arch=arch, ptxas_opt=opt_ptxas, ptx_path=None,
+                    ptx_link=(proof_link, shadow), roots=(shadow, _root, proof_link),
+                    lineinfo_mode=lineinfo_mode, lineinfo_files=lineinfo_files,
+                    max_library_files=max_library_files, max_library_bytes=max_library_bytes,
+                    embed_roots=embed_roots, library_policy=library_policy, rows_only=True)
+            nv_preview = nvrtc_preview.Preview(
+                src_path, kdir, arch=arch,
+                extra=sflags + ["-Xptxas", opt_ptxas] + xf, cancel=cancel, make_view=_preview_view,
+                publish=on_parts_view)
+            # however the build ends, no preview shows after it and NVRTC's cubin goes
+            _stack.callback(nv_preview.close)
+
         def _parts_cb(r_emit, sc_path, oc_path, same_tree_note=None):
             published = [False]
 
@@ -649,16 +677,24 @@ def build_artifact(src_path: str, arch: str = "sm_89", opt_ptxas: str = "-O3", w
                     if on_orig_cubin is not None and os.path.isfile(oc_path):
                         on_orig_cubin(oc_path)
                 on_parts_view(view)
-            art_i = _parts_view_artifact(
-                r_emit, sc_path, oc_path, kernel=name, arch=arch, ptxas_opt=opt_ptxas, ptx_path=retained_ptx,
-                ptx_link=(proof_link, shadow), roots=(shadow, _root, proof_link), lineinfo_mode=lineinfo_mode,
-                lineinfo_files=lineinfo_files, max_library_files=max_library_files,
-                max_library_bytes=max_library_bytes, first_function=parts_first,
-                on_partial=_publish if parts_first else None, embed_roots=embed_roots,
-                library_policy=library_policy, same_tree_note=same_tree_note)
+            # the first view, which the page shows as pending, may read a twin's rendered listing
+            # before nvdisasm's own pass checked it; the final artifact below waits for that check
+            # the checks the view's renderings start stop with the build (toolbox.op_cancel)
+            with toolbox.op_cancel(cancel), nvtools.provisional_twin_listings():
+                art_i = _parts_view_artifact(
+                    r_emit, sc_path, oc_path, kernel=name, arch=arch, ptxas_opt=opt_ptxas, ptx_path=retained_ptx,
+                    ptx_link=(proof_link, shadow), roots=(shadow, _root, proof_link), lineinfo_mode=lineinfo_mode,
+                    lineinfo_files=lineinfo_files, max_library_files=max_library_files,
+                    max_library_bytes=max_library_bytes, first_function=parts_first,
+                    on_partial=_publish if parts_first else None, embed_roots=embed_roots,
+                    library_policy=library_policy, same_tree_note=same_tree_note)
             if art_i is None:
                 return
+            if nv_preview is not None:
+                nv_preview.check(r_emit, art_i, sc_path)
             _publish(art_i)
+            with toolbox.op_cancel(cancel):          # the view is out: check its renderings now
+                nvtools.start_twin_checks(sc_path, oc_path)
         # a build that proves nothing: the source as written is the SASS shown, compiled once
         no_proof = verbatim or quick
         if no_proof:
@@ -681,7 +717,8 @@ def build_artifact(src_path: str, arch: str = "sm_89", opt_ptxas: str = "-O3", w
                                      linked_split=linked_split,
                                      verbatim=verbatim, quick=quick,
                                      compiled_original=phase_a[0] if phase_a else None,
-                                     original_ready=original_ready, original_listed=original_listed)
+                                     original_ready=original_ready, original_listed=original_listed,
+                                     **({"preview": nv_preview} if nv_preview is not None else {}))
         if on_verdict is not None and verify_identity and not (cancel is not None and cancel()):
             # the same three facts the artifact below carries; a cancelled build tells none
             with contextlib.suppress(Exception):
@@ -768,6 +805,10 @@ def build_artifact(src_path: str, arch: str = "sm_89", opt_ptxas: str = "-O3", w
             return nvtools.by_function(ptx_fut.result()[1])
         funcs, equiv, library_files, library_index = {}, None, [], []
         if compiled:
+            # a twin listing rendered for the first view becomes final here: nvdisasm's own pass must
+            # have checked it, and one it replaced or could not check is said
+            with toolbox.op_cancel(cancel):         # a check started here stops with the build
+                notes.extend(nvtools.settle_twin_listings(oc, sc))
             # verbatim and quick: split.cubin is a byte copy of orig.cubin, so one listing serves
             # both sides (over 1 MiB nothing derives the second listing from the first, and nvdisasm
             # would list the same bytes again)
@@ -1538,7 +1579,7 @@ class PhasedBuild:
     """Phase A and phase B of one source, sharing one proof link and the adoption record."""
     _OWN_KWARGS = frozenset(("adopt_original", "cancel", "on_parts_view", "on_orig_cubin", "verify_identity",
                              "proof_link", "parts_first", "on_orig_failed", "on_verdict",
-                             "linked_split", "original_listed"))
+                             "linked_split", "original_listed", "preview"))
     _PHASE_A_KWARGS = frozenset(("want_ptx",))
     # the build keywords phase A's compile and its failure artifact read; the rest (the split's and
     # the proof's) are phase B's alone
@@ -1548,6 +1589,8 @@ class PhasedBuild:
     _FAILURE_KWARGS = frozenset(("arch", "opt_ptxas", "project_root", "nvcc_flags", "defines",
                                  "lineinfo_mode", "lineinfo_files"))
     deps_hint = on_parts_view = on_orig_cubin = original = external_cancel = parts_first = None
+    # build_artifact's preview: the serve sets it for a split-first build the page shows whole
+    preview = False
     # on_verdict(verdict): phase B's identity proof returned (build_artifact)
     on_verdict = None
     # on_orig_failed(): phase B's original-side compile failed by nvcc's own exit (split-first)
@@ -1783,7 +1826,8 @@ class PhasedBuild:
         return build_artifact(self.src_path, adopt_original=adopt, cancel=cancel, **extra,
                               on_parts_view=self.on_parts_view, on_orig_cubin=self._fire_orig_cubin,
                               on_orig_failed=self._fire_orig_failed, on_verdict=self.on_verdict,
-                              proof_link=self._proof_link, parts_first=self.parts_first, **self.kw)
+                              proof_link=self._proof_link, parts_first=self.parts_first,
+                              preview=self.preview, **self.kw)
 
     def claim_linked_split(self, until) -> bool:
         """The upgrade's, before it cancels the manual side build: wait for a split compile

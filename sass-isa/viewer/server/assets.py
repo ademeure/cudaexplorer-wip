@@ -339,6 +339,10 @@ def api_archs(app, _q: str = "") -> dict:
             "assets": assets,
             "suppressed": suppressed,
             "status": proof.get("status"),
+            # corpus_checked: this host re-hashed the corpus.
+            "attestation": (
+                dict(headline, corpus_checked=EV._attest_corpus_checked(app, a))
+                if (headline := EV._arch_attest_headline(attest_obj)) else None),
             **({"caveats": _ARCH_CAVEATS[a]} if a in _ARCH_CAVEATS else {}),
         })
     payload = {"ok": True, "current": app.arch, "archs": entries,

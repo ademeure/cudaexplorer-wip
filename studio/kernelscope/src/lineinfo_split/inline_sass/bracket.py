@@ -20,8 +20,8 @@ The close capture issues D cycles after the last row's issue less the start's: D
 the stalls from the last body row to the close capture (the last row's and the close block's NOP's), which the
 scheduler sets. Each capture issues behind a NOP, because a clock read issued one cycle after a stall-1 row that
 waits on its operand reads reports the cycle without that wait, while every later row pays it, and one right after
-an IMAD.HI or WIDE escapes the hold it puts on the next row (fip-followup, the first on RTX PRO 6000 and the second
-on L4 at stall 1, docs/research/FORUM_ISSUE_RESULTS.md "A clock read right after a held row"). The start capture's
+an IMAD.HI or WIDE escapes the hold it puts on the next row (the first measured on RTX PRO 6000 and the second
+on L4 at stall 1). The start capture's
 NOP is the open block's own, and the body's last row is ptxas's, which can be such a row. So the count leaves out
 the last row's stall, as the basis says, but keeps any time the hardware adds after it: an operand wait, a hold, or
 the wait for a variable-latency result, on which the NOP waits as the capture does. The proof takes the NOP as part
@@ -177,8 +177,7 @@ def close_rows(line: int, start: str, count: str, sub: int = OPEN_STALL) -> List
     """``sub``: D, the open capture's stall plus the stalls from the last body row to the close capture, the NOP's
     included (the driver's second pass sets it). The capture issues behind a NOP that waits as it does, so a body
     whose last row is a stall-1 row that waited on its operand reads, or an IMAD.HI or WIDE that holds the next row,
-    has that time in its count: a clock read right after such a row reports the cycle without it
-    (docs/research/FORUM_ISSUE_RESULTS.md). The
+    has that time in its count: a clock read right after such a row reports the cycle without it. The
     close capture waits on every scoreboard, as the open one does, so the count holds the body's variable-latency
     work until its results are in: the author of a ``__clk__`` block cannot add that wait, unlike in a
     hand-written ``__sass__`` block."""

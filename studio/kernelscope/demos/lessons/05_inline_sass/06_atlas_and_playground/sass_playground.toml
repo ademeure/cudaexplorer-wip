@@ -1,0 +1,15 @@
+# Launch plan for sass_playground (the lesson's plan): one warp. fv and iv
+# are the values the block reads: edit them here and run again, no rebuild.
+# f and u hold ten result slots per lane (lane 0 first); mem is what $g
+# points at.
+grid = [1, 1, 1]
+block = [32, 1, 1]
+
+[args]
+# $a   $b     $zero $nzero $inf $qnan $den
+fv = [1.5, -2.25, 0.0, -0.0, inf, nan, 1.401298464324817e-45]
+# $big      $imax       $imin       $beef       $m1         $three
+iv = [16777217, 2147483647, 2147483648, 3735928559, 4294967295, 3]
+f = { fill = "zero", n = 320 }       # $f0..$f9 of lanes 0..31
+u = { fill = "zero", n = 320 }       # $u0..$u9 of lanes 0..31
+mem = { fill = "seq", n = 64 }       # mem[i] = i

@@ -1,0 +1,331 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "A/B values of two versions, side by side: compare and comparison_get",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "compare {a, b}: SASS rows aligned across two versions (match tiers exact, anchored)",
+    "why versions, not two kernels: compare pairs functions by name",
+    "structural-only compare (trace_a and trace_b: none)",
+    "values per aligned row, projected from each version's CUDA trace",
+    "summary.first_divergence (lane, values, source line)",
+    "comparison_get: pages, changed_only, format json (the row metric), series",
+    "comparability and caveats",
+    "contrast: run {compare, ref: a version} and trace_diff",
+    "project_build {files}: the edit as a new version, ids passed with $from"
+  ],
+  "hardware": [
+    "FMNMX: f32 min/max with an immediate",
+    "symmetric int8 quantization ([-127, 127])"
+  ],
+  "steps": [
+    {
+      "id": "trace_a",
+      "what": "a CUDA trace of version A (the -127 clamp): every sub-expression's value on the 32 lanes of warp 0",
+      "tool": "trace",
+      "args": {
+        "function": "quantize_i8"
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/threads",
+          "equals": 32
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/records",
+          "/kernels/0/threads",
+          "/kernels/0/warp",
+          "/kernels/0/overflow"
+        ]
+      }
+    },
+    {
+      "id": "edit_b",
+      "what": "version B: this file posted with the clamp widened to -128 (one edit) and built",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "fminf(fmaxf(v, -127.f), 127.f);    // symmetric: -127 .. 127",
+                "new": "fminf(fmaxf(v, -128.f), 127.f);    // all of int8: -128 .. 127"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/verified",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/version_id",
+          "/write_back",
+          "/kernels/0/registers"
+        ]
+      }
+    },
+    {
+      "id": "trace_b",
+      "what": "the same CUDA trace of version B",
+      "tool": "trace",
+      "args": {
+        "function": "quantize_i8"
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/threads",
+          "equals": 32
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/records",
+          "/kernels/0/threads"
+        ]
+      }
+    },
+    {
+      "id": "compare",
+      "what": "compare {a, b}: the two versions' SASS aligned row by row, each row's values A against B; the changed rows",
+      "tool": "compare",
+      "args": {
+        "a": {
+          "$from": "trace_a",
+          "at": "/kernels/0/version_id"
+        },
+        "b": {
+          "$from": "trace_b",
+          "at": "/kernels/0/version_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/summary/first_divergence/lane",
+          "equals": 3
+        },
+        {
+          "at": "/summary/cells_different",
+          "equals": 3
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/value_mode",
+          "/summary",
+          "/rows_page",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "structural",
+      "what": "the same compare with no traces (trace_a/trace_b: none): the SASS alignment alone",
+      "tool": "compare",
+      "args": {
+        "a": {
+          "$from": "trace_a",
+          "at": "/kernels/0/version_id"
+        },
+        "b": {
+          "$from": "trace_b",
+          "at": "/kernels/0/version_id"
+        },
+        "trace_a": "none",
+        "trace_b": "none"
+      },
+      "expect": [
+        {
+          "at": "/value_mode",
+          "equals": "structural-only"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/value_mode",
+          "/summary/rows_with_values",
+          "/summary/rows_unobserved",
+          "/summary/comparability",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "rows",
+      "what": "comparison_get: every aligned row, not only the changed ones (a page of 20)",
+      "tool": "comparison_get",
+      "args": {
+        "comparison": {
+          "$from": "compare",
+          "at": "/comparison_id"
+        },
+        "changed_only": false,
+        "limit": 20
+      },
+      "expect": [
+        {
+          "at": "/rows_page/count",
+          "equals": 20
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "row_json",
+      "what": "comparison_get format json: row 12's metric in full, and the comparison's caveats and notes",
+      "tool": "comparison_get",
+      "args": {
+        "comparison": {
+          "$from": "compare",
+          "at": "/comparison_id"
+        },
+        "changed_only": false,
+        "offset": 12,
+        "limit": 1,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/rows/0/tier",
+          "equals": "anchored"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/rows/0/tier",
+          "/rows/0/a_sass",
+          "/rows/0/b_sass",
+          "/rows/0/provenance",
+          "/rows/0/text_changed",
+          "/rows/0/values_changed",
+          "/rows/0/metric/relation",
+          "/rows/0/metric/common",
+          "/rows/0/metric/equal",
+          "/rows/0/metric/different",
+          "/rows/0/metric/changed_lanes",
+          "/rows/0/metric/max_abs",
+          "/rows/0/metric/pearson",
+          "/rows/0/metric/slope",
+          "/rows/0/metric/intercept",
+          "/next_offset",
+          "/head/caveats",
+          "/head/notes",
+          "/head/functions"
+        ]
+      }
+    },
+    {
+      "id": "series",
+      "what": "comparison_get series: every value series of both sides, by source line",
+      "tool": "comparison_get",
+      "args": {
+        "comparison": {
+          "$from": "compare",
+          "at": "/comparison_id"
+        },
+        "series": true
+      },
+      "expect": [
+        {
+          "at": "/series_page/total",
+          "min": 2
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "verdict",
+      "what": "run {compare: true, ref: A}: the verdict over the whole output",
+      "tool": "run",
+      "args": {
+        "function": "quantize_i8",
+        "compare": true,
+        "ref": {
+          "$from": "trace_a",
+          "at": "/kernels/0/version_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "fail"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/verdict/reasons",
+          "/verdict/evaluated/q",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "trace_diff",
+      "what": "trace_diff of the two traces: per thread, per sub-expression",
+      "tool": "trace_diff",
+      "args": {
+        "a": {
+          "$from": "trace_a",
+          "at": "/kernels/0/id"
+        },
+        "b": {
+          "$from": "trace_b",
+          "at": "/kernels/0/id"
+        },
+        "store": false,
+        "threads": 4
+      },
+      "expect": [
+        {
+          "at": "/threads_diverged",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "restore",
+      "what": "put version A back: this file's own text posted and built, so the target matches the file",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/verified",
+          "equals": true
+        }
+      ]
+    }
+  ]
+}

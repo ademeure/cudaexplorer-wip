@@ -1,0 +1,49 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "bn_per_channel"
+   },
+   "b": {
+    "function": "bn_grid_sync"
+   },
+   "bench": {
+    "benchtime": 0.3,
+    "l2_start": "warm",
+    "launches": 32
+   },
+   "gpu_type": "L4",
+   "outputs": "each"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 20.08800022304058,
+  "/b/median_us": 7.727999938651919,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "ran",
+  "/timing/call": "INCONCLUSIVE",
+  "/timing/delta_pct": -60.68064742161491,
+  "/timing/launch_differs": [
+   "grid"
+  ],
+  "/timing/noise_pct": 1.4645601867363243,
+  "/timing/why": "side a and b had nothing to check (no expected outputs in its plan): a time only counts when the result behind it was checked; give the plan [expected], or use outputs: \"same\" when both kernels share their buffers",
+  "/timing/why_code": "pair_outputs_unchecked",
+  "/timing/why_codes": [
+   "pair_outputs_unchecked",
+   "pair_work_differs"
+  ]
+ },
+ "step": "bn_check_pair",
+ "what": "the grid barrier against one CTA per channel at the check shape in one dispatch, 32 chained launches a sample from a warm L2; no call, because bn_grid_sync's scratch buffer part makes the work differ and neither plan has [expected]"
+}

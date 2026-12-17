@@ -1,0 +1,7 @@
+# the bulk split-K by opcode: one UBLKRED, its proxy fence, its bulk-group wait
+# sass_range {"function": "splitk_bulk", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 240, both included (the UI's #1 -> #241) · 241 insns + 6 labels · 596 stall cy · SB waits 17 global load · 27 other (6 with no earlier setter) · 1 DEPBAR · bank +29 cy on 23 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FFMA 60 · IADD 25 · IMAD.WIDE 20 · LEA 17 · LDG.E.128.CONSTANT 15 · LDG.E.CONSTANT 15 · LEA.HI.X 15 · BRA 7 · LDC.64 5 · LDCU.64 5 · LOP3.LUT 5 · CS2R 4 · IADD.64 4 · ISETP.NE.U32.AND 4 · LDCU 4 · PLOP3.LUT 3 · S2UR 3 · EXIT 2 · LDC 2 · S2R 2 · UMOV 2 · BAR.SYNC.DEFER_BLOCKING 1 · BRA.U 1 · BRA.U.ANY 1 · DEPBAR.LE 1 · ELECT 1 · FENCE.VIEW.ASYNC.S 1 · HFMA2 1 · ISETP.GE.U32.AND 1 · ISETP.GT.U32.AND 1 · MEMBAR.ALL.CTA 1 · MOV 1 · SHF.L.U32 1 · SHF.L.U64.HI 1 · SHF.R.S32.HI 1 · STS.128 1 · UBLKRED.G.S.ADD.F32.RN 1 · UIMAD 1 · UIMAD.WIDE.U32 1 · UISETP.GE.AND 1 · ULEA 1 · UTMACMDFLUSH 1 · VIMNMX.S32 1

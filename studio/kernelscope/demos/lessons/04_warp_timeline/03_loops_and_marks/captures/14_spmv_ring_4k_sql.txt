@@ -1,0 +1,7 @@
+# warp 16 under the 4 KiB ring: all 37 firings, numbered 0 to 36
+# ktime_query {"function": "csr_spmv", "run_id": "rn_3e4dd98cdc8f9aed25d2a0e9", "sql": "SELECT p.pc, p.loop, s.mark, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med_wait, max(s.wait) AS max_wait, t.n AS trips, t.wait AS sum_wait FROM stamps s JOIN points p ON p.id = s.point LEFT JOIN loop_totals t ON t.warp = s.warp AND t.point = s.point WHERE s.warp = 16 AND p.pc IN ('0x2b0', '0x300') GROUP BY p.pc, s.mark ORDER BY p.pc, min(s.fire)"}
+# recorded 2026-10-16 (sm_120a build)
+
+pc	loop	mark	kept	iter_lo	iter_hi	med_wait	max_wait	trips	sum_wait
+0x2b0	ring	ring	37	0	36	834	1292	37	31326
+0x300	ring	ring	37	0	36	329	1092	37	13018

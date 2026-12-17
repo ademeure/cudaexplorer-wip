@@ -1,0 +1,41 @@
+# Launch plan for splitk_atomic (docs/LAUNCH_PLAN.md). splitk_atomic and splitk_bulk have
+# the same parameters and the same plan. y += x W, f32, with W K x N row-major
+# (n4 = N / 4 float4s per row), cut into K / ks slices. One CTA per (1024
+# columns, slice): grid (N / 1024, K / ks). y starts at zero and every launch
+# adds into it, so the checked launch starts from zeros and the timed
+# launches keep adding (the time is the same).
+#   check (the default shape): K = 512 in slices of 16 (32 CTAs per column
+#     block), N = 8192; y is read back whole.
+#   deep: K = 4096 in slices of 128, 256 CTAs, 128 MB of W.
+#   shallow: K = 4096 in slices of 4, 8192 CTAs, 1024 additions per y element.
+grid = "(n4 / 256, K / ks, 1)"
+block = 256
+atol = 1e-3
+rtol = 1e-5
+readback = { y = 8192 }
+saved = { y = 8192 }          # the .h5 keeps every y read back, which h5_diff compares
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+K = 512
+n4 = 2048                                     # N = 8192 columns
+ks = 16
+
+[args]
+W = { fill = "randn", n = "K * n4 * 4", seed = 2 }   # floats
+x = { fill = "randn", n = "K", seed = 3 }
+y = { fill = "zero", n = "n4 * 4" }
+n4 = "n4"
+ks = "ks"
+
+[shapes.check]
+K = 512
+
+[shapes.deep]
+K = 4096
+ks = 128
+
+[shapes.shallow]
+K = 4096
+ks = 4

@@ -1,0 +1,544 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Memory and branches in a block, from 128-bit loads to a loop that exits",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "in_64 pointers and $p.64 addresses",
+    "LDG.E.128 / STG.E.128 into Q groups",
+    "desc[AUTO]: materialized vs reused (desc_ur, desc_materialized)",
+    "alias binders in(v = x[i]), out(o = y[i]), inout(w = h[i])",
+    "widths _64 / _128 and $v.x..w",
+    "scratch predicates VP_keep and UVP_bit",
+    "guarded rows (@VP_off, @!VP_keep) and rows that set predicates",
+    "block-local labels: forward branch and back-edge loop",
+    "BRA.U on a uniform predicate, R2UR into a uniform scratch register",
+    "EXIT in a block (the automatic fence)",
+    "control-flow refusals: unreachable row, label outside the block",
+    "block trace refuses an EXIT block",
+    "A/B kernels in one file + run {same_as}"
+  ],
+  "hardware": [
+    "the memory descriptor: a uniform register pair every global load and store names (sm_90 and newer)",
+    "LDG.E.128.CONSTANT: nvcc's read-only load for a const __restrict__ pointer",
+    "uniform datapath: UR registers and UP predicates, one value per warp",
+    "an EXIT ends the thread: later stores never run"
+  ],
+  "steps": [
+    {
+      "id": "ptr_bind",
+      "what": "the pointer kernel's dry run: four pointers in register pairs, three quads of scratch, and the descriptor the block has to make for itself",
+      "tool": "inline_sass",
+      "args": {
+        "function": "bias_residual_sass_ptr",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/function",
+          "equals": "bias_residual_sass_ptr"
+        },
+        {
+          "at": "/instances/0/block",
+          "equals": 0
+        },
+        {
+          "at": "/instances/0/desc_materialized",
+          "equals": true
+        },
+        {
+          "at": "/instances/0/rows/0/sass",
+          "equals": "LDCU.64 UR0, c[0x0][0x358]"
+        },
+        {
+          "at": "/instances/0/binders/$px/width",
+          "equals": 64
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/binders",
+          "/instances/0/mapping",
+          "/instances/0/pool_source",
+          "/instances/0/desc_ur",
+          "/instances/0/desc_materialized",
+          "/instances/0/rows",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "ptr_patch",
+      "what": "the pointer kernel's patch, verified before the reply: the count grows from 16 to 22",
+      "tool": "inline_sass",
+      "args": {
+        "function": "bias_residual_sass_ptr",
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        },
+        {
+          "at": "/instances/0/regcount_after",
+          "equals": 22
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/regcount",
+          "/instances/0/regcount_after",
+          "/schedule_verdict/line",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "ptr_sass",
+      "what": "the pointer kernel patched: the inserted LDCU.64 of the descriptor, three 128-bit loads, eight FADDs and two 128-bit stores",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "bias_residual_sass_ptr",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bias_cuda",
+      "what": "bias_residual_cuda: the digests of y and h",
+      "tool": "run",
+      "args": {
+        "function": "bias_residual_cuda",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "ptr_same_as",
+      "what": "the pointer kernel held to bias_residual_cuda's y and h bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "bias_residual_sass_ptr",
+        "detail": "standard",
+        "same_as": {
+          "$from": "bias_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "alias_bind",
+      "what": "the alias kernel's dry run: alias binders as 128-bit quads, and desc[AUTO] reusing the function's own descriptor",
+      "tool": "inline_sass",
+      "args": {
+        "function": "bias_residual_sass_alias",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/block",
+          "equals": 1
+        },
+        {
+          "at": "/instances/0/desc_materialized",
+          "equals": false
+        },
+        {
+          "at": "/instances/0/desc_ur",
+          "equals": 8
+        },
+        {
+          "at": "/instances/0/binders/$v/width",
+          "equals": 128
+        },
+        {
+          "at": "/instances/0/binders/$w/role",
+          "equals": "inout"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/binders",
+          "/instances/0/mapping",
+          "/instances/0/pool_source",
+          "/instances/0/desc_ur",
+          "/instances/0/desc_materialized",
+          "/instances/0/rows",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "alias_patch",
+      "what": "the alias kernel's patch, verified before the reply: the count grows from 26 to 30",
+      "tool": "inline_sass",
+      "args": {
+        "function": "bias_residual_sass_alias",
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/regcount",
+          "/instances/0/regcount_after",
+          "/schedule_verdict/line",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "alias_sass",
+      "what": "the alias kernel patched: nvcc's loads before the block, its stores after, and the block's LDG on the function's own descriptor",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "bias_residual_sass_alias",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "alias_same_as",
+      "what": "the alias kernel held to bias_residual_cuda's y and h bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "bias_residual_sass_alias",
+        "detail": "standard",
+        "same_as": {
+          "$from": "bias_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "leaky_bind",
+      "what": "leaky_relu_sass's dry run: VP_keep becomes P0, and the guard @!VP_keep becomes @!P0",
+      "tool": "inline_sass",
+      "args": {
+        "function": "leaky_relu_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/block",
+          "equals": 2
+        },
+        {
+          "at": "/instances/0/pool_source/VP_keep",
+          "equals": "entry"
+        },
+        {
+          "at": "/instances/0/rows/2/sass",
+          "equals": "@!P0 FMUL R7, R2, R4"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/binders",
+          "/instances/0/mapping",
+          "/instances/0/pool_source",
+          "/instances/0/rows",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "leaky_patch",
+      "what": "leaky_relu_sass's patch, verified before the reply: the count stays at 10",
+      "tool": "inline_sass",
+      "args": {
+        "function": "leaky_relu_sass",
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/regcount",
+          "/schedule_verdict/line",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "leaky_cuda",
+      "what": "leaky_relu_cuda: the digest of y",
+      "tool": "run",
+      "args": {
+        "function": "leaky_relu_cuda",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "leaky_same_as",
+      "what": "leaky_relu_sass held to leaky_relu_cuda's y bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "leaky_relu_sass",
+        "detail": "standard",
+        "same_as": {
+          "$from": "leaky_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "powi_bind",
+      "what": "masked_powi_sass's dry run: the predicates, the uniform loop counter, and the labels turned into branch distances",
+      "tool": "inline_sass",
+      "args": {
+        "function": "masked_powi_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/block",
+          "equals": 3
+        },
+        {
+          "at": "/instances/0/pool_source/UV_p",
+          "equals": "entry"
+        },
+        {
+          "at": "/instances/0/rows/6/sass",
+          "equals": "BRA.U !UP0, 0x20"
+        },
+        {
+          "at": "/instances/0/rows/11/sass",
+          "equals": "BRA.U UP0, -0x60"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/binders",
+          "/instances/0/mapping",
+          "/instances/0/pool_source",
+          "/instances/0/released",
+          "/instances/0/auto_released",
+          "/instances/0/rows",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "powi_marker_loop",
+      "what": "masked_powi_sass's marker loop: the block holds an EXIT, so its marker code is fenced (MEMBAR.SC.CTA at both ends)",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "masked_powi_sass",
+        "rows": [
+          15,
+          34
+        ],
+        "format": "text"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "powi_patch",
+      "what": "masked_powi_sass's patch, verified before the reply: the count stays at 10",
+      "tool": "inline_sass",
+      "args": {
+        "function": "masked_powi_sass",
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/regcount",
+          "/schedule_verdict/line",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "powi_sass",
+      "what": "masked_powi_sass patched: the guarded EXIT, R2UR, and the loop with its two BRA.U as nvdisasm labels them",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "masked_powi_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "powi_cuda",
+      "what": "masked_powi_cuda (a masked thread returns): the digest of y",
+      "tool": "run",
+      "args": {
+        "function": "masked_powi_cuda",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "powi_same_as",
+      "what": "masked_powi_sass, whose masked threads EXIT inside the block, held to masked_powi_cuda's y bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "masked_powi_sass",
+        "detail": "standard",
+        "same_as": {
+          "$from": "powi_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "powi_trace_exit",
+      "what": "a block trace of masked_powi_sass's block (block 3): refused, because an exiting thread never reaches the out-probes",
+      "tool": "trace",
+      "args": {
+        "function": "masked_powi_sass",
+        "scope": "block",
+        "blocks": [
+          3
+        ]
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "trace_ref"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error"
+        ]
+      }
+    }
+  ]
+}

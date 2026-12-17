@@ -1,0 +1,665 @@
+{
+ "call": {
+  "args": {
+   "detail": "full",
+   "function": "block_sum_racy",
+   "gpu_type": "L4",
+   "sanitize": {
+    "tool": "racecheck"
+   },
+   "shape": "small",
+   "wait_s": 120
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/sanitizer/error_count": 6,
+  "/sanitizer/faults": [
+   {
+    "access": "read",
+    "address": null,
+    "also_at": [
+     {
+      "function": "block_sum_racy",
+      "pc_offset": 736,
+      "source": null
+     }
+    ],
+    "block": null,
+    "detail": null,
+    "function": "tree_then_tail(float *)",
+    "kind": "Race reported between Read access at tree_then_tail(float *)+0x1e0 in sanitizers.cu:437",
+    "lines": [
+     "and Write access at block_sum_racy+0x2e0 in sanitizers.cu:472 [2048 hazards]"
+    ],
+    "pc_offset": 480,
+    "sass": {
+     "addr": 480,
+     "context": [
+      {
+       "addr": 432,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 27,
+       "line": 289,
+       "split_line": 477,
+       "text": "ISETP.NE.AND P2, PT, R2, RZ, PT"
+      },
+      {
+       "addr": 448,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 28,
+       "line": 256,
+       "split_line": 418,
+       "text": "FADD R3, RZ, R3"
+      },
+      {
+       "addr": 464,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 29,
+       "line": 256,
+       "split_line": 418,
+       "text": "FADD R3, R3, R6"
+      },
+      {
+       "addr": 480,
+       "fault": true,
+       "file": "sanitizers.cu",
+       "idx": 30,
+       "line": 267,
+       "split_line": 437,
+       "text": "@!P1 LDS R6, [R2.X4+0x200]"
+      },
+      {
+       "addr": 496,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 31,
+       "line": 256,
+       "split_line": 418,
+       "text": "FADD R3, R3, R8"
+      },
+      {
+       "addr": 512,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 32,
+       "line": 256,
+       "split_line": 418,
+       "text": "FADD R3, R3, R10"
+      },
+      {
+       "addr": 528,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 33,
+       "line": 256,
+       "split_line": 418,
+       "text": "FADD R3, R3, R12"
+      }
+     ],
+     "file": "sanitizers.cu",
+     "func": "block_sum_racy",
+     "idx": 30,
+     "line": 267,
+     "split_line": 437,
+     "text": "@!P1 LDS R6, [R2.X4+0x200]"
+    },
+    "size_bytes": null,
+    "source": {
+     "file": "sanitizers.cu",
+     "line": 267,
+     "split_line": 437
+    },
+    "space": null,
+    "thread": null
+   },
+   {
+    "access": "read",
+    "address": null,
+    "also_at": [
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 1200,
+      "source": null
+     },
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 1264,
+      "source": null
+     }
+    ],
+    "block": null,
+    "detail": null,
+    "function": "tree_then_tail(float *)",
+    "kind": "Race reported between Read access at tree_then_tail(float *)+0x4d0 in sanitizers.cu:461",
+    "lines": [
+     "and Write access at tree_then_tail(float *)+0x4b0 in sanitizers.cu:459 [496 hazards]",
+     "and Write access at tree_then_tail(float *)+0x4f0 in sanitizers.cu:462 [496 hazards]"
+    ],
+    "pc_offset": 1232,
+    "sass": {
+     "addr": 1232,
+     "context": [
+      {
+       "addr": 1184,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 74,
+       "line": 276,
+       "split_line": 459,
+       "text": "FADD R3, R3, R4"
+      },
+      {
+       "addr": 1200,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 75,
+       "line": 276,
+       "split_line": 459,
+       "text": "STS [R2.X4], R3"
+      },
+      {
+       "addr": 1216,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 76,
+       "line": 277,
+       "split_line": 462,
+       "text": "LDS R4, [R2.X4]"
+      },
+      {
+       "addr": 1232,
+       "fault": true,
+       "file": "sanitizers.cu",
+       "idx": 77,
+       "line": 277,
+       "split_line": 461,
+       "text": "LDS R5, [R2.X4+0x4]"
+      },
+      {
+       "addr": 1248,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 78,
+       "line": 277,
+       "split_line": 462,
+       "text": "FADD R5, R4, R5"
+      },
+      {
+       "addr": 1264,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 79,
+       "line": 277,
+       "split_line": 462,
+       "text": "STS [R2.X4], R5"
+      },
+      {
+       "addr": 1280,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 80,
+       "line": 277,
+       "split_line": 462,
+       "text": "BSYNC B0"
+      }
+     ],
+     "file": "sanitizers.cu",
+     "func": "block_sum_racy",
+     "idx": 77,
+     "line": 277,
+     "split_line": 461,
+     "text": "LDS R5, [R2.X4+0x4]"
+    },
+    "size_bytes": null,
+    "source": {
+     "file": "sanitizers.cu",
+     "line": 277,
+     "split_line": 461
+    },
+    "space": null,
+    "thread": null
+   },
+   {
+    "access": "read",
+    "address": null,
+    "also_at": [
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 1136,
+      "source": null
+     },
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 1200,
+      "source": null
+     }
+    ],
+    "block": null,
+    "detail": null,
+    "function": "tree_then_tail(float *)",
+    "kind": "Race reported between Read access at tree_then_tail(float *)+0x490 in sanitizers.cu:458",
+    "lines": [
+     "and Write access at tree_then_tail(float *)+0x470 in sanitizers.cu:456 [480 hazards]",
+     "and Write access at tree_then_tail(float *)+0x4b0 in sanitizers.cu:459 [480 hazards]"
+    ],
+    "pc_offset": 1168,
+    "sass": {
+     "addr": 1168,
+     "context": [
+      {
+       "addr": 1120,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 70,
+       "line": 275,
+       "split_line": 456,
+       "text": "FADD R9, R4, R9"
+      },
+      {
+       "addr": 1136,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 71,
+       "line": 275,
+       "split_line": 456,
+       "text": "STS [R2.X4], R9"
+      },
+      {
+       "addr": 1152,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 72,
+       "line": 276,
+       "split_line": 459,
+       "text": "LDS R3, [R2.X4]"
+      },
+      {
+       "addr": 1168,
+       "fault": true,
+       "file": "sanitizers.cu",
+       "idx": 73,
+       "line": 276,
+       "split_line": 458,
+       "text": "LDS R4, [R2.X4+0x8]"
+      },
+      {
+       "addr": 1184,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 74,
+       "line": 276,
+       "split_line": 459,
+       "text": "FADD R3, R3, R4"
+      },
+      {
+       "addr": 1200,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 75,
+       "line": 276,
+       "split_line": 459,
+       "text": "STS [R2.X4], R3"
+      },
+      {
+       "addr": 1216,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 76,
+       "line": 277,
+       "split_line": 462,
+       "text": "LDS R4, [R2.X4]"
+      }
+     ],
+     "file": "sanitizers.cu",
+     "func": "block_sum_racy",
+     "idx": 73,
+     "line": 276,
+     "split_line": 458,
+     "text": "LDS R4, [R2.X4+0x8]"
+    },
+    "size_bytes": null,
+    "source": {
+     "file": "sanitizers.cu",
+     "line": 276,
+     "split_line": 458
+    },
+    "space": null,
+    "thread": null
+   },
+   {
+    "access": "read",
+    "address": null,
+    "also_at": [
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 1072,
+      "source": null
+     },
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 1136,
+      "source": null
+     }
+    ],
+    "block": null,
+    "detail": null,
+    "function": "tree_then_tail(float *)",
+    "kind": "Race reported between Read access at tree_then_tail(float *)+0x450 in sanitizers.cu:455",
+    "lines": [
+     "and Write access at tree_then_tail(float *)+0x430 in sanitizers.cu:453 [448 hazards]",
+     "and Write access at tree_then_tail(float *)+0x470 in sanitizers.cu:456 [448 hazards]"
+    ],
+    "pc_offset": 1104,
+    "sass": {
+     "addr": 1104,
+     "context": [
+      {
+       "addr": 1056,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 66,
+       "line": 274,
+       "split_line": 453,
+       "text": "FADD R7, R4, R7"
+      },
+      {
+       "addr": 1072,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 67,
+       "line": 274,
+       "split_line": 453,
+       "text": "STS [R2.X4], R7"
+      },
+      {
+       "addr": 1088,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 68,
+       "line": 275,
+       "split_line": 456,
+       "text": "LDS R4, [R2.X4]"
+      },
+      {
+       "addr": 1104,
+       "fault": true,
+       "file": "sanitizers.cu",
+       "idx": 69,
+       "line": 275,
+       "split_line": 455,
+       "text": "LDS R9, [R2.X4+0x10]"
+      },
+      {
+       "addr": 1120,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 70,
+       "line": 275,
+       "split_line": 456,
+       "text": "FADD R9, R4, R9"
+      },
+      {
+       "addr": 1136,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 71,
+       "line": 275,
+       "split_line": 456,
+       "text": "STS [R2.X4], R9"
+      },
+      {
+       "addr": 1152,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 72,
+       "line": 276,
+       "split_line": 459,
+       "text": "LDS R3, [R2.X4]"
+      }
+     ],
+     "file": "sanitizers.cu",
+     "func": "block_sum_racy",
+     "idx": 69,
+     "line": 275,
+     "split_line": 455,
+     "text": "LDS R9, [R2.X4+0x10]"
+    },
+    "size_bytes": null,
+    "source": {
+     "file": "sanitizers.cu",
+     "line": 275,
+     "split_line": 455
+    },
+    "space": null,
+    "thread": null
+   },
+   {
+    "access": "read",
+    "address": null,
+    "also_at": [
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 1008,
+      "source": null
+     },
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 1072,
+      "source": null
+     }
+    ],
+    "block": null,
+    "detail": null,
+    "function": "tree_then_tail(float *)",
+    "kind": "Race reported between Read access at tree_then_tail(float *)+0x410 in sanitizers.cu:452",
+    "lines": [
+     "and Write access at tree_then_tail(float *)+0x3f0 in sanitizers.cu:450 [384 hazards]",
+     "and Write access at tree_then_tail(float *)+0x430 in sanitizers.cu:453 [384 hazards]"
+    ],
+    "pc_offset": 1040,
+    "sass": {
+     "addr": 1040,
+     "context": [
+      {
+       "addr": 992,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 62,
+       "line": 273,
+       "split_line": 450,
+       "text": "FADD R5, R4, R5"
+      },
+      {
+       "addr": 1008,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 63,
+       "line": 273,
+       "split_line": 450,
+       "text": "STS [R2.X4], R5"
+      },
+      {
+       "addr": 1024,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 64,
+       "line": 274,
+       "split_line": 453,
+       "text": "LDS R4, [R2.X4]"
+      },
+      {
+       "addr": 1040,
+       "fault": true,
+       "file": "sanitizers.cu",
+       "idx": 65,
+       "line": 274,
+       "split_line": 452,
+       "text": "LDS R7, [R2.X4+0x20]"
+      },
+      {
+       "addr": 1056,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 66,
+       "line": 274,
+       "split_line": 453,
+       "text": "FADD R7, R4, R7"
+      },
+      {
+       "addr": 1072,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 67,
+       "line": 274,
+       "split_line": 453,
+       "text": "STS [R2.X4], R7"
+      },
+      {
+       "addr": 1088,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 68,
+       "line": 275,
+       "split_line": 456,
+       "text": "LDS R4, [R2.X4]"
+      }
+     ],
+     "file": "sanitizers.cu",
+     "func": "block_sum_racy",
+     "idx": 65,
+     "line": 274,
+     "split_line": 452,
+     "text": "LDS R7, [R2.X4+0x20]"
+    },
+    "size_bytes": null,
+    "source": {
+     "file": "sanitizers.cu",
+     "line": 274,
+     "split_line": 452
+    },
+    "space": null,
+    "thread": null
+   },
+   {
+    "access": "read",
+    "address": null,
+    "also_at": [
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 944,
+      "source": null
+     },
+     {
+      "function": "tree_then_tail(float *)",
+      "pc_offset": 1008,
+      "source": null
+     }
+    ],
+    "block": null,
+    "detail": null,
+    "function": "tree_then_tail(float *)",
+    "kind": "Race reported between Read access at tree_then_tail(float *)+0x3d0 in sanitizers.cu:449",
+    "lines": [
+     "and Write access at tree_then_tail(float *)+0x3b0 in sanitizers.cu:447 [256 hazards]",
+     "and Write access at tree_then_tail(float *)+0x3f0 in sanitizers.cu:450 [256 hazards]"
+    ],
+    "pc_offset": 976,
+    "sass": {
+     "addr": 976,
+     "context": [
+      {
+       "addr": 928,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 58,
+       "line": 272,
+       "split_line": 447,
+       "text": "FADD R3, R3, R4"
+      },
+      {
+       "addr": 944,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 59,
+       "line": 272,
+       "split_line": 447,
+       "text": "STS [R2.X4], R3"
+      },
+      {
+       "addr": 960,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 60,
+       "line": 273,
+       "split_line": 450,
+       "text": "LDS R4, [R2.X4]"
+      },
+      {
+       "addr": 976,
+       "fault": true,
+       "file": "sanitizers.cu",
+       "idx": 61,
+       "line": 273,
+       "split_line": 449,
+       "text": "LDS R5, [R2.X4+0x40]"
+      },
+      {
+       "addr": 992,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 62,
+       "line": 273,
+       "split_line": 450,
+       "text": "FADD R5, R4, R5"
+      },
+      {
+       "addr": 1008,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 63,
+       "line": 273,
+       "split_line": 450,
+       "text": "STS [R2.X4], R5"
+      },
+      {
+       "addr": 1024,
+       "fault": false,
+       "file": "sanitizers.cu",
+       "idx": 64,
+       "line": 274,
+       "split_line": 453,
+       "text": "LDS R4, [R2.X4]"
+      }
+     ],
+     "file": "sanitizers.cu",
+     "func": "block_sum_racy",
+     "idx": 61,
+     "line": 273,
+     "split_line": 449,
+     "text": "LDS R5, [R2.X4+0x40]"
+    },
+    "size_bytes": null,
+    "source": {
+     "file": "sanitizers.cu",
+     "line": 273,
+     "split_line": 449
+    },
+    "space": null,
+    "thread": null
+   }
+  ],
+  "/sanitizer/line_note": "file:line here is your source's line; split_line is the line of the build's split copy, which the tool's own text (kind, lines, raw_tail) still prints",
+  "/sanitizer/raw_tail": "========= COMPUTE-SANITIZER\n========= Error: Race reported between Read access at tree_then_tail(float *)+0x1e0 in sanitizers.cu:437\n=========     and Write access at block_sum_racy+0x2e0 in sanitizers.cu:472 [2048 hazards]\n========= \n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x4d0 in sanitizers.cu:461\n=========     and Write access at tree_then_tail(float *)+0x4b0 in sanitizers.cu:459 [496 hazards]\n=========     and Write access at tree_then_tail(float *)+0x4f0 in sanitizers.cu:462 [496 hazards]\n========= \n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x490 in sanitizers.cu:458\n=========     and Write access at tree_then_tail(float *)+0x470 in sanitizers.cu:456 [480 hazards]\n=========     and Write access at tree_then_tail(float *)+0x4b0 in sanitizers.cu:459 [480 hazards]\n========= \n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x450 in sanitizers.cu:455\n=========     and Write access at tree_then_tail(float *)+0x430 in sanitizers.cu:453 [448 hazards]\n=========     and Write access at tree_then_tail(float *)+0x470 in sanitizers.cu:456 [448 hazards]\n========= \n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x410 in sanitizers.cu:452\n=========     and Write access at tree_then_tail(float *)+0x3f0 in sanitizers.cu:450 [384 hazards]\n=========     and Write access at tree_then_tail(float *)+0x430 in sanitizers.cu:453 [384 hazards]\n========= \n========= Warning: Race reported between Read access at tree_then_tail(float *)+0x3d0 in sanitizers.cu:449\n=========     and Write access at tree_then_tail(float *)+0x3b0 in sanitizers.cu:447 [256 hazards]\n=========     and Write access at tree_then_tail(float *)+0x3f0 in sanitizers.cu:450 [256 hazards]\n========= \n========= RACECHECK SUMMARY: 6 hazards displayed (1 error, 5 warnings)\n",
+  "/sanitizer/status": "errors",
+  "/sanitizer_headline": "Race reported between Read access at @!P1 LDS R6, [R2.X4+0x200] (sanitizers.cu:267) (+5 more)"
+ },
+ "step": "racecheck_racy",
+ "what": "racecheck on A: one error and five warnings, each mapped to its SASS row and source line"
+}

@@ -1,0 +1,18 @@
+# Launch plan for router_v1_arrays, router_v2_registers and router_v3_capped
+# (the same inputs, so their outputs compare): 16384 tokens x 64 expert
+# logits, f32; each token keeps its 8 best experts (top_w their softmax
+# weights, top_e which).
+grid = "ceil_div(tokens, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+
+[dims]
+tokens = 16384
+
+[args]
+logits = { fill = "randn", n = "tokens * 64" }
+top_w = { fill = "zero", n = "tokens * 8" }
+top_e = { fill = "zero", n = "tokens * 8" }
+tokens = "tokens"

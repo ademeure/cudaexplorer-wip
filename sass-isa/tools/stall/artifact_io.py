@@ -856,17 +856,21 @@ def _left_out_roots() -> tuple:
     return _LEFT[1]
 
 
+#: The repository's test directories: tests/ and the release's extra-tests/.
+_TEST_DIRS = tuple(os.sep + name + os.sep for name in ("tests", "extra-tests"))
+
+
 def _left_out(path: str, roots: tuple) -> bool:
     return (path.startswith(roots) or os.path.basename(path) == "conftest.py"
-            or os.sep + "tests" + os.sep in path)
+            or any(d in path for d in _TEST_DIRS))
 
 
 def _in_scope(path: str) -> bool:
     """Whether code_identity names the module file ``path``: every file but those of the
-    left-out packages and the repo's tests (a ``tests`` directory or a ``conftest.py``). A file
-    is left out only when it is out both as written and with its links resolved, so a doubt
-    names it: naming a module costs a miss at most, and leaving out one a computation ran could
-    serve its old answers."""
+    left-out packages and the repo's tests (a ``tests`` or ``extra-tests`` directory, or a
+    ``conftest.py``). A file is left out only when it is out both as written and with its links
+    resolved, so a doubt names it: naming a module costs a miss at most, and leaving out one a
+    computation ran could serve its old answers."""
     roots = _left_out_roots()
     got = _SCOPE.get(path)
     if got is None:

@@ -1,0 +1,33 @@
+{
+ "call": {
+  "args": {
+   "function": "nvfp4_gemv_ffma",
+   "gpu_type": "RTX-PRO-6000",
+   "quick": true,
+   "shape": "big",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "every warp",
+   "captured": 2048,
+   "pct": 100.0,
+   "total": 2048
+  },
+  "/brief/headline": "scoreboard join at 0x520 (2 candidate producers) \u2014 median 14 cy exposed, last firing; 51 cy total from the producer's issue, 37 cy hidden under other work (16 of 16 wait points measured) \u2014 loops \"last\": 99.9% of warp life is in loop iterations this capture did not record (each loop point kept its l\u2026",
+  "/brief/top_waits": [
+   "ISETP.GE.AND P0, PT, R15, 0x10, PT (0x90) <- LDC R15, c[0x0][0x3b0] (line 339 of nvfp4.cu): median 101 cy, 0.0% of the median warp",
+   "LEA R12, P2, R16, UR8, 0x2 (0x230) <- LDCU.128 UR8, c[0x0][0x380] (line 344 of nvfp4.cu): median 21 cy, 0.0% of the median warp",
+   "FMUL R35, R35, R6.reuse (0x1330) <- LDC.64 R6, c[0x0][0x3a8] (line 355 of nvfp4.cu): median 16 cy, 0.0% of the median warp"
+  ],
+  "/brief/warp_lifetime_median_cy": 1293120.5
+ },
+ "step": "gemv_ffma_ktime",
+ "what": "the Warp Timeline of the CUDA-core GEMV at the big shape, for contrast"
+}

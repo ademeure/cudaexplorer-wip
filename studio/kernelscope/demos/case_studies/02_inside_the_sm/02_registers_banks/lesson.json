@@ -1,0 +1,786 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Where values live: registers, local memory and shared-memory banks",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "build reply: registers, stack_bytes, local_mem (dyn, note)",
+    "sass_range opcode counts",
+    "sass_provenance by line",
+    "named check plans with exact [expected]",
+    "run {same_as}",
+    "bench l2_start warm vs swept",
+    "sol",
+    "bench_pair outputs \"same\": one dispatch, one board",
+    "ktime top waits",
+    "sass_trace as u32 on address registers"
+  ],
+  "hardware": [
+    "registers have no addresses",
+    "local memory: a per-thread frame in device memory (LDL, STL)",
+    "compare-and-select insertion (FSETP, FSEL)",
+    "shared-memory banks (32 x 4 bytes)",
+    "32-way bank conflict",
+    "padding vs XOR swizzle (LOP3.LUT)",
+    "L2 vs DRAM roof"
+  ],
+  "steps": [
+    {
+      "id": "build",
+      "what": "the build reply: registers, stack frame and local memory per kernel, with the line that forced the array into memory",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels"
+        ]
+      }
+    },
+    {
+      "id": "topk_local_sass",
+      "what": "topk_local's opcodes: LDL and STL rows for best[]",
+      "tool": "sass_range",
+      "args": {
+        "function": "topk_local",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDL",
+          "min": 1
+        },
+        {
+          "at": "/opcodes/STL",
+          "min": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "topk_local_lines",
+      "what": "topk_local's rows per source line: which lines own the LDL and STL",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "topk_local",
+        "by": "line",
+        "opcodes": true,
+        "rows": false,
+        "format": "text"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "topk_local_check",
+      "what": "topk_local: the top 8 of 64 threads, exact against NumPy",
+      "tool": "run",
+      "args": {
+        "function": "topk_local",
+        "plan": "check",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "topk_regs_sass",
+      "what": "topk_regs' opcodes: compares and selects, no LDL or STL",
+      "tool": "sass_range",
+      "args": {
+        "function": "topk_regs",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/FSEL",
+          "min": 8
+        },
+        {
+          "at": "/insns",
+          "max": 90
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "topk_regs_check",
+      "what": "topk_regs: the same 512 values, exact",
+      "tool": "run",
+      "args": {
+        "function": "topk_regs",
+        "plan": "check",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "topk_local_vocab",
+      "what": "topk_local at the vocab shape (128 MB), from a swept L2, with sol",
+      "tool": "run",
+      "args": {
+        "function": "topk_local",
+        "bench": true,
+        "sol": {
+          "bytes": 136314880
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "topk_regs_vocab",
+      "what": "topk_regs at the vocab shape, held to topk_local's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "topk_regs",
+        "bench": true,
+        "sol": {
+          "bytes": 136314880
+        },
+        "detail": "standard",
+        "same_as": {
+          "$from": "topk_local_vocab",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us",
+          "/same_as",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "topk_vocab_pair",
+      "what": "registers against local memory at the vocab shape (128 MB) from DRAM, in one dispatch on one board, topk_regs held to topk_local's outputs",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "topk_local"
+        },
+        "b": {
+          "function": "topk_regs"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "topk_l2_pair",
+      "what": "registers against local memory at the l2 shape (16 MB), warm, 20 launches a sample",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "topk_local",
+          "shape": "l2"
+        },
+        "b": {
+          "function": "topk_regs",
+          "shape": "l2"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 20
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "topk_local_ktime",
+      "what": "the Warp Timeline of topk_local at the l2 shape, warm: its waits sit on LDL rows",
+      "tool": "ktime",
+      "args": {
+        "function": "topk_local",
+        "quick": true,
+        "summary_only": true,
+        "shape": "l2",
+        "l2_start": "warm"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "topk_regs_ktime",
+      "what": "the Warp Timeline of topk_regs at the l2 shape, warm",
+      "tool": "ktime",
+      "args": {
+        "function": "topk_regs",
+        "quick": true,
+        "summary_only": true,
+        "shape": "l2",
+        "l2_start": "warm"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "plain_sass",
+      "what": "transpose_plain's SASS: the STS row writes and the LDS column reads",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "transpose_plain",
+        "dump_only": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "plain_trace",
+      "what": "warp 0's address registers for the first LDS, as numbers: all 32 lanes in one bank",
+      "tool": "sass_trace",
+      "args": {
+        "function": "transpose_plain",
+        "rows": [
+          34,
+          37
+        ],
+        "as": "u32",
+        "format": "table",
+        "detail": "full",
+        "lanes": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ]
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/traces/0/lost",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sasstrace/summary",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "padded_trace",
+      "what": "the padded tile's first column read: 32 lanes, 32 banks",
+      "tool": "sass_trace",
+      "args": {
+        "function": "transpose_padded",
+        "rows": [
+          34,
+          37
+        ],
+        "as": "u32",
+        "format": "table",
+        "detail": "full",
+        "lanes": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ]
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/traces/0/lost",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sasstrace/summary",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "swizzled_sass",
+      "what": "the swizzle's cost in SASS: the XORs (LOP3.LUT) and the address math",
+      "tool": "sass_range",
+      "args": {
+        "function": "transpose_swizzled",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDS",
+          "equals": 4
+        },
+        {
+          "at": "/opcodes/STS",
+          "equals": 4
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "swizzled_trace",
+      "what": "the swizzled tile's first column read: 32 lanes, 32 banks, no padding",
+      "tool": "sass_trace",
+      "args": {
+        "function": "transpose_swizzled",
+        "rows": [
+          44,
+          46
+        ],
+        "as": "u32",
+        "format": "table",
+        "detail": "full",
+        "lanes": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ]
+      },
+      "expect": [
+        {
+          "at": "/sasstrace/traces/0/lost",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sasstrace/summary",
+          "/text"
+        ]
+      }
+    },
+    {
+      "id": "padded_warm_pair",
+      "what": "the padded tile against the plain one, warm (the plans' bench, 20 launches a sample), held to the plain tile's output",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "transpose_plain"
+        },
+        "b": {
+          "function": "transpose_padded"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "swizzled_warm_pair",
+      "what": "the swizzled tile against the plain one, warm",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "transpose_plain"
+        },
+        "b": {
+          "function": "transpose_swizzled"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "swizzled_padded_pair",
+      "what": "the swizzled tile against the padded one, warm",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "transpose_padded"
+        },
+        "b": {
+          "function": "transpose_swizzled"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "swizzled_cold_pair",
+      "what": "the swizzled tile against the plain one from a full-clean L2 (x comes from DRAM), one launch a sample",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "transpose_plain"
+        },
+        "b": {
+          "function": "transpose_swizzled"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "full-clean"
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "plain_ktime",
+      "what": "the Warp Timeline of transpose_plain, warm: the first store waits on its LDS",
+      "tool": "ktime",
+      "args": {
+        "function": "transpose_plain",
+        "quick": true,
+        "summary_only": true,
+        "l2_start": "warm"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    },
+    {
+      "id": "swizzled_ktime",
+      "what": "the Warp Timeline of transpose_swizzled, warm",
+      "tool": "ktime",
+      "args": {
+        "function": "transpose_swizzled",
+        "quick": true,
+        "summary_only": true,
+        "l2_start": "warm"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief"
+        ]
+      }
+    }
+  ]
+}

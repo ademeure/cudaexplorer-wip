@@ -51,7 +51,7 @@ def get(name: str, default: Optional[str] = None) -> Optional[str]:
 #: The walks of one scan call (_scan): {id(node): (node, its walk)}, kept only while that call runs, so a
 #: caller's tree changed between calls is walked again. A node is held with its walk, so its id stays its own.
 #: A scan called from inside a scan shares its walks, so a tree changed in the middle of one is not walked
-#: again; nothing does that (round 2).
+#: again; nothing does that.
 _ENV_SCAN_MEMO = threading.local()
 
 

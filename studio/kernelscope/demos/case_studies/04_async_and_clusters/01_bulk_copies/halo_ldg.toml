@@ -1,0 +1,32 @@
+# Launch plan for halo_ldg (docs/LAUNCH_PLAN.md): out = the 3x3 filter of img,
+# zero-padded, f32, row-major W x H, one 64 x 8 output tile per CTA. halo_tma
+# reads the same image through a tensor map, so the fills carry their own
+# seeds: the same bytes in either kernel.
+#   check (the default shape): 1024 x 256, 1 MB each way; every output is
+#     read back.
+#   big: 8192 x 8192, 256 MB each way, past the 128 MB L2.
+grid = "(W / 64, H / 8, 1)"
+block = [64, 8, 1]
+atol = 0
+rtol = 0
+readback = { out = 262144 }
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+W = 1024
+H = 256
+
+[args]
+img = { fill = "randn", n = "W * H", seed = 5 }
+w = { fill = "randn", n = 9, seed = 7 }
+out = { fill = "zero", n = "W * H" }
+W = "W"
+H = "H"
+
+[shapes.check]
+W = 1024
+
+[shapes.big]
+W = 8192
+H = 8192

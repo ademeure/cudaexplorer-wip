@@ -1,0 +1,686 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "One instruction instead of a sequence: warp amax and stochastic rounding",
+  "gpu_type": "B300",
+  "arch": "sm_103a",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "two kernels in one file + run {same_as}: bit-identical",
+    "bench_pair: two kernels in one dispatch on one GPU, ABBA rounds, outputs \"same\"",
+    "plan shapes",
+    "bench + sol",
+    "ktime on a CTA range (warps filter)",
+    "ktime with a one-warp launch (grid, block)",
+    "ktime_query: every wait point",
+    "h5_stats on a run's outputs",
+    "named plans (plan: \"large\", plan: \"pair\")"
+  ],
+  "hardware": [
+    "redux.sync.max.abs.f32 (CREDUX.MAXABS.F32, a uniform-register result)",
+    "warp shuffle butterfly (SHFL.BFLY + FMNMX) and the shuffle unit's queue",
+    "MX block scaling: E4M3 values, E8M0 scales",
+    "Little's law: bytes in flight and latency",
+    "cvt.rs.satfinite.bf16x2.f32 (F2FP.SATFINITE.BF16.F32.PACK_AB.RS)",
+    "bf16 stagnation under round-to-nearest",
+    "counter-based random bits"
+  ],
+  "steps": [
+    {
+      "id": "shfl_rows",
+      "what": "the shuffle-tree quantizer by opcode: 5 SHFL.BFLY and 5 FMNMX",
+      "tool": "sass_range",
+      "args": {
+        "function": "mxfp8_shfl",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/SHFL.BFLY",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "shfl_run",
+      "what": "a run at the check shape: the digests of q, scale and amax that the other kernels are held to",
+      "tool": "run",
+      "args": {
+        "function": "mxfp8_shfl",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "redux_rows",
+      "what": "the redux quantizer by opcode: one CREDUX.MAXABS.F32, no shuffles",
+      "tool": "sass_range",
+      "args": {
+        "function": "mxfp8_redux",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/CREDUX.MAXABS.F32",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "redux_same_as",
+      "what": "the redux quantizer on the same inputs, held to the shuffle tree's bytes",
+      "tool": "run",
+      "args": {
+        "function": "mxfp8_redux",
+        "detail": "standard",
+        "same_as": {
+          "$from": "shfl_run",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/same_as"
+        ]
+      }
+    },
+    {
+      "id": "shfl_big",
+      "what": "the shuffle tree at shape big (256M values, 1.38 GB moved), timed against the DRAM roof",
+      "tool": "run",
+      "args": {
+        "function": "mxfp8_shfl",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 1384120320
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/cv",
+          "/timing/iters",
+          "/timing/l2",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "amax_pair",
+      "what": "the shuffle tree (a) against redux (b) on the named plan pair (128M values, half of shape big), timed in one dispatch on one B300, b's outputs judged against a's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "mxfp8_shfl",
+          "plan": "pair"
+        },
+        "b": {
+          "function": "mxfp8_redux",
+          "plan": "pair"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "shfl_ktime",
+      "what": "ktime of the shuffle tree at shape big, 4096 CTAs in the middle of the grid",
+      "tool": "ktime",
+      "args": {
+        "function": "mxfp8_shfl",
+        "shape": "big",
+        "quick": true,
+        "summary_only": true,
+        "warps": {
+          "ctas": [
+            400000,
+            404095
+          ]
+        },
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "shfl_waits",
+      "what": "every wait the shuffle tree's warps made: the load, then each shuffle round",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "shfl_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT row, text, producer, n, med, p95 FROM points WHERE kind = 'sb_wait' ORDER BY row"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "redux_ktime",
+      "what": "ktime of the redux quantizer, the same CTAs",
+      "tool": "ktime",
+      "args": {
+        "function": "mxfp8_redux",
+        "shape": "big",
+        "quick": true,
+        "summary_only": true,
+        "warps": {
+          "ctas": [
+            400000,
+            404095
+          ]
+        },
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "redux_waits",
+      "what": "every wait the redux quantizer's warps made",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "redux_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT row, text, producer, n, med, p95 FROM points WHERE kind = 'sb_wait' ORDER BY row"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "shfl_alone",
+      "what": "ktime of the shuffle tree as one warp alone on the GPU (grid 1, block 32)",
+      "tool": "ktime",
+      "args": {
+        "function": "mxfp8_shfl",
+        "grid": [
+          1,
+          1,
+          1
+        ],
+        "block": [
+          32,
+          1,
+          1
+        ],
+        "quick": true,
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "shfl_alone_waits",
+      "what": "the same waits with no other warp queueing for the shuffle unit",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "shfl_alone",
+          "at": "/run_id"
+        },
+        "sql": "SELECT row, text, producer, n, med, p95 FROM points WHERE kind = 'sb_wait' ORDER BY row"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "four_pair",
+      "what": "one value a thread (a) against four (b), both shuffle trees on the named plan pair (128M values), in one dispatch",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "mxfp8_shfl",
+          "plan": "pair"
+        },
+        "b": {
+          "function": "mxfp8_shfl4",
+          "plan": "pair"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/launch_differs"
+        ]
+      }
+    },
+    {
+      "id": "amax4_pair",
+      "what": "four values a thread: the shuffle tree (a) against redux (b) on the named plan pair (128M values), in one dispatch",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "mxfp8_shfl4",
+          "plan": "pair"
+        },
+        "b": {
+          "function": "mxfp8_redux4",
+          "plan": "pair"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "sri_rows",
+      "what": "integer stochastic rounding by opcode: 4 round-to-nearest packs and no .RS convert",
+      "tool": "sass_range",
+      "args": {
+        "function": "sr_integer",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/F2FP.BF16.F32.PACK_AB",
+          "equals": 4
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sri_run",
+      "what": "the integer version, timed: its errors are the reference bytes",
+      "tool": "run",
+      "args": {
+        "function": "sr_integer",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/digests",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/cv"
+        ]
+      }
+    },
+    {
+      "id": "srhw_rows",
+      "what": "the hardware version by opcode: 4 F2FP.SATFINITE.BF16.F32.PACK_AB.RS in the unrolled loop",
+      "tool": "sass_range",
+      "args": {
+        "function": "sr_hw",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/F2FP.SATFINITE.BF16.F32.PACK_AB.RS",
+          "equals": 4
+        },
+        {
+          "at": "/opcodes/F2FP.BF16.F32.PACK_AB",
+          "equals": 4
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "srhw_run",
+      "what": "the hardware version, timed and held to the integer version's bytes",
+      "tool": "run",
+      "args": {
+        "function": "sr_hw",
+        "bench": true,
+        "detail": "standard",
+        "same_as": {
+          "$from": "sri_run",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/same_as",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/cv"
+        ]
+      }
+    },
+    {
+      "id": "sr_pair",
+      "what": "integer SR (a) against the cvt.rs instruction (b) at lr = 1e-3, in one dispatch, b's errors judged against a's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "sr_integer"
+        },
+        "b": {
+          "function": "sr_hw"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "rn_stats",
+      "what": "h5_stats of err_rn: round-to-nearest's error, lr = 1e-3",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "srhw_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_err_rn",
+        "bins": 4
+      },
+      "expect": [
+        {
+          "at": "/numel",
+          "equals": 262144
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/numel",
+          "/mean",
+          "/std",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "sr_stats",
+      "what": "h5_stats of err_sr: stochastic rounding's error, lr = 1e-3",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "srhw_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_err_sr",
+        "bins": 4
+      },
+      "expect": [
+        {
+          "at": "/numel",
+          "equals": 262144
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/numel",
+          "/mean",
+          "/std",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "srhw_large",
+      "what": "the named plan large: lr = 1e-2, updates above an ulp",
+      "tool": "run",
+      "args": {
+        "function": "sr_hw",
+        "plan": "large",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/launch_plan"
+        ]
+      }
+    },
+    {
+      "id": "rn_large_stats",
+      "what": "h5_stats of err_rn at lr = 1e-2",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "srhw_large",
+          "at": "/h5_path"
+        },
+        "dataset": "out_err_rn",
+        "bins": 4
+      },
+      "expect": [
+        {
+          "at": "/numel",
+          "equals": 262144
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/numel",
+          "/mean",
+          "/std",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "sr_large_stats",
+      "what": "h5_stats of err_sr at lr = 1e-2",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "srhw_large",
+          "at": "/h5_path"
+        },
+        "dataset": "out_err_sr",
+        "bins": 4
+      },
+      "expect": [
+        {
+          "at": "/numel",
+          "equals": 262144
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/numel",
+          "/mean",
+          "/std",
+          "/min",
+          "/max"
+        ]
+      }
+    }
+  ]
+}

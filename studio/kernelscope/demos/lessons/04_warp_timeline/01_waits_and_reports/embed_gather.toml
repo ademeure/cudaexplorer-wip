@@ -1,0 +1,17 @@
+# Launch plan for embed_gather: 4096 token ids looked up in a 32000 x 256 f32
+# table. Each block handles 4 tokens (grid = tokens / 4) with one thread per
+# channel (block = dim = 256), so the grid is 1024 blocks of 8 warps.
+grid = "tokens / 4"
+block = "dim"
+readback = { out = 4096 }
+
+[dims]
+dim = 256
+tokens = 4096
+vocab = 32000
+
+[args]
+ids = { fill = "randint", n = "tokens", lo = 0, hi = "vocab - 1", seed = 7 }
+table = { fill = "randn", n = "vocab * dim", std = 0.02 }
+out = { fill = "zero", n = "tokens * dim" }
+scale = 16.0

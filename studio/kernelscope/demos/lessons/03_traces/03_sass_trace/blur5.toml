@@ -1,0 +1,19 @@
+# Launch plan for blur5: a signal of 65536 floats, one thread per output.
+#   small: 1024 outputs (4 blocks), for compute-sanitizer (it runs 10-100x
+#   slower; one faulting block says as much as 256).
+grid = "ceil_div(n, 256)"
+block = 256
+
+[dims]
+n = 65536
+
+[args]
+x = { fill = "randn", n = "n", seed = 51 }
+y = { fill = "zero", n = "n" }
+n = "n"
+
+[shapes.full]
+n = 65536
+
+[shapes.small]
+n = 1024

@@ -1,0 +1,564 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "gpu_type": "L4",
+     "id": "case_studies",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-02_registers_banks"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "01_build.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "build",
+   "what": "the build reply: registers, stack frame and local memory per kernel, with the line that forced the array into memory"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "topk_local",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "02_topk_local_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "topk_local_sass",
+   "what": "topk_local's opcodes: LDL and STL rows for best[]"
+  },
+  {
+   "call": {
+    "args": {
+     "by": "line",
+     "format": "text",
+     "function": "topk_local",
+     "opcodes": true,
+     "rows": false
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "03_topk_local_lines.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "topk_local_lines",
+   "what": "topk_local's rows per source line: which lines own the LDL and STL"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "topk_local",
+     "gpu_type": "L4",
+     "plan": "check"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_topk_local_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "topk_local_check",
+   "what": "topk_local: the top 8 of 64 threads, exact against NumPy"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "topk_regs",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "05_topk_regs_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "topk_regs_sass",
+   "what": "topk_regs' opcodes: compares and selects, no LDL or STL"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "topk_regs",
+     "gpu_type": "L4",
+     "plan": "check"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "06_topk_regs_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "topk_regs_check",
+   "what": "topk_regs: the same 512 values, exact"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "topk_local",
+     "gpu_type": "L4",
+     "sol": {
+      "bytes": 136314880
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_topk_local_vocab.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "topk_local_vocab",
+   "what": "topk_local at the vocab shape (128 MB), from a swept L2, with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "topk_regs",
+     "gpu_type": "L4",
+     "same_as": "rn_1a54b4a36b9693ca56ff260d",
+     "sol": {
+      "bytes": 136314880
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_topk_regs_vocab.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "topk_regs_vocab",
+   "what": "topk_regs at the vocab shape, held to topk_local's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "topk_local"
+     },
+     "b": {
+      "function": "topk_regs"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_topk_vocab_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "topk_vocab_pair",
+   "what": "registers against local memory at the vocab shape (128 MB) from DRAM, in one dispatch on one board, topk_regs held to topk_local's outputs"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "topk_local",
+      "shape": "l2"
+     },
+     "b": {
+      "function": "topk_regs",
+      "shape": "l2"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 20
+     },
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_topk_l2_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "topk_l2_pair",
+   "what": "registers against local memory at the l2 shape (16 MB), warm, 20 launches a sample"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "topk_local",
+     "gpu_type": "L4",
+     "l2_start": "warm",
+     "quick": true,
+     "shape": "l2",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_topk_local_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "topk_local_ktime",
+   "what": "the Warp Timeline of topk_local at the l2 shape, warm: its waits sit on LDL rows"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "topk_regs",
+     "gpu_type": "L4",
+     "l2_start": "warm",
+     "quick": true,
+     "shape": "l2",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "12_topk_regs_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "topk_regs_ktime",
+   "what": "the Warp Timeline of topk_regs at the l2 shape, warm"
+  },
+  {
+   "call": {
+    "args": {
+     "dump_only": true,
+     "function": "transpose_plain"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "13_plain_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "plain_sass",
+   "what": "transpose_plain's SASS: the STS row writes and the LDS column reads"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "u32",
+     "detail": "full",
+     "format": "table",
+     "function": "transpose_plain",
+     "gpu_type": "L4",
+     "lanes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+     ],
+     "rows": [
+      34,
+      37
+     ]
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_plain_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "plain_trace",
+   "what": "warp 0's address registers for the first LDS, as numbers: all 32 lanes in one bank"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "u32",
+     "detail": "full",
+     "format": "table",
+     "function": "transpose_padded",
+     "gpu_type": "L4",
+     "lanes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+     ],
+     "rows": [
+      34,
+      37
+     ]
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_padded_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "padded_trace",
+   "what": "the padded tile's first column read: 32 lanes, 32 banks"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "transpose_swizzled",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "16_swizzled_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "swizzled_sass",
+   "what": "the swizzle's cost in SASS: the XORs (LOP3.LUT) and the address math"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "u32",
+     "detail": "full",
+     "format": "table",
+     "function": "transpose_swizzled",
+     "gpu_type": "L4",
+     "lanes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+     ],
+     "rows": [
+      44,
+      46
+     ]
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_swizzled_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "swizzled_trace",
+   "what": "the swizzled tile's first column read: 32 lanes, 32 banks, no padding"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "transpose_plain"
+     },
+     "b": {
+      "function": "transpose_padded"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "18_padded_warm_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "padded_warm_pair",
+   "what": "the padded tile against the plain one, warm (the plans' bench, 20 launches a sample), held to the plain tile's output"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "transpose_plain"
+     },
+     "b": {
+      "function": "transpose_swizzled"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "19_swizzled_warm_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "swizzled_warm_pair",
+   "what": "the swizzled tile against the plain one, warm"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "transpose_padded"
+     },
+     "b": {
+      "function": "transpose_swizzled"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "20_swizzled_padded_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "swizzled_padded_pair",
+   "what": "the swizzled tile against the padded one, warm"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "transpose_plain"
+     },
+     "b": {
+      "function": "transpose_swizzled"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "full-clean"
+     },
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "21_swizzled_cold_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "swizzled_cold_pair",
+   "what": "the swizzled tile against the plain one from a full-clean L2 (x comes from DRAM), one launch a sample"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "transpose_plain",
+     "gpu_type": "L4",
+     "l2_start": "warm",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "22_plain_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "plain_ktime",
+   "what": "the Warp Timeline of transpose_plain, warm: the first store waits on its LDS"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "transpose_swizzled",
+     "gpu_type": "L4",
+     "l2_start": "warm",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "23_swizzled_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "swizzled_ktime",
+   "what": "the Warp Timeline of transpose_swizzled, warm"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "02-02_registers_banks",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1"
+}

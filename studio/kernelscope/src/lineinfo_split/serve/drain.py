@@ -297,6 +297,8 @@ class InFlight:
         self._lock = threading.Lock()
         self.n = 0
         self.people = 0
+        #: called, outside the lock, as each dispatch starts (the serve's: zygote.back_off); never raises
+        self.on_enter = None
 
     @contextlib.contextmanager
     def held(self, person: bool = False):
@@ -310,6 +312,9 @@ class InFlight:
         with self._lock:
             self.n += 1
             self.people += bool(person)
+        if self.on_enter is not None:
+            with contextlib.suppress(Exception):
+                self.on_enter()
 
     def leave(self, person: bool = False) -> None:
         with self._lock:

@@ -264,7 +264,7 @@ def _recipe_row_controls(op: dict[str, object], op_index: int, count: int,
 def _recipe_ptxas_desc(op: dict[str, object], op_index: int, count: int) -> list[bool] | None:
     """``ptxas_desc``: one boolean per inserted row; a true row names one ``desc[URk]`` on a
     hidden-descriptor arch (sm_80/86/87/89) and ships ptxas's word for it, bit 101 cleared, which
-    nvdisasm prints without ``desc[URk]`` (docs/SASS_EDITING.md). None when the op has none."""
+    nvdisasm prints without ``desc[URk]`` (studio/kernelbox/docs/SASS_EDITING.md). None when the op has none."""
     raw = op.get("ptxas_desc")
     if raw is None:
         return None

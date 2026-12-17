@@ -1,0 +1,40 @@
+{
+ "call": {
+  "args": {
+   "function": "row_sumsq",
+   "loops": "immediate",
+   "points": {
+    "kinds": [
+     "entry",
+     "exit"
+    ],
+    "marks": true
+   }
+  },
+  "tool": "ktime_check"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/blockers": [
+   {
+    "class": "plan",
+    "code": "ktime_arch",
+    "detail": {},
+    "fix": "the message names the fix",
+    "n_rows": 0,
+    "rows": [],
+    "severity": "refuses",
+    "why": "loops='immediate' stores every firing with USTGR, the uniform store, and sm_89 has none (its schema carries no USTGR form). Fix: use loops 'totals' / 'stats' / 'last' (the shared-memory ring does not plan on sm_89 either: its base law is not measured there), or capture_mode 'probe' for every firing of a __mark__ in a kernel built from source"
+   }
+  ],
+  "/code": "ktime_check_blocked",
+  "/facts/probe": {
+   "state": "yes",
+   "why": "the KernelBox advertises run_cubin_probe_outputs"
+  }
+ },
+ "step": "sumsq_check_immediate",
+ "what": "every firing at the SASS level on sm_89? loops immediate is refused, and the refusal names probe"
+}

@@ -1,0 +1,26 @@
+# Launch plan for block_sum_shfl (and block_sum_racy, block_sum_synced: the same inputs, so
+# their outputs compare): one block per 4096-loss slice.
+# The losses are integers 0..9 stored as floats, so every summation order
+# gives exactly the same float: any difference between two runs is the race,
+# not rounding.
+#   check (the default): 1024 blocks, 16 MB of losses, 1024 partial sums.
+#   small: 4 blocks, for compute-sanitizer (it runs 10-100x slower).
+grid = "blocks"
+block = 256
+readback = { partial = "blocks" }
+
+[dims]
+blocks = 1024
+
+[args]
+loss = { fill = "randint", n = "blocks * 4096", lo = 0, hi = 9, seed = 7 }
+partial = { fill = "zero", n = "blocks" }
+
+[shapes.check]
+blocks = 1024
+
+[shapes.small]
+blocks = 4
+
+[shapes.small.expected]                       # summed on the host from the 16384 inputs
+partial = [18533.0, 18730.0, 18317.0, 18402.0]

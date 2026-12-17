@@ -1,0 +1,24 @@
+# Launch plan for gelu_sass (and gelu_cuda: the same inputs, so their outputs
+# compare): 1,048,576 floats (262,144 float4), f32, one float4 per thread.
+# 4 MB in, 4 MB out.
+grid = "ceil_div(n4, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+n4 = 262144
+
+[args]
+x = { fill = "randn", n = "n4 * 4", std = 2.0 }
+y = { fill = "zero", n = "n4 * 4" }
+n4 = "n4"
+
+# With [shapes], a verb with no shape runs the first one: check.
+[shapes.check]          # the [dims] above: 4 MB each way
+n4 = 262144
+
+[shapes.big]            # 32M floats, 128 MB each way: the timing that matters
+n4 = 8388608

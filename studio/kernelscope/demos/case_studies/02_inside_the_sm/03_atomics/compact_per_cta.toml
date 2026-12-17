@@ -1,0 +1,35 @@
+# Launch plan for compact_per_cta: keep i where score[i] > thr, with scores
+# uniform in [0, 1), so thr = 0.5 keeps about half. The four compaction
+# kernels take the same plan, so they see the same scores.
+#   check (the default shape): 1M scores (4 MB). count is judged against the
+#     value counted on the host from the same scores (524744).
+#   big: 16M scores (64 MB, past the L4's 48 MB L2), the timing that
+#     matters. It has no expected count, so a run may move thr with
+#     args {thr: {value: 0.9}}.
+# out_idx is never read back or judged, because the order of the kept
+# indices depends on which atomic won, run to run. count is judged exactly.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+readback = { out_idx = 0 }
+bench = { benchtime = 0.3 }
+
+[dims]
+n = 1048576
+
+[args]
+score = { fill = "rand", n = "n" }
+thr = 0.5
+n = "n"
+out_idx = { fill = "zero", n = "n" }
+count = { fill = "zero", n = 1 }
+
+[shapes.check]
+n = 1048576
+
+[shapes.check.expected]
+count = [524744]
+
+[shapes.big]
+n = 16777216

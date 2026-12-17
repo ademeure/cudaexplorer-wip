@@ -1,0 +1,166 @@
+{
+ "call": {
+  "args": {
+   "function": "exp2_poly",
+   "gpu_type": "RTX-PRO-6000",
+   "l2_start": "warm",
+   "quick": true,
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/summary/evidence": [
+   {
+    "iterations": null,
+    "kind": "sb_wait",
+    "max_cycles": 4058,
+    "median_cycles": 848,
+    "point": 3,
+    "producer": "LDG.E.CONSTANT R2, desc[UR4][R2.64]",
+    "producer_class": "vmem",
+    "producer_line": 54,
+    "producer_pc": "0xd0",
+    "share": 0.6018,
+    "wait_scope": null,
+    "waiter": {
+     "pc": "0xf0",
+     "row": 15,
+     "text": "FFMA R9, R2, R9, 0.0013333557872101664543"
+    },
+    "warps": 87376
+   },
+   {
+    "iterations": null,
+    "kind": "sb_wait",
+    "max_cycles": 536,
+    "median_cycles": 48,
+    "point": 4,
+    "producer": null,
+    "producer_class": null,
+    "producer_count": 3,
+    "producer_line": null,
+    "producer_lines": [
+     46,
+     47,
+     49
+    ],
+    "producer_ops": [
+     "S2R",
+     "S2UR",
+     "LDC"
+    ],
+    "producer_pc": null,
+    "producers": [
+     {
+      "line": 49,
+      "pc": "0x10",
+      "text": "S2R R0, SR_TID.X"
+     },
+     {
+      "line": 46,
+      "pc": "0x20",
+      "text": "S2UR UR4, SR_CTAID.X"
+     },
+     {
+      "line": 47,
+      "pc": "0x40",
+      "text": "LDC R7, c[0x0][0x360]"
+     }
+    ],
+    "share": 0.0341,
+    "wait_scope": null,
+    "waiter": {
+     "pc": "0x50",
+     "row": 5,
+     "text": "IMAD R7, R7, UR4, R0"
+    },
+    "warps": 87376
+   },
+   {
+    "iterations": null,
+    "kind": "sb_wait",
+    "max_cycles": 283,
+    "median_cycles": 19,
+    "point": 6,
+    "producer": "LDC.64 R2, c[0x0][0x380]",
+    "producer_class": "const",
+    "producer_line": 54,
+    "producer_pc": "0x80",
+    "share": 0.0135,
+    "wait_scope": null,
+    "waiter": {
+     "pc": "0xc0",
+     "row": 12,
+     "text": "IMAD.WIDE R2, R7, 0x4, R2"
+    },
+    "warps": 87376
+   },
+   {
+    "iterations": null,
+    "kind": "sb_wait",
+    "max_cycles": 2312,
+    "median_cycles": 5,
+    "point": 7,
+    "producer": "LDCU.64 UR4, c[0x0][0x358]",
+    "producer_class": "const",
+    "producer_line": 54,
+    "producer_pc": "0x90",
+    "share": 0.0035,
+    "wait_scope": null,
+    "waiter": {
+     "pc": "0xd0",
+     "row": 13,
+     "text": "LDG.E.CONSTANT R2, desc[UR4][R2.64]"
+    },
+    "warps": 87376
+   },
+   {
+    "iterations": null,
+    "kind": "sb_wait",
+    "max_cycles": 184,
+    "median_cycles": 1,
+    "point": 8,
+    "producer": "LDC.64 R4, c[0x0][0x388]",
+    "producer_class": "const",
+    "producer_line": 54,
+    "producer_pc": "0xb0",
+    "share": 0.0007,
+    "wait_scope": null,
+    "waiter": {
+     "pc": "0xe0",
+     "row": 14,
+     "text": "IMAD.WIDE R4, R7, 0x4, R4"
+    },
+    "warps": 87376
+   },
+   {
+    "iterations": null,
+    "kind": "sb_wait",
+    "max_cycles": 170,
+    "median_cycles": 0,
+    "point": 5,
+    "producer": "LDCU UR5, c[0x0][0x390]",
+    "producer_class": "const",
+    "producer_line": 52,
+    "producer_pc": "0x30",
+    "share": 0.0,
+    "wait_scope": null,
+    "waiter": {
+     "pc": "0x60",
+     "row": 6,
+     "text": "ISETP.GE.AND P0, PT, R7, UR5, PT"
+    },
+    "warps": 87376
+   }
+  ],
+  "/summary/headline": "wait at FFMA (0xf0) for LDG.E.CONSTANT (0xd0) \u2014 median 848 cy exposed, 60.2% of median kernel time; 857 cy total from the producer's issue, 7 cy hidden under other work (6 of 6 wait points measured) [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>] \u2014 over 87,376 of 131,072 warps (66.7%; the read-back budget kept CTAs 0..10921)",
+  "/summary/key_metrics/kernel_cycles_median": 1409,
+  "/summary/key_metrics/warps": 87376
+ },
+ "step": "exp_ktime_warm",
+ "what": "the same capture with x left in L2 by a previous run (l2_start warm)"
+}

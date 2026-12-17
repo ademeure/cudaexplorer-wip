@@ -62,7 +62,7 @@ Each SMSP issues at most **1 instruction per warp per cycle (NO dual issue)** in
 | `DADD` | all 7 | `fp64` | 19cy / - | RM, RP, RZ | `R, R, R`; `R, R, FI` | D = A + B |
 | `DMUL` | all 7 | `fp64` | 19cy / - | RM, RP, RZ | `R, R, R`; `R, R, FI` | D = A × B |
 | `DSETP` | all 7 | `fp64` | 19cy / - | AND, EQ, EQU, GE, GEU, GT, GTU, LE, ... | `P, P, R, R, P`; `P, P, R, FI, P` | Pd = (A ⋈ B) ∘ Ps |
-| `MUFU` | all 7 | `xu` | 8cy / - | BF16, COS, EX2, F16, LG2, RCP, RCP64H, RSQ, ... | `R, R`; `R, FI` | D = f(A) |
+| `MUFU` | all 7 | `xu` | 8cy / - | BF16, COS, EX2, F16, LG2, RCP, RCP64H, RSQ, ... | `R, R`; `R, FI, FI` | D = f(A) |
 <!-- /GEN -->
 
 ---

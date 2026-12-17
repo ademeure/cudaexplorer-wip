@@ -170,7 +170,9 @@
     <ul class="facts">
       <li>Start in <b>Chrome or Edge</b> on your computer.</li>
       <li>The folder needs no MCP connection.</li>
-      <li>GPU actions start off. Modal charges for both CPU and GPU work.</li>
+      <li>An edit is built and timed in <b>5 to 8 s</b> on a warm GPU, a re-time in about a second.</li>
+      <li>Every GPU action starts allowed. On Modal each one costs money, so switch off under
+        <b>watch</b> what the agent should not run.</li>
     </ul>
   </div>
   <figure style="margin:0">
@@ -182,7 +184,7 @@
 </header>
 
 <nav class="toc" aria-label="Sections">
-  <a href="#how">How it works</a><a href="#fast">Costs and timing</a><a href="#start">Try it</a>
+  <a href="#how">How it works</a><a href="#fast">Why it is fast</a><a href="#costs">Costs</a><a href="#start">Try it</a>
   <a href="#go">What the agent writes</a><a href="#state">What CUDA Explorer writes</a><a href="#controls">Your controls</a>
   <a href="#who">Who changed what</a><a href="#trouble">Troubleshooting</a>
 </nav>
@@ -250,20 +252,52 @@
       <p>Click a line and the agent knows what "this one" means. Type in the page and your change goes back to the file
       and reaches the agent as a diff. Your edit is the message, so there is no chat box.</p></div>
   </div>
+  <figure class="wide"><img class="shot" src="pair/hero.png" width="900" height="371" loading="lazy" decoding="async"
+    alt="CUDA Explorer with an agent folder set: a matrix multiply's source, its SASS, the last run at 818 microseconds, and the agent's bar at source line 16">
+    <figcaption>A 2048 × 2048 matrix multiply that an agent is working on, timed at 818 µs on an RTX PRO 6000. The
+    bar at line 16 is the agent pointing at the load its Warp timeline found the warps waiting on
+    longest.</figcaption></figure>
 </section>
 
 <section id="fast">
-  <h2>Costs and timing</h2>
-  <p>The browser watches <code>go</code> while the folder is paired. Keep the tab visible
-  because browsers slow down background tabs. Each completed step updates the folder, so an agent
-  can read one result while another step is still running.</p>
-  <p><b>cheap</b> is the initial mode. It reuses available results for the current code and stops at the
-  first failure. When possible, the GPU worker can measure time and a Warp timeline in one dispatch.
-  Use <b>fast</b> for fresh measurements. Timing can arrive before verification finishes, so wait for
-  verification before drawing conclusions. The agent can name a mode in a request.</p>
-  <p>Choose GPU permissions separately under <b>watch</b>. Enabling <b>time</b> allows both timing and
-  output checks. Enable Warp timeline, CUDA trace, SASS trace or NCU only when needed.
-  The browser saves your choices. Your GPU selection and the size of each capture affect cost.</p>
+  <h2>Why it is fast</h2>
+  <p class="lead">The loop spends its time on the compiler and the GPU, not on plumbing.</p>
+  <ul>
+    <li><b>A 50 ms look at the folder.</b> While a folder is paired, the page checks <code>go</code> twenty times a
+      second, and the other files four times a second or at once when <code>go</code> changed. A check is a file stat:
+      with 20 files the page uses about 4% of one CPU core more than when nothing is paired. Keep the tab visible,
+      because browsers slow down the timers of a background tab.</li>
+    <li><b>Time rides the build.</b> In <code>fast</code> mode, the default, the serve launches the new cubin on the GPU
+      the moment it compiles, before the proof that the source still maps to the SASS finishes, so the time often lands
+      before the build's own panes do. Wait for that check before you draw conclusions.</li>
+    <li><b>One GPU dispatch where two would do.</b> In <code>cheap</code> mode a request for time and the Warp timeline
+      times the kernel inside the timeline's own dispatch when the launch plan allows it (no expected values and no SASS
+      patches), a result the current code already has is reused, and the first failure stops the rest.</li>
+    <li><b>Each result is written as it lands.</b> Requests run one at a time, after any build or run of your own, and
+      each result reaches the folder the moment it lands, so the agent can read the time while the timeline is still
+      capturing.</li>
+  </ul>
+  <div class="tscroll"><table class="t">
+    <tr><th>GPU</th><th>what the agent asked</th><th>until the answer was in the folder</th></tr>
+    <tr><td>RTX PRO 6000, warm</td><td>time, no source change</td><td class="num">1.0 to 1.4 s</td></tr>
+    <tr><td>RTX PRO 6000, warm</td><td>an edit, then build and time</td><td class="num">4.7 to 7.7 s</td></tr>
+    <tr><td>RTX PRO 6000, warm</td><td>an edit, then build, time and the Warp timeline</td><td class="num">about 25 s</td></tr>
+  </table></div>
+  <p style="font-size:13px;color:var(--muted)">Each time runs from the moment the agent wrote <code>go</code> until the
+  result was in <code>kscope-state.json</code>, in fast mode. The Warp timeline takes longer than a time because it
+  plans, instruments and captures the kernel.</p>
+</section>
+
+<section id="costs">
+  <h2>Costs</h2>
+  <p>On Modal every GPU action the agent asks for is a GPU job that your Modal account pays for, and the CPU work of
+  each build is billed too. Every kind of GPU action starts allowed, so that a warm loop is as fast as it can be. To
+  limit what the agent can spend, open <b>watch</b> in the Source pane and switch off chips under <b>Agent</b>:
+  <b>time</b> (which also allows output checks), <b>Warp timeline</b>, <b>CUDA trace</b>, <b>SASS trace</b> and
+  <b>NCU</b>. A switched-off kind is refused with "not allowed", and the agent can still build and read the SASS.
+  Switch off <b>requests</b> to refuse every request. Choose <b>cheap</b> as the mode to reuse results the current code
+  already has. The browser saves your choices. Your GPU selection and the size of each capture also affect the
+  cost. A CPU studio runs no GPU action at all.</p>
 </section>
 
 <section id="start">
@@ -283,8 +317,9 @@
           files?</i> Press <b>Allow</b>. CUDA Explorer writes the kernel's project there: every source file, its launch
           plans, <code>kscope-project.json</code> and the agent's guide. It creates <code>go</code>, writes
           <code>kscope-state.json</code> and <code>kscope-extra.json</code>, and starts watching at once.</li>
-        <li>Keep <b>requests</b> on and review the GPU permissions. With all GPU actions off,
-          the agent can still inspect code and request builds. Keep the browser tab visible.</li>
+        <li>Start your agent in that folder. Pick what it may run with the chips: every kind is on until you switch it
+          off, and on Modal each one costs money (<a href="#costs">Costs</a>). With all GPU actions off, the agent can
+          still inspect code and request builds. Keep the browser tab visible.</li>
         <li>Press <span class="ui">Stop</span> beside the folder's name to stop. The folder keeps the whole project, your
           last typing included (if your typing in a file could not be written there, Stop asks first). To go on later, press <span class="ui"><!-- not a wait: static documentation or an action label. -->Pair in a folder…</span>
           and pick the same folder, from any kernel: CUDA Explorer opens that kernel, or makes it from the folder when
@@ -294,8 +329,9 @@
     <div class="side agent">
       <div class="who">your agent, in its terminal</div>
       <h3>Start it with this prompt <button class="copy" type="button" data-copy="brief">copy</button></h3>
-      <p>Start your coding agent in the paired folder. Paste the prompt below and add your task.
-      For a first test, ask which SASS instructions implement one source line. This needs no GPU.</p>
+      <p>Open a terminal in the folder and start Claude Code with <code>claude --model opus --effort xhigh</code>, or
+      Codex with <code>codex -m gpt-6.3-astra -c model_reasoning_effort=xhigh</code>, then paste the prompt below and
+      add your task. For a first test, ask which SASS instructions implement one source line. This needs no GPU.</p>
 <pre class="brief" id="brief">The prompt is section 6, "Start a session", of kscope-guide.md in the paired folder.</pre>
       <p>CUDA Explorer writes the agent's whole guide into the folder as <code>kscope-guide.md</code> at every pick, so it
       matches this CUDA Explorer: the protocol, inline SASS, the method and where to find more. It also writes an
@@ -307,6 +343,14 @@
   first: <b>Overwrite</b> writes the kernel's text, <b>Load the folder's</b> keeps the folder's, and <b>Cancel</b> writes
   nothing. When you pick a folder again and its files differ from the kernel's text in CUDA Explorer, the folder's text
   arrives as an edit, and Ctrl/⌘Z brings the other text back.</div>
+  <div class="gal" style="margin-top:22px">
+    <figure><img class="shot" src="pair/pick.png" width="561" height="530" loading="lazy" decoding="async"
+      alt="The watch popover before pairing: the Agent row with Pair in a folder and the kinds the agent may run">
+      <figcaption>Before: <span class="ui"><!-- not a wait: static documentation or an action label. -->Pair in a folder…</span> under Agent, with the kinds the agent may run.</figcaption></figure>
+    <figure><img class="shot" src="pair/allow.png" width="448" height="145" loading="lazy" decoding="async"
+      alt="The browser's own prompt: Allow this site to edit files in the folder">
+      <figcaption>The browser's own prompt. CUDA Explorer sees only this folder.</figcaption></figure>
+  </div>
   <h3>Test the folder with Python 3</h3>
   <p>You can try the protocol without an agent. Open a terminal in the newly paired folder
   and run these commands in order. The first reads the current state and saves its base.
@@ -481,9 +525,11 @@ python3 kgo.py '{"want":["build"]}'</pre>
     <ul>
       <li><span class="ui">requests</span> turns the agent's requests on or off. Off, they are refused with
         "agent requests are off", and the agent's file edits still land under your own Auto-build rule.</li>
-      <li>On a GPU installation each lit chip enables an action. With fresh settings, all GPU
-        actions are off. The CPU studio hides these controls and remembers your GPU choices.</li>
-      <li><span class="ui">fast</span> or <span class="ui">cheap</span> is the mode for requests that do not name one.</li>
+      <li>On a GPU installation each lit chip allows a kind of GPU action. Every kind is lit until you switch it off,
+        and a kind you have switched off is refused with "not allowed". On Modal each GPU action costs money. The CPU
+        studio hides these controls and remembers your GPU choices.</li>
+      <li><span class="ui">fast</span> (the default) or <span class="ui">cheap</span> is the mode for requests that do
+        not name one.</li>
       <li><b>Plain watched-file conflict</b> applies to watched files and text triggers. For a JSON request,
         a change that missed your latest edits goes back to the agent. Nothing is applied or run.</li>
       <li><span class="ui">Stop</span> beside the folder's name stops pairing. The folder keeps the project, and
@@ -491,10 +537,10 @@ python3 kgo.py '{"want":["build"]}'</pre>
     </ul>
     <p>While the agent's request runs, the Execution pane's busy line wears an <span class="ui">agent</span> chip.</p>
   </div>
-  <figure><img class="shot" src="guide/watch_files.png" width="570" height="551" loading="lazy" decoding="async"
-    alt="The Agent controls in the watch menu on a CPU studio">
-    <figcaption>In the CPU studio, choose <b>Pair in a folder</b> under Agent. Once paired,
-    the folder name and <b>Stop</b> appear here.</figcaption></figure></div>
+  <figure><img class="shot" src="pair/controls.png" width="561" height="694" loading="lazy" decoding="async"
+    alt="The watch popover with an agent folder paired: the folder name, when its state was last written, Stop, the requests toggle, the kinds and the mode">
+    <figcaption>Paired on a GPU studio: the folder's name, when its state was last written, <span class="ui">Stop</span>,
+    and your controls. A CPU studio shows the same row without the GPU kinds.</figcaption></figure></div>
 </section>
 
 <section id="who">
@@ -509,7 +555,12 @@ python3 kgo.py '{"want":["build"]}'</pre>
     <li><b>Pointing works both ways.</b> Your cursor line or pinned SASS row is <code>human_focus</code>, and the agent's
       <code>focus</code> flashes the line or row it means.</li>
   </ul>
-  <p>The source marks a line the agent points to with a brief purple flash and a bar.</p>
+  <figure><img class="shot" src="pair/focus.png" width="760" height="240" loading="lazy" decoding="async"
+    alt="A source line the agent points at: a purple bar at its left">
+    <figcaption>The agent points at line 18: a flash, then a purple bar for about six seconds.</figcaption></figure>
+  <figure class="wide"><img class="shot" src="pair/busy.png" width="900" height="150" loading="lazy" decoding="async"
+    alt="The Execution pane while the agent's request runs, with the agent chip on its busy line">
+    <figcaption>The agent's request on the GPU: the busy line says whose it is.</figcaption></figure>
 </section>
 
 <section id="trouble">

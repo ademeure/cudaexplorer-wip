@@ -1,0 +1,22 @@
+# Launch plan for kv_quant_e5m2 (and its partner in this lesson: the same inputs):
+# one warp per K or V vector of 128 bf16, 8 vectors per CTA. A LLaMA-3-8B
+# layer has 8 KV heads, so 512 tokens x 8 heads = 4096 vectors. recon is
+# read back whole, so h5_diff and h5_accuracy see every value; run it with
+# capture: "both" to keep the input kv whole in the same .h5.
+grid = "ceil_div(vectors, 8)"
+block = 256
+readback = { recon = "judged" }
+saved = { recon = "judged" }  # the .h5 keeps every judged recon, which h5_diff reads
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+vectors = 4096
+judged = 524288                                # every value of recon
+
+[args]
+kv = { fill = "randn", n = "vectors * 128", dtype = "bfloat16" }
+codes = { fill = "zero", n = "vectors * 128", dtype = "uint8" }
+scales = { fill = "zero", n = "vectors" }
+recon = { fill = "zero", n = "vectors * 128" }
+vectors = "vectors"

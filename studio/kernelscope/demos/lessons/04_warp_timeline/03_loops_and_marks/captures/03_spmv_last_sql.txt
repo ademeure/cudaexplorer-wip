@@ -1,0 +1,7 @@
+# warp 16 (a 37-trip row) under last: one kept firing per loop wait, no trip count
+# ktime_query {"function": "csr_spmv", "run_id": "rn_cd345c81c5a4262405a4132b", "sql": "SELECT p.pc, p.loop, s.mark, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med_wait, max(s.wait) AS max_wait, t.n AS trips, t.wait AS sum_wait FROM stamps s JOIN points p ON p.id = s.point LEFT JOIN loop_totals t ON t.warp = s.warp AND t.point = s.point WHERE s.warp = 16 AND p.pc IN ('0x2b0', '0x300') GROUP BY p.pc, s.mark ORDER BY p.pc, min(s.fire)"}
+# recorded 2026-10-16 (sm_120a build)
+
+pc	loop	mark	kept	iter_lo	iter_hi	med_wait	max_wait	trips	sum_wait
+0x2b0	last	last	1			849	849		
+0x300	last	last	1			36	36

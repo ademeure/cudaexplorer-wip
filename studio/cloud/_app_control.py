@@ -32,6 +32,20 @@ def other_web_host(host: str, np: bool, labels: tuple) -> "str | None":
     return "https://" + deploy_guard.modal_host(source, theirs, deploy_guard.modal_host_parts(host)[1])
 
 
+def placement(routing_region: str) -> dict:
+    """Where this container runs, as Modal tells it (MODAL_REGION, MODAL_CLOUD_PROVIDER), beside the region where
+    Modal takes in its requests. When the two differ, every request travels on from one to the other and back: a
+    studio deployed with no region landed in eu-west and answered each request from Europe in 200 ms, where one
+    in us-east took 120 to 147 ms (docs/perf/EDIT_LOOP.md section 16)."""
+    region = os.environ.get("MODAL_REGION") or None
+    cloud = os.environ.get("MODAL_CLOUD_PROVIDER", "").removeprefix("CLOUD_PROVIDER_").lower() or None
+    out = {"region": region, "cloud": cloud, "requests_enter": routing_region}
+    if region is not None and region != routing_region:
+        out["placement_note"] = (f"requests enter Modal in {routing_region} and this container runs in {region}, "
+                                 f"so each request also travels from {routing_region} to {region} and back")
+    return out
+
+
 class _AppControlMixin:
     """Loop, job holds, Modal autoscaler/router control, settings, release, and lifecycle."""
 
@@ -504,7 +518,8 @@ class _AppControlMixin:
         return {"app": a.APP_NAME, "settings": s, "settings_rev": self.settings_rev,
                 **({"cpu_only": True} if a.CPU_ONLY else {}),
                 "container": {"web_function": self.cls_name, "nonpreemptible": self.np,
-                              "up_s": round(time.time() - self.boot["t0"], 1), "boot": boot},
+                              "up_s": round(time.time() - self.boot["t0"], 1), "boot": boot,
+                              **placement(a.ROUTING_REGION)},
                 "idle_s": round(time.time() - self.activity_at(time.time()), 1),
                 "fenced": self.fenced, "retired": self.retired, "passive": self.passive,
                 "volume": {"used_bytes": used, "cap_bytes": s["persist_cap_mb"] << 20, "warning": warn,
@@ -691,6 +706,8 @@ class _AppControlMixin:
         # The notes written by restore predate the editor and the first ready request.
         self.write_notes()
         print(f"[studio] up: {json.dumps(self.boot)}", flush=True)
+        # after the door, so the offer never delays the first page
+        threading.Thread(target=self.offer_tutorials, name="studio-tutorials", daemon=True).start()
 
     def after_door(self, passive: bool = False) -> None:
         a = _app()

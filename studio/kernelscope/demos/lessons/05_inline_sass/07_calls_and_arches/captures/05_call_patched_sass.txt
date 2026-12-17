@@ -1,0 +1,273 @@
+# B as patched: the BRX words are the same, the bake now says 0x710
+# sass_textedit {"ctrl": {"spans": true}, "dump_only": true, "function": "bias_act_sass"}
+# recorded 2026-11-28 (sm_120a build)
+
+L_0000:
+[0x0] {S1 W- R- B-} LDC R1, c[0x0][0x37c];
+[0x10] {S7 W0 R- B-} S2R R3, SR_TID.X;
+[0x20] {S1 W0 R- B-} S2UR UR4, SR_CTAID.X;
+[0x30] {S7 W1 R- B-} LDCU UR5, c[0x0][0x3ac];
+[0x40] {S2 W0 R- B-} LDC R4, c[0x0][0x360];
+[0x50] {S5 Y W- R- B0} IMAD R4, R4, UR4, R3;
+[0x60] {S13 Y W- R- B1} ISETP.GE.AND P0, PT, R4, UR5, PT;
+[0x70] {S5 W- R- B-} @P0 EXIT;
+[0x80] {S1 W0 R- B-} LDC R10, c[0x0][0x3a8];
+[0x90] {S1 W- R- B-} IABS R7, R4;
+[0xa0] {S1 W1 R- B-} LDCU.64 UR6, c[0x0][0x358];
+[0xb0] {S5 Y W- R- B-} ISETP.GE.AND P1, PT, R4, RZ, PT;
+[0xc0] {S1 W2 R- B-} LDC.64 R8, c[0x0][0x390];
+[0xd0] {S4 Y W- R- B0} IABS R11, R10;
+[0xe0] {S2 W0 R- B-} I2F.RP R0, R11;
+[0xf0] {S2 W0 R- B0} MUFU.RCP R0, R0;
+[0x100] {S4 Y W- R- B0} IADD R2, R0, 0xffffffe;
+[0x110] {S2 W3 R0 B-} F2I.FTZ.U32.TRUNC.NTZ R3, R2;
+[0x120] {S1 W- R- B0} HFMA2 R2, -RZ, RZ, 0, 0;
+[0x130] {S5 Y W- R- B3} IADD R6, RZ, -R3;
+[0x140] {S1 W- R- B-} IMAD R5, R6, R11, RZ;
+[0x150] {S3 Y W- R- B-} MOV R6, R7;
+[0x160] {S2 W- R- B-} IMAD.HI.U32 R3, R3, R5, R2;
+[0x170] {S4 W0 R- B-} S2R R5, SR_CTAID.Y;
+[0x180] {S5 Y W- R- B-} IMAD.HI.U32 R3, R3, R6, RZ;
+[0x190] {S5 Y W- R- B-} IADD R3, -R3, RZ;
+[0x1a0] {S2 W- R- B-} IMAD R0, R11.reuse, R3, R6;
+[0x1b0] {S3 W3 R- B-} LDC.64 R2, c[0x0][0x380];
+[0x1c0] {S5 Y W- R- B-} ISETP.GT.U32.AND P0, PT, R11, R0, PT;
+[0x1d0] {S8 W4 R- B-} LDC.64 R6, c[0x0][0x388];
+[0x1e0] {S1 W- R- B-} @!P0 IADD R0, R0, -R11;
+[0x1f0] {S2 W- R- B0} IMAD R4, R5.reuse, UR5, R4;
+[0x200] {S2 Y W- R- B2} IMAD.WIDE.U32 R8, R5, 0x4, R8;
+[0x210] {S2 W- R- B-} ISETP.GT.U32.AND P0, PT, R11, R0, PT;
+[0x220] {S2 W- R- B3} IMAD.WIDE R2, R4, 0x4, R2;
+[0x230] {S4 W5 R0 B1} LDG.E.CONSTANT R8, desc[UR6][R8.64];
+[0x240] {S5 W5 R0 B-} LDG.E.CONSTANT R2, desc[UR6][R2.64];
+[0x250] {S1 W- R- B-} @!P0 IADD R0, R0, -R11;
+[0x260] {S4 Y W- R- B-} ISETP.NE.AND P0, PT, R10, RZ, PT;
+[0x270] {S9 Y W- R- B-} @!P1 IADD R0, -R0, RZ;
+[0x280] {S5 Y W- R- B-} @!P0 LOP3.LUT R0, RZ, R10, RZ, 0x33, !PT;
+[0x290] {S6 Y W- R- B4} IMAD.WIDE R6, R0, 0x4, R6;
+[0x2a0] {S1 W5 R0 B-} LDG.E.CONSTANT R6, desc[UR6][R6.64];
+[0x2b0] {S1 W- R- B-} NOP;
+[0x2c0] {S4 Y W- R- B0,1,5} FADD R3, R2, R6;
+[0x2d0] {S3 Y W- R- B-} FMUL R0, R3, R8;
+[0x2e0] {S2 W0 R- B-} LDC.64 R2, c[0x0][0x398];
+[0x2f0] {S6 Y W- R- B0} IMAD.WIDE.U32 R2, R5, 0x4, R2;
+[0x300] {S2 W2 R- B-} LDG.E.CONSTANT R2, desc[UR6][R2.64];
+[0x310] {S13 Y W- R- B2} ISETP.GT.AND P0, PT, R2, 0x1, PT;
+[0x320] {S5 W- R- B-} @P0 BRA L_0530;
+[0x330] {S5 Y W- R- B-} VIMNMX.U32 R2, R2, 0x2, PT;
+[0x340] {S4 Y W- R- B-} IMAD.SHL.U32 R5, R2, 0x4, RZ;
+[0x350] {S2 W0 R- B-} LDC R2, c[0x2][R5];
+[0x360] {S5 Y W- R- B0} SHF.R.S32.HI R3, RZ, 0x1f, R2;
+[0x370] {S5 W- R- B-} BRX R2 -0x420;
+L_0380:
+[0x380] {S1 W- R- B-} FMUL R3, R0.reuse, 0.044714998453855514526;
+[0x390] {S1 W- R- B1} MOV R8, 0x3c80f082;
+[0x3a0] {S2 W- R- B-} HFMA2 R6, -RZ, RZ, 1.875, 0;
+[0x3b0] {S4 Y W- R- B-} FMUL R3, R0, R3;
+[0x3c0] {S1 W- R- B-} FFMA R3, R0.reuse, R3, R0;
+[0x3d0] {S3 Y W- R- B-} FMUL R0, R0, 0.5;
+[0x3e0] {S4 Y W- R- B-} FMUL R3, R3, 0.79788458347320556641;
+[0x3f0] {S1 W- R- B-} FMUL R2, |R3|.reuse, 2.8853900432586669922;
+[0x400] {S1 W- R- B-} FMUL R7, R3.reuse, R3;
+[0x410] {S1 W- R- B-} FSETP.GE.AND P1, PT, |R3|.reuse, 0.60000002384185791016, PT;
+[0x420] {S2 W- R- B-} FSETP.GE.AND P0, PT, |R3|, 9.010913848876953125, PT;
+[0x430] {S1 W- R- B-} FFMA R8, R7.reuse, R8, -0.052303962409496307373;
+[0x440] {S3 W0 R- B-} MUFU.EX2 R2, R2;
+[0x450] {S1 W- R- B-} FFMA R8, R7, R8, 0.1331529766321182251;
+[0x460] {S3 Y W- R- B0} FADD R5, R2, 1;
+[0x470] {S4 Y W- R- B-} FFMA R2, R7, R8, -0.33332768082618713379;
+[0x480] {S1 W- R- B-} FFMA R2, R7, R2, RZ;
+[0x490] {S2 W0 R- B-} MUFU.RCP R5, R5;
+[0x4a0] {S5 Y W- R- B0} FFMA R6, R5, -2, R6;
+[0x4b0] {S5 Y W- R- B-} FSEL R6, R6, 1, !P0;
+[0x4c0] {S1 W- R- B-} LOP3.LUT R6, R6, 0x80000000, R3.reuse, 0xb8, !PT;
+[0x4d0] {S4 Y W- R- B-} @!P1 FFMA R6, R3, R2, R3;
+[0x4e0] {S4 Y W- R- B-} FADD R3, R6, 1;
+[0x4f0] {S1 W- R- B-} FMUL R0, R0, R3;
+[0x500] {S6 W- R- B-} BRA L_07b0;
+L_0510:
+[0x510] {S1 W- R- B1} FMNMX R0, RZ, R0, !PT;
+[0x520] {S6 W- R- B-} BRA L_07b0;
+L_0530:
+[0x530] {S5 Y W- R- B-} IADD R2, R2, -0x2;
+[0x540] {S5 Y W- R- B-} VIMNMX.U32 R2, R2, 0x3, PT;
+[0x550] {S4 Y W- R- B-} IMAD.SHL.U32 R5, R2, 0x4, RZ;
+[0x560] {S2 W0 R- B-} LDC R2, c[0x2][R5+0xc];
+[0x570] {S5 Y W- R- B0} SHF.R.S32.HI R3, RZ, 0x1f, R2;
+[0x580] {S5 W- R- B-} BRX R2 -0x630;
+L_0590:
+[0x590] {S13 Y W- R- B-} FSETP.GT.AND P0, PT, R0, RZ, PT;
+[0x5a0] {S1 W- R- B1} @!P0 FMUL R0, R0, 0.0099999997764825820923;
+[0x5b0] {S6 W- R- B-} BRA L_07b0;
+L_05c0:
+[0x5c0] {S1 W- R- B-} HFMA2 R3, -RZ, RZ, 0.96630859375, -0.0022525787353515625;
+[0x5d0] {S1 W- R- B-} MOV R5, 0x437c0000;
+[0x5e0] {S3 W- R- B-} BSSY.RECONVERGENT B0, L_0740;
+[0x5f0] {S4 Y W- R- B-} FFMA.SAT R2, R0, -R3, 0.5;
+[0x600] {S4 Y W- R- B-} FFMA.RM R2, R2, R5, 12582913;
+[0x610] {S1 W- R- B-} FADD R3, R2.reuse, -12583039;
+[0x620] {S3 Y W- R- B-} IMAD.SHL.U32 R2, R2, 0x800000, RZ;
+[0x630] {S4 Y W- R- B-} FFMA R3, R0, -1.4426950216293334961, -R3;
+[0x640] {S6 Y W- R- B-} FFMA R3, R0, -1.925963033500011079e-08, R3;
+[0x650] {S2 W0 R- B-} MUFU.EX2 R3, R3;
+[0x660] {S4 Y W- R- B0} FFMA R9, R2, R3, 1;
+[0x670] {S1 W0 R- B-} MUFU.RCP R2, R9;
+[0x680] {S1 W2 R- B-} FCHK P0, R0, R9;
+[0x690] {S4 Y W- R- B0} FFMA R5, -R9, R2, 1;
+[0x6a0] {S4 Y W- R- B-} FFMA R5, R2, R5, R2;
+[0x6b0] {S4 Y W- R- B-} FFMA R2, R0, R5, RZ;
+[0x6c0] {S4 Y W- R- B1} FFMA R6, -R9, R2, R0;
+[0x6d0] {S1 W- R- B-} FFMA R2, R5, R6, R2;
+[0x6e0] {S6 W- R- B2} @!P0 BRA L_0720;
+[0x6f0] {S7 Y W- R- B-} MOV R2, 0x710;
+[0x700] {S5 W- R- B-} CALL.REL.NOINC L_07f0;
+[0x710] {S7 Y W- R- B-} MOV R2, R5;
+L_0720:
+[0x720] {S1 W- R- B-} NOP;
+[0x730] {S5 W- R- B-} BSYNC.RECONVERGENT B0;
+L_0740:
+[0x740] {S1 W- R- B-} MOV R0, R2;
+[0x750] {S6 W- R- B-} BRA L_07b0;
+L_0760:
+[0x760] {S5 Y W- R- B-} FADD R2, R0, 3;
+[0x770] {S5 Y W- R- B-} FMNMX R2, RZ, R2, !PT;
+[0x780] {S5 Y W- R- B-} FMNMX R3, R2, 6, PT;
+[0x790] {S4 Y W- R- B1} FMUL R0, R0, R3;
+[0x7a0] {S7 Y W- R- B-} FMUL R0, R0, 0.16666667163372039795;
+L_07b0:
+[0x7b0] {S2 W0 R- B-} LDC.64 R2, c[0x0][0x3a0];
+[0x7c0] {S5 Y W- R- B0} IMAD.WIDE R4, R4, 0x4, R2;
+[0x7d0] {S1 W- R- B-} STG.E desc[UR6][R4.64], R0;
+[0x7e0] {S5 W- R- B-} EXIT;
+L_07f0:
+[0x7f0] {S1 W- R- B-} SHF.R.U32.HI R5, RZ, 0x17, R9;
+[0x800] {S1 W- R- B-} BSSY.RECONVERGENT B1, L_0e80;
+[0x810] {S2 W- R- B-} SHF.R.U32.HI R3, RZ, 0x17, R0;
+[0x820] {S2 W- R- B-} LOP3.LUT R13, R5, 0xff, RZ, 0xc0, !PT;
+[0x830] {S1 W- R- B-} LOP3.LUT R10, R3, 0xff, RZ, 0xc0, !PT;
+[0x840] {S2 W- R- B-} MOV R5, R0;
+[0x850] {S1 W- R- B-} IADD R11, R13, -0x1;
+[0x860] {S1 W- R- B-} MOV R6, R9;
+[0x870] {S3 Y W- R- B-} IADD R8, R10, -0x1;
+[0x880] {S5 Y W- R- B-} ISETP.GT.U32.AND P0, PT, R11, 0xfd, PT;
+[0x890] {S13 Y W- R- B-} ISETP.GT.U32.OR P0, PT, R8, 0xfd, P0;
+[0x8a0] {S1 W- R- B-} @!P0 MOV R7, RZ;
+[0x8b0] {S6 W- R- B-} @!P0 BRA L_0a40;
+[0x8c0] {S1 W- R- B-} FSETP.GTU.FTZ.AND P0, PT, |R0|, +INF, PT;
+[0x8d0] {S1 W- R- B-} FSETP.GTU.FTZ.AND P1, PT, |R9|, +INF, PT;
+[0x8e0] {S4 Y W- R- B-} MOV R3, R9;
+[0x8f0] {S13 Y W- R- B-} PLOP3.LUT P0, PT, P0, P1, PT, 0xf8, 0x8f;
+[0x900] {S5 W- R- B-} @P0 BRA L_0e50;
+[0x910] {S13 Y W- R- B-} LOP3.LUT P0, RZ, R6, 0x7fffffff, R5, 0xc8, !PT;
+[0x920] {S5 W- R- B-} @!P0 BRA L_0e30;
+[0x930] {S1 W- R- B-} FSETP.NEU.FTZ.AND P2, PT, |R0|.reuse, +INF, PT;
+[0x940] {S1 W- R- B-} FSETP.NEU.FTZ.AND P1, PT, |R3|, +INF, PT;
+[0x950] {S12 Y W- R- B-} FSETP.NEU.FTZ.AND P0, PT, |R0|, +INF, PT;
+[0x960] {S5 W- R- B-} @!P1 BRA !P2, L_0e30;
+[0x970] {S4 Y W- R- B-} LOP3.LUT P2, RZ, R5, 0x7fffffff, RZ, 0xc0, !PT;
+[0x980] {S13 Y W- R- B-} PLOP3.LUT P1, PT, P1, P2, PT, 0x2f, 0xf2;
+[0x990] {S5 W- R- B-} @P1 BRA L_0e10;
+[0x9a0] {S4 Y W- R- B-} LOP3.LUT P1, RZ, R6, 0x7fffffff, RZ, 0xc0, !PT;
+[0x9b0] {S13 Y W- R- B-} PLOP3.LUT P0, PT, P0, P1, PT, 0x2f, 0xf2;
+[0x9c0] {S5 W- R- B-} @P0 BRA L_0de0;
+[0x9d0] {S1 W- R- B-} ISETP.GE.AND P0, PT, R8, RZ, PT;
+[0x9e0] {S12 Y W- R- B-} ISETP.GE.AND P1, PT, R11, RZ, PT;
+[0x9f0] {S1 W- R- B-} @P0 MOV R7, RZ;
+[0xa00] {S1 W- R- B-} @!P0 MOV R7, 0xffffffc0;
+[0xa10] {S1 W- R- B-} @!P0 FFMA R5, R0, 1.84467440737095516160e+19, RZ;
+[0xa20] {S3 Y W- R- B-} @!P1 FFMA R6, R3, 1.84467440737095516160e+19, RZ;
+[0xa30] {S7 Y W- R- B-} @!P1 IADD R7, R7, 0x40;
+L_0a40:
+[0xa40] {S1 W- R- B-} LEA R3, R13, 0xc0800000, 0x17;
+[0xa50] {S4 W- R- B-} BSSY.RECONVERGENT B2, L_0dd0;
+[0xa60] {S1 W- R- B-} IADD R3, -R3, R6;
+[0xa70] {S3 Y W- R- B-} IADD R6, R10, -0x7f;
+[0xa80] {S1 W0 R- B-} MUFU.RCP R8, R3;
+[0xa90] {S1 W- R- B-} FADD.FTZ R9, -R3, -RZ;
+[0xaa0] {S1 W- R- B-} IMAD R0, R6.reuse, -0x800000, R5;
+[0xab0] {S5 Y W- R- B-} IADD3 R6, PT, PT, R6, 0x7f, -R13;
+[0xac0] {S1 W- R- B-} IADD R6, R6, R7;
+[0xad0] {S4 Y W- R- B0} FFMA R11, R8, R9, 1;
+[0xae0] {S4 Y W- R- B-} FFMA R10, R8, R11, R8;
+[0xaf0] {S4 Y W- R- B-} FFMA R5, R0, R10, RZ;
+[0xb00] {S4 Y W- R- B-} FFMA R8, R9, R5, R0;
+[0xb10] {S4 Y W- R- B-} FFMA R11, R10, R8, R5;
+[0xb20] {S4 Y W- R- B-} FFMA R8, R9, R11, R0;
+[0xb30] {S5 Y W- R- B-} FFMA R5, R10, R8, R11;
+[0xb40] {S4 Y W- R- B-} SHF.R.U32.HI R0, RZ, 0x17, R5;
+[0xb50] {S5 Y W- R- B-} LOP3.LUT R0, R0, 0xff, RZ, 0xc0, !PT;
+[0xb60] {S5 Y W- R- B-} IADD R9, R0, R6;
+[0xb70] {S5 Y W- R- B-} IADD R0, R9, -0x1;
+[0xb80] {S13 Y W- R- B-} ISETP.GE.U32.AND P0, PT, R0, 0xfe, PT;
+[0xb90] {S5 W- R- B-} @!P0 BRA L_0da0;
+[0xba0] {S13 Y W- R- B-} ISETP.GT.AND P0, PT, R9, 0xfe, PT;
+[0xbb0] {S5 W- R- B-} @P0 BRA L_0d70;
+[0xbc0] {S13 Y W- R- B-} ISETP.GE.AND P0, PT, R9, 0x1, PT;
+[0xbd0] {S5 W- R- B-} @P0 BRA L_0db0;
+[0xbe0] {S1 W- R- B-} ISETP.GE.AND P0, PT, R9, -0x18, PT;
+[0xbf0] {S12 Y W- R- B-} LOP3.LUT R5, R5, 0x80000000, RZ, 0xc0, !PT;
+[0xc00] {S5 W- R- B-} @!P0 BRA L_0db0;
+[0xc10] {S1 W- R- B-} FFMA.RZ R0, R10.reuse, R8.reuse, R11.reuse;
+[0xc20] {S1 W- R- B-} IADD R7, R9.reuse, 0x20;
+[0xc30] {S1 W- R- B-} FFMA.RM R3, R10, R8, R11;
+[0xc40] {S1 W- R- B-} ISETP.NE.AND P1, PT, R9.reuse, RZ, PT;
+[0xc50] {S1 W- R- B-} ISETP.NE.AND P2, PT, R9, RZ, PT;
+[0xc60] {S4 Y W- R- B-} LOP3.LUT R0, R0, 0x7fffff, RZ, 0xc0, !PT;
+[0xc70] {S1 W- R- B-} LOP3.LUT R6, R0, 0x800000, RZ, 0xfc, !PT;
+[0xc80] {S1 W- R- B-} FFMA.RP R0, R10, R8, R11;
+[0xc90] {S2 W- R- B-} IADD R8, -R9, RZ;
+[0xca0] {S2 W- R- B-} SHF.L.U32 R7, R6, R7, RZ;
+[0xcb0] {S1 W- R- B-} FSETP.NEU.FTZ.AND P0, PT, R0, R3, PT;
+[0xcc0] {S2 W- R- B-} SEL R3, R8, RZ, P2;
+[0xcd0] {S3 Y W- R- B-} ISETP.NE.AND P1, PT, R7, RZ, P1;
+[0xce0] {S2 W- R- B-} SHF.R.U32.HI R3, RZ, R3, R6;
+[0xcf0] {S2 W- R- B-} PLOP3.LUT P0, PT, P0, P1, PT, 0xf8, 0x8f;
+[0xd00] {S3 Y W- R- B-} SHF.R.U32.HI R7, RZ, 0x1, R3;
+[0xd10] {S5 Y W- R- B-} SEL R0, RZ, 0x1, !P0;
+[0xd20] {S4 Y W- R- B-} LOP3.LUT R0, R0, 0x1, R7, 0xf8, !PT;
+[0xd30] {S5 Y W- R- B-} LOP3.LUT R0, R0, R3, RZ, 0xc0, !PT;
+[0xd40] {S5 Y W- R- B-} IADD R0, R7, R0;
+[0xd50] {S1 W- R- B-} LOP3.LUT R5, R0, R5, RZ, 0xfc, !PT;
+[0xd60] {S6 W- R- B-} BRA L_0db0;
+L_0d70:
+[0xd70] {S4 Y W- R- B-} LOP3.LUT R5, R5, 0x80000000, RZ, 0xc0, !PT;
+[0xd80] {S1 W- R- B-} LOP3.LUT R5, R5, 0x7f800000, RZ, 0xfc, !PT;
+[0xd90] {S6 W- R- B-} BRA L_0db0;
+L_0da0:
+[0xda0] {S7 Y W- R- B-} IMAD R5, R6, 0x800000, R5;
+L_0db0:
+[0xdb0] {S1 W- R- B-} NOP;
+[0xdc0] {S5 W- R- B-} BSYNC.RECONVERGENT B2;
+L_0dd0:
+[0xdd0] {S5 W- R- B-} BRA L_0e60;
+L_0de0:
+[0xde0] {S4 Y W- R- B-} LOP3.LUT R5, R6, 0x80000000, R5, 0x48, !PT;
+[0xdf0] {S1 W- R- B-} LOP3.LUT R5, R5, 0x7f800000, RZ, 0xfc, !PT;
+[0xe00] {S6 W- R- B-} BRA L_0e60;
+L_0e10:
+[0xe10] {S1 W- R- B-} LOP3.LUT R5, R6, 0x80000000, R5, 0x48, !PT;
+[0xe20] {S6 W- R- B-} BRA L_0e60;
+L_0e30:
+[0xe30] {S1 W0 R- B-} MUFU.RSQ R5, -QNAN;
+[0xe40] {S5 W- R- B-} BRA L_0e60;
+L_0e50:
+[0xe50] {S7 Y W- R- B-} FADD.FTZ R5, R0, R3;
+L_0e60:
+[0xe60] {S1 W- R- B-} NOP;
+[0xe70] {S5 W- R- B-} BSYNC.RECONVERGENT B1;
+L_0e80:
+[0xe80] {S5 Y W- R- B-} HFMA2 R3, -RZ, RZ, 0, 0;
+[0xe90] {S5 W- R- B0} RET.REL.NODEC R2 L_0000;
+L_0ea0:
+[0xea0] {S0 Y W- R- B-} BRA L_0ea0;
+[0xeb0] {S0 Y W- R- B-} NOP;
+[0xec0] {S0 Y W- R- B-} NOP;
+[0xed0] {S0 Y W- R- B-} NOP;
+[0xee0] {S0 Y W- R- B-} NOP;
+[0xef0] {S0 Y W- R- B-} NOP;
+[0xf00] {S0 Y W- R- B-} NOP;
+[0xf10] {S0 Y W- R- B-} NOP;
+[0xf20] {S0 Y W- R- B-} NOP;
+[0xf30] {S0 Y W- R- B-} NOP;
+[0xf40] {S0 Y W- R- B-} NOP;
+[0xf50] {S0 Y W- R- B-} NOP;

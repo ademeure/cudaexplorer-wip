@@ -431,7 +431,8 @@ def account_check_warning(srv) -> Optional[str]:
     """The start-up warning when the serve may not tell its own Unix account's programs from others' on this computer
     (principal.loopback_peer_is_ours), on a serve where that decides who a caller is (principal.loopback_names_someone,
     and neither public nor a person's own), or None. Off Linux, where the serve reads no socket's owner, every such
-    caller counts as the serve's own account. On Linux, a serve that runs as the overflow uid, or cannot read the
+    caller counts as the serve's own account, unless its launcher made a launch key (rsi_core.launch_key), which
+    every caller must then carry, so there is nothing to warn of. On Linux, a serve that runs as the overflow uid, or cannot read the
     socket table of its listener's family (tcp for an IPv4 listener, tcp6 for an IPv6 one), takes every one for
     another account's; a table that does not list the serve's own listening socket under its uid suggests it may;
     a listener on "::" or an IPv4-mapped address that can read only tcp6 takes a caller from an IPv4 socket, whose
@@ -447,9 +448,14 @@ def account_check_warning(srv) -> Optional[str]:
         return None
     keyed = bool(os.environ.get("KSCOPE_ACTOR_KEY"))
     if not READS_SOCKET_OWNERS:
+        from rsi_core import launch_key
+        if launch_key.configured() is not None:     # every caller must carry the launcher's key instead
+            return None
         return ("[serve] WARNING: this serve reads which account owns a socket only on Linux and Android, so here it "
                 "takes a program of any account on this computer that calls it on loopback with no token for "
-                + ("KSCOPE_LOCAL_ACTOR" if keyed else "its owner"))
+                + ("KSCOPE_LOCAL_ACTOR" if keyed else "its owner")
+                + ". uv run local.py starts it with a launch key that every caller must carry "
+                  f"({launch_key.ENV}), which closes that")
     refused = ("no such caller is taken for KSCOPE_LOCAL_ACTOR" if keyed else
                "every such caller gets 401 not_this_account, the owner's own browser and agents included, unless it "
                "sends a token the serve lists in KSCOPE_ACTOR_TOKENS_JSON or asks for the KernelBox bundle or "

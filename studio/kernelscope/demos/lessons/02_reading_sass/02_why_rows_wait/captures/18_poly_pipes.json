@@ -1,0 +1,155 @@
+{
+ "call": {
+  "args": {
+   "arch": "sm_120a",
+   "ops": [
+    "FFMA",
+    "IMAD.WIDE",
+    "LDG.E.128.CONSTANT",
+    "STG.E.128"
+   ]
+  },
+  "tool": "sass_pipes"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-12-14",
+ "reply": {
+  "/arch": "sm_120a",
+  "/catalog": true,
+  "/ops": [
+   "FFMA",
+   "IMAD.WIDE",
+   "LDG.E.128.CONSTANT",
+   "STG.E.128",
+   "LDC",
+   "S2R",
+   "S2UR",
+   "LDCU",
+   "IMAD",
+   "ISETP.GE.AND",
+   "EXIT",
+   "LDC.64",
+   "LDCU.64",
+   "HFMA2",
+   "LDG.E.CONSTANT",
+   "STG.E",
+   "BRA",
+   "NOP"
+  ],
+  "/pipes/0": {
+   "label": "fma(heavy|lite)",
+   "pipe": "fma",
+   "provenance": {
+    "assumed": false,
+    "basis": "measured",
+    "donor": {
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "how": "pipe measured on sm_103a (E0569+E0572)",
+     "method": "ncu"
+    },
+    "evidence": "E0087",
+    "from_arch": "sm_120a",
+    "method": "ncu",
+    "text": "pipe_fma measured on sm_120a by NCU (E0087)"
+   },
+   "subpipe": "fma-one-steered",
+   "units": {
+    "law": true,
+    "mode": "one",
+    "steer": [
+     "fma",
+     "fmaheavy"
+    ],
+    "units": [
+     "fmaheavy",
+     "fma"
+    ]
+   }
+  },
+  "/pipes/1": {
+   "label": "fma(heavy)",
+   "pipe": "fmaheavy",
+   "provenance": {
+    "assumed": false,
+    "basis": "measured",
+    "donor": {
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "how": "pipe measured on sm_103a (E0569+E0572)",
+     "method": "ncu"
+    },
+    "evidence": "SM120-PIPES-20260927+SM120C-PIPEID-NCU",
+    "from_arch": "sm_120a",
+    "method": "ncu",
+    "text": "pipe_fmaheavy measured on sm_120a by NCU (SM120-PIPES-20260927+SM120C-PIPEID-NCU)"
+   },
+   "subpipe": "fma-one-pinned:fmaheavy",
+   "units": {
+    "law": true,
+    "mode": "one",
+    "steer": null,
+    "units": [
+     "fmaheavy"
+    ]
+   }
+  },
+  "/pipes/2": {
+   "label": "lsu",
+   "pipe": "lsu",
+   "provenance": {
+    "assumed": false,
+    "basis": "measured",
+    "donor": {
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "how": "pipe measured on sm_103a (E0569+E0572)",
+     "method": "ncu"
+    },
+    "evidence": "SM120-PIPES-20260927+SM120O-LSU-NCU",
+    "from_arch": "sm_120a",
+    "method": "ncu",
+    "text": "pipe_lsu measured on sm_120a by NCU (SM120-PIPES-20260927+SM120O-LSU-NCU)"
+   },
+   "subpipe": null,
+   "units": {
+    "law": true,
+    "mode": "one",
+    "steer": null,
+    "units": [
+     "lsu"
+    ]
+   }
+  },
+  "/pipes/3": {
+   "label": "lsu",
+   "pipe": "lsu",
+   "provenance": {
+    "assumed": false,
+    "basis": "measured",
+    "donor": {
+     "evidence": "E0569+E0572",
+     "from_arch": "sm_103a",
+     "how": "pipe measured on sm_103a (E0569+E0572)",
+     "method": "ncu"
+    },
+    "evidence": "SM120C-PIPEID-NCU+SM120O-LSU-NCU",
+    "from_arch": "sm_120a",
+    "method": "ncu",
+    "text": "pipe_lsu measured on sm_120a by NCU (SM120C-PIPEID-NCU+SM120O-LSU-NCU)"
+   },
+   "subpipe": null,
+   "units": {
+    "law": true,
+    "mode": "one",
+    "steer": null,
+    "units": [
+     "lsu"
+    ]
+   }
+  }
+ },
+ "step": "poly_pipes",
+ "what": "each form's pipe, from the pipe catalog, with where the fact comes from (the first four: the forms asked for)"
+}

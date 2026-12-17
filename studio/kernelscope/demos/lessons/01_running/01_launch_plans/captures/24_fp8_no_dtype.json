@@ -1,0 +1,20 @@
+{
+ "call": {
+  "args": {
+   "function": "fp8_dequant",
+   "plan_name": "nodtype",
+   "source": "# Launch plan \"main\" for fp8_dequant (docs/LAUNCH_PLAN.md 1.3): DeepSeek-style FP8\n# weights, E4M3 codes with one power-of-two (ue8m0) scale per 128 x 128 block.\n# q and sexp are the two halves of one random quantized weight: the same seed, pair,\n# std, lo/hi and layout, so code * 2^(e - 127) is a draw of N(0, 0.02).\n# q is a const unsigned* (4 codes per load): dtype = \"uint8\" counts it in codes.\ngrid = \"(ceil_div(cols / 4, 256), rows, 1)\"\nblock = 256\nbench = { benchtime = 0.2 }\n\n[dims]\nrows = 512\ncols = 4096\nblk = 128\n\n[args]\nq = { fill = \"e4m3_randn\", n = \"rows * cols\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7 }\nsexp = { fill = \"e4m3_randn_scales\", n = \"ceil_div(rows, blk) * ceil_div(cols, blk)\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7 }\ny = { fill = \"zero\", n = \"rows * cols\" }\nrows = \"rows\"\ncols = \"cols\"\nblk = \"blk\"\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "plan_broken",
+  "/error": "the plan does not evaluate (contract: args['q']: fill 'e4m3_randn' is u8 only (this buffer is u32) \u2014 a byte pattern has no meaning in a wider element; use 'randn' for a numeric fill) \u2014 not saved; the previous plan is untouched and stays active: runs use it",
+  "/saved": false
+ },
+ "step": "fp8_no_dtype",
+ "what": "the main plan without dtype: a byte fill behind a u32 pointer is refused"
+}

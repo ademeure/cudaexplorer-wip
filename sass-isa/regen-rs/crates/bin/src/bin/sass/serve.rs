@@ -78,7 +78,7 @@ pub(super) fn run_serve(a: ServeArgs) -> Result<()> {
 
     // Not through the standard library's stdin and stdout: each has a buffer that lives as long as
     // the process and keeps the last bytes that went through it, so the text of one visitor's
-    // request or reply stayed readable in a server that a guest's worker keeps (#6040). Only on
+    // request or reply stayed readable in a server that a guest's worker keeps. Only on
     // Unix, where the hosted service runs: elsewhere the standard library's two buffers stay.
     #[cfg(unix)]
     let (requests, replies) = (stdio(0), stdio(1));

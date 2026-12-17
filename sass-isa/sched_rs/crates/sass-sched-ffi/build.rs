@@ -1,6 +1,6 @@
 //! Emit a deterministic SHA-256 build stamp (`SASS_SCHED_RS_BUILD_STAMP`) over all
 //! workspace sources and `semantics.json` so `sass-isa/tools/stall/sched_rs_bridge.py`, whose
-//! `workspace_stamp` ports `collect_workspace_inputs` below, detects any stale binary (`#5808 Boundary V14`).
+//! `workspace_stamp` ports `collect_workspace_inputs` below, detects any stale binary.
 
 use std::fs;
 use std::path::{Path, PathBuf};

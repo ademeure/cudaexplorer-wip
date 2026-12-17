@@ -1,0 +1,4819 @@
+{
+ "schema": "llmc-plans-manifest@1",
+ "generator": "examples/llmc/gen_plans.py",
+ "plans": [
+  {
+   "project": "llmc-dev-cuda",
+   "target": "adamw",
+   "kernel": "adamw_kernel1",
+   "template_args": [],
+   "symbol": "_Z13adamw_kernel1PfPKfS_S_lfffffff",
+   "params": [
+    "params_memory",
+    "grads_memory",
+    "m_memory",
+    "v_memory",
+    "num_parameters",
+    "learning_rate",
+    "beta1",
+    "beta2",
+    "beta1_correction",
+    "beta2_correction",
+    "eps",
+    "weight_decay"
+   ],
+   "plan": "plans/llmc-dev-cuda/adamw/adamw_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     2048,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 16777216
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "adamw",
+   "kernel": "adamw_kernel2",
+   "template_args": [],
+   "symbol": "_Z13adamw_kernel2PfPKfS_S_lfffffff",
+   "params": [
+    "params_memory",
+    "grads_memory",
+    "m_memory",
+    "v_memory",
+    "num_parameters",
+    "learning_rate",
+    "beta1",
+    "beta2",
+    "beta1_correction",
+    "beta2_correction",
+    "eps",
+    "weight_decay"
+   ],
+   "plan": "plans/llmc-dev-cuda/adamw/adamw_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     2048,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 16777216
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "permute_kernel",
+   "template_args": [],
+   "symbol": "_Z14permute_kernelPfS_S_PKfiiii",
+   "params": [
+    "q",
+    "k",
+    "v",
+    "inp",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/permute_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 75497472
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "permute_kernel_backward",
+   "template_args": [],
+   "symbol": "_Z23permute_kernel_backwardPfPKfS1_S1_iiii",
+   "params": [
+    "dinp",
+    "dq",
+    "dk",
+    "dv",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/permute_kernel_backward.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 75497472
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel1",
+   "template_args": [],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel1PfPKfS1_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1,
+     48,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 37748736
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel2",
+   "template_args": [],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel2PfPKfS1_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4,
+     48,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel3",
+   "template_args": [],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel3PfPKfS1_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     128,
+     48,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel4",
+   "template_args": [],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel4PfPKfS1_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel4.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     16,
+     48,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel5",
+   "template_args": [],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel5PfPKfS1_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel5.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     16,
+     48,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel6",
+   "template_args": [
+    "1024"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi1024EEvPfPKfS2_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel6__1024.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     1024,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel6",
+   "template_args": [
+    "128"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi128EEvPfPKfS2_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel6__128.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     128,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel6",
+   "template_args": [
+    "256"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi256EEvPfPKfS2_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel6__256.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel6",
+   "template_args": [
+    "32"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi32EEvPfPKfS2_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel6__32.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel6",
+   "template_args": [
+    "512"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi512EEvPfPKfS2_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel6__512.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel6",
+   "template_args": [
+    "64"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi64EEvPfPKfS2_iiii",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel6__64.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     64,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel7",
+   "template_args": [
+    "1024"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi1024EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel7__1024.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     1024,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel7",
+   "template_args": [
+    "128"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi128EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel7__128.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     128,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel7",
+   "template_args": [
+    "256"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi256EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel7__256.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel7",
+   "template_args": [
+    "32"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi32EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel7__32.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel7",
+   "template_args": [
+    "512"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi512EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel7__512.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel7",
+   "template_args": [
+    "64"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi64EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel7__64.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     48,
+     1
+    ],
+    "block": [
+     64,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel8",
+   "template_args": [
+    "1024"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi1024EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel8__1024.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     48,
+     1
+    ],
+    "block": [
+     1024,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel8",
+   "template_args": [
+    "128"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi128EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel8__128.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     48,
+     1
+    ],
+    "block": [
+     128,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel8",
+   "template_args": [
+    "256"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi256EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel8__256.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     48,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel8",
+   "template_args": [
+    "32"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi32EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel8__32.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     48,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel8",
+   "template_args": [
+    "512"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi512EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel8__512.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     48,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_autoregressive_backward_kernel8",
+   "template_args": [
+    "64"
+   ],
+   "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi64EEvPfPKfS2_iiif",
+   "params": [
+    "dpreatt",
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_autoregressive_backward_kernel8__64.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     48,
+     1
+    ],
+    "block": [
+     64,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 603979776
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "softmax_forward_kernel5",
+   "template_args": [],
+   "symbol": "_Z23softmax_forward_kernel5PffPKfii",
+   "params": [
+    "out",
+    "inv_temperature",
+    "inp",
+    "N",
+    "T"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/softmax_forward_kernel5.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     6144,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 402653184
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "unpermute_kernel",
+   "template_args": [],
+   "symbol": "_Z16unpermute_kernelPKfPfiiii",
+   "params": [
+    "inp",
+    "out",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/unpermute_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 25165824
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_backward",
+   "kernel": "unpermute_kernel_backward",
+   "template_args": [],
+   "symbol": "_Z25unpermute_kernel_backwardPfPKfiiii",
+   "params": [
+    "dinp",
+    "dout",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_backward/unpermute_kernel_backward.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 25165824
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "attention_forward_fused1",
+   "template_args": [],
+   "symbol": "_Z24attention_forward_fused1PfS_S_PKfiiii",
+   "params": [
+    "out",
+    "preatt",
+    "att",
+    "inp",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/attention_forward_fused1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1024,
+     12,
+     8
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 905969664
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "attention_forward_kernel2",
+   "template_args": [],
+   "symbol": "_Z25attention_forward_kernel2PKfS0_S0_iiiiiifPfS1_S1_",
+   "params": [
+    "Q",
+    "K",
+    "V",
+    "N",
+    "d",
+    "Tc",
+    "Tr",
+    "Bc",
+    "Br",
+    "softmax_scale",
+    "l",
+    "m",
+    "O"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/attention_forward_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8,
+     12,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 28672
+   },
+   "bytes": 101449728
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "attention_query_key_kernel1",
+   "template_args": [],
+   "symbol": "_Z27attention_query_key_kernel1PfPKfiiii",
+   "params": [
+    "preatt",
+    "inp",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/attention_query_key_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3145728,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 478150656
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "attention_softmax_kernel1",
+   "template_args": [],
+   "symbol": "_Z25attention_softmax_kernel1PfPKfiii",
+   "params": [
+    "att",
+    "preatt",
+    "B",
+    "T",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/attention_softmax_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3072,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 805306368
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "attention_value_kernel1",
+   "template_args": [],
+   "symbol": "_Z23attention_value_kernel1PfPKfS1_iiii",
+   "params": [
+    "out",
+    "att",
+    "inp",
+    "B",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/attention_value_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3072,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 503316480
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "permute_kernel",
+   "template_args": [],
+   "symbol": "_Z14permute_kernelPfS_S_PKfiiii",
+   "params": [
+    "q",
+    "k",
+    "v",
+    "inp",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/permute_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 150994944
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "permute_kernel_lowp",
+   "template_args": [],
+   "symbol": "_Z19permute_kernel_lowpP13__nv_bfloat16S0_S0_PKfiiii",
+   "params": [
+    "q",
+    "k",
+    "v",
+    "inp",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/permute_kernel_lowp.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 113246208
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "scale_kernel",
+   "template_args": [],
+   "symbol": "_Z12scale_kernelPffiii",
+   "params": [
+    "inp",
+    "scale",
+    "B",
+    "NH",
+    "T"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/scale_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3145728,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 402653184
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "softmax_forward_kernel4",
+   "template_args": [],
+   "symbol": "_Z23softmax_forward_kernel4PfPKfii",
+   "params": [
+    "out",
+    "inp",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/softmax_forward_kernel4.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     98304,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 64
+   },
+   "bytes": 805306368
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "softmax_forward_kernel5",
+   "template_args": [],
+   "symbol": "_Z23softmax_forward_kernel5PffPKfii",
+   "params": [
+    "out",
+    "inv_temperature",
+    "inp",
+    "N",
+    "T"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/softmax_forward_kernel5.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 805306368
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "softmax_forward_kernel5_lowp",
+   "template_args": [],
+   "symbol": "_Z28softmax_forward_kernel5_lowpP13__nv_bfloat16fPKS_ii",
+   "params": [
+    "out",
+    "inv_temperature",
+    "inp",
+    "N",
+    "T"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/softmax_forward_kernel5_lowp.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 402653184
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "unpermute_kernel",
+   "template_args": [],
+   "symbol": "_Z16unpermute_kernelPKfPfiiii",
+   "params": [
+    "inp",
+    "out",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/unpermute_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50331648
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "attention_forward",
+   "kernel": "unpermute_kernel_lowp",
+   "template_args": [],
+   "symbol": "_Z21unpermute_kernel_lowpPK13__nv_bfloat16Pfiiii",
+   "params": [
+    "inp",
+    "out",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-dev-cuda/attention_forward/unpermute_kernel_lowp.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 37748736
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "classifier_fused",
+   "kernel": "fused_classifier_kernel1",
+   "template_args": [],
+   "symbol": "_Z24fused_classifier_kernel1PfS_PKfS1_PKiiiii",
+   "params": [
+    "dlogits",
+    "losses",
+    "logits",
+    "dlosses",
+    "targets",
+    "B",
+    "T",
+    "V",
+    "P"
+   ],
+   "plan": "plans/llmc-dev-cuda/classifier_fused/fused_classifier_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4096,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1648410624
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "classifier_fused",
+   "kernel": "fused_classifier_kernel2",
+   "template_args": [],
+   "symbol": "_Z24fused_classifier_kernel2PfS_S_PKfS1_PKiiiii",
+   "params": [
+    "dlogits",
+    "losses",
+    "probs",
+    "logits",
+    "dlosses",
+    "targets",
+    "B",
+    "T",
+    "V",
+    "P"
+   ],
+   "plan": "plans/llmc-dev-cuda/classifier_fused/fused_classifier_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     2048,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1236295680
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "classifier_fused",
+   "kernel": "fused_classifier_kernel3",
+   "template_args": [],
+   "symbol": "_Z24fused_classifier_kernel3PfS_S_PKfS1_PKiiiii",
+   "params": [
+    "dlogits",
+    "losses",
+    "probs",
+    "logits",
+    "dlosses",
+    "targets",
+    "B",
+    "T",
+    "V",
+    "P"
+   ],
+   "plan": "plans/llmc-dev-cuda/classifier_fused/fused_classifier_kernel3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     2048,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1236295680
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "classifier_fused",
+   "kernel": "fused_classifier_kernel4",
+   "template_args": [],
+   "symbol": "_Z24fused_classifier_kernel4PfS_S_PKfS1_PKiiiii",
+   "params": [
+    "dlogits",
+    "losses",
+    "probs",
+    "logits",
+    "dlosses",
+    "targets",
+    "B",
+    "T",
+    "V",
+    "P"
+   ],
+   "plan": "plans/llmc-dev-cuda/classifier_fused/fused_classifier_kernel4.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     2048,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1236295680
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "classifier_fused",
+   "kernel": "fused_classifier_kernel5",
+   "template_args": [
+    "true",
+    "false"
+   ],
+   "symbol": "_Z24fused_classifier_kernel5ILb1ELb0EEvPfS0_S0_PKfS2_PKiiiii",
+   "params": [
+    "dlogits",
+    "losses",
+    "probs",
+    "logits",
+    "dlosses",
+    "targets",
+    "B",
+    "T",
+    "V",
+    "P"
+   ],
+   "plan": "plans/llmc-dev-cuda/classifier_fused/fused_classifier_kernel5__true_false.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4096,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1648410628
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "crossentropy_forward",
+   "kernel": "crossentropy_forward_kernel1",
+   "template_args": [],
+   "symbol": "_Z28crossentropy_forward_kernel1PfPKfPKiiii",
+   "params": [
+    "losses",
+    "probs",
+    "targets",
+    "B",
+    "T",
+    "V"
+   ],
+   "plan": "plans/llmc-dev-cuda/crossentropy_forward/crossentropy_forward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1646886912
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "crossentropy_softmax_backward",
+   "kernel": "crossentropy_softmax_backward_kernel1",
+   "template_args": [],
+   "symbol": "_Z37crossentropy_softmax_backward_kernel1PfPKfS1_PKiiii",
+   "params": [
+    "dlogits",
+    "dlosses",
+    "probs",
+    "targets",
+    "B",
+    "T",
+    "V"
+   ],
+   "plan": "plans/llmc-dev-cuda/crossentropy_softmax_backward/crossentropy_softmax_backward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     6432896,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1646854144
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "encoder_backward",
+   "kernel": "encoder_backward_kernel1",
+   "template_args": [],
+   "symbol": "_Z24encoder_backward_kernel1PfS_PKfPKiiii",
+   "params": [
+    "dwte",
+    "dwpe",
+    "dout",
+    "inp",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/encoder_backward/encoder_backward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 182733824
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "encoder_backward",
+   "kernel": "encoder_backward_kernel2",
+   "template_args": [],
+   "symbol": "_Z24encoder_backward_kernel2PfS_PKfPKiiii",
+   "params": [
+    "dwte",
+    "dwpe",
+    "dout",
+    "inp",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/encoder_backward/encoder_backward_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     24,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 182733824
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "encoder_forward",
+   "kernel": "encoder_forward_kernel1",
+   "template_args": [],
+   "symbol": "_Z23encoder_forward_kernel1P13__nv_bfloat16PKiPKS_S4_iii",
+   "params": [
+    "out",
+    "inp",
+    "wte",
+    "wpe",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/encoder_forward/encoder_forward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 91383296
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "encoder_forward",
+   "kernel": "encoder_forward_kernel2",
+   "template_args": [],
+   "symbol": "_Z23encoder_forward_kernel2P13__nv_bfloat16PKiPKS_S4_iii",
+   "params": [
+    "out",
+    "inp",
+    "wte",
+    "wpe",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/encoder_forward/encoder_forward_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 91383296
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "encoder_forward",
+   "kernel": "encoder_forward_kernel3",
+   "template_args": [],
+   "symbol": "_Z23encoder_forward_kernel3P13__nv_bfloat16PKiPKS_S4_iii",
+   "params": [
+    "out",
+    "inp",
+    "wte",
+    "wpe",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/encoder_forward/encoder_forward_kernel3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     24576,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 91383296
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "fused_residual_forward",
+   "kernel": "fused_residual_forward2",
+   "template_args": [],
+   "symbol": "_Z23fused_residual_forward2P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+   "params": [
+    "residual",
+    "normed",
+    "mean",
+    "rstd",
+    "inp1",
+    "inp2",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/fused_residual_forward/fused_residual_forward2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "fused_residual_forward",
+   "kernel": "fused_residual_forward3",
+   "template_args": [],
+   "symbol": "_Z23fused_residual_forward3P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+   "params": [
+    "residual",
+    "normed",
+    "mean",
+    "rstd",
+    "inp1",
+    "inp2",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/fused_residual_forward/fused_residual_forward3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "fused_residual_forward",
+   "kernel": "fused_residual_forward_kernel4",
+   "template_args": [],
+   "symbol": "_Z30fused_residual_forward_kernel4P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+   "params": [
+    "residual",
+    "normed",
+    "mean",
+    "rstd",
+    "inp1",
+    "inp2",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/fused_residual_forward/fused_residual_forward_kernel4.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "fused_residual_forward",
+   "kernel": "fused_residual_forward_kernel5",
+   "template_args": [],
+   "symbol": "_Z30fused_residual_forward_kernel5P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+   "params": [
+    "residual",
+    "normed",
+    "mean",
+    "rstd",
+    "inp1",
+    "inp2",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/fused_residual_forward/fused_residual_forward_kernel5.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 4608
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "fused_residual_forward",
+   "kernel": "fused_residual_forward_kernel6",
+   "template_args": [],
+   "symbol": "_Z30fused_residual_forward_kernel6P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+   "params": [
+    "residual",
+    "normed",
+    "mean",
+    "rstd",
+    "inp1",
+    "inp2",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/fused_residual_forward/fused_residual_forward_kernel6.toml",
+   "built": true,
+   "launch": {
+    "grid": "64*num_sms",
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 4864
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "fused_residual_forward",
+   "kernel": "layernorm_forward_kernel1",
+   "template_args": [],
+   "symbol": "_Z25layernorm_forward_kernel1P13__nv_bfloat16S0_S0_PKS_S2_S2_ii",
+   "params": [
+    "out",
+    "mean",
+    "rstd",
+    "inp",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/fused_residual_forward/layernorm_forward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 25237504
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "fused_residual_forward",
+   "kernel": "residual_forward_kernel1",
+   "template_args": [],
+   "symbol": "_Z24residual_forward_kernel1P13__nv_bfloat16PKS_S2_i",
+   "params": [
+    "out",
+    "inp1",
+    "inp2",
+    "N"
+   ],
+   "plan": "plans/llmc-dev-cuda/fused_residual_forward/residual_forward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 37748736
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "gelu_backward",
+   "kernel": "gelu_backward1",
+   "template_args": [],
+   "symbol": "_Z14gelu_backward1P13__nv_bfloat16PKS_S2_i",
+   "params": [
+    "dinp",
+    "inp",
+    "dout",
+    "N"
+   ],
+   "plan": "plans/llmc-dev-cuda/gelu_backward/gelu_backward1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 37748736
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "gelu_backward",
+   "kernel": "gelu_backward2",
+   "template_args": [],
+   "symbol": "_Z14gelu_backward2P13__nv_bfloat16PKS_S2_i",
+   "params": [
+    "dinp",
+    "inp",
+    "dout",
+    "N"
+   ],
+   "plan": "plans/llmc-dev-cuda/gelu_backward/gelu_backward2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     24576,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 37748736
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "gelu_forward",
+   "kernel": "gelu_forward_kernel1",
+   "template_args": [],
+   "symbol": "_Z20gelu_forward_kernel1P13__nv_bfloat16PKS_i",
+   "params": [
+    "out",
+    "inp",
+    "N"
+   ],
+   "plan": "plans/llmc-dev-cuda/gelu_forward/gelu_forward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 25165824
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "gelu_forward",
+   "kernel": "gelu_forward_kernel2",
+   "template_args": [],
+   "symbol": "_Z20gelu_forward_kernel2P13__nv_bfloat16PKS_i",
+   "params": [
+    "out",
+    "inp",
+    "N"
+   ],
+   "plan": "plans/llmc-dev-cuda/gelu_forward/gelu_forward_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     24576,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 25165824
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "global_norm",
+   "kernel": "global_norm_aggregate_kernel",
+   "template_args": [],
+   "symbol": "_Z28global_norm_aggregate_kernelPfm",
+   "params": [
+    "out",
+    "count"
+   ],
+   "plan": "plans/llmc-dev-cuda/global_norm/global_norm_aggregate_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     1024,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 4096
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "global_norm",
+   "kernel": "norm_kernel1",
+   "template_args": [
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z12norm_kernel1I13__nv_bfloat16EvPfPKT_m",
+   "params": [
+    "out",
+    "data",
+    "count"
+   ],
+   "plan": "plans/llmc-dev-cuda/global_norm/norm_kernel1__bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": "64*num_sms",
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 141561856
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "global_norm",
+   "kernel": "norm_kernel2",
+   "template_args": [
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z12norm_kernel2I13__nv_bfloat16EvPfPKT_m",
+   "params": [
+    "out",
+    "data",
+    "count"
+   ],
+   "plan": "plans/llmc-dev-cuda/global_norm/norm_kernel2__bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": "64*num_sms",
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 141561856
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "global_norm",
+   "kernel": "norm_kernel3",
+   "template_args": [
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z12norm_kernel3I13__nv_bfloat16EvPfPKT_m",
+   "params": [
+    "out",
+    "data",
+    "count"
+   ],
+   "plan": "plans/llmc-dev-cuda/global_norm/norm_kernel3__bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": "64*num_sms",
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 141561856
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "global_norm",
+   "kernel": "norm_kernel4",
+   "template_args": [
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z12norm_kernel4I13__nv_bfloat16EvPfPKT_m",
+   "params": [
+    "out",
+    "data",
+    "count"
+   ],
+   "plan": "plans/llmc-dev-cuda/global_norm/norm_kernel4__bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": "4*num_sms",
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 141561856
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "copy_to_dweight_dbias",
+   "template_args": [
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z21copy_to_dweight_dbiasI13__nv_bfloat16EviPT_S2_PfS3_",
+   "params": [
+    "C",
+    "dbias",
+    "dweight",
+    "dbias_tmp",
+    "dweight_tmp"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/copy_to_dweight_dbias__bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 19200
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel1",
+   "template_args": [],
+   "symbol": "_Z26layernorm_backward_kernel1PfS_S_PKfS1_S1_S1_S1_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 157371136
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel10",
+   "template_args": [],
+   "symbol": "_Z27layernorm_backward_kernel10P13__nv_bfloat16S0_S0_PfPKS_S3_S3_S3_S3_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "scratch",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel10.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     2368,
+     1,
+     1
+    ],
+    "block": [
+     64,
+     1,
+     1
+    ],
+    "smem": 15360
+   },
+   "bytes": 139325312
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel2",
+   "template_args": [
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z26layernorm_backward_kernel2I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PKT1_PKT2_PKS3_SA_SA_iiiPfSD_",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C",
+    "dweight_tmp",
+    "dbias_tmp"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel2__bf16_bf16_bf16_bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 12800
+   },
+   "bytes": 78698368
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel3",
+   "template_args": [
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z26layernorm_backward_kernel3I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PKT1_PKT2_PKS3_SA_SA_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel3__bf16_bf16_bf16_bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": "32*num_sms",
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 12800
+   },
+   "bytes": 78685568
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel4",
+   "template_args": [
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z26layernorm_backward_kernel4I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PKT1_PKT2_PKS3_SA_SA_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel4__bf16_bf16_bf16_bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": "32*num_sms",
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 12800
+   },
+   "bytes": 78685568
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel5",
+   "template_args": [
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z26layernorm_backward_kernel5I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PfPKT1_PKT2_PKS3_SB_SB_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "scratch",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel5__bf16_bf16_bf16_bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     148,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 12804
+   },
+   "bytes": 139325312
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel6",
+   "template_args": [
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16",
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z26layernorm_backward_kernel6I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PfPKT1_PKT2_PKS3_SB_SB_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "scratch",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel6__bf16_bf16_bf16_bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4736,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 12804
+   },
+   "bytes": 139325312
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel7",
+   "template_args": [],
+   "symbol": "_Z26layernorm_backward_kernel7P13__nv_bfloat16S0_S0_PfPKS_S3_S3_S3_S3_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "scratch",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel7.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4736,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 12804
+   },
+   "bytes": 139325312
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel8",
+   "template_args": [],
+   "symbol": "_Z26layernorm_backward_kernel8P13__nv_bfloat16S0_S0_PfPKS_S3_S3_S3_S3_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "scratch",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel8.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4736,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 12804
+   },
+   "bytes": 139325312
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_backward",
+   "kernel": "layernorm_backward_kernel9",
+   "template_args": [],
+   "symbol": "_Z26layernorm_backward_kernel9P13__nv_bfloat16S0_S0_PfPKS_S3_S3_S3_S3_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "scratch",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_backward/layernorm_backward_kernel9.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4736,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 6404
+   },
+   "bytes": 66903040
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_forward",
+   "kernel": "layernorm_forward_kernel1",
+   "template_args": [],
+   "symbol": "_Z25layernorm_forward_kernel1PfS_S_PKfS1_S1_ii",
+   "params": [
+    "out",
+    "mean",
+    "rstd",
+    "inp",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_forward/layernorm_forward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_forward",
+   "kernel": "layernorm_forward_kernel3",
+   "template_args": [],
+   "symbol": "_Z25layernorm_forward_kernel3PfS_S_PKfS1_S1_ii",
+   "params": [
+    "out",
+    "mean",
+    "rstd",
+    "inp",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_forward/layernorm_forward_kernel3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_forward",
+   "kernel": "layernorm_forward_kernel4",
+   "template_args": [],
+   "symbol": "_Z25layernorm_forward_kernel4PfS_S_PKfS1_S1_ii",
+   "params": [
+    "out",
+    "mean",
+    "rstd",
+    "inp",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_forward/layernorm_forward_kernel4.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_forward",
+   "kernel": "layernorm_forward_kernel5",
+   "template_args": [],
+   "symbol": "_Z25layernorm_forward_kernel5PfS_S_PKfS1_S1_ii",
+   "params": [
+    "out",
+    "mean",
+    "rstd",
+    "inp",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_forward/layernorm_forward_kernel5.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_forward",
+   "kernel": "layernorm_forward_kernel6",
+   "template_args": [],
+   "symbol": "_Z25layernorm_forward_kernel6PfS_S_PKfS1_S1_ii",
+   "params": [
+    "out",
+    "mean",
+    "rstd",
+    "inp",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_forward/layernorm_forward_kernel6.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 9216
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_forward",
+   "kernel": "mean_kernel",
+   "template_args": [],
+   "symbol": "_Z11mean_kernelPfPKfiii",
+   "params": [
+    "mean",
+    "inp",
+    "N",
+    "C",
+    "block_size"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_forward/mean_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 128
+   },
+   "bytes": 25198592
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_forward",
+   "kernel": "normalization_kernel",
+   "template_args": [],
+   "symbol": "_Z20normalization_kernelPfPKfS_S_S1_S1_iii",
+   "params": [
+    "out",
+    "inp",
+    "mean",
+    "rstd",
+    "weight",
+    "bias",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_forward/normalization_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     24576,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50403328
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "layernorm_forward",
+   "kernel": "rstd_kernel",
+   "template_args": [],
+   "symbol": "_Z11rstd_kernelPfPKfS1_iii",
+   "params": [
+    "rstd",
+    "inp",
+    "mean",
+    "N",
+    "C",
+    "block_size"
+   ],
+   "plan": "plans/llmc-dev-cuda/layernorm_forward/rstd_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 128
+   },
+   "bytes": 25231360
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward",
+   "kernel": "matmul_backward_bias_kernel_faster",
+   "template_args": [],
+   "symbol": "_Z34matmul_backward_bias_kernel_fasterPfPKfiii",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward/matmul_backward_bias_kernel_faster.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3072,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 2048
+   },
+   "bytes": 100675584
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward",
+   "kernel": "matmul_backward_bias_kernel_naive",
+   "template_args": [],
+   "symbol": "_Z33matmul_backward_bias_kernel_naivePfPKfiii",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward/matmul_backward_bias_kernel_naive.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     24,
+     1,
+     1
+    ],
+    "block": [
+     128,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 100675584
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "cast_and_add_kernel",
+   "template_args": [],
+   "symbol": "_Z19cast_and_add_kernelP13__nv_bfloat16PKfm",
+   "params": [
+    "dst",
+    "src",
+    "n"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/cast_and_add_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 399360
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "matmul_backward_bias_kernel1",
+   "template_args": [],
+   "symbol": "_Z28matmul_backward_bias_kernel1P13__nv_bfloat16PKS_iii",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/matmul_backward_bias_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3072,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 128
+   },
+   "bytes": 50337792
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "matmul_backward_bias_kernel2",
+   "template_args": [],
+   "symbol": "_Z28matmul_backward_bias_kernel2P13__nv_bfloat16PKS_iii",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/matmul_backward_bias_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3072,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50337792
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "matmul_backward_bias_kernel3",
+   "template_args": [],
+   "symbol": "_Z28matmul_backward_bias_kernel3P13__nv_bfloat16PKS_iii",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/matmul_backward_bias_kernel3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3072,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50337792
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "matmul_backward_bias_kernel4",
+   "template_args": [],
+   "symbol": "_Z28matmul_backward_bias_kernel4P13__nv_bfloat16PKS_iii",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/matmul_backward_bias_kernel4.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     96,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 128
+   },
+   "bytes": 50337792
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "matmul_backward_bias_kernel7",
+   "template_args": [],
+   "symbol": "_Z28matmul_backward_bias_kernel7PfPK13__nv_bfloat16iiii",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC",
+    "block_size"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/matmul_backward_bias_kernel7.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12,
+     98,
+     1
+    ],
+    "block": [
+     32,
+     8,
+     1
+    ],
+    "smem": 1024
+   },
+   "bytes": 50724864
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "matmul_backward_bias_kernel8",
+   "template_args": [
+    "__nv_bfloat16",
+    "false"
+   ],
+   "symbol": "_Z28matmul_backward_bias_kernel8I13__nv_bfloat16Lb0EEvPT_PKS0_iiiSt17integral_constantIbXT0_EE",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC",
+    "p5"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/matmul_backward_bias_kernel8__bf16_false.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     48,
+     1,
+     1
+    ],
+    "block": [
+     4,
+     8,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50337792
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "matmul_backward_bias_kernel8",
+   "template_args": [
+    "float",
+    "true"
+   ],
+   "symbol": "_Z28matmul_backward_bias_kernel8IfLb1EEvPT_PK13__nv_bfloat16iiiSt17integral_constantIbXT0_EE",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC",
+    "p5"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/matmul_backward_bias_kernel8__float_true.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     48,
+     197,
+     1
+    ],
+    "block": [
+     4,
+     8,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50724864
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "matmul_backward_bias_kernel9",
+   "template_args": [
+    "__nv_bfloat16",
+    "false"
+   ],
+   "symbol": "_Z28matmul_backward_bias_kernel9I13__nv_bfloat16Lb0EEvPT_PKS0_iiiSt17integral_constantIbXT0_EE",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC",
+    "p5"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/matmul_backward_bias_kernel9__bf16_false.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     48,
+     1,
+     1
+    ],
+    "block": [
+     4,
+     8,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50337792
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "matmul_backward_bias_kernel9",
+   "template_args": [
+    "float",
+    "true"
+   ],
+   "symbol": "_Z28matmul_backward_bias_kernel9IfLb1EEvPT_PK13__nv_bfloat16iiiSt17integral_constantIbXT0_EE",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC",
+    "p5"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/matmul_backward_bias_kernel9__float_true.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     48,
+     24,
+     1
+    ],
+    "block": [
+     4,
+     8,
+     8
+    ],
+    "smem": 0
+   },
+   "bytes": 50724864
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_backward_bias",
+   "kernel": "reduce_add_sum_kernel",
+   "template_args": [],
+   "symbol": "_Z21reduce_add_sum_kernelP13__nv_bfloat16PKfmm",
+   "params": [
+    "dst",
+    "src",
+    "n",
+    "m"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_backward_bias/reduce_add_sum_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 399360
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_forward",
+   "kernel": "add_bias",
+   "template_args": [],
+   "symbol": "_Z8add_biasPfPKfiii",
+   "params": [
+    "out",
+    "bias",
+    "B",
+    "T",
+    "OC"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_forward/add_bias.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     6291456,
+     1,
+     1
+    ],
+    "block": [
+     16,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 402665472
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_forward",
+   "kernel": "matmul_forward_kernel1",
+   "template_args": [],
+   "symbol": "_Z22matmul_forward_kernel1PfPKfS1_S1_iii",
+   "params": [
+    "out",
+    "inp",
+    "weight",
+    "bias",
+    "BT",
+    "C",
+    "OC"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_forward/matmul_forward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8192,
+     768,
+     1
+    ],
+    "block": [
+     4,
+     4,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 512765952
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "matmul_forward",
+   "kernel": "matmul_forward_kernel4",
+   "template_args": [],
+   "symbol": "_Z22matmul_forward_kernel4PfPKfS1_S1_ii",
+   "params": [
+    "out",
+    "inp",
+    "weight",
+    "bias",
+    "C",
+    "OC"
+   ],
+   "plan": "plans/llmc-dev-cuda/matmul_forward/matmul_forward_kernel4.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     24,
+     1
+    ],
+    "block": [
+     16,
+     16,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 512765952
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "nccl_all_reduce",
+   "kernel": "set_vector",
+   "template_args": [],
+   "symbol": "_Z10set_vectorPfif",
+   "params": [
+    "data",
+    "N",
+    "value"
+   ],
+   "plan": "plans/llmc-dev-cuda/nccl_all_reduce/set_vector.toml",
+   "built": false,
+   "launch": {
+    "grid": [
+     32768,
+     1,
+     1
+    ],
+    "block": [
+     1024,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 134217728
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "permute",
+   "kernel": "permute_kernel",
+   "template_args": [],
+   "symbol": "_Z14permute_kernelPKfPfiiii",
+   "params": [
+    "matrix",
+    "out_matrix",
+    "dim1",
+    "dim2",
+    "dim3",
+    "dim4"
+   ],
+   "plan": "plans/llmc-dev-cuda/permute/permute_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     2520,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 5160960
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "residual_forward",
+   "kernel": "residual_forward_kernel1",
+   "template_args": [],
+   "symbol": "_Z24residual_forward_kernel1P13__nv_bfloat16PKS_S2_i",
+   "params": [
+    "out",
+    "inp1",
+    "inp2",
+    "N"
+   ],
+   "plan": "plans/llmc-dev-cuda/residual_forward/residual_forward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     196608,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 37748736
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "residual_forward",
+   "kernel": "residual_forward_kernel2",
+   "template_args": [],
+   "symbol": "_Z24residual_forward_kernel2P13__nv_bfloat16PKS_S2_i",
+   "params": [
+    "out",
+    "inp1",
+    "inp2",
+    "N"
+   ],
+   "plan": "plans/llmc-dev-cuda/residual_forward/residual_forward_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     24576,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 37748736
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "softmax_forward",
+   "kernel": "softmax_forward_kernel1",
+   "template_args": [],
+   "symbol": "_Z23softmax_forward_kernel1PfPKfii",
+   "params": [
+    "out",
+    "inp",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/softmax_forward/softmax_forward_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     128,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1646821376
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "softmax_forward",
+   "kernel": "softmax_forward_kernel2",
+   "template_args": [],
+   "symbol": "_Z23softmax_forward_kernel2PfPKfii",
+   "params": [
+    "out",
+    "inp",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/softmax_forward/softmax_forward_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4096,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 128
+   },
+   "bytes": 1646821376
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "softmax_forward",
+   "kernel": "softmax_forward_kernel3",
+   "template_args": [],
+   "symbol": "_Z23softmax_forward_kernel3PfPKfii",
+   "params": [
+    "out",
+    "inp",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/softmax_forward/softmax_forward_kernel3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4096,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 128
+   },
+   "bytes": 1646821376
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "softmax_forward",
+   "kernel": "softmax_forward_kernel4",
+   "template_args": [],
+   "symbol": "_Z23softmax_forward_kernel4PfPKfii",
+   "params": [
+    "out",
+    "inp",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/softmax_forward/softmax_forward_kernel4.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4096,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 4
+   },
+   "bytes": 1646821376
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "softmax_forward",
+   "kernel": "softmax_forward_kernel7",
+   "template_args": [],
+   "symbol": "_Z23softmax_forward_kernel7PfPKfii",
+   "params": [
+    "out",
+    "inp",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/softmax_forward/softmax_forward_kernel7.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4096,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 8
+   },
+   "bytes": 1646821376
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "softmax_forward",
+   "kernel": "softmax_forward_online_kernel1",
+   "template_args": [],
+   "symbol": "_Z30softmax_forward_online_kernel1PfPKfii",
+   "params": [
+    "out",
+    "inp",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/softmax_forward/softmax_forward_online_kernel1.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     128,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1646821376
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "softmax_forward",
+   "kernel": "softmax_forward_online_kernel2",
+   "template_args": [],
+   "symbol": "_Z30softmax_forward_online_kernel2PfPKfii",
+   "params": [
+    "out",
+    "inp",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/softmax_forward/softmax_forward_online_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4096,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1646821376
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "softmax_forward",
+   "kernel": "softmax_forward_online_kernel8",
+   "template_args": [],
+   "symbol": "_Z30softmax_forward_online_kernel8PfPKfii",
+   "params": [
+    "out",
+    "inp",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-dev-cuda/softmax_forward/softmax_forward_online_kernel8.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4096,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 1646821376
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "trimat_forward",
+   "kernel": "permute_kernel",
+   "template_args": [],
+   "symbol": "_Z14permute_kernelPfS_S_PKfiiii",
+   "params": [
+    "q",
+    "k",
+    "v",
+    "inp",
+    "B",
+    "T",
+    "NH",
+    "HS"
+   ],
+   "plan": "plans/llmc-dev-cuda/trimat_forward/permute_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     24576,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 150994944
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "trimat_forward",
+   "kernel": "trimul_global",
+   "template_args": [
+    "&(matmul_tri3(float*, int, float const*, int, float const*, int, int, int, float))"
+   ],
+   "symbol": "_Z13trimul_globalIXadL_Z11matmul_tri3PfiPKfiS2_iiifEEEvS0_S2_iii",
+   "params": [
+    "out",
+    "inp",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/trimat_forward/trimul_global__matmul_tri3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8,
+     8,
+     96
+    ],
+    "block": [
+     16,
+     16,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 478150656
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "trimat_forward",
+   "kernel": "trimul_global",
+   "template_args": [
+    "&(matmul_tri4(float*, int, float const*, int, float const*, int, int, int, float))"
+   ],
+   "symbol": "_Z13trimul_globalIXadL_Z11matmul_tri4PfiPKfiS2_iiifEEEvS0_S2_iii",
+   "params": [
+    "out",
+    "inp",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/trimat_forward/trimul_global__matmul_tri4.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8,
+     8,
+     96
+    ],
+    "block": [
+     16,
+     16,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 478150656
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "trimat_forward",
+   "kernel": "trimul_global",
+   "template_args": [
+    "&(matmul_tri_naive(float*, int, float const*, int, float const*, int, int, int, float))"
+   ],
+   "symbol": "_Z13trimul_globalIXadL_Z16matmul_tri_naivePfiPKfiS2_iiifEEEvS0_S2_iii",
+   "params": [
+    "out",
+    "inp",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/trimat_forward/trimul_global__matmul_tri_naive.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8,
+     8,
+     96
+    ],
+    "block": [
+     16,
+     16,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 478150656
+  },
+  {
+   "project": "llmc-dev-cuda",
+   "target": "trimat_forward",
+   "kernel": "trimul_global",
+   "template_args": [
+    "&(matmul_tri_registers(float*, int, float const*, int, float const*, int, int, int, float))"
+   ],
+   "symbol": "_Z13trimul_globalIXadL_Z20matmul_tri_registersPfiPKfiS2_iiifEEEvS0_S2_iii",
+   "params": [
+    "out",
+    "inp",
+    "T",
+    "C",
+    "NH"
+   ],
+   "plan": "plans/llmc-dev-cuda/trimat_forward/trimul_global__matmul_tri_registers.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     8,
+     8,
+     96
+    ],
+    "block": [
+     16,
+     16,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 478150656
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "adamw_kernel3",
+   "template_args": [
+    "__nv_bfloat16",
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z13adamw_kernel3I13__nv_bfloat16S0_EvPT_PfPT0_S3_S3_mlllffffffffj",
+   "params": [
+    "params_memory",
+    "master_params_memory",
+    "grads_memory",
+    "m_memory",
+    "v_memory",
+    "num_parameters",
+    "w_stride",
+    "g_stride",
+    "s_stride",
+    "learning_rate",
+    "beta1",
+    "beta2",
+    "beta1_correction",
+    "beta2_correction",
+    "eps",
+    "weight_decay",
+    "grad_scale",
+    "seed"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/adamw_kernel3__bf16_bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     75456,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 618135552
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "copy_and_cast_kernel",
+   "template_args": [
+    "float",
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z20copy_and_cast_kernelIf13__nv_bfloat16EvPT_PKT0_mll",
+   "params": [
+    "dst",
+    "src",
+    "n",
+    "stride_dst",
+    "stride_src"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/copy_and_cast_kernel__float_bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     75456,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 231800832
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "encoder_forward_kernel3",
+   "template_args": [],
+   "symbol": "_Z23encoder_forward_kernel3P13__nv_bfloat16PKiPKS_S4_iii",
+   "params": [
+    "out",
+    "inp",
+    "wte",
+    "wpe",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/encoder_forward_kernel3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1536,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 85147648
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "fused_classifier_kernel5",
+   "template_args": [
+    "true",
+    "false"
+   ],
+   "symbol": "_Z24fused_classifier_kernel5ILb1ELb0EEvP13__nv_bfloat16PfS1_fPKiiiiiSt17integral_constantIbXT_EE",
+   "params": [
+    "logits",
+    "losses",
+    "probs",
+    "dloss",
+    "targets",
+    "B",
+    "T",
+    "V",
+    "P",
+    "p9"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/fused_classifier_kernel5__true_false.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     4096,
+     1,
+     1
+    ],
+    "block": [
+     1024,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 412123138
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "fused_residual_forward_kernel5",
+   "template_args": [],
+   "symbol": "_Z30fused_residual_forward_kernel5P13__nv_bfloat16S0_PfS1_PKS_S3_S3_S3_ii",
+   "params": [
+    "residual",
+    "normed",
+    "mean",
+    "rstd",
+    "inp1",
+    "inp2",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/fused_residual_forward_kernel5.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     512,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     8,
+     1
+    ],
+    "smem": 15360
+   },
+   "bytes": 431000576
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "gelu_backward_inplace_kernel",
+   "template_args": [],
+   "symbol": "_Z28gelu_backward_inplace_kernelP13__nv_bfloat16PKS_",
+   "params": [
+    "d_in_out",
+    "inp"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/gelu_backward_inplace_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     128,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50331648
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "gelu_forward_kernel2",
+   "template_args": [],
+   "symbol": "_Z20gelu_forward_kernel2P13__nv_bfloat16PKS_",
+   "params": [
+    "out",
+    "inp"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/gelu_forward_kernel2.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     3072,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 50331648
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "global_norm_aggregate_kernel",
+   "template_args": [],
+   "symbol": "_Z28global_norm_aggregate_kernelPfm",
+   "params": [
+    "out",
+    "grid_size"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/global_norm_aggregate_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     1024,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 412090368
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "global_norm_squared_kernel",
+   "template_args": [
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z26global_norm_squared_kernelI13__nv_bfloat16EvPfPKT_ml",
+   "params": [
+    "out",
+    "data",
+    "count",
+    "stride"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/global_norm_squared_kernel__bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": "4*num_sms",
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 661042176
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "global_sum_single_block_kernel",
+   "template_args": [
+    "float"
+   ],
+   "symbol": "_Z30global_sum_single_block_kernelIfEvPfPKT_m",
+   "params": [
+    "result",
+    "values",
+    "count"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/global_sum_single_block_kernel__float.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     1024,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 16388
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "init_from_master_kernel",
+   "template_args": [
+    "__nv_bfloat16"
+   ],
+   "symbol": "_Z23init_from_master_kernelI13__nv_bfloat16EvPT_Pfmllj",
+   "params": [
+    "params_memory",
+    "master_params_memory",
+    "num_parameters",
+    "w_stride",
+    "s_stride",
+    "seed"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/init_from_master_kernel__bf16.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     75456,
+     1,
+     1
+    ],
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 231800832
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "layernorm_backward_kernel10",
+   "template_args": [],
+   "symbol": "_Z27layernorm_backward_kernel10P13__nv_bfloat16S0_S0_PfPKS_S3_S3_PKfS5_iii",
+   "params": [
+    "dinp",
+    "dweight",
+    "dbias",
+    "scratch",
+    "dout",
+    "inp",
+    "weight",
+    "mean",
+    "rstd",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/layernorm_backward_kernel10.toml",
+   "built": true,
+   "launch": {
+    "grid": "2*num_sms",
+    "block": [
+     512,
+     1,
+     1
+    ],
+    "smem": 21504
+   },
+   "bytes": 449876480
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "layernorm_forward_kernel3",
+   "template_args": [],
+   "symbol": "_Z25layernorm_forward_kernel3P13__nv_bfloat16PfS1_PKS_S3_S3_ii",
+   "params": [
+    "out",
+    "mean",
+    "rstd",
+    "inp",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/layernorm_forward_kernel3.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     512,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 12618752
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "layernorm_forward_kernel6",
+   "template_args": [],
+   "symbol": "_Z25layernorm_forward_kernel6P13__nv_bfloat16PfS1_PKS_S3_S3_ii",
+   "params": [
+    "out",
+    "mean",
+    "rstd",
+    "inp",
+    "weight",
+    "bias",
+    "N",
+    "C"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/layernorm_forward_kernel6.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     512,
+     1,
+     1
+    ],
+    "block": [
+     32,
+     8,
+     1
+    ],
+    "smem": 15360
+   },
+   "bytes": 12618752
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "matmul_backward_bias_kernel9",
+   "template_args": [
+    "__nv_bfloat16",
+    "true"
+   ],
+   "symbol": "_Z28matmul_backward_bias_kernel9I13__nv_bfloat16Lb1EEvPT_PKS0_iiiSt17integral_constantIbXT0_EE",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC",
+    "p5"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/matmul_backward_bias_kernel9__bf16_true.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12,
+     1,
+     1
+    ],
+    "block": [
+     4,
+     8,
+     32
+    ],
+    "smem": 0
+   },
+   "bytes": 6292992
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "matmul_backward_bias_kernel9",
+   "template_args": [
+    "float",
+    "true"
+   ],
+   "symbol": "_Z28matmul_backward_bias_kernel9IfLb1EEvPT_PK13__nv_bfloat16iiiSt17integral_constantIbXT0_EE",
+   "params": [
+    "dbias",
+    "dout",
+    "B",
+    "T",
+    "OC",
+    "p5"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/matmul_backward_bias_kernel9__float_true.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12,
+     24,
+     1
+    ],
+    "block": [
+     4,
+     8,
+     32
+    ],
+    "smem": 0
+   },
+   "bytes": 418381824
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "permute_kernel",
+   "template_args": [],
+   "symbol": "_Z14permute_kernelP13__nv_bfloat16S0_S0_PKS_iiii",
+   "params": [
+    "q",
+    "k",
+    "v",
+    "inp",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/permute_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 430964736
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "permute_kernel_backward",
+   "template_args": [],
+   "symbol": "_Z23permute_kernel_backwardP13__nv_bfloat16PKS_S2_S2_iiii",
+   "params": [
+    "dinp",
+    "dq",
+    "dk",
+    "dv",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/permute_kernel_backward.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 44040192
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "reduce_add_sum_kernel",
+   "template_args": [],
+   "symbol": "_Z21reduce_add_sum_kernelP13__nv_bfloat16PKfmm",
+   "params": [
+    "dst",
+    "src",
+    "n",
+    "m"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/reduce_add_sum_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 412091904
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "residual_forward_kernel",
+   "template_args": [],
+   "symbol": "_Z23residual_forward_kernelP13__nv_bfloat16PKS_S2_",
+   "params": [
+    "out",
+    "inp1",
+    "inp2"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/residual_forward_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     1536,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 424673280
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "softmax_autoregressive_backward_inplace_kernel",
+   "template_args": [],
+   "symbol": "_Z46softmax_autoregressive_backward_inplace_kernelP13__nv_bfloat16PKS_iiif",
+   "params": [
+    "datt",
+    "att",
+    "B",
+    "T",
+    "C",
+    "scale"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/softmax_autoregressive_backward_inplace_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     256,
+     48,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 512753664
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "softmax_forward_kernel5",
+   "template_args": [],
+   "symbol": "_Z23softmax_forward_kernel5P13__nv_bfloat16fPKS_ii",
+   "params": [
+    "out",
+    "inv_temperature",
+    "inp",
+    "N",
+    "T"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/softmax_forward_kernel5.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     6144,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 512753664
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "unpermute_kernel",
+   "template_args": [],
+   "symbol": "_Z16unpermute_kernelP13__nv_bfloat16S0_iiii",
+   "params": [
+    "inp",
+    "out",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/unpermute_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 418381824
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "unpermute_kernel_backward",
+   "template_args": [],
+   "symbol": "_Z25unpermute_kernel_backwardP13__nv_bfloat16PKS_iiii",
+   "params": [
+    "dinp",
+    "dout",
+    "B",
+    "N",
+    "NH",
+    "d"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/unpermute_kernel_backward.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 12582912
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "wpe_backward_kernel",
+   "template_args": [],
+   "symbol": "_Z19wpe_backward_kernelP13__nv_bfloat16PKS_PKiiiij",
+   "params": [
+    "dwpe",
+    "dout",
+    "inp",
+    "B",
+    "T",
+    "C",
+    "seed"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/wpe_backward_kernel.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     384,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 7880704
+  },
+  {
+   "project": "llmc-train",
+   "target": "train_gpt2",
+   "kernel": "wte_backward_kernel",
+   "template_args": [
+    "256"
+   ],
+   "symbol": "_Z19wte_backward_kernelILi256EEvP13__nv_bfloat16PK4int4PKiPKS0_S6_jiii",
+   "params": [
+    "dwte",
+    "bucket_info",
+    "workload_indices",
+    "dout",
+    "inp",
+    "seed",
+    "B",
+    "T",
+    "C"
+   ],
+   "plan": "plans/llmc-train/train_gpt2/wte_backward_kernel__256.toml",
+   "built": true,
+   "launch": {
+    "grid": [
+     12288,
+     1,
+     1
+    ],
+    "block": [
+     256,
+     1,
+     1
+    ],
+    "smem": 0
+   },
+   "bytes": 83820544
+  }
+ ]
+}

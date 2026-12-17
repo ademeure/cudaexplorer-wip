@@ -1,0 +1,85 @@
+# masked_powi_sass's marker loop: the block holds an EXIT, so its marker code is fenced (MEMBAR.SC.CTA at both ends)
+# sass_provenance {"format": "text", "function": "masked_powi_sass", "rows": [15, 34]}
+# recorded 2026-11-28 (sm_120a build)
+
+SASS provenance of masked_powi_sass: 39 instructions, grouped by sub-expression (by part); rows idx 15..33
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+9 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 17, the 17 largest:
+      11  l:05_inline_sass/02_memory_and_branches/memory_and_branches.cu:359  memory_and_branches.cu:359  direct 0, via inlining 11  | __sass__(in(v), in(m), in(p), out(r)) {
+       9  l:05_inline_sass/02_memory_and_branches/memory_and_branches.cu:360  memory_and_branches.cu:360  direct 9, via inlining 0  | ISETP.EQ.AND VP_off, PT, $m, RZ, PT // VP_off: this element is masked o…
+       5  p:175  memory_and_branches.cu:356  direct 5, via inlining 0  | x[i]
+       4  p:183  memory_and_branches.cu:359  direct 4, via inlining 0  | auto __is3_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using …
+       3  p:182  memory_and_branches.cu:359  direct 3, via inlining 0  | auto __is3_ref_2in = [](int off, auto& v) { auto t = v; using T = declt…
+       3  p:196  memory_and_branches.cu:378  direct 3, via inlining 0  | y[i] = r
+       2  p:172  memory_and_branches.cu:355  direct 2, via inlining 0  | i >= n
+       2  p:177  memory_and_branches.cu:357  direct 2, via inlining 0  | mask[i]
+       2  p:180  memory_and_branches.cu:359  direct 2, via inlining 0  | auto __is3_ref_0in = [](int off, auto& v) { auto t = v; using T = declt…
+       2  p:181  memory_and_branches.cu:359  direct 2, via inlining 0  | auto __is3_ref_1in = [](int off, auto& v) { auto t = v; using T = declt…
+       1  l:05_inline_sass/02_memory_and_branches/memory_and_branches.cu:352  memory_and_branches.cu:352  direct 1, via inlining 0  | extern "C" __global__ void masked_powi_sass(const float* __restrict__ x…
+       1  l:05_inline_sass/02_memory_and_branches/memory_and_branches.cu:379  memory_and_branches.cu:379  direct 1, via inlining 0  | }
+       1  p:166  memory_and_branches.cu:354  direct 1, via inlining 0  | blockIdx.x
+       1  p:167  memory_and_branches.cu:354  direct 1, via inlining 0  | blockDim.x
+       1  p:169  memory_and_branches.cu:354  direct 1, via inlining 0  | threadIdx.x
+       1  p:170  memory_and_branches.cu:354  direct 1, via inlining 0  | blockIdx.x * blockDim.x + threadIdx.x
+       1  p:174  memory_and_branches.cu:355  direct 1, via inlining 0  | return
+
+instructions:
+  [15] 0x00f0  IMAD.WIDE R4, R7, 0x4, R4
+      memory_and_branches.cu:357[1/2]*
+      = mask[i]
+  [16] 0x0100  LDG.E.CONSTANT R4, desc[UR8][R4.64]
+      memory_and_branches.cu:357[2/2]*
+      = mask[i]
+  [17] 0x0110  ISETP.NE.U32.AND P0, PT, R0, RZ, PT
+      memory_and_branches.cu:360[2/9]*
+      | ISETP.EQ.AND VP_off, PT, $m, RZ, PT // VP_off: this element is masked off
+  [18] 0x0120  UMOV UR4, URZ
+      memory_and_branches.cu:360[3/9]*
+      | ISETP.EQ.AND VP_off, PT, $m, RZ, PT // VP_off: this element is masked off
+  [19] 0x0130  STS [UR4+0x45], RZ
+      memory_and_branches.cu:360[4/9]*
+      | ISETP.EQ.AND VP_off, PT, $m, RZ, PT // VP_off: this element is masked off
+  [20] 0x0140  HFMA2 R5, -RZ, RZ, 0, 0
+      memory_and_branches.cu:359[2/11] › memory_and_branches.cu:359[1/4]*
+      = auto __is3_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [21] 0x0150  UMOV UR5, URZ
+      memory_and_branches.cu:359[3/11] › memory_and_branches.cu:359[1/2]*
+      = auto __is3_ref_0in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [22] 0x0160  UMOV UR6, URZ
+      memory_and_branches.cu:359[4/11] › memory_and_branches.cu:359[1/2]*
+      = auto __is3_ref_1in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [23] 0x0170  UMOV UR7, URZ
+      memory_and_branches.cu:359[5/11] › memory_and_branches.cu:359[2/3]*
+      = auto __is3_ref_2in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [24] 0x0180  MEMBAR.SC.CTA
+      memory_and_branches.cu:360[5/9]*
+      | ISETP.EQ.AND VP_off, PT, $m, RZ, PT // VP_off: this element is masked off
+  [25] 0x0190  STS [UR5+0x49], R2
+      memory_and_branches.cu:359[6/11] › memory_and_branches.cu:359[2/2]*
+      = auto __is3_ref_0in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [26] 0x01a0  STS [UR6+0x4d], R4
+      memory_and_branches.cu:359[7/11] › memory_and_branches.cu:359[2/2]*
+      = auto __is3_ref_1in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [27] 0x01b0  STS [UR7+0x51], R6
+      memory_and_branches.cu:359[8/11] › memory_and_branches.cu:359[3/3]*
+      = auto __is3_ref_2in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [28] 0x01c0  @P0 LDS R5, [UR5+0x55]
+      memory_and_branches.cu:359[9/11] › memory_and_branches.cu:359[2/4]*
+      = auto __is3_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [29] 0x01d0  UMOV UR5, URZ
+      memory_and_branches.cu:359[10/11] › memory_and_branches.cu:359[3/4]*
+      = auto __is3_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [30] 0x01e0  STS [UR5+0x59], R5
+      memory_and_branches.cu:359[11/11] › memory_and_branches.cu:359[4/4]*
+      = auto __is3_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [31] 0x01f0  MEMBAR.SC.CTA
+      memory_and_branches.cu:360[6/9]*
+      | ISETP.EQ.AND VP_off, PT, $m, RZ, PT // VP_off: this element is masked off
+  [32] 0x0200  CS2UR.32 UR5, SR_CLOCKLO
+      memory_and_branches.cu:360[7/9]*
+      | ISETP.EQ.AND VP_off, PT, $m, RZ, PT // VP_off: this element is masked off
+  [33] 0x0210  ULOP3.LUT UP0, URZ, UR5, 0x3, URZ, 0xc0, !UPT
+      memory_and_branches.cu:360[8/9]*
+      | ISETP.EQ.AND VP_off, PT, $m, RZ, PT // VP_off: this element is masked off

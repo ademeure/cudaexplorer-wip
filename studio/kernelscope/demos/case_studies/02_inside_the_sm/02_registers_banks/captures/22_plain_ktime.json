@@ -1,0 +1,46 @@
+{
+ "call": {
+  "args": {
+   "function": "transpose_plain",
+   "gpu_type": "L4",
+   "l2_start": "warm",
+   "quick": true,
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief": {
+   "caveats": 10,
+   "counts": "12 of 12 points fired; 10 of 10 wait points measured; 9 selected point(s) left out of the build",
+   "coverage": {
+    "by": "every warp",
+    "captured": 12544,
+    "pct": 100.0,
+    "total": 12544
+   },
+   "headline": "wait at STS (0x2c0) for LDG.E.CONSTANT (0x1c0) \u2014 median 706 cy, 10.1% of median kernel time (10 of 10 wait points measured) [NVIDIA L4 <board>]",
+   "median_is": "one warp's entry-to-exit lifetime, not the kernel's time; compare the versions' run {bench: true} times",
+   "next": "ktime_report {run_id}: the digest; ktime_query {run_id, sql}: any per-warp question",
+   "overhead": "not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+   "plan": {
+    "hash8": "f3bbb36c",
+    "name": "main",
+    "shape": "check"
+   },
+   "run_id": "rn_b027a5cd2f63c21b6e676dd5",
+   "top_waits": [
+    "STS [R19.X4], R2 (0x2c0) <- LDG.E.CONSTANT R2, [R2.64] (line 246 of registers_banks.cu): median 706 cy, 10.1% of the median warp",
+    "STG.E [R2.64], R11 (0x3d0) <- LDS R11, [R12.X4] (line 252 of registers_banks.cu): median 454 cy, 6.5% of the median warp",
+    "STG.E [R4.64], R13 (0x3e0) <- LDS R13, [R12.X4+0x20] (line 252 of registers_banks.cu): median 59 cy, 0.8% of the median warp"
+   ],
+   "unmeasured": "unmeasured: 9 of 19 selected wait points got no measurement (no room in quick mode); the largest unmeasured regions: rows #10\u2013#16 (0x90\u20130xf0, 5 wait points); rows #46\u2013#49 (0x2d0\u20130x300, 4 wait points). No number of this capture says what the warps waited on there (ktime_report prints n/c). Fix: put `__mark__(\"name\");` statements around that code and run with points: {marks: true, kinds: [entry, exit]}, ask for the kinds you need with points.kinds, or time those rows alone with points.sections: [\"0x90-0xf0\"]; sass_provenance {rows: [9, 16]} gives their source lines",
+   "warp_lifetime_median_cy": 7001
+  }
+ },
+ "step": "plain_ktime",
+ "what": "the Warp Timeline of transpose_plain, warm: the first store waits on its LDS"
+}

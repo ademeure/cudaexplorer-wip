@@ -1043,8 +1043,8 @@ def waiver_facts(texts, addrs, landings=None, function=None, ret_base=None,
               if roots[k].startswith(("BRX", "JMX"))}
     traps = frozenset()
     if "BSYNC" in roots or "BPT" in roots:
-        pairing, traps = _scfg._resume(texts, roots, a2i, tgt,
-                                       landings=tables or None)
+        pairing, traps, _own = _scfg._resume(texts, roots, a2i, tgt,
+                                             landings=tables or None)
         for k, (ts, unresolved) in pairing.items():
             if ts and not unresolved:
                 resolved[k] = tuple(sorted(ts))

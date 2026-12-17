@@ -1,0 +1,9 @@
+# each stage's median cycles and share of all warps' lives, from the default capture
+# ktime_query {"run_id": "rn_a21f5d8335b140357f7655fb", "sql": "WITH t AS (SELECT warp, name, at FROM mark_ticks WHERE kind = 'mark' AND home = 1 UNION ALL SELECT warp, '(entry)', 0 FROM warps UNION ALL SELECT warp, '(exit)', cy FROM warps), s AS (SELECT warp, name, at, lead(at) OVER (PARTITION BY warp ORDER BY at, name = '(exit)') AS nxt FROM t) SELECT name AS stage_from, count(*) AS warps, median(nxt - at) AS med_cy, round(100.0 * sum(nxt - at) / (SELECT sum(cy) FROM warps), 1) AS pct_of_life FROM s WHERE nxt IS NOT NULL GROUP BY name ORDER BY median(at)"}
+# recorded 2026-10-19 (sm_89 build)
+
+stage_from	warps	med_cy	pct_of_life
+(entry)	11008	63	0.4
+dot	11008	111440.5	94.8
+reduce	11008	2	0
+epilogue	11008	5213	4.7

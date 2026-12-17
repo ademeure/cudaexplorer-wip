@@ -1,0 +1,83 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "RTX-PRO-6000",
+   "id": "lessons",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "08-01_edits_and_versions"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-18",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "axpy",
+    "live_peak": 11,
+    "live_top": [
+     {
+      "file": "edits_and_versions.cu",
+      "line": 217,
+      "live": 11,
+      "text": "y[i] = a * x[i] + y[i];"
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 216,
+      "live": 10,
+      "text": "for (int i = blockIdx.x * blockDim.x + thread..."
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 215,
+      "live": 3,
+      "text": "const int stride = gridDim.x * blockDim.x;"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 24,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "axpy"
+   },
+   {
+    "function": "pos_add",
+    "live_peak": 13,
+    "live_top": [
+     {
+      "file": "edits_and_versions.cu",
+      "line": 57,
+      "live": 13,
+      "text": "const float4 a = x[i]; // streamed: read once"
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 58,
+      "live": 11,
+      "text": "const float4 p = wpe[j]; // re-read once per ..."
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 59,
+      "live": 11,
+      "text": "y[i] = make_float4(a.x + p.x, a.y + p.y, a.z ..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 18,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "pos_add"
+   }
+  ],
+  "/version_id": "v_49be6012bae107930410679f"
+ },
+ "step": "v1",
+ "what": "version 1, this file as the project holds it: its version id"
+}

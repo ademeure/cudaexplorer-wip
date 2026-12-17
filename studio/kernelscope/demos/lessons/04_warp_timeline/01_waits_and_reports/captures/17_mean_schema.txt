@@ -1,0 +1,192 @@
+# the database behind ktime_query: every table and view, a line per column
+# ktime_query {"run_id": "rn_3813621fa2ba8cc61e0bd6f0", "sql": ".schema"}
+# recorded 2026-10-16 (sm_89 build)
+
+# kernelscope/ktime_db@1: masked_mean L4 sm_89 grid 512x1x1 block 256x1x1, detailed: 4096 warps (4096 timed) of 4096; clock 2.0037 GHz
+# cycles everywhere; t_entry, t_exit, t: cycles from the grid's first entry stamp (the Timeline's absolute axis)
+# the report's and warp table's numbers per warp and point: stamps WHERE home = 1 (other rows are a loop's other kept firings)
+# functions: median(x), pctl(x, q) (q 0..100, the report's nearest rank), us(cycles) -> microseconds
+# read-only: one SELECT / WITH per query; page with LIMIT n OFFSET m; .schema TABLE for one table
+meta(key, value) [46 rows]: the capture's facts, one per row (SELECT * FROM meta); keys: schema, builder, kernel, arch, gpu_type, run_id, capture_mode, grid, block, warps_total, warps_captured, warps, timed, clock_ghz, clock_source, axis, frame, exit_block, exit_block_rows, exit_lead_in_med, exit_block_med, partial_loops, unfired, points_planned, points_fired, points_unread, points_unfired, waits_planned, points_measured, marks_named, marks_timed, blocks_named, blocks_timed, points_left_out, log_unattributed, log_unread, unmeasured_waits, unmeasured_rows, loop_uncaptured_pct, hang_verdict, hang_outcome, source, source_size, source_mtime_ns, source_sig, built_ms
+points [15 rows]: one row per point: what was timed and the report's numbers
+  id: point id (the report's per-point table, the warp table's p<id>)
+  kind: entry, exit, sb_wait, mbar_wait, bar, region, sass_block, mark
+  row: SASS row of the timed instruction
+  pc: its address, 0x...
+  text: its SASS text
+  classes: what a wait waits on, comma-joined (global-load, barsync, ...)
+  loop: loop mode as the capture names it (last, stats, stats-totals, immediate, ring); NULL: none
+  shard: the launch that measured it (0 = the main one)
+  pair: 1: two stamps (pre, post: a wait); 0: one stamp (an arrival)
+  wait_const: clock cost taken off each wait; NULL: raw spans
+  producer: the first producer's SASS text (all: table producers)
+  producer_row: its SASS row
+  producers: how many producers feed the wait
+  n: engine: warps with a measured wait (report's per-point table)
+  med: engine: median wait, cycles
+  p95: engine: p95 wait
+  max: engine: max wait
+  share: engine: median wait / median warp time
+  fired: warps whose home stamp fired
+  at: median first stamp from the warp's entry (the report's timeline)
+  col: position in the gap chain (one chain per shard); NULL: entry, unfired
+  note: the engine's note on the point
+producers [10 rows]: every producer of every wait point
+  point: points.id
+  row: producer SASS row
+  pc: its address
+  line: its source line
+  class: its latency class (vmem, smem, mma, sync, alu, ...)
+  text: its SASS text
+point_classes [13 rows]: one row per (wait point, class it waits on)
+  point: points.id
+  class: global-load, shared-load, mbarrier, barsync, ...
+loops [0 rows]: one row per (loop, point inside it)
+  loop: loop index in the capture
+  header_row: SASS row of the loop header
+  header_pc: its address
+  point: points.id of a point in the loop
+warps [4096 rows]: one row per captured warp
+  warp: warp id (global warp index)
+  cta: CTA id (x.y.z text for a 3-D id)
+  warp_in_cta: warp index inside its CTA
+  sm: SM id
+  smsp: SM sub-partition, where recorded
+  shard: the launch the warp record came from
+  grp: early / late / both: a warp group the run chose
+  exit_id: which EXIT the warp left by
+  t_entry: entry stamp, cycles from the grid's first entry stamp (warp table t0)
+  t_exit: exit stamp on the same axis (warp table end)
+  cy: exit stamp - entry stamp: the warp's life
+  base: add to a stamp's c0/c1 to place it on the axis
+  wave: its CTA's wave on its SM (ctas.wave)
+  xl: exit block lead-in: exit stamp to block start stamp
+  xb: exit block slice: block start to end stamp (instrumentation)
+stamps [61440 rows]: one row per kept firing of a point in a warp
+  warp: warps.warp
+  point: points.id
+  fire: kept firing ordinal, oldest first (0 when it fired once)
+  iter: the point's firing number in the warp, 0 first (the loop trip if it fires every trip)
+  mark: once | last (a loop's kept last firing) | first (stats: first full iteration) | ring | log
+  home: 1: the firing the Timeline, report and warp table read
+  c0: first stamp (pre), cycles from the warp's entry
+  c1: last stamp (post; = c0 for one stamp)
+  t: c1 on the axis (warps.base + c1)
+  wait: post - pre - wait_const, >= 0; NULL: one stamp or wrapped
+  gap: home only: the previous gap column's c1 OF ITS LAUNCH (entry first) to this c1
+warp_waits [8192 rows]: a warp's waits summed per class, its own launch's (warp table w_<class>)
+  warp: warps.warp
+  class: the wait class
+  wait: cycles; a point of several classes counts in each; NULL: unknown
+loop_totals [0 rows]: a loop point's firings and wait over every firing, per warp
+  warp: warps.warp
+  point: points.id
+  n: firings the capture counts (warp table p<id>n)
+  wait: wait over every firing; NULL unless all were kept (p<id>w)
+ctas [512 rows]: one row per captured CTA
+  cta: CTA id
+  sm: its SM
+  warps: its captured warps
+  t_entry: first entry stamp of its warps, on the axis
+  t_exit: last exit stamp of its warps
+  cy: t_exit - t_entry
+  wave: 0 when no earlier CTA of its SM had ended by t_entry, else 1 + the latest wave that had
+sms [58 rows]: one row per SM (ktime-report --by-sm)
+  sm: SM id
+  warps: warps with an entry and an exit stamp
+  ctas: their CTAs
+  t_entry: first entry stamp, on the axis
+  t_exit: last exit stamp
+  busy: % of the grid span with a warp of this SM alive
+  live: mean warps alive over the grid span
+  slow_warp: its slowest warp
+  slow_cy: that warp's cy
+marks [0 rows]: every mark, bracket and SASS block the capture timed (the engine's summary)
+  name: its name (a SASS block: its label)
+  kind: mark (an arrival), bracket or sass_block (a span, first to last row)
+  source: cuda (__mark__), block (.mark/.begin/.end), sass (SASS pane)
+  point: points.id that times it (ticks: view mark_ticks); NULL: untimed
+  status: placed, moved, check, orphan, ... (its anchoring)
+  row: SASS row (a span: its first row)
+  last_row: a span's last row
+  n: warps measured
+  med: median arrival from the warp's entry (mark) or span cycles
+  p5, p95, min, max: as named
+  mean: mean (spans)
+  why: why it is not timed, or the engine's note
+mark_intervals [0 rows]: cycles between consecutive marks, per warp, by the engine (per firing: mark_steps)
+  from_mark: marks.name
+  to_mark: marks.name
+  n: warps that fired both
+  same_launch: 1: both in one launch (exact); 0: across shards
+  med: median cycles
+  p5, p95, min, max: as named
+mark_edges [0 rows]: each dependency tag of a timed mark: 'x >edge' produces, 'x <edge' needs (D2.4)
+  name: marks.name
+  edge: the edge
+  role: producer (>edge) or consumer (<edge)
+  label: the name before its tags
+edges [0 rows]: one row per dependency edge: its marks and firings (iteration = stamps.fire)
+  edge: the edge
+  producers: its producer marks, comma-joined (mark_edges: one row each)
+  consumers: its consumer marks, comma-joined
+  producer_firings: producer firings over the warps
+  consumer_firings: consumer firings over the warps
+  iters: iterations with a producer firing (edge_iters rows)
+  note: read with care: no producer or consumer, firings per warp differ, ...
+critical_chain [0 rows]: each iteration's critical chain, a row per segment, earliest first (D2.4)
+  iter: the iteration (firing ordinal)
+  seg: segment, 0 = the earliest
+  kind: head (first tagged tick -> producer), stage (go -> producer), delay (ready -> entered)
+  edge: the edge the segment leads to
+  from_mark: head: the first tagged mark; stage: the consumer; delay: the edge's last producer
+  to_mark: head, stage: the producer; delay: the consumer
+  warp: the warp the segment is charged to
+  cta: its CTA
+  sm: its SM
+  t0: start, on the axis
+  t1: end, on the axis
+  cycles: t1 - t0
+  share: cycles / the chain's span (first tagged tick -> the last go)
+  busy: delay: the last mark the warp passed between ready and entered
+hang_groups [0 rows]: a hang capture's warps grouped by where they stopped (meta hang_verdict)
+  state: stuck, exited, ...
+  point: points.id
+  pc: where they stopped
+  kind: the point's kind
+  text: its SASS text
+  in_wait: 1: inside the wait
+  warps: warps in the group
+  lanes_launched: their lanes
+  lanes_left: lanes that exited
+  left_exits: the EXITs those lanes took, comma-joined
+warnings [4 rows]: the engine's coded warnings (warnings_coded)
+  code: the warning's code
+  severity: informational, ...
+  title: its one-line title
+  text: the full text
+  action: what to do
+  rows: SASS rows it names, comma-joined
+  points: points it names, comma-joined
+shards [1 rows]: one row per measurement launch (shard)
+  id: shard id (0 = the main launch; points.shard)
+  points: points it measured
+  residual: alignment residual into shard 0's frame, cycles
+  drift: anchor drift, max cycles
+  tolerance: the drift it may have
+  drift_ok: 1: within tolerance
+  ratio: instrumented / base duration, median (overhead)
+  warps: warps its overhead was measured on
+docs [315 rows]: this schema's meanings, one row per column
+  tbl: table or view
+  col: column; '' for the table itself
+  meaning: what it holds
+gaps(warp, point, col, kind, row, gap): VIEW: per-warp segment gaps, one chain per launch (the warp table's gap cells)
+class_waits(class, warps, total, med, p95, max): VIEW: waits by class over the warps (from warp_waits)
+sm_waits(sm, class, warps, total, med, max): VIEW: waits by SM and class (from warp_waits)
+mark_ticks(name, kind, warp, fire, home, at, t, cycles): VIEW: each warp's tick of each timed mark or span (marks x stamps)
+mark_steps(warp, from_mark, from_fire, to_mark, to_fire, t, cycles, same_launch): VIEW: every firing's step from the mark tick before, per warp (time order)
+edge_iters(edge, iter, n, first_t, med_t, last_t, lateness, last_mark, last_warp, last_cta, last_sm): VIEW: per (edge, iteration = stamps.fire): its producers' ticks and the last one
+consumer_slack(consumer, iter, warp, cta, sm, entered, inputs_ready, ready_edge, ready_mark, ready_warp, slack, busy, missing): VIEW: per consumer firing: inputs ready, entered, slack, busy in between
+counts(points_planned, points_fired, points_unread, points_unfired, waits_planned, points_measured, marks_named, marks_timed, blocks_named, blocks_timed, points_left_out, log_unattributed): VIEW: the run's counts, one row (meta: summary.counts)
+waves(wave, ctas, warps, sms, t_entry, t_exit, med_cy, max_cy): VIEW: CTA waves over every SM (from ctas)

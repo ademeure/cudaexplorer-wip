@@ -1,0 +1,40 @@
+# B as patched, as nvdisasm prints it: every immediate in its canonical spelling, IADD3's carry-outs filled in
+# sass_textedit {"dump_only": true, "function": "fake_bf16_sass"}
+# recorded 2026-11-28 (sm_120a build)
+
+[0x0] LDC R1, c[0x0][0x37c];
+[0x10] S2R R0, SR_TID.X;
+[0x20] S2UR UR4, SR_CTAID.X;
+[0x30] LDCU UR5, c[0x0][0x394];
+[0x40] LDC R5, c[0x0][0x360];
+[0x50] IMAD R5, R5, UR4, R0;
+[0x60] ISETP.GE.AND P0, PT, R5, UR5, PT;
+[0x70] @P0 EXIT;
+[0x80] LDC.64 R2, c[0x0][0x380];
+[0x90] LDCU.64 UR6, c[0x0][0x358];
+[0xa0] LDC R4, c[0x0][0x390];
+[0xb0] IMAD.WIDE R2, R5, 0x4, R2;
+[0xc0] LDG.E.CONSTANT R2, desc[UR6][R2.64];
+[0xd0] FMUL R0, R2, R4;
+[0xe0] FMNMX R0, R0, 3.38953138925153547590e+38, PT;
+[0xf0] FMNMX R0, R0, -3.38953138925153547590e+38, !PT;
+[0x100] SHF.R.U32.HI R3, RZ, 0x10, R0;
+[0x110] LOP3.LUT R3, R3, 0x1, RZ, 0xc0, !PT;
+[0x120] IADD3 R3, PT, PT, R0, 0x7fff, R3;
+[0x130] LOP3.LUT R7, R3, 0xffff0000, RZ, 0xc0, !PT;
+[0x140] LDC.64 R2, c[0x0][0x388];
+[0x150] IMAD.WIDE R2, R5, 0x4, R2;
+[0x160] STG.E desc[UR6][R2.64], R7;
+[0x170] EXIT;
+L_0180:
+[0x180] BRA L_0180;
+[0x190] NOP;
+[0x1a0] NOP;
+[0x1b0] NOP;
+[0x1c0] NOP;
+[0x1d0] NOP;
+[0x1e0] NOP;
+[0x1f0] NOP;
+[0x200] NOP;
+[0x210] NOP;
+[0x220] NOP;

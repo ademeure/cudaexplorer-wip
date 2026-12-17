@@ -1,0 +1,37 @@
+{
+ "call": {
+  "args": {
+   "base_sha256": {
+    "helpers.cuh": "d65fcb7e8eaef8642bbfcd6c3b6f61ceccfa5647531f00e678c435a2b5939311"
+   },
+   "files": {
+    "helpers.cuh": "#pragma once\n// Device helpers (an edit made from an older copy of this file).\n\n// The sum of v over the 32 lanes of a warp; every lane gets the total.\n__device__ __forceinline__ float warp_sum(float v) {\n    for (int o = 16; o > 0; o >>= 1)\n        v += __shfl_xor_sync(0xffffffffu, v, o);\n    return v;\n}\n\n// Four consecutive floats as one 128-bit access (p 16-byte aligned).\n__device__ __forceinline__ float4 load4(const float* p) {\n    return *reinterpret_cast<const float4*>(p);\n}\n__device__ __forceinline__ void store4(float* p, float4 v) {\n    *reinterpret_cast<float4*>(p) = v;\n}\n\n__device__ __forceinline__ float dot4(float4 a, float4 b) {\n    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;\n}\n"
+   },
+   "gpu_type": "L4",
+   "id": "lessons_10-01_l2norm",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "l2norm"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/base_of": {
+   "helpers.cuh": "pane"
+  },
+  "/code": "conflict",
+  "/conflicts": [
+   "helpers.cuh"
+  ],
+  "/error": "write-back refused: helpers.cuh changed in the project document since this build was loaded \u2014 your edit is based on older content, and the document is the source of truth (never clobbered)",
+  "/hint": "use the merge / keep mine / take document actions under the status line; or project_load {id: 'lessons_10-01_l2norm'} for the current document, re-apply the edit and post it with base_sha256 = that file's file_sha256 (this reply carries the document's file_sha256 too)",
+  "/ok": false,
+  "/stage": "conflict"
+ },
+ "step": "own_conflict",
+ "what": "a second edit from the same old base: refused, the document keeps its text"
+}

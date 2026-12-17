@@ -1,0 +1,11 @@
+# Stage 2 alone: 256 partials, each what stage 1 writes (a constant stands in for it).
+grid = 1
+block = 256
+
+[args]
+partial = { fill = "constant", value = 491520.0, n = 256 }
+total = { fill = "zero", n = 1 }
+parts = 256
+
+[expected]
+total = [125829120.0]   # 256 * 491520, exact in float32

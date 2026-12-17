@@ -1,0 +1,15 @@
+# Launch plan for mc_pi: 59 blocks of 1024 threads, 2048 samples a thread. A
+# 1024-thread block fills an L4 SM (which holds at most 1536 threads), and the
+# L4 has 58 SMs, so 58 blocks run at once and the 59th starts only after one
+# of them ends.
+grid = 59
+block = 1024
+readback = { hits = 4096 }
+
+[dims]
+threads = 60416          # 59 * 1024
+
+[args]
+hits = { fill = "zero", n = "threads" }
+samples = 2048
+seed = 12345

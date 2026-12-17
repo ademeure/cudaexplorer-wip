@@ -1,0 +1,472 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Is it the same answer? Digests, same_as, compares and h5_diff",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "whole-buffer digests",
+    "run {same_as} and same_as_outputs",
+    "not_comparable inputs",
+    "outcome without [expected]",
+    "same_as across two kernels of one file",
+    "ref_set + compare: identical vs within_tol",
+    "sass_range opcode counts",
+    "h5_diff of two runs' .h5 (atol/rtol, worst, ULP)",
+    "plan shapes (check, big) and readback",
+    "bench + sol (timing.sol)",
+    "bench_ledger {vs}: PARITY, unchecked"
+  ],
+  "hardware": [
+    "float atomicAdd order is not deterministic",
+    "shared-memory privatized histogram",
+    "tanh.approx.f32 (MUFU.TANH)",
+    "erff as a polynomial (FSEL, FFMA, MUFU.EX2)",
+    "128-bit read-only loads (LDG.E.128.CONSTANT)",
+    "memory-bound roofline: extra math is free"
+  ],
+  "steps": [
+    {
+      "id": "digest_first",
+      "what": "the first run: no [expected], so it only ran; every buffer's whole-buffer digest",
+      "tool": "run",
+      "args": {
+        "function": "class_stats_global",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/digests",
+          "/outcome",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "digest_again",
+      "what": "the same run again, held to the first by same_as: the float sums differ",
+      "tool": "run",
+      "args": {
+        "function": "class_stats_global",
+        "same_as": {
+          "$from": "digest_first",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "differ"
+        },
+        {
+          "at": "/outcome/state",
+          "equals": "fail"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "digest_counts_only",
+      "what": "same_as_outputs: [\"count\"]: the integer counts are bit-identical",
+      "tool": "run",
+      "args": {
+        "function": "class_stats_global",
+        "same_as": {
+          "$from": "digest_first",
+          "at": "/run_id"
+        },
+        "same_as_outputs": [
+          "count"
+        ],
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        },
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "digest_other_inputs",
+      "what": "other inputs (val drawn with seed 5): not comparable, never a match",
+      "tool": "run",
+      "args": {
+        "function": "class_stats_global",
+        "same_as": {
+          "$from": "digest_first",
+          "at": "/run_id"
+        },
+        "detail": "standard",
+        "input": {
+          "per_buffer": {
+            "val": {
+              "pattern": "randn",
+              "seed": 5
+            }
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "not_comparable"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "across_smem",
+      "what": "B, the shared-memory histogram, held to A's first run on count: identical across two kernels",
+      "tool": "run",
+      "args": {
+        "function": "class_stats_smem",
+        "same_as": {
+          "$from": "digest_first",
+          "at": "/run_id"
+        },
+        "same_as_outputs": [
+          "count"
+        ],
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        },
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "across_pin",
+      "what": "pin this build as the kernel's reference",
+      "tool": "ref_set",
+      "args": {
+        "version": "current"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/differs",
+          "/ref/lineage",
+          "/ref/runnable"
+        ]
+      }
+    },
+    {
+      "id": "across_compare",
+      "what": "a compare run, the build against itself on one GPU: count identical, sum only within tolerance",
+      "tool": "run",
+      "args": {
+        "function": "class_stats_global",
+        "compare": true,
+        "ref": "ref",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/verdict/evaluated/count/identical",
+          "equals": true
+        },
+        {
+          "at": "/verdict/evaluated/sum/within_tol",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/verdict/pass",
+          "/verdict/evaluated/count",
+          "/verdict/evaluated/sum",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "gelu_erf_rows",
+      "what": "A, the erf GELU, by opcode: a polynomial, about twice the rows",
+      "tool": "sass_range",
+      "args": {
+        "function": "gelu_erf",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/MUFU.EX2",
+          "equals": 4
+        },
+        {
+          "at": "/insns",
+          "min": 100
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gelu_tanh_rows",
+      "what": "B, the tanh GELU, by opcode: 4 MUFU.TANH, two 128-bit loads",
+      "tool": "sass_range",
+      "args": {
+        "function": "gelu_tanh",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/MUFU.TANH",
+          "equals": 4
+        },
+        {
+          "at": "/opcodes/LDG.E.128.CONSTANT",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gelu_erf_run",
+      "what": "A at the check shape: every output stored in the run's .h5",
+      "tool": "run",
+      "args": {
+        "function": "gelu_erf",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan",
+          "/outcome/state",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "gelu_tanh_run",
+      "what": "B at the check shape, held to A by same_as: the bytes differ, as they must",
+      "tool": "run",
+      "args": {
+        "function": "gelu_tanh",
+        "same_as": {
+          "$from": "gelu_erf_run",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "differ"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as/state",
+          "/same_as/differ",
+          "/outcome",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "gelu_diff",
+      "what": "h5_diff of the two runs' out_y, erf as the reference (side b): every element within atol 1e-3",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "gelu_tanh_run",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "gelu_erf_run",
+          "at": "/h5_path"
+        },
+        "atol": 0.001,
+        "rtol": 0,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        },
+        {
+          "at": "/n",
+          "equals": 1048576
+        },
+        {
+          "at": "/failed_elements",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/exact",
+          "/max_abs",
+          "/mean_abs",
+          "/max_rel",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "speed_erf_big",
+      "what": "A at shape big, timed, with sol: the share of the DRAM roof",
+      "tool": "run",
+      "args": {
+        "function": "gelu_erf",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 536870912
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/launch_plan/shape",
+          "equals": "big"
+        },
+        {
+          "at": "/timing/sol/spec/bound",
+          "equals": "memory"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "speed_tanh_big",
+      "what": "B at shape big, timed, with sol",
+      "tool": "run",
+      "args": {
+        "function": "gelu_tanh",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 536870912
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/launch_plan/shape",
+          "equals": "big"
+        },
+        {
+          "at": "/timing/sol/spec/bound",
+          "equals": "memory"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "speed_vs",
+      "what": "bench_ledger vs: the tanh run's time against the erf run's",
+      "tool": "bench_ledger",
+      "args": {
+        "vs": [
+          {
+            "$from": "speed_erf_big",
+            "at": "/run_id"
+          },
+          {
+            "$from": "speed_tanh_big",
+            "at": "/run_id"
+          }
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/vs"
+        ]
+      }
+    }
+  ]
+}

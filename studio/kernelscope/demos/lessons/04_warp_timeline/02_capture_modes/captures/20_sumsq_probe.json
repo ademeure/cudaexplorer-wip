@@ -1,0 +1,48 @@
+{
+ "call": {
+  "args": {
+   "capture_mode": "probe",
+   "function": "row_sumsq",
+   "gpu_type": "L4",
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/coverage": {
+   "by": "the request's warps filter {\"probe\":{\"ctas\":256,\"warps_per_cta\":1}}",
+   "captured": 256,
+   "pct": 12.5,
+   "total": 2048
+  },
+  "/brief/headline": "probe capture (a perturbed source-level build): 1 mark(s), 4096 events over 256 warp(s); overhead x1.01 vs the original kernel (whole-kernel time); the SASS-level capture (omit capture_mode) costs less where it fits (stamps in registers, one store at the end) [NVIDIA L4 <board>] \u2014 over 256 of 2,04\u2026",
+  "/brief/overhead": "overhead x1.01 (the original cubin's event time vs this probe build's)",
+  "/ktime/overhead": {
+   "measured": {
+    "added_us": 0.512,
+    "base_median_us": 68.09600070118904,
+    "method": "event-timed medians of the ORIGINAL cubin and the probe cubin, one batch, one GPU",
+    "probe_median_us": 68.60800087451935
+   },
+   "measured_ratio": 1.0075
+  },
+  "/ktime/probe/buffer_bytes": 2101280,
+  "/ktime/probe/capped_warps": 0,
+  "/ktime/probe/ctas": 256,
+  "/ktime/probe/events": 1024,
+  "/ktime/probe/events_recorded": 4608,
+  "/ktime/probe/sites": [
+   {
+    "id": 2,
+    "line": 278,
+    "name": "tile"
+   }
+  ],
+  "/ktime/probe/warps_per_cta": 1
+ },
+ "step": "sumsq_probe",
+ "what": "capture_mode probe: the source recompiled with the mark as an event store, every firing"
+}

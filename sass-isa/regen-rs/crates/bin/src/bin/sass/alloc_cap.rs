@@ -5,7 +5,7 @@
 //! address-space limit, because mimalloc reserves address space in large blocks before it uses
 //! them. Without a cap (every other use of the binary) an allocation costs one extra relaxed load.
 //!
-//! In `sass serve` it also zeroes every block before it frees it (#6040). A `sass serve` that a
+//! In `sass serve` it also zeroes every block before it frees it. A `sass serve` that a
 //! guest's worker keeps answers one visitor after another, and neither glibc nor mimalloc clears
 //! a freed block, so a copy of a request or a reply stayed readable in the process until some
 //! later allocation happened to reuse its block. `realloc` then never goes to the inner

@@ -1,0 +1,7 @@
+# the atomic split-K by opcode: four REDG per thread
+# sass_range {"function": "splitk_atomic", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 226, both included (the UI's #1 -> #227) · 227 insns + 5 labels · 527 stall cy · SB waits 16 global load · 21 other (4 with no earlier setter) · bank +25 cy on 17 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FFMA 60 · IADD 25 · IMAD.WIDE 20 · LEA 16 · LDG.E.128.CONSTANT 15 · LDG.E.CONSTANT 15 · LEA.HI.X 15 · BRA 7 · LDC.64 6 · LOP3.LUT 5 · IADD.64 4 · LDCU 4 · LDCU.64 4 · MOV 4 · REDG.E.ADD.F32.FTZ.RN.STRONG.GPU 4 · ISETP.NE.U32.AND 3 · CS2R 2 · HFMA2 2 · LDC 2 · S2R 2 · BRA.U 1 · EXIT 1 · IMAD.WIDE.U32 1 · ISETP.GE.U32.AND 1 · ISETP.GT.U32.AND 1 · S2UR 1 · SHF.L.U32 1 · SHF.L.U64.HI 1 · SHF.R.S32.HI 1 · UIMAD 1 · UISETP.GE.AND 1 · VIMNMX.S32 1

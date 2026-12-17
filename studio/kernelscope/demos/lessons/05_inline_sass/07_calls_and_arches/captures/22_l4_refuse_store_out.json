@@ -1,0 +1,32 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "dequant_i8_all"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/code": "REFUSED_BIND",
+  "/detail": {
+   "code": "descriptor_not_dominating",
+   "detail": {
+    "arch": "sm_89",
+    "block": 2,
+    "ur": 4
+   },
+   "error": "dequant_i8_all block 2 instance 0: the function's global-memory ops read UR4:UR5 (ULDC.64 c[0x0][0x118]), but no single unguarded load of it dominates the block with nothing else writing the pair, so the block cannot prove it reads that descriptor. The fix: load something from global memory in CUDA before the block (ptxas then loads the descriptor before it), or move every global-memory op of the kernel into the block",
+   "raw_error": "dequant_i8_all block 2 instance 0: the function's global-memory ops read UR4:UR5 (ULDC.64 c[0x0][0x118]), but no single unguarded load of it dominates the block with nothing else writing the pair, so the block cannot prove it reads that descriptor. The fix: load something from global memory in CUDA before the block (ptxas then loads the descriptor before it), or move every global-memory op of the kernel into the block",
+   "sha_a": "4818a9c6ec64aba5402dff12f4aa2430560670bc29035f7e10dde8945241877b",
+   "stage": "bind"
+  },
+  "/error": "Inline SASS in 05_inline_sass/07_calls_and_arches/calls_and_arches.cu on line 310: The inline SASS operands could not be matched to the compiled registers. dequant_i8_all block 2 instance 0: the function's global-memory ops read UR4:UR5 (ULDC.64 c[0x0][0x118]), but no single unguarded load of it dominates the block with nothing else writing the pair, so the block cannot prove it reads that descriptor. The fix: load something from global memory in CUDA before the block (ptxas then loads the descriptor before it), or move every global-memory op of the kernel into the block. Check the block and build again.",
+  "/ok": false,
+  "/stage": "bind"
+ },
+ "step": "l4_refuse_store_out",
+ "what": "no global op before C's block, and ptxas loads the descriptor after it: descriptor_not_dominating"
+}

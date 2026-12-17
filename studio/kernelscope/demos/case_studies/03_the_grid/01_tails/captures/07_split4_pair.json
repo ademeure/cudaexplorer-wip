@@ -1,0 +1,89 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "wave_tail",
+    "plan": "check",
+    "shape": "one_per_item"
+   },
+   "b": {
+    "function": "wave_tail",
+    "plan": "check",
+    "shape": "split4"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "each",
+   "work": "differs"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/launch": {
+   "block": [
+    1024,
+    1,
+    1
+   ],
+   "grid": [
+    59,
+    1,
+    1
+   ],
+   "shmem": 0
+  },
+  "/a/median_us": 338.9439880847931,
+  "/a/outcome": {
+   "differ": 0,
+   "n": 2,
+   "sampled": 0,
+   "state": "pass",
+   "worst": null
+  },
+  "/b/launch": {
+   "block": [
+    1024,
+    1,
+    1
+   ],
+   "grid": [
+    236,
+    1,
+    1
+   ],
+   "shmem": 0
+  },
+  "/b/median_us": 217.0879989862442,
+  "/b/outcome": {
+   "differ": 0,
+   "n": 2,
+   "sampled": 0,
+   "state": "pass",
+   "worst": null
+  },
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/caveat": "the two runs launch differently (grid): the call compares whole-kernel times on the same inputs, GPU, timing mode and L2 policy, not one launch shape against another",
+  "/timing/delta_pct": -35.957678916601814,
+  "/timing/launch_differs": [
+   "grid"
+  ],
+  "/timing/noise_pct": 0.2584096350461308,
+  "/timing/work_caveat": "the two sides do different work (split (value 1 vs 4) differ), and the request said work: \"differs\": the call compares two whole-kernel times on one board, not one task done two ways",
+  "/timing/work_differs": [
+   "split"
+  ]
+ },
+ "step": "split4_pair",
+ "what": "the check plan's quarters (236 CTAs) against one CTA per option (59 CTAs) in one dispatch, both judged on all 59 exact counts; the scalar split differs, so the pair opts in with work: \"differs\""
+}

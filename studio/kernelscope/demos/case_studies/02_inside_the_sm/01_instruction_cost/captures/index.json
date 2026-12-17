@@ -1,0 +1,516 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "fir_taps",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "01_fir_taps_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "fir_taps_sass",
+   "what": "fir_taps: 16 loads per thread, 8 for the samples and 8 for the weights"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fir_params",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "02_fir_params_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "fir_params_sass",
+   "what": "fir_params: only the 8 sample loads; the weights are FFMA operands"
+  },
+  {
+   "call": {
+    "args": {
+     "dump_only": true,
+     "function": "fir_params"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "03_fir_params_listing.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "fir_params_listing",
+   "what": "fir_params' SASS: each FFMA names its weight as c[0x0][...]"
+  },
+  {
+   "call": {
+    "args": {
+     "gpu_type": "L4",
+     "id": "case_studies",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-01_instruction_cost"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "04_build.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "build",
+   "what": "the build reply: each kernel's registers and live-register peak"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "fir_taps",
+     "gpu_type": "L4",
+     "plan": "check"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_fir_taps_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "fir_taps_check",
+   "what": "fir_taps: a ramp comes out as the ramp plus 3.5, exactly"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "fir_params",
+     "gpu_type": "L4",
+     "plan": "check"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "06_fir_params_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "fir_params_check",
+   "what": "fir_params: the same ramp, exactly"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "fir_taps"
+     },
+     "b": {
+      "function": "fir_params"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 20
+     },
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_fir_warm_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "fir_warm_pair",
+   "what": "parameter weights against loaded weights from a warm L2, 20 launches a sample, in one dispatch on one board, fir_params held to fir_taps' outputs"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "fir_taps",
+     "gpu_type": "L4",
+     "shape": "dram",
+     "sol": {
+      "bytes": 268435484
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_fir_taps_dram.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "fir_taps_dram",
+   "what": "fir_taps at the dram shape (128 MB each way), from a swept L2, with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "fir_params",
+     "gpu_type": "L4",
+     "same_as": "rn_b4c308fe61d97f9b1d8b072e",
+     "shape": "dram",
+     "sol": {
+      "bytes": 268435484
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_fir_params_dram.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "fir_params_dram",
+   "what": "fir_params at the dram shape, held to fir_taps' outputs"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "fir_taps",
+      "shape": "dram"
+     },
+     "b": {
+      "function": "fir_params",
+      "shape": "dram"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_fir_dram_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "fir_dram_pair",
+   "what": "the same two kernels from DRAM (128 MB each way)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "permute_div",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "11_permute_div_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "permute_div_sass",
+   "what": "permute_div: three reciprocal sequences (I2F, MUFU.RCP, F2I) for / and %"
+  },
+  {
+   "call": {
+    "args": {
+     "by": "line",
+     "format": "text",
+     "function": "permute_div",
+     "opcodes": true,
+     "rows": false
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "12_permute_div_lines.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "permute_div_lines",
+   "what": "permute_div's rows per source line, with their opcodes"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "permute_fastdiv",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "13_permute_fastdiv_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "permute_fastdiv_sass",
+   "what": "permute_fastdiv: each division is an IMAD.HI.U32 and a SHF.R"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "permute_div",
+     "gpu_type": "L4",
+     "plan": "check"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_permute_div_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "permute_div_check",
+   "what": "permute_div: a 2 x 3 x 4 x 5 permute of known values, exactly"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "permute_fastdiv",
+     "gpu_type": "L4",
+     "plan": "check"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_permute_fastdiv_check.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "permute_fastdiv_check",
+   "what": "permute_fastdiv: the same permute, exactly"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "permute_div"
+     },
+     "b": {
+      "function": "permute_fastdiv"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 20
+     },
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_permute_warm_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "permute_warm_pair",
+   "what": "the multiply against the divide from a warm L2, 20 launches a sample, permute_fastdiv held to permute_div's outputs"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "permute_div",
+     "gpu_type": "L4",
+     "l2_start": "warm",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_permute_div_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "permute_div_ktime",
+   "what": "the Warp Timeline of permute_div, warm: a warp's lifetime and its top waits"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "permute_fastdiv",
+     "gpu_type": "L4",
+     "l2_start": "warm",
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "18_permute_fastdiv_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "permute_fastdiv_ktime",
+   "what": "the Warp Timeline of permute_fastdiv, warm"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gemv_i8_scalar",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "19_gemv_scalar_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "gemv_scalar_sass",
+   "what": "gemv_i8_scalar: 128 IMAD for 128 products, and the byte extraction around them"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "gemv_i8_dp4a",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "20_gemv_dp4a_sass.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "gemv_dp4a_sass",
+   "what": "gemv_i8_dp4a: 32 IDP.4A.S8.S8 and 16 128-bit loads"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "gemv_i8_scalar",
+     "gpu_type": "L4",
+     "sol": {
+      "bytes": 16814080
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "21_gemv_scalar_dram.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "gemv_scalar_dram",
+   "what": "gemv_i8_scalar timed from a swept L2 (16.8 MB from DRAM), with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "gemv_i8_dp4a",
+     "gpu_type": "L4",
+     "same_as": "rn_f923005d50733c58372db454",
+     "sol": {
+      "bytes": 16814080
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "22_gemv_dp4a_dram.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "gemv_dp4a_dram",
+   "what": "gemv_i8_dp4a from DRAM, held to the scalar kernel's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "gemv_i8_scalar"
+     },
+     "b": {
+      "function": "gemv_i8_dp4a"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "23_gemv_dram_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "gemv_dram_pair",
+   "what": "dp4a against scalar from DRAM, the dp4a outputs held to the scalar ones"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 20
+     },
+     "detail": "standard",
+     "function": "gemv_i8_scalar",
+     "gpu_type": "L4",
+     "sol": {
+      "bytes": 16814080
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "24_gemv_scalar_warm.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "gemv_scalar_warm",
+   "what": "gemv_i8_scalar timed from a warm L2, with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 20
+     },
+     "detail": "standard",
+     "function": "gemv_i8_dp4a",
+     "gpu_type": "L4",
+     "same_as": "rn_80e736d41851f8666c984053",
+     "sol": {
+      "bytes": 16814080
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "25_gemv_dp4a_warm.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "gemv_dp4a_warm",
+   "what": "gemv_i8_dp4a from a warm L2, held to the scalar kernel's outputs"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "gemv_i8_scalar"
+     },
+     "b": {
+      "function": "gemv_i8_dp4a"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 20
+     },
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "26_gemv_warm_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "gemv_warm_pair",
+   "what": "dp4a against scalar from a warm L2, 20 launches a sample"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "02-01_instruction_cost",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

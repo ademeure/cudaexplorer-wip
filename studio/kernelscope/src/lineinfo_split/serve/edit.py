@@ -71,8 +71,8 @@ def snapshot_warms() -> tuple:
     as the bytes are final (kerneltools.sassedit.beside_verify). The snapshot that follows the apply then
     finds it in the door, or waits on its run. The snapshot's -gi -hex pass needs no warm, because the
     apply's oracle gate runs it (nvtools.lists_clean). None where the door keeps no listing for a later call
-    in this process. On a box whose few nvdisasm slots the oracle gate would then wait for, the call runs
-    nothing (_warm_with_room)."""
+    in this process. On a box with a single nvdisasm slot, which the oracle gate would then wait for, the call
+    runs nothing (_warm_with_room)."""
     from rsi_core import nvdisasm as nvd
     if not nvd.cache_on():
         return ()
@@ -83,7 +83,10 @@ def snapshot_warms() -> tuple:
 
 
 def _warm_with_room(cubin: str, flags, gen=None) -> None:
-    """nvtools.warm_disasm, on a box with at least four nvdisasm slots. The slot count reads the cgroup's
+    """nvtools.warm_disasm, on a box with at least two nvdisasm slots: one for the oracle gate's -gi -hex pass
+    and one for this pass beside it. Two is every box's least (a Modal container's, a person's serve under
+    a small cap), where waiting for four ran the liveness pass after the apply and cost a later patch about
+    230 ms (docs/perf/EDIT_LOOP.md, section 13). The slot count reads the cgroup's
     memory files, whose open waited 0.06 to 3 s on a busy host, so it is asked here, on the warm's own
     thread beside the apply, and not on the op's thread before the engine starts. The count goes into the op's
     counters, so a build's STAGE lines say what slots its serve had (a person's serve pins the box's count at its
@@ -91,7 +94,7 @@ def _warm_with_room(cubin: str, flags, gen=None) -> None:
     from rsi_core import nvdisasm as nvd
     slots = nvd.slots()
     stages.note_first(gen, nvdisasm_slots=slots)
-    if slots < 4:
+    if slots < 2:
         return
     from .. import nvtools
     nvtools.warm_disasm(cubin, flags)
@@ -103,7 +106,7 @@ class Superseded(RuntimeError):
 
 # nvdisasm numbers a function's labels in the order its branches first name them (.L_x_0, .L_x_1, ...), so an edit
 # that adds, deletes or moves a branch can rename every later label, and a renamed branch can then read as another
-# branch of its edit base. No way of pairing the labels again held up in review: an edit that
+# branch of its edit base. No way of pairing the labels again holds up: an edit that
 # carries its edit base's line table by address, such as a text edit or a reschedule, and changed its branch rows
 # leaves every row that names a label with no source line, since its line by address may be a neighbour's. Its rows
 # are aligned with the label names masked, so the rows around a branch stay anchored, but no branch takes a place. An

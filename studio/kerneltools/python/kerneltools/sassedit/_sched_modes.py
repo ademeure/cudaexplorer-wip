@@ -11,7 +11,7 @@ from kerneltools.sassedit import reuse_cache as _reuse
 from rsi_core import sched_presets as _presets
 
 
-# The scheduling presets come from one table (rsi_core.sched_presets, docs/sched/SCHED_MODES.md).
+# The scheduling presets come from one table (rsi_core.sched_presets).
 # Inside this package a mode is a preset's canonical spelling: an old name (exact_safe,
 # unsafe_measured) becomes its new one where it enters (parse_mode), and the engine is loaded by the
 # table's engine string, so one schedule never builds two engines. nvidia_mimicry, the default, adds

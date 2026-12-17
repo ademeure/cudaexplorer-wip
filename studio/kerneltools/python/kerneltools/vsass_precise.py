@@ -121,7 +121,7 @@ def allocate_precise(lines: List[str], *,
                      aliases: Optional[Dict[str, str]] = None,
                      stall_path: Optional[str] = None) -> Allocation:
     """Assign vregs by real liveness: each vreg web goes into a register whose live ranges
-    never intersect it, even one used elsewhere (regflow F1 rename engine, docs/VSASS.md
+    never intersect it, even one used elsewhere (regflow F1 rename engine, studio/kernelscope/docs/VSASS.md
     "v2"). Outside rename mode existing instructions are never rewritten.
 
     Each group is parked at a high placeholder, ``regflow.rename.KernelAnalysis`` gives its

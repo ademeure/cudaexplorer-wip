@@ -156,7 +156,7 @@ async def submit_cubin_batch_tool(st,
         keep_warm_s=keep_warm_s, tool="submit_cubin_batch")
     agent = auth.agent_id_var.get()
     # a person's valid try while the GPU line for all people is full: refused before its keep-warm, its charge
-    # and a slot in the job table; a try validation refuses never takes or keeps a place (round 6)
+    # and a slot in the job table; a try validation refuses never takes or keeps a place
     await gpu_queue.async_set_line_call(
         "submit_cubin_batch", prep["payloads"], prep["gpu_type"],
         cpu_pool=getattr(st, "cpu_pool", None))
@@ -173,7 +173,7 @@ async def submit_cubin_batch_tool(st,
             placement_wait_s=placement_wait_s, trusted=prep.get("posture") == "trusted")
     except _batch_jobs_mod.TableFull:
         # no one caller filled the table, and KernelScope sends the try again until a slot frees: the token's
-        # charge comes back and the caller's own stays, as for the GPU line (round 6)
+        # charge comes back and the caller's own stays, as for the GPU line
         limits._refund_token_rate_limit(st)
         raise
     except BaseException:
@@ -297,7 +297,7 @@ async def batch_status_tool(st,
         # its caller now knows how it ended, from its status alone too, so the table may drop it first when it needs
         # room (BatchJob.read). A finished job is read only once its result is delivered (batch_result): its
         # caller's follow collects that next (KernelScope's _batch_follow, rsi_core's), and a full table could
-        # drop the result between the two calls (round 4)
+        # drop the result between the two calls
         job.read = True
     return out
 

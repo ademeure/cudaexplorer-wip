@@ -38,6 +38,7 @@ def packed(tracked, kernelbox_only):
     return set(deploy.deployment_files(tracked, kernelbox_only=kernelbox_only))
 
 
+@pytest.mark.tree_scan
 def test_every_named_native_input_and_helper_exists(tracked):
     for prefix in deploy.NATIVE:
         assert any(name.startswith(prefix) for name in tracked), prefix
@@ -45,6 +46,7 @@ def test_every_named_native_input_and_helper_exists(tracked):
         assert name in tracked, name
 
 
+@pytest.mark.tree_scan
 @pytest.mark.parametrize("kernelbox_only", [False, True])
 def test_both_modes_carry_the_compiler_scheduler_and_tables(tracked, kernelbox_only):
     files = packed(tracked, kernelbox_only)
@@ -54,6 +56,7 @@ def test_both_modes_carry_the_compiler_scheduler_and_tables(tracked, kernelbox_o
     assert {"DISTRIBUTION.json", "LICENSE", "THIRD_PARTY_NOTICES.md", *deploy.BOOTSTRAP} <= files
 
 
+@pytest.mark.tree_scan
 @pytest.mark.parametrize("kernelbox_only", [False, True])
 def test_local_only_files_stay_on_the_computer(tracked, kernelbox_only):
     tree = {
@@ -67,6 +70,7 @@ def test_local_only_files_stay_on_the_computer(tracked, kernelbox_only):
     assert not {"deploy.py", "local.py", "cx.py", "README.md", "AGENTS.md"} & files
 
 
+@pytest.mark.tree_scan
 def test_only_everything_carries_the_browser_and_corpus(tracked):
     full, box = packed(tracked, False), packed(tracked, True)
     for name in ("studio/kernelscope/webui/app.js", "sass-isa/viewer/gallery/catalog.json.zst"):

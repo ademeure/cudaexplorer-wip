@@ -1,0 +1,27 @@
+# Launch plan for mxfp8_shfl: f32 -> MXFP8 (an E4M3 code a value, one E8M0 scale
+# and one f32 amax per 32-value block), one value a thread. The four
+# mxfp8 kernels of this lesson take the same inputs, so their outputs
+# compare with same_as: digests cover every byte of q, scale and amax.
+#   check (the default shape): 1M values, 4 MB in.
+#   big: 256M values, 1 GB in, far past the B300's L2: the timing that matters.
+grid = "ceil_div(n, 256)"
+block = 256
+readback = { q = 4096, scale = 128, amax = 128 }
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+n = 1048576
+
+[args]
+x = { fill = "randn", n = "n" }
+q = { fill = "zero", n = "n" }
+scale = { fill = "zero", n = "n / 32" }
+amax = { fill = "zero", n = "n / 32" }
+n = "n"
+
+[shapes.check]
+n = 1048576
+
+[shapes.big]
+n = 268435456

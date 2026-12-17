@@ -1,0 +1,133 @@
+{
+ "call": {
+  "args": {
+   "files": {
+    "08_editing_sass/01_edits_and_versions/edits_and_versions.cu": {
+     "$source": [
+      {
+       "new": "    const float4* x4 = reinterpret_cast<const float4*>(x);\n    float4* y4 = reinterpret_cast<float4*>(y);\n    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n / 4; i += stride) {\n        const float4 u = x4[i];\n        float4 w = y4[i];\n        w.x = a * u.x + w.x; w.y = a * u.y + w.y; w.z = a * u.z + w.z; w.w = a * u.w + w.w;\n        y4[i] = w;\n    }\n",
+       "old": "    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += stride)\n        y[i] = a * x[i] + y[i];\n"
+      }
+     ]
+    }
+   },
+   "gpu_type": "RTX-PRO-6000",
+   "id": "lessons",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "08-01_edits_and_versions"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-18",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "axpy",
+    "live_peak": 21,
+    "live_top": [
+     {
+      "file": "edits_and_versions.cu",
+      "line": 219,
+      "live": 21,
+      "text": "const float4 u = x4[i];"
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 220,
+      "live": 21,
+      "text": "float4 w = y4[i];"
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 221,
+      "live": 21,
+      "text": "w.x = a * u.x + w.x; w.y = a * u.y + w.y; w.z..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 34,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "axpy"
+   },
+   {
+    "function": "pos_add",
+    "live_peak": 13,
+    "live_top": [
+     {
+      "file": "edits_and_versions.cu",
+      "line": 57,
+      "live": 13,
+      "text": "const float4 a = x[i]; // streamed: read once"
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 58,
+      "live": 11,
+      "text": "const float4 p = wpe[j]; // re-read once per ..."
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 59,
+      "live": 11,
+      "text": "y[i] = make_float4(a.x + p.x, a.y + p.y, a.z ..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 18,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "pos_add"
+   }
+  ],
+  "/version_id": "v_cb23e7a198d996b820567361",
+  "/vs_previous": {
+   "kernels": [
+    {
+     "function": "axpy",
+     "lines": [],
+     "live_lines": [
+      {
+       "delta": 21,
+       "file": "edits_and_versions.cu",
+       "line": 219,
+       "live": 21,
+       "text": "const float4 u = x4[i];"
+      },
+      {
+       "delta": 21,
+       "file": "edits_and_versions.cu",
+       "line": 220,
+       "live": 21,
+       "text": "float4 w = y4[i];"
+      },
+      {
+       "delta": 21,
+       "file": "edits_and_versions.cu",
+       "line": 221,
+       "live": 21,
+       "text": "w.x = a * u.x + w.x; w.y = a * u.y + w.y; w.z..."
+      }
+     ],
+     "live_peak": 10,
+     "registers": 10
+    }
+   ],
+   "version": "v_49be6012bae107930410679f"
+  },
+  "/write_back": {
+   "skipped": [],
+   "wrote": [
+    "08_editing_sass/01_edits_and_versions/edits_and_versions.cu"
+   ]
+  }
+ },
+ "step": "v2",
+ "what": "version 2: the file edited (float4 loads) and built; the reply names the version it replaced"
+}

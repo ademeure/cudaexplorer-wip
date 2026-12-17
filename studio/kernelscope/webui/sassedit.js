@@ -1102,7 +1102,8 @@ run &#9656; compare on a GPU before you trust it.</p>
     }
     if (!p.applied) {
       kbrBanner(`order/register optimizer${forceMark}: <b>no-op</b> — ${esc(p.reason || "")}` +
-        (force || ask.body.effort === "obvious" ? "" : ` <span class="se-note">Tick <b>force</b> in optimize's dialog and run again to apply the candidate anyway.</span>`) +
+        // a reason that already says what force does (kbox_resched._nothing_gained) is not told it twice
+        (force || ask.body.effort === "obvious" || /\bforce\b/i.test(p.reason || "") ? "" : ` <span class="se-note">Tick <b>force</b> in optimize's dialog and run again: it schedules again without the gain checks.</span>`) +
         kbrPlanNote(p));
       return;
     }

@@ -1389,7 +1389,7 @@ SOLVER_CODE_SURFACES = (
     "tools/pinned_engine.py", "tools/engine_inputs.py", "tools/ruler.py", "tools/rust_tokens.py",
     "tools/ctrl_layout.py", "tools/float_codec.py",
     "tools/incr_audit.py", "tools/input_ledger.py", "tools/modcombo.py",
-    "tools/oracle_variant_mint.py", "tools/probe_decompose.py", "tools/roundtrip.py",
+    "tools/variant_walk.py", "tools/witness_shell.py", "tools/roundtrip.py",
     "tools/roundtrip_checks.py", "tools/roundtrip_cli.py", "tools/roundtrip_scale.py",
     "tools/roundtrip_text.py", "tools/rowcache_io.py", "tools/sass_assemble.py",
     "tools/sass_assemble_advice.py", "tools/sass_assemble_augment.py", "tools/sass_assemble_errors.py",

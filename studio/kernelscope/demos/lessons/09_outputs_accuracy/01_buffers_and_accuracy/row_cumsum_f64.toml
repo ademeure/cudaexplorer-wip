@@ -1,0 +1,18 @@
+# Launch plan for row_cumsum_f64, row_cumsum and row_cumsum_kahan (the same
+# inputs, seed 3, so their outputs compare): running totals of 256 rows of
+# 4096 values drawn uniform in [0, 1), f32, one thread per row. y is read
+# back whole, so each run's .h5 holds all 1,048,576 outputs.
+grid = "ceil_div(rows, 64)"
+block = 64
+readback = { y = "rows * cols" }
+saved = { y = "rows * cols" }    # and the .h5 keeps it whole, which h5_diff and h5_accuracy compare
+
+[dims]
+rows = 256
+cols = 4096
+
+[args]
+x = { fill = "rand", shape = ["rows", "cols"], seed = 3 }
+y = { fill = "zero", shape = ["rows", "cols"] }
+rows = "rows"
+cols = "cols"

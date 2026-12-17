@@ -565,7 +565,7 @@ def _nested_call_words(function: str, nested: Tuple[str, ...], kind: str, calls:
         what = _count(len(callees), kind)
     words = (f"{_count(len(calls), 'CALL')} to {what} that call{'s' * (one or kind == 'unnamed')} {_listed(names)}"
              + (f" at {', '.join(sources)}" if sources else "")
-             + ": a callee that calls again is not followed yet (#4729)")
+             + ": a callee that calls again is not followed yet")
     after = " and ".join(_count(n, noun) for n, noun in ((inner, "inner CALL"), (rets, "RET")) if n)
     if after:
         words += f", and the {after} follow{'s' * (len(follow) == 1)} from {'them' if len(calls) > 1 else 'it'}"

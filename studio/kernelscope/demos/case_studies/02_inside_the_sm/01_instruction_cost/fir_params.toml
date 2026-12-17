@@ -1,0 +1,32 @@
+# Launch plan for fir_params: the plan of fir_taps.toml, line for line, so
+# the two runs do the same work on the same bytes. fir_params reads the
+# weights from w0..w7 and ignores taps.
+#   l2 (the default shape): 2M outputs, 8 MB in and 8 MB out, fits the L2.
+#   dram: 32M outputs, 128 MB each way, well past the L4's 48 MB L2.
+grid = "ceil_div(n, 256)"
+block = 256
+readback = { y = 4096 }
+bench = { benchtime = 0.3 }
+
+[dims]
+n = 2097152
+
+[args]
+x = { fill = "randn", n = "n + 7", seed = 3 }
+y = { fill = "zero", n = "n" }
+n = "n"
+w0 = 0.0078125
+w1 = 0.0546875
+w2 = 0.1640625
+w3 = 0.2734375
+w4 = 0.2734375
+w5 = 0.1640625
+w6 = 0.0546875
+w7 = 0.0078125
+taps = [0.0078125, 0.0546875, 0.1640625, 0.2734375, 0.2734375, 0.1640625, 0.0546875, 0.0078125]
+
+[shapes.l2]
+n = 2097152
+
+[shapes.dram]
+n = 33554432

@@ -1,0 +1,45 @@
+{
+ "call": {
+  "args": {
+   "function": "route_count_atomic",
+   "gpu_type": "L4",
+   "quick": true,
+   "shape": "big",
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief": {
+   "caveats": 8,
+   "counts": "6 of 7 points fired; 2 of 3 wait points measured",
+   "coverage": {
+    "by": "every warp",
+    "captured": 2784,
+    "pct": 100.0,
+    "total": 2784
+   },
+   "headline": "wait at IMAD.WIDE (0xf0) for LDG.E.CONSTANT (0x90) \u2014 median 12079.5 cy exposed, last firing; 12840.5 cy total from the producer's issue, 302 cy hidden under other work (2 of 3 wait points measured) \u2014 loops \"last\": 99.8% of warp life is in loop iterations this capture did not record (each loop point\u2026",
+   "loops_warning": "loops \"last\": 99.8% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\" or \"ring\" every firing",
+   "median_is": "one warp's entry-to-exit lifetime, not the kernel's time; compare the versions' run {bench: true} times",
+   "next": "ktime_report {run_id}: the digest; ktime_query {run_id, sql}: any per-warp question",
+   "overhead": "not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+   "plan": {
+    "hash8": "b020ff2c",
+    "name": "main",
+    "shape": "big"
+   },
+   "run_id": "rn_31d706a811bde8b9f2703ef5",
+   "top_waits": [
+    "IMAD.WIDE R4, R2, R5, c[0x0][0x170] (0xf0) <- LDG.E.CONSTANT R2, [R2.64] (line 296 of atomics.cu): median 12079.5 cy",
+    "IMAD R0, R0, c[0x0][0x0], R3 (0x30) <- join of 2 producers: S2R at 0x10, 0x20 (line 295 of atomics.cu): median 32.5 cy, 0.0% of the median warp"
+   ],
+   "warp_lifetime_median_cy": 6537432.5
+  }
+ },
+ "step": "atomic_ktime",
+ "what": "the Warp Timeline of route_count_atomic at the big shape"
+}

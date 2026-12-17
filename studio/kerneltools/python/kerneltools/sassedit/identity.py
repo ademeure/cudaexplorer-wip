@@ -40,7 +40,7 @@ BINARY_ENV_EXEMPT = frozenset((
     "CARGO_MANIFEST_DIR", "OUT_DIR",
     "FUZZ_TRACE", "BULKBENCH_ARCH", "NVBULK_TRACE", "CORPUS_INDEX_TEST_MEMBERS",
     "REGEN_TEST_REQUIRE_ALL", "CORPUS_INDEX_THREADS", "HOME", "PATH", "XDG_CACHE_HOME",
-    # the fuzz targets' schema and the sass template test's binary (the engine epoch, 2cf087e415)
+    # the fuzz targets' schema and the sass template test's binary (the engine epoch)
     "SASS_FUZZ_SCHEMA", "SASS_TEMPLATE_TEST_BIN"))
 # knobs naming a tree, bundle or binary that is hashed by content as resolved: their spelling is not an
 # input
@@ -895,7 +895,7 @@ def binaries_spelled() -> list:
     from rsi_core import paths
     # the binary the decoder client runs (sass_client.SASS_BIN), which rsi_core.paths.sass_bin()
     # names for the decoder and the oracle alike (one finder: two finders once read differently on
-    # live 0881ef787e)
+    # a live release)
     try:
         decoder = paths.sass_bin()
     except OSError as e:  # rsi_core.paths.Unresolved: the engine's environment names disagree
@@ -1142,8 +1142,8 @@ def _libs_digest(bins) -> str:
         return m["v"]  # same binaries, env and library files
     libs = set()
     for _r, p in bins:
-        if not p:
-            continue
+        if not p or not _dynamic_elf(p):
+            continue  # static or not ELF, such as a Mac's binaries and its remote CUDA shims: no library
         r = _ldd(p)
         out = r.stdout
         if "not a dynamic executable" in (r.stdout + r.stderr):
@@ -1350,10 +1350,24 @@ def identity(arch: str | None = None, *, capture: bool = False) -> dict | None:
         return _identity(arch, capture=capture)
     held = _memo("sealed")
     if held.get("identity_key") == _sealed_key():
+        ident = held["identity"]
+        if capture:
+            # a capture vouches for a record, so it asks what _identity's capture asks, whichever call held
+            # the identity first (a lookup holds it without asking)
+            try:
+                with _LOCK:
+                    why = _capture_refusal(ident, held["identity_key"])
+            except _Unusable:
+                raise
+            except (Exception, SystemExit) as e:
+                why = "no identity: %s: %s" % (type(e).__name__, e)
+            _refused(why)
+            if why is not None:
+                return None
         shared = _SHARED.get()
         if shared is not None and shared.open:
-            shared.seen.append(held["identity"])
-        return held["identity"]
+            shared.seen.append(ident)
+        return ident
     got = _identity(arch, capture=capture)
     if got is not None:
         held.update(identity=got, identity_key=_sealed_key())
@@ -1429,17 +1443,7 @@ def _identity(arch: str | None = None, *, capture: bool = False) -> dict | None:
                 shared.ids[key] = (guard, ident, ids[key][3].get("v"))
                 shared.seen.append(ident)
             if capture and ident is not None:
-                why = _stale_process()
-                # an engine this process loaded ran under other inputs, or under none it could name
-                # (engine_loaded keeps the error's text, under any environment): its decisions are
-                # not what the identity names
-                engines = _memo("engines")
-                lost = next((s for s in engines.values() if isinstance(s, str)), None)
-                if why is None and lost is not None:
-                    why = "an engine this process loaded ran under no identity: %s" % lost
-                elif why is None and any(s != ident for (_ekey, eenv), s in engines.items()
-                                         if eenv == key):
-                    why = "an engine this process loaded ran under another identity"
+                why = _capture_refusal(ident, key)
                 if why is not None:
                     ident = None
             if capture:
@@ -1451,6 +1455,21 @@ def _identity(arch: str | None = None, *, capture: bool = False) -> dict | None:
         if capture:
             _refused("no identity: %s: %s" % (type(e).__name__, e))
         return None
+
+
+def _capture_refusal(ident: dict, key) -> str | None:
+    """Why a capture may not vouch for ``ident``, computed under ``key``, or None: this process may not vouch
+    (_stale_process), or an engine it loaded ran under other inputs, or under none it could name
+    (engine_loaded keeps the error's text, under any environment), so its decisions are not what the
+    identity names."""
+    why = _stale_process()
+    engines = _memo("engines")
+    lost = next((s for s in engines.values() if isinstance(s, str)), None)
+    if why is None and lost is not None:
+        why = "an engine this process loaded ran under no identity: %s" % lost
+    elif why is None and any(s != ident for (_ekey, eenv), s in engines.items() if eenv == key):
+        why = "an engine this process loaded ran under another identity"
+    return why
 
 
 def _watch():

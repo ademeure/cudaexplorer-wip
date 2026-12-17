@@ -53,10 +53,12 @@ class _Rendered(dict):
     forked = False
 
 
-def render(group, flag, binp, base, timeout, cold=False, ready_only=False) -> dict:
+def render(group, flag, binp, base, timeout, cold=False, ready_only=False, raw=False) -> dict:
     """One --binary call over the packed words -> {index: text} (a _Rendered). Raises Error.
     cold=True skips the fork server: a silent verdict is only ever read from nvdisasm itself.
-    ready_only: only a fork-server decoder already running answers, else _NotReady (_run_bytes)."""
+    ready_only: only a fork-server decoder already running answers, else _NotReady (_run_bytes).
+    raw=True: each text is ``(column, row)``, the row as nvdisasm printed it from the column where
+    its text starts, " ;" included, for a caller that places it in a listing (words_once raw=)."""
     argv_tail = [flag] + (["--base-address", hex(base)] if base else [])
     text, forked = daemon._run_bytes(binp, argv_tail, b"".join(group), None if cold else daemon._warm_mode(binp),
                               dict(timeout=timeout, out_cap=None, mem_cap=None), ready_only)
@@ -67,7 +69,8 @@ def render(group, flag, binp, base, timeout, cold=False, ready_only=False) -> di
         if m:
             off = int(m.group(1), 16) - base
             if off >= 0 and off % 16 == 0 and off // 16 < len(group):
-                lines[off // 16] = " ".join(m.group(2).rstrip(";").split())
+                lines[off // 16] = ((m.start(2), m.group(2)) if raw
+                                    else " ".join(m.group(2).rstrip(";").split()))
     return lines
 
 
@@ -85,11 +88,11 @@ def refused(stderr, returncode) -> bool:
             and (fatal < 0 or decode_fatal))
 
 
-def _attempt(group, flag, binp, timeout, cold=False, ready_only=False):
+def _attempt(group, flag, binp, timeout, cold=False, ready_only=False, raw=False):
     """A render, or the Error whose stderr is nvdisasm's verdict on these words (refused());
     anything else raises: never "illegal", never stored."""
     try:
-        return render(group, flag, binp, 0, timeout, cold, ready_only)
+        return render(group, flag, binp, 0, timeout, cold, ready_only, raw)
     except nvbinary.Timeout:
         raise
     except nvbinary.Error as e:
@@ -259,7 +262,7 @@ def words(ics, arch, *, exe=None, timeout=None, cache=True, held_only=False) -> 
     return [res[k] for k in keys]
 
 
-def words_once(ics, arch, *, exe=None, timeout=None) -> list | None:
+def words_once(ics, arch, *, exe=None, timeout=None, raw=False) -> list | None:
     """Each word's text (int or 16 LE bytes; any order, duplicates fine) from one --binary call over
     the distinct words, aligned to the input, for a caller that falls back on a whole-cubin pass.
     None after that one call when nvdisasm calls any word illegal or prints no line for one, since
@@ -268,15 +271,15 @@ def words_once(ics, arch, *, exe=None, timeout=None) -> list | None:
     takes the call on a slot free now (render's ready_only), since a start, a cold run or a wait
     costs about what the whole pass does. The store is neither read nor written. A word reads at its
     place in the call, so a PC-relative word names the target it has there, not at offset 0 (words
-    rebases those): such a reading is good for is_pc_relative only. Raises Error / Unavailable, as
-    words does."""
+    rebases those): such a reading is good for is_pc_relative only. ``raw`` answers render's raw
+    rows, ``(column, row)``, instead of the texts. Raises Error / Unavailable, as words does."""
     keys = [_pack(x) for x in ics]
     uniq = list(dict.fromkeys(keys))
     if not uniq:
         return []
     nvbinary._refuse_if_off()                    # before path(): a refusal says so, not that the binary is missing
     try:
-        got = _attempt(uniq, nvbinary.arch_flag(arch), nvbinary.path(exe), timeout, ready_only=True)
+        got = _attempt(uniq, nvbinary.arch_flag(arch), nvbinary.path(exe), timeout, ready_only=True, raw=raw)
     except admission._NotReady:
         return None
     if not isinstance(got, dict) or len(got) < len(uniq):

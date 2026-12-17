@@ -119,7 +119,7 @@ def _env(results):
 
 def _gpu():
     return {"device_name": "NVIDIA H100 80GB HBM3", "sm_arch": "sm_90a",
-            "num_sms": 132, "uuid": "GPU-a40bda62", "l2_bytes": 52428800,
+            "num_sms": 132, "uuid": "GPU-0000test", "l2_bytes": 52428800,
             "facts": {"dram_peak_gbps": 3350.0},
             "clocks_mhz": {"current": {"sm": 1980}}}
 
@@ -144,7 +144,7 @@ def test_compact_prints_the_shared_gpu_and_kernels_once():
 def test_compact_keeps_blocks_that_differ_on_each_item():
     a, b = _item(gpu=_gpu(), kernels=_kernels()), _item(gpu=_gpu(), kernels=_kernels()[:1])
     out = mcp_run._compact_envelope(_env([a, b]))
-    assert out["shared"]["gpu"]["uuid"] == "GPU-a40bda62"
+    assert out["shared"]["gpu"]["uuid"] == "GPU-0000test"
     assert "kernels" not in out["shared"]
     assert [r["kernels"] for r in out["results"]] == [_kernels(), _kernels()[:1]]
 

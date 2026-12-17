@@ -1,0 +1,146 @@
+{
+  "arch": "sm_90a",
+  "front": {
+    "dispatch_width": 1,
+    "schedulers_per_sm": 4,
+    "warps_per_scheduler": 16,
+    "decode_cycles": 1
+  },
+  "pipes": {
+    "adu": {
+      "lanes": 32,
+      "op_cycles": null,
+      "issue_interval": 1,
+      "result_latency": null,
+      "variable": false,
+      "mio": false,
+      "first_class": false
+    },
+    "alu": {
+      "lanes": 16,
+      "op_cycles": null,
+      "issue_interval": 1,
+      "result_latency": null,
+      "variable": false,
+      "mio": false,
+      "first_class": true
+    },
+    "cbu": {
+      "lanes": 32,
+      "op_cycles": null,
+      "issue_interval": 2,
+      "result_latency": null,
+      "variable": false,
+      "mio": false,
+      "first_class": false
+    },
+    "fma": {
+      "lanes": 16,
+      "op_cycles": null,
+      "issue_interval": 1,
+      "result_latency": null,
+      "variable": false,
+      "mio": false,
+      "first_class": true
+    },
+    "fmaheavy": {
+      "lanes": 16,
+      "op_cycles": null,
+      "issue_interval": 2,
+      "result_latency": null,
+      "variable": false,
+      "mio": false,
+      "first_class": true
+    },
+    "fp64": {
+      "lanes": 16,
+      "op_cycles": null,
+      "issue_interval": 2,
+      "result_latency": null,
+      "variable": false,
+      "mio": false,
+      "first_class": true
+    },
+    "lsu": {
+      "lanes": 32,
+      "op_cycles": null,
+      "issue_interval": 1,
+      "result_latency": null,
+      "variable": true,
+      "mio": true,
+      "first_class": true
+    },
+    "misc": {
+      "lanes": 32,
+      "op_cycles": null,
+      "issue_interval": null,
+      "result_latency": null,
+      "variable": false,
+      "mio": false,
+      "first_class": false
+    },
+    "tensor": {
+      "lanes": 8,
+      "op_cycles": null,
+      "issue_interval": 1,
+      "result_latency": null,
+      "variable": false,
+      "mio": false,
+      "first_class": true
+    },
+    "tex": {
+      "lanes": 32,
+      "op_cycles": null,
+      "issue_interval": null,
+      "result_latency": null,
+      "variable": true,
+      "mio": true,
+      "first_class": true
+    },
+    "uniform": {
+      "lanes": 32,
+      "op_cycles": 1,
+      "issue_interval": 1,
+      "result_latency": null,
+      "variable": false,
+      "mio": false,
+      "first_class": true
+    },
+    "xu": {
+      "lanes": 4,
+      "op_cycles": null,
+      "issue_interval": 8,
+      "result_latency": null,
+      "variable": false,
+      "mio": true,
+      "first_class": true
+    }
+  },
+  "rf": {
+    "banks": 2,
+    "read_window_cycles": 2,
+    "prefetch_buffer_entries": 1,
+    "bank_conflict_cost": 1
+  },
+  "mem": {
+    "mio_queue_depth": 8,
+    "lsu_drain_per_cy": 1,
+    "lsu_throughput": 16.0,
+    "shared_latency": 30,
+    "l1_latency": 35,
+    "l2_latency": 300,
+    "dram_latency": [
+      450,
+      750
+    ],
+    "l1_hit_rate": 0.5,
+    "l2_hit_rate": 0.5,
+    "dram_bw_bytes_per_cy": 12.0
+  },
+  "sched": {
+    "issue_policy": "gto",
+    "branch_taken_rate": 0.5,
+    "rng_seed": 24301,
+    "max_warp_issues": 0
+  }
+}

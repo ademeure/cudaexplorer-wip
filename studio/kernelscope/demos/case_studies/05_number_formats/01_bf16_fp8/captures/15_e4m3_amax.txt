@@ -1,0 +1,71 @@
+# lanes 0 and 1 of the trace: the bf16 inputs, the shuffle rounds of the amax, the scale
+# trace_get {"id": "tr_e9c7a365373fe5ae8e2f", "lanes": "0-1"}
+# recorded 2026-10-18 (sm_89 build)
+
+# idx line label iter | lanes 0-1 ('.' inactive, '!' NaN/Inf, '=' one value on every active lane)
+   0 L351 t85 [unsigned int] it0 | = 0 (2 lanes)  `blockIdx.x`
+   1 L351 t86 [unsigned int] it0 | = 0 (2 lanes)  `blockIdx.x * WARPS`
+   2 L351 t87 [int] it0 | = 0 (2 lanes)  `warp_id()`
+   3 L351 vec [unsigned int] it0 | = 0 (2 lanes)  `blockIdx.x * WARPS + warp_id()`
+   4 L352 t89 [bool] it0 | = False (2 lanes)  `vec >= vectors`
+   5 L353 t90 [size_t] it0 | = 0 (2 lanes)  `(size_t)vec`
+   6 L353 t91 [int] it0 | = 32 (2 lanes)  `HEAD_DIM / 4`
+   7 L353 t92 [size_t] it0 | = 0 (2 lanes)  `(size_t)vec * (HEAD_DIM / 4)`
+   8 L353 t93 [int] it0 | 0 1  `lane_id()`
+   9 L353 at [size_t] it0 | 0 1  `(size_t)vec * (HEAD_DIM / 4) + lane_id()`
+  10 L354 t95 [uint2] it0 | [3191848329, 1063075535] [1065565542, 1040924332]  `kv[at]`
+  11 L88 t20 [unsigned int] it0 | 3179872256 1030094848  `b.x << 16`
+  12 L88 t21 it0 | -0.06689453125 0.05615234375  `__uint_as_float(b.x << 16)`
+  13 L88 t22 [unsigned int] it0 | 3191799808 1065549824  `b.x & 0xffff0000u`
+  14 L88 t23 it0 | -0.1865234375 1.0234375  `__uint_as_float(b.x & 0xffff0000u)`
+  15 L89 t24 [unsigned int] it0 | 1053753344 1051459584  `b.y << 16`
+  16 L89 t25 it0 | 0.404296875 0.3359375  `__uint_as_float(b.y << 16)`
+  17 L89 t26 [unsigned int] it0 | 1063059456 1040908288  `b.y & 0xffff0000u`
+  18 L89 t27 it0 | 0.86328125 0.1357421875  `__uint_as_float(b.y & 0xffff0000u)`
+  19 L88 t28 it0 | [-0.06689453125, -0.1865234375, 0.404296875, 0.86328125] [0.05615234375, 1.0234375, 0.3359375, 0.1357421875]  `make_float4(__uint_as_float(b.x << 16), __uint_as_float(b.x & 0xffff0000u),
+                       __uint_as_float(b.y << 16), __uint_as_float(b.y & 0xffff0000u))`
+  20 L354 x it0 | [-0.06689453125, -0.1865234375, 0.404296875, 0.86328125] [0.05615234375, 1.0234375, 0.3359375, 0.1357421875]  `bf16x4_to_f32(kv[at])`
+  21 L97 o [int] it0 | = 16 (2 lanes)
+  22 L97 ? [bool] it0 | = True (2 lanes)  `o > 0`
+  23 L98 = [float] it0 | 1.421875 1.6640625  `amax = fmaxf(amax, __shfl_xor_sync(0xffffffffu, amax, o))`
+  24 L97 o [int] it1 | = 8 (2 lanes)
+  25 L97 ? [bool] it1 | = True (2 lanes)  `o > 0`
+  26 L98 = [float] it1 | 2.5625 1.8125  `amax = fmaxf(amax, __shfl_xor_sync(0xffffffffu, amax, o))`
+  27 L97 o [int] it2 | = 4 (2 lanes)
+  28 L97 ? [bool] it2 | = True (2 lanes)  `o > 0`
+  29 L98 = [float] it2 | 2.5625 1.9921875  `amax = fmaxf(amax, __shfl_xor_sync(0xffffffffu, amax, o))`
+  30 L97 o [int] it3 | = 2 (2 lanes)
+  31 L97 ? [bool] it3 | = True (2 lanes)  `o > 0`
+  32 L98 = [float] it3 | 2.5625 2.53125  `amax = fmaxf(amax, __shfl_xor_sync(0xffffffffu, amax, o))`
+  33 L97 o [int] it4 | = 1 (2 lanes)
+  34 L97 ? [bool] it4 | = True (2 lanes)  `o > 0`
+  35 L98 = [float] it4 | = 2.5625 (2 lanes)  `amax = fmaxf(amax, __shfl_xor_sync(0xffffffffu, amax, o))`
+  36 L97 o [int] it5 | = 0 (2 lanes)
+  37 L97 ? [bool] it5 | = False (2 lanes)  `o > 0`
+  38 L355 t97 [float] it0 | = 2.5625 (2 lanes)  `vector_amax(x)`
+  39 L355 t98 it0 | = 2.5625 (2 lanes)  `fmaxf(vector_amax(x), 1e-20f)`
+  40 L355 t99 [float] it0 | = 0.0022321429569274187 (2 lanes)  `1.0f / 448.0f`
+  41 L355 scale [float] it0 | = 0.0057198661379516125 (2 lanes)  `fmaxf(vector_amax(x), 1e-20f) * (1.0f / 448.0f)`
+  42 L356 inv [float] it0 | = 174.8292694091797 (2 lanes)  `rcp_approx(scale)`
+  43 L357 t102 [float] it0 | -32.60975646972656 178.9268341064453  `x.y * inv`
+  44 L357 t103 [float] it0 | -11.695121765136719 9.817072868347168  `x.x * inv`
+  45 L357 t104 [unsigned short] it0 | 57556 29522  `to_e4m3x2(x.y * inv, x.x * inv)`
+  46 L358 t105 [float] it0 | 150.9268341064453 23.731706619262695  `x.w * inv`
+  47 L358 t106 [float] it0 | 70.68292999267578 58.73170852661133  `x.z * inv`
+  48 L358 t107 [unsigned short] it0 | 29033 23655  `to_e4m3x2(x.w * inv, x.z * inv)`
+  49 L358 t108 [unsigned int] it0 | 29033 23655  `(unsigned)to_e4m3x2(x.w * inv, x.z * inv)`
+  50 L358 t109 [unsigned int] it0 | 1902706688 1550254080  `(unsigned)to_e4m3x2(x.w * inv, x.z * inv) << 16`
+  51 L357 q [unsigned int] it0 | 1902764244 1550283602  `to_e4m3x2(x.y * inv, x.x * inv)    // 4 codes in one word
+                     | (unsigned)to_e4m3x2(x.w * inv, x.z * inv) << 16`
+  52 L359 = [unsigned int] it0 | 1902764244 1550283602  `codes[at] = q`
+  53 L360 t111 [int] it0 | 0 1  `lane_id()`
+  54 L360 t112 [bool] it0 | True False  `lane_id() == 0`
+  55 L360 = [float] it0 | = 0.0057198661379516125 (1 lanes)  `scales[vec] = scale`
+  56 L361 t113 [unsigned int] it0 | 57556 29522  `q & 0xffffu`
+  57 L361 t114 [unsigned int] it0 | 3489712640 1501579520  `from_e4m3x2(q & 0xffffu)`
+  58 L361 t115 [unsigned int] it0 | 29033 23655  `q >> 16`
+  59 L361 t116 [unsigned int] it0 | 1484805248 1308644224  `from_e4m3x2(q >> 16)`
+  60 L105 a it0 | [-12.0, -32.0] [10.0, 176.0]  `__half22float2(*reinterpret_cast<const __half2*>(&h01))`
+  61 L106 c it0 | [72.0, 144.0] [60.0, 24.0]  `__half22float2(*reinterpret_cast<const __half2*>(&h23))`
+  62 L107 t31 [float] it0 | -0.0686383917927742 0.0571986623108387  `a.x * scale`
+  63 L107 t32 [float] it0 | -0.1830357164144516 1.0066964626312256  `a.y * scale`

@@ -1,0 +1,5481 @@
+{
+ "_meta": {
+  "format": "sass-isa-xarch-adjudication-v1",
+  "generator": "tools/xarch_vocab_adjudicate.py",
+  "last_run": {
+   "arches": [
+    "sm_100a",
+    "sm_103a",
+    "sm_120a"
+   ],
+   "kinds": [
+    "tokens",
+    "opcodes",
+    "forms",
+    "combos"
+   ],
+   "utc": "2026-12-09T03:35:56Z"
+  },
+  "oracle": "nvdisasm",
+  "oracle_version": "Build cuda_13.5.r13.5/compiler.39125733_0",
+  "rebound": {
+   "by": "sass-isa/tools/rebind_xarch_evidence.py",
+   "changed_mnemonics": {
+    "sm_100a": [
+     "F2F",
+     "F2I",
+     "MUFU"
+    ],
+    "sm_103a": [
+     "F2F",
+     "F2I"
+    ],
+    "sm_120a": [
+     "BMOV",
+     "F2F",
+     "F2I",
+     "MUFU",
+     "UF2I"
+    ],
+    "sm_75": [
+     "BMOV",
+     "F2F",
+     "F2I",
+     "FRND",
+     "MUFU"
+    ],
+    "sm_80": [
+     "BMOV",
+     "F2F",
+     "F2I",
+     "MUFU"
+    ],
+    "sm_89": [
+     "BMOV",
+     "CLMAD",
+     "DADD",
+     "DFMA",
+     "DSETP",
+     "F2F",
+     "F2I",
+     "FADD",
+     "FFMA",
+     "FRND",
+     "MUFU",
+     "VABSDIFF",
+     "VABSDIFF4"
+    ],
+    "sm_90a": [
+     "BMOV",
+     "F2F",
+     "F2I",
+     "I2F",
+     "MUFU"
+    ]
+   },
+   "changed_outside_variants": [
+    "sm_90a"
+   ],
+   "dropped_rows": 447,
+   "earned_on_schema_sha256": {
+    "sm_100a": "425838b10598a0391eca170897e1e28ff848880f64b71117397a61373ea257c5",
+    "sm_103a": "c55e396715adb9f2239e17810101495109f019894830cb781009275fd65ad9ae",
+    "sm_120a": "fad0d6ce0e744f84ea8c4779c72e37724b2cf0dc18b06540657dbbbd74787e20"
+   },
+   "ignored_keys": [
+    "_certified",
+    "_factored_from",
+    "_frontier_abstentions",
+    "_gen1_provenance",
+    "_gen1_rkey_from_render",
+    "_gen1_rkey_guessed",
+    "_joint_axis_ledger",
+    "_layer_provenance",
+    "_merged_variants.*.reason",
+    "_meta",
+    "_route_split",
+    "control_legality.source"
+   ],
+   "kept_rows": 267,
+   "redecoded": "each kept row's word decodes on its missing arch's shipped schema as schema_on_missing says; rows that did not were dropped (0)",
+   "rule": "kept where every variant of the mnemonic, on every shipped arch, is equal in the schema the evidence was earned on and the shipped schema, ignoring only the provenance keys listed"
+  },
+  "schema_sha256": {
+   "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+   "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+   "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+  },
+  "verdicts": [
+   "COVERED",
+   "SCHEMA-GAP",
+   "ORACLE-DIFFERS",
+   "ROUTES-ELSEWHERE",
+   "ORACLE-REJECTS",
+   "ORACLE-ERROR",
+   "NO-WORD"
+  ]
+ },
+ "rows": [
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.E2M3.F32.???1.???4 R0, R0, R0, UR0",
+   "on_have": "@P0 F2FP.E2M3.F32.MERGE_C.RS R0, R0, R0, UR0",
+   "opcode": "F2FP",
+   "schema_on_missing": "@P0 F2FP.E2M3.F32.???1.???4 R0, R0, R0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "RS",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "00000000086240000000000000000e3e",
+   "word_source": "synth sm_100a:3646.F2FP_MUX_F2FP_1E3E_1_R_R_R_UR"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "FENCE.VIEW.ASYNC.T",
+   "opcode": "FENCE",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "T",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fc0000000020000000000000073c6",
+   "word_source": "synth sm_100a:FENCE_03C6"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: FOOTPRINT.B.TEX.INVALID3 P0, R0, R0, R0, R0, INVALID0",
+   "on_have": "FOOTPRINT.B.TEX.DXY P0, R0, R0, R0, R0, INVALID0",
+   "opcode": "FOOTPRINT",
+   "schema_on_missing": "FOOTPRINT.B.TEX.INVALID3 P0, R0, R0, R0, R0, INVALID0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "DXY",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "00000000080030000000000000007d73",
+   "word_source": "synth sm_120a:FOOTPRINT_1D73"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: FOOTPRINT.B.TEX.INVALID3 P0, R0, R0, R0, R0, INVALID0",
+   "on_have": "FOOTPRINT.B.TEX.DXY P0, R0, R0, R0, R0, INVALID0",
+   "opcode": "FOOTPRINT",
+   "schema_on_missing": "FOOTPRINT.B.TEX.INVALID3 P0, R0, R0, R0, R0, INVALID0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "DXY",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "00000000080030000000000000007d73",
+   "word_source": "synth sm_120a:FOOTPRINT_1D73"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: FOOTPRINT.B.TEX.INVALID2 P0, R0, R0, R0, R0, INVALID0",
+   "on_have": "FOOTPRINT.B.TEX.FDV P0, R0, R0, R0, R0, INVALID0",
+   "opcode": "FOOTPRINT",
+   "schema_on_missing": "FOOTPRINT.B.TEX.INVALID2 P0, R0, R0, R0, R0, INVALID0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FDV",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "00000000080020000000000000007d73",
+   "word_source": "synth sm_100a:FOOTPRINT_1D73"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "I2FP.F16x2.U4x2 R0, R0",
+   "opcode": "I2FP",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F16x2",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000000000000000000000007445",
+   "word_source": "synth sm_100a:I2FP_0445"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "I2FP.F16x2.S4x2 R0, R0",
+   "opcode": "I2FP",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "S4x2",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000000004000000000000007445",
+   "word_source": "synth sm_100a:I2FP_0445"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "I2FP.F16x2.U4x2 R0, R0",
+   "opcode": "I2FP",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "U4x2",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000000000000000000000007445",
+   "word_source": "synth sm_100a:I2FP_0445"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: IADD3 R0, P0, P0, R0, 0x0, R0",
+   "on_have": "IADD.XOR R0, P0, R0, 0x0, R0",
+   "opcode": "IADD",
+   "routes_to": "IADD3",
+   "schema_on_missing": "IADD3 R0, P0, P0, R0, 0x0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "XOR",
+   "verdict": "ROUTES-ELSEWHERE",
+   "word": "00000000000010000000000000007810",
+   "word_source": "synth sm_100a:2064.IADD_alias76_561"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "opcode": "IADD3",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "XOR",
+   "verdict": "NO-WORD",
+   "why": "no synthesized and no corpus word on any have-arch"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "opcode": "IMAD",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "XOR",
+   "verdict": "NO-WORD",
+   "why": "no synthesized and no corpus word on any have-arch"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: LDG.E.INVALID3.256 R0, R0, [R0.U32+UR0], 0x0",
+   "on_have": "LDG.E.RML2.256.???1.???0 R0, R0, [R0.U32+UR0], 0x0",
+   "opcode": "LDG",
+   "schema_on_missing": "LDG.E.INVALID3.256 R0, R0, [R0.U32+UR0], 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "RML2",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000008160000000000000000797e",
+   "word_source": "synth sm_120a:LDG_197E"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: LDG.E.INVALID3.256 R0, R0, [R0.U32+UR0], 0x0",
+   "on_have": "LDG.E.RML2.256.???1.???0 R0, R0, [R0.U32+UR0], 0x0",
+   "opcode": "LDG",
+   "schema_on_missing": "LDG.E.INVALID3.256 R0, R0, [R0.U32+UR0], 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "RML2",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000008160000000000000000797e",
+   "word_source": "synth sm_120a:LDG_197E"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.x128.MAX.F32 R4, R24, tmem[UR4]",
+   "opcode": "LDTM",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "F32",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000e2200083c000200000004041875ee",
+   "word_source": "corpus sm_103a"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.x128.MAX.F32 R4, R24, tmem[UR4]",
+   "opcode": "LDTM",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "MAX",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000e2200083c000200000004041875ee",
+   "word_source": "corpus sm_103a"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.x128.MAXABS.F32 R4, R24, tmem[UR4]",
+   "opcode": "LDTM",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "MAXABS",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000e2200083c000600000004041875ee",
+   "word_source": "corpus sm_103a"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.x128.MIN.F32 R4, R24, tmem[UR4]",
+   "opcode": "LDTM",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "MIN",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000e2200083c000a00000004041875ee",
+   "word_source": "corpus sm_103a"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.x128.MINABS.F32 R4, R24, tmem[UR4]",
+   "opcode": "LDTM",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "MINABS",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000e2200083c000e00000004041875ee",
+   "word_source": "corpus sm_103a"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.INVALID0.MAX.NAN R1, R2, tmem[UR3+0x4000004]",
+   "opcode": "LDTM",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "NAN",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fc0000804041000000403010275ee",
+   "word_source": "synth sm_103a:LDTM_15EE"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.x128.MAX.S32 R4, R24, tmem[UR4]",
+   "opcode": "LDTM",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "S32",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000e2200083c000100000004041875ee",
+   "word_source": "corpus sm_103a"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.x128.MAX.F32 R4, R24, tmem[UR4]",
+   "opcode": "LDTM",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "STAT",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000e2200083c000200000004041875ee",
+   "word_source": "corpus sm_103a"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: SHF.L.S64 R0, R0, R0, R0",
+   "on_have": "SHF.XOR.L.S64 R0, R0, R0, R0",
+   "opcode": "SHF",
+   "schema_on_missing": "SHF.L.S64 R0, R0, R0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "XOR",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "00000000000020000000000000007219",
+   "word_source": "synth sm_100a:SHF_0219"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 SUATOM.D.BA.1D.ADD.EF.S32.CONSTANT.PRIVATE.IGN P0, R0, [R0], R0, R0",
+   "on_have": "@P0 SUATOM.D.BA.1D.UAI.ADD.EF.S32.CONSTANT.PRIVATE.IGN P0, R0, [R0], R0, R0, UR0",
+   "opcode": "SUATOM",
+   "schema_on_missing": "@P0 SUATOM.D.BA.1D.ADD.EF.S32.CONSTANT.PRIVATE.IGN P0, R0, [R0], R0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "00000000000023000400000000000394",
+   "word_source": "synth sm_120a:SUATOM_0394"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 SUATOM.D.BA.1D.ADD.EF.S32.CONSTANT.PRIVATE.IGN P0, R0, [R0], R0, R0",
+   "on_have": "@P0 SUATOM.D.BA.1D.UAI.ADD.EF.S32.CONSTANT.PRIVATE.IGN P0, R0, [R0], R0, R0, UR0",
+   "opcode": "SUATOM",
+   "schema_on_missing": "@P0 SUATOM.D.BA.1D.ADD.EF.S32.CONSTANT.PRIVATE.IGN P0, R0, [R0], R0, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "00000000000023000400000000000394",
+   "word_source": "synth sm_120a:SUATOM_0394"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: SULD.P.1D P0, R0, [R0], R0",
+   "on_have": "SULD.P.1D.UAI P0, R0, [R0], R0, UR0",
+   "opcode": "SULD",
+   "schema_on_missing": "SULD.P.1D P0, R0, [R0], R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000000100f000c00000000007998",
+   "word_source": "synth sm_120a:SULD_0998"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: SULD.P.1D P0, R0, [R0], R0",
+   "on_have": "SULD.P.1D.UAI P0, R0, [R0], R0, UR0",
+   "opcode": "SULD",
+   "schema_on_missing": "SULD.P.1D P0, R0, [R0], R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000000100f000c00000000007998",
+   "word_source": "synth sm_120a:SULD_0998"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: SUQUERY.1D P0, R0, [R0], COMP_STATUS, R0",
+   "on_have": "SUQUERY.1D.UAI P0, R0, [R0], COMP_STATUS, R0, UR0",
+   "opcode": "SUQUERY",
+   "schema_on_missing": "SUQUERY.1D P0, R0, [R0], COMP_STATUS, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000000000004000000000079b3",
+   "word_source": "synth sm_120a:SUQUERY_09B3"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: SUQUERY.1D P0, R0, [R0], COMP_STATUS, R0",
+   "on_have": "SUQUERY.1D.UAI P0, R0, [R0], COMP_STATUS, R0, UR0",
+   "opcode": "SUQUERY",
+   "schema_on_missing": "SUQUERY.1D P0, R0, [R0], COMP_STATUS, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000000000004000000000079b3",
+   "word_source": "synth sm_120a:SUQUERY_09B3"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "opcode": "SURED",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "NO-WORD",
+   "why": "no synthesized and no corpus word on any have-arch"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "opcode": "SURED",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "NO-WORD",
+   "why": "no synthesized and no corpus word on any have-arch"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: SUST.P.1D [R1], R2, R3",
+   "on_have": "SUST.P.1D.UAI [R1], R2, R3, UR4",
+   "opcode": "SUST",
+   "schema_on_missing": "SUST.P.1D [R1], R2, R3;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000fc00000100f030c0400020100799c",
+   "word_source": "synth sm_120a:SUST_099C"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: SUST.P.1D [R1], R2, R3",
+   "on_have": "SUST.P.1D.UAI [R1], R2, R3, UR4",
+   "opcode": "SUST",
+   "schema_on_missing": "SUST.P.1D [R1], R2, R3;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000fc00000100f030c0400020100799c",
+   "word_source": "synth sm_120a:SUST_099C"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.LZ.AOFFI.UAI.DC.EF.DXY.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "DXY",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000400f0001d00000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.LZ.AOFFI.UAI.DC.EF.DXY.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "DXY",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000400f0001d00000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 TEX.SCR.B.F16.RN.LZ.AOFFI.DC.EF.INVALID2.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.LZ.AOFFI.DC.EF.FDV.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "@P0 TEX.SCR.B.F16.RN.LZ.AOFFI.DC.EF.INVALID2.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FDV",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00e0001900000000000d61",
+   "word_source": "synth sm_100a:TEX_1D61"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.LZ.AOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000400d0001d00000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.LZ.AOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000400d0001d00000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.LZ.UAOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAOFFI",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000400d0001e00000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.LZ.UAOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAOFFI",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000400d0001e00000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.ULB.AOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULB",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000580d0001500000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.ULB.AOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULB",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000580d0001500000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.ULC.AOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULC",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000600d0001500000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.ULC.AOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULC",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000600d0001500000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.ULL.AOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULL",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000580d0001d00000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.SCR.B.F16.RN.ULL.AOFFI.UAI.DC.EF.NDV.NODEP P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULL",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000580d0001d00000000000361",
+   "word_source": "synth sm_120a:TEX_0361"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 TLD.SCR.B.F16.RN.LZ.AOFFI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TLD.SCR.B.F16.RN.LZ.AOFFI.UAI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_on_missing": "@P0 TLD.SCR.B.F16.RN.LZ.AOFFI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00b0001500000000000d67",
+   "word_source": "synth sm_120a:TLD_1D67"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 TLD.SCR.B.F16.RN.LZ.AOFFI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TLD.SCR.B.F16.RN.LZ.AOFFI.UAI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_on_missing": "@P0 TLD.SCR.B.F16.RN.LZ.AOFFI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00b0001500000000000d67",
+   "word_source": "synth sm_120a:TLD_1D67"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 TLD.SCR.B.F16.RN.LZ.INVALID2.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TLD.SCR.B.F16.RN.LZ.UAOFFI.UAI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_on_missing": "@P0 TLD.SCR.B.F16.RN.LZ.INVALID2.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAOFFI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00b0001600000000000d67",
+   "word_source": "synth sm_120a:TLD_1D67"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 TLD.SCR.B.F16.RN.LZ.INVALID2.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TLD.SCR.B.F16.RN.LZ.UAOFFI.UAI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_on_missing": "@P0 TLD.SCR.B.F16.RN.LZ.INVALID2.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAOFFI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00b0001600000000000d67",
+   "word_source": "synth sm_120a:TLD_1D67"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 TLD.SCR.B.F16.RN.INVALID2.AOFFI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TLD.SCR.B.F16.RN.ULL.AOFFI.UAI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_on_missing": "@P0 TLD.SCR.B.F16.RN.INVALID2.AOFFI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULL",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000d00b0001500000000000d67",
+   "word_source": "synth sm_120a:TLD_1D67"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 TLD.SCR.B.F16.RN.INVALID2.AOFFI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TLD.SCR.B.F16.RN.ULL.AOFFI.UAI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_on_missing": "@P0 TLD.SCR.B.F16.RN.INVALID2.AOFFI.EF.MS.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULL",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000d00b0001500000000000d67",
+   "word_source": "synth sm_120a:TLD_1D67"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 TLD.SCR.B.F16.RN.LZ.AOFFI.EF.INVALID2.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TLD.SCR.B.F16.RN.LZ.AOFFI.UAI.EF.UMS.CL.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_on_missing": "@P0 TLD.SCR.B.F16.RN.LZ.AOFFI.EF.INVALID2.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UMS",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00d0001500000000000d67",
+   "word_source": "synth sm_120a:TLD_1D67"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 TLD.SCR.B.F16.RN.LZ.AOFFI.EF.INVALID2.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TLD.SCR.B.F16.RN.LZ.AOFFI.UAI.EF.UMS.CL.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_on_missing": "@P0 TLD.SCR.B.F16.RN.LZ.AOFFI.EF.INVALID2.CL.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UMS",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00d0001500000000000d67",
+   "word_source": "synth sm_120a:TLD_1D67"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 TLD4.SCR.R.B.F16.RN.AOFFI.DC.EF.NODEP P0, R0, R0, R0, R0, INVALID0, 0x0",
+   "on_have": "@P0 TLD4.SCR.R.B.F16.RN.AOFFI.UAI.DC.EF.NODEP P0, R0, R0, R0, R0, UR0, INVALID0, 0x0",
+   "opcode": "TLD4",
+   "schema_on_missing": "@P0 TLD4.SCR.R.B.F16.RN.AOFFI.DC.EF.NODEP P0, R0, R0, R0, R0, INVALID0, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00d0001400000000000d64",
+   "word_source": "synth sm_120a:TLD4_1D64"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 TLD4.SCR.R.B.F16.RN.AOFFI.DC.EF.NODEP P0, R0, R0, R0, R0, INVALID0, 0x0",
+   "on_have": "@P0 TLD4.SCR.R.B.F16.RN.AOFFI.UAI.DC.EF.NODEP P0, R0, R0, R0, R0, UR0, INVALID0, 0x0",
+   "opcode": "TLD4",
+   "schema_on_missing": "@P0 TLD4.SCR.R.B.F16.RN.AOFFI.DC.EF.NODEP P0, R0, R0, R0, R0, INVALID0, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00d0001400000000000d64",
+   "word_source": "synth sm_120a:TLD4_1D64"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 TLD4.SCR.R.B.F16.RN.INVALID3.DC.EF.NODEP P0, R0, R0, R0, R0, INVALID0, 0x0",
+   "on_have": "@P0 TLD4.SCR.R.B.F16.RN.UAOFFI.UAI.DC.EF.NODEP P0, R0, R0, R0, R0, UR0, INVALID0, 0x0",
+   "opcode": "TLD4",
+   "schema_on_missing": "@P0 TLD4.SCR.R.B.F16.RN.INVALID3.DC.EF.NODEP P0, R0, R0, R0, R0, INVALID0, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAOFFI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00f0001400000000000d64",
+   "word_source": "synth sm_120a:TLD4_1D64"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 TLD4.SCR.R.B.F16.RN.INVALID3.DC.EF.NODEP P0, R0, R0, R0, R0, INVALID0, 0x0",
+   "on_have": "@P0 TLD4.SCR.R.B.F16.RN.UAOFFI.UAI.DC.EF.NODEP P0, R0, R0, R0, R0, UR0, INVALID0, 0x0",
+   "opcode": "TLD4",
+   "schema_on_missing": "@P0 TLD4.SCR.R.B.F16.RN.INVALID3.DC.EF.NODEP P0, R0, R0, R0, R0, INVALID0, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAOFFI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c00f0001400000000000d64",
+   "word_source": "synth sm_120a:TLD4_1D64"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: TMML.B.LOD.INVALID3 R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "TMML.B.LOD.DXY R0, R0, R0, R0, 1D, 0x0",
+   "opcode": "TMML",
+   "schema_on_missing": "TMML.B.LOD.INVALID3 R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "DXY",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000000003000000000000000736a",
+   "word_source": "synth sm_120a:TMML_036A"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: TMML.B.LOD.INVALID3 R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "TMML.B.LOD.DXY R0, R0, R0, R0, 1D, 0x0",
+   "opcode": "TMML",
+   "schema_on_missing": "TMML.B.LOD.INVALID3 R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "DXY",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000000003000000000000000736a",
+   "word_source": "synth sm_120a:TMML_036A"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 TXD.B.F16.RN.LC.AOFFI.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TXD.B.F16.RN.LC.AOFFI.UAI.EF.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_on_missing": "@P0 TXD.B.F16.RN.LC.AOFFI.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c8080000500000000000d6d",
+   "word_source": "synth sm_120a:TXD_1D6D"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 TXD.B.F16.RN.LC.AOFFI.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TXD.B.F16.RN.LC.AOFFI.UAI.EF.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_on_missing": "@P0 TXD.B.F16.RN.LC.AOFFI.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c8080000500000000000d6d",
+   "word_source": "synth sm_120a:TXD_1D6D"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 TXD.B.F16.RN.LC.INVALID2.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TXD.B.F16.RN.LC.UAOFFI.UAI.EF.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_on_missing": "@P0 TXD.B.F16.RN.LC.INVALID2.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAOFFI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c8080000600000000000d6d",
+   "word_source": "synth sm_120a:TXD_1D6D"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 TXD.B.F16.RN.LC.INVALID2.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TXD.B.F16.RN.LC.UAOFFI.UAI.EF.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_on_missing": "@P0 TXD.B.F16.RN.LC.INVALID2.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UAOFFI",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c8080000600000000000d6d",
+   "word_source": "synth sm_120a:TXD_1D6D"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 TXD.B.F16.RN.INVALID2.AOFFI.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TXD.B.F16.RN.ULC.AOFFI.UAI.EF.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_on_missing": "@P0 TXD.B.F16.RN.INVALID2.AOFFI.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULC",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000d0080000500000000000d6d",
+   "word_source": "synth sm_120a:TXD_1D6D"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 TXD.B.F16.RN.INVALID2.AOFFI.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0",
+   "on_have": "@P0 TXD.B.F16.RN.ULC.AOFFI.UAI.EF.NODEP P0, R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_on_missing": "@P0 TXD.B.F16.RN.INVALID2.AOFFI.EF.NODEP P0, R0, R0, R0, R0, 1D, 0x0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "ULC",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000d0080000500000000000d6d",
+   "word_source": "synth sm_120a:TXD_1D6D"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @UP0 UBLKCP.G.G.MULTICAST.DST_G_BYTE_MASK.LTC64B.SEQUENCED [UR0], [UR0], UR0",
+   "on_have": "@UP0 UBLKCP.G.G.MULTICAST.DST_G_BYTE_MASK.LTC64B.SEQUENCED.COUNTED [UR0], [UR0], UR0",
+   "opcode": "UBLKCP",
+   "schema_on_missing": "@UP0 UBLKCP.G.G.MULTICAST.DST_G_BYTE_MASK.LTC64B.SEQUENCED [UR0], [UR0], UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "COUNTED",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "00000000083a080000000000000003ba",
+   "word_source": "synth sm_100a:UBLKCP_13BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: UBLKRED.G.S.ADD [UR0], [UR0], UR0",
+   "on_have": "UBLKRED.G.S.ADD.COUNTED [UR0], [UR0], UR0",
+   "opcode": "UBLKRED",
+   "schema_on_missing": "UBLKRED.G.S.ADD [UR0], [UR0], UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "COUNTED",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820040000000000000073bb",
+   "word_source": "synth sm_100a:UBLKRED_13BB"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "BF16",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "BF16",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.E4M3.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "E4M3",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820280000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.E4M3.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "E4M3",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820280000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.E5M2.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "E5M2",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820200000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.E5M2.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "E5M2",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820200000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.F16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F16",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820080000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.F16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F16",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820080000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F32",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F32",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.MERGE_C UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.F32.PACK_AB_MERGE_C UR0, UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.MERGE_C UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "PACK_AB_MERGE_C",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c20400000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.MERGE_C UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.F32.PACK_AB_MERGE_C UR0, UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.MERGE_C UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "PACK_AB_MERGE_C",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c20400000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???11.MERGE_C UR0, UR0, UR0",
+   "on_have": "UF2FP.TF32.F32.PACK_B UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???11.MERGE_C UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "PACK_B",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000a20580000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???11.MERGE_C UR0, UR0, UR0",
+   "on_have": "UF2FP.TF32.F32.PACK_B UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???11.MERGE_C UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "PACK_B",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000a20580000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.RELU.BF16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "RELU",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820040000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.RELU.BF16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "RELU",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820040000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.SATFINITE.BF16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SATFINITE",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000824000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???8.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.SATFINITE.BF16.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???8.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SATFINITE",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000824000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???11.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.TF32.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???11.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TF32",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820180000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???11.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.TF32.F32.PACK_AB UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???11.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TF32",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000820180000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???0.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.E5M2.UNPACK_B UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???0.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UNPACK_B",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000a00000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???0.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.E5M2.UNPACK_B UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???0.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UNPACK_B",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000a00000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UF2FP.???12.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.F16.UNPACK_B_MERGE_C UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???12.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UNPACK_B_MERGE_C",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c30000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UF2FP.???12.PACK_AB UR0, UR0, UR0",
+   "on_have": "UF2FP.BF16.F16.UNPACK_B_MERGE_C UR0, UR0, UR0",
+   "opcode": "UF2FP",
+   "schema_on_missing": "UF2FP.???12.PACK_AB UR0, UR0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UNPACK_B_MERGE_C",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000c30000000000000000072ba",
+   "word_source": "synth sm_120a:UF2FP_12BA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@UP0 UIMAD.HI.U32 UR0, UP0, UR0, UR0, UR0",
+   "opcode": "UIMAD",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "HI",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000800000000000000000002a6",
+   "word_source": "synth sm_120a:UIMAD_12A6"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@UP0 UIMAD.HI.U32 UR0, UP0, UR0, UR0, UR0",
+   "opcode": "UIMAD",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "HI",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000800000000000000000002a6",
+   "word_source": "synth sm_120a:UIMAD_12A6"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UISETP.F.AND UP0, UP0, UR0, UR0, UP0",
+   "on_have": "UISETP.F.S64.AND UP0, UP0, UR0, UR0, UP0",
+   "opcode": "UISETP",
+   "schema_on_missing": "UISETP.F.AND UP0, UP0, UR0, UR0, UP0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "S64",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000008010200000000000000728c",
+   "word_source": "synth sm_120a:UISETP_128C"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UISETP.F.AND UP0, UP0, UR0, UR0, UP0",
+   "on_have": "UISETP.F.S64.AND UP0, UP0, UR0, UR0, UP0",
+   "opcode": "UISETP",
+   "schema_on_missing": "UISETP.F.AND UP0, UP0, UR0, UR0, UP0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "S64",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000008010200000000000000728c",
+   "word_source": "synth sm_120a:UISETP_128C"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UISETP.F.U32.AND UP0, UP0, UR0, UR0, UP0",
+   "on_have": "UISETP.F.U64.AND UP0, UP0, UR0, UR0, UP0",
+   "opcode": "UISETP",
+   "schema_on_missing": "UISETP.F.U32.AND UP0, UP0, UR0, UR0, UP0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "U64",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000008010000000000000000728c",
+   "word_source": "synth sm_120a:UISETP_128C"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UISETP.F.U32.AND UP0, UP0, UR0, UR0, UP0",
+   "on_have": "UISETP.F.U64.AND UP0, UP0, UR0, UR0, UP0",
+   "opcode": "UISETP",
+   "schema_on_missing": "UISETP.F.U32.AND UP0, UP0, UR0, UR0, UP0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "U64",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "0000000008010000000000000000728c",
+   "word_source": "synth sm_120a:UISETP_128C"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UMOV.64 UR0, 0x0",
+   "opcode": "UMOV",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "64",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000007482",
+   "word_source": "synth sm_120a:UMOV_1482"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UMOV.64 UR0, 0x0",
+   "opcode": "UMOV",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "64",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000007482",
+   "word_source": "synth sm_120a:UMOV_1482"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR0, UR0, 0x0, UP0",
+   "opcode": "USEL",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "64",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000007487",
+   "word_source": "synth sm_120a:USEL_1487"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR0, UR0, 0x0, UP0",
+   "opcode": "USEL",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "64",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000007487",
+   "word_source": "synth sm_120a:USEL_1487"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UTCOMMA.BLOCK16 gdesc[UR1], gdesc[UR2], tmem[UR3], tmem[UR5], idesc[UR6], tmem[UR6], UPT",
+   "on_have": "UTCOMMA.4X gdesc[UR1], gdesc[UR2], tmem[UR3], tmem[UR5], idesc[UR6], tmem[UR6], UPT",
+   "opcode": "UTCOMMA",
+   "schema_on_missing": "UTCOMMA.BLOCK16 gdesc[UR1], gdesc[UR2], tmem[UR3], tmem[UR5], idesc[UR6], tmem[UR6], UPT;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "4X",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000fc0000b80000380060502010075ea",
+   "word_source": "synth sm_100a:UTCHMMA_15EA_OLR_63v1"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @UP0 UTCOMMA.4X tmem[UR1], gdesc[UR2], tmem[UR3], tmem[UR5], idesc[UR6], tmem[UR6], UPT",
+   "on_have": "@UP0 UTCOMMA.BLOCK16 tmem[UR1], gdesc[UR2], tmem[UR3], tmem[UR5], idesc[UR6], tmem[UR6], UPT",
+   "opcode": "UTCOMMA",
+   "schema_on_missing": "@UP0 UTCOMMA.4X tmem[UR1], gdesc[UR2], tmem[UR3], tmem[UR5], idesc[UR6], tmem[UR6], UPT;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "BLOCK16",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000fc0000b80000380060502010009ea",
+   "word_source": "synth sm_103a:UTCHMMA_19EA__OMMA"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @UP0 UTMALDG.1D.IM2COL.MULTICAST.INVALID1 [UR0], [UR0], UR0",
+   "on_have": "@UP0 UTMALDG.1D.IM2COL.MULTICAST.2CTA [UR0], [UR0], UR0",
+   "opcode": "UTMALDG",
+   "schema_on_missing": "@UP0 UTMALDG.1D.IM2COL.MULTICAST.INVALID1 [UR0], [UR0], UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "2CTA",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000824080000000000000003b4",
+   "word_source": "synth sm_100a:UTMALDG_13B4"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @UP0 UTMALDG.1D.INVALID2.MULTICAST.INVALID1 [UR0], [UR0], UR0",
+   "on_have": "@UP0 UTMALDG.1D.W128.MULTICAST.2CTA [UR0], [UR0], UR0",
+   "opcode": "UTMALDG",
+   "schema_on_missing": "@UP0 UTMALDG.1D.INVALID2.MULTICAST.INVALID1 [UR0], [UR0], UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "W128",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000828080000000000000003b4",
+   "word_source": "synth sm_100a:UTMALDG_13B4"
+  },
+  {
+   "corpus_on_missing": 0,
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "tokens",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: UTMAPF.L2.1D.INVALID2 [UR0], [UR0], UR0",
+   "on_have": "UTMAPF.L2.1D.W128 [UR0], [UR0], UR0",
+   "opcode": "UTMAPF",
+   "schema_on_missing": "UTMAPF.L2.1D.INVALID2 [UR0], [UR0], UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "W128",
+   "verdict": "ORACLE-DIFFERS",
+   "word": "000000000808000000000000000073b8",
+   "word_source": "synth sm_100a:UTMAPF_13B8"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 FOOTPRINT.B.TEX P0, R0, R0, R0, R0, UR0, INVALID0",
+   "opcode": "FOOTPRINT",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FOOTPRINT_1F73",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f73",
+   "word_source": "zero-word sm_120a:FOOTPRINT_1F73"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 FOOTPRINT.B.TEX P0, R0, R0, R0, R0, UR0, INVALID0",
+   "opcode": "FOOTPRINT",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FOOTPRINT_1F73",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f73",
+   "word_source": "zero-word sm_120a:FOOTPRINT_1F73"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 I2FP.F16x2.U4x2 R0, R0",
+   "opcode": "I2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "I2FP_0445",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000000000000000000000000445",
+   "word_source": "zero-word sm_100a:I2FP_0445"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 I2FP.F16x2.U4x2 R0, UR0",
+   "opcode": "I2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "I2FP_1E45",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000e45",
+   "word_source": "zero-word sm_100a:I2FP_1E45"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 IADD3 R0, P0, P0, R0, R0, R0",
+   "on_have": "@P0 IADD.XOR R0, P0, R0, R0, R0",
+   "opcode": "IADD",
+   "routes_to": "IADD3",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 IADD3 R0, P0, P0, R0, R0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IADD_0210",
+   "verdict": "ROUTES-ELSEWHERE",
+   "word": "00000000000010000000000000000210",
+   "word_source": "zero-word sm_100a:IADD_0210"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 IADD3 R0, P0, P0, R0, 0x0, R0",
+   "on_have": "@P0 IADD.XOR R0, P0, R0, 0x0, R0",
+   "opcode": "IADD",
+   "routes_to": "IADD3",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 IADD3 R0, P0, P0, R0, 0x0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IADD_0810",
+   "verdict": "ROUTES-ELSEWHERE",
+   "word": "00000000000010000000000000000810",
+   "word_source": "zero-word sm_100a:2064.IADD_alias76_561"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 IADD3 R0, P0, P0, R0, UR0, R0",
+   "on_have": "@P0 IADD.XOR R0, P0, R0, UR0, R0",
+   "opcode": "IADD",
+   "routes_to": "IADD3",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 IADD3 R0, P0, P0, R0, UR0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IADD_1C10",
+   "verdict": "ROUTES-ELSEWHERE",
+   "word": "00000000080010000000000000000c10",
+   "word_source": "zero-word sm_100a:3088.IADD_alias76_562"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.x32.MAXABS.F32 R48, R4, tmem[UR10+-0x7ffe80]",
+   "opcode": "LDTM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "LDTM_15EE",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000e2200082cff068001800a300475ee",
+   "word_source": "corpus sm_103a:LDTM_15EE"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUATOM.D.1D.ADD.EF.IGN P0, R0, [R0], R0, R0, UR0, UR0",
+   "opcode": "SUATOM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUATOM_1F94",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f94",
+   "word_source": "zero-word sm_120a:SUATOM_1F94"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUATOM.D.1D.ADD.EF.IGN P0, R0, [R0], R0, R0, UR0, UR0",
+   "opcode": "SUATOM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUATOM_1F94",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f94",
+   "word_source": "zero-word sm_120a:SUATOM_1F94"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUATOM.D.1D.CAS.EF.IGN P0, R0, [R0], R0, R0, UR0, UR0",
+   "opcode": "SUATOM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUATOM_1F96",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f96",
+   "word_source": "zero-word sm_120a:SUATOM_1F96"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUATOM.D.1D.CAS.EF.IGN P0, R0, [R0], R0, R0, UR0, UR0",
+   "opcode": "SUATOM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUATOM_1F96",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f96",
+   "word_source": "zero-word sm_120a:SUATOM_1F96"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SULD.P.1D.EF.INVALID0.IGN P0, R0, [R0], R0, UR0, UR0",
+   "opcode": "SULD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SULD_1F98",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f98",
+   "word_source": "zero-word sm_120a:SULD_1F98"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SULD.P.1D.EF.INVALID0.IGN P0, R0, [R0], R0, UR0, UR0",
+   "opcode": "SULD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SULD_1F98",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f98",
+   "word_source": "zero-word sm_120a:SULD_1F98"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SULD.D.1D.EF.U8.IGN P0, R0, [R0], R0, UR0, UR0",
+   "opcode": "SULD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SULD_1F9A",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f9a",
+   "word_source": "zero-word sm_120a:SULD_1F9A"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SULD.D.1D.EF.U8.IGN P0, R0, [R0], R0, UR0, UR0",
+   "opcode": "SULD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SULD_1F9A",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f9a",
+   "word_source": "zero-word sm_120a:SULD_1F9A"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUQUERY.1D P0, R0, [R0], COMP_STATUS, R0, UR0, UR0",
+   "opcode": "SUQUERY",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUQUERY_1DB3",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000db3",
+   "word_source": "zero-word sm_120a:SUQUERY_1DB3"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUQUERY.1D P0, R0, [R0], COMP_STATUS, R0, UR0, UR0",
+   "opcode": "SUQUERY",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUQUERY_1DB3",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000db3",
+   "word_source": "zero-word sm_120a:SUQUERY_1DB3"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "opcode": "SURED",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SURED_1FA0",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "opcode": "SURED",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SURED_1FA0",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "opcode": "SUST",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUST_1F9C",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "opcode": "SUST",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUST_1F9C",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "opcode": "SUST",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUST_1F9E",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "opcode": "SUST",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUST_1F9E",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.B.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TEX_0361",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000000000000000000000000361",
+   "word_source": "zero-word sm_120a:TEX_0361"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.B.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TEX_0361",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000000000000000000000000361",
+   "word_source": "zero-word sm_120a:TEX_0361"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TLD.B.LZ.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TLD_1F67",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f67",
+   "word_source": "zero-word sm_120a:TLD_1F67"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TLD.B.LZ.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TLD_1F67",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f67",
+   "word_source": "zero-word sm_120a:TLD_1F67"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TLD4.R.B.EF P0, R0, R0, R0, R0, UR0, UR0, INVALID0, 0x0",
+   "opcode": "TLD4",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TLD4_1F64",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f64",
+   "word_source": "zero-word sm_120a:TLD4_1F64"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TLD4.R.B.EF P0, R0, R0, R0, R0, UR0, UR0, INVALID0, 0x0",
+   "opcode": "TLD4",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TLD4_1F64",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f64",
+   "word_source": "zero-word sm_120a:TLD4_1F64"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TMML.B.LOD R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TMML",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TMML_1F6A",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f6a",
+   "word_source": "zero-word sm_120a:TMML_1F6A"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TMML.B.LOD R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TMML",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TMML_1F6A",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f6a",
+   "word_source": "zero-word sm_120a:TMML_1F6A"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TXD.B.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TXD_1F6D",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f6d",
+   "word_source": "zero-word sm_120a:TXD_1F6D"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TXD.B.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TXD_1F6D",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f6d",
+   "word_source": "zero-word sm_120a:TXD_1F6D"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TXQ.B R0, R0, R0, TEX_HEADER_DIMENSION, UR0, 0x0",
+   "opcode": "TXQ",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TXQ_1F70",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f70",
+   "word_source": "zero-word sm_120a:TXQ_1F70"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TXQ.B R0, R0, R0, TEX_HEADER_DIMENSION, UR0, 0x0",
+   "opcode": "TXQ",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TXQ_1F70",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f70",
+   "word_source": "zero-word sm_120a:TXQ_1F70"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UIMAD.HI.U32 UR4, UR5, UR17, UR4",
+   "opcode": "UIMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UIMAD_12A6",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fc8000f8e000400000011050472a6",
+   "word_source": "corpus sm_120a:UIMAD_12A6"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UIMAD.HI.U32 UR4, UR5, UR17, UR4",
+   "opcode": "UIMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UIMAD_12A6",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fc8000f8e000400000011050472a6",
+   "word_source": "corpus sm_120a:UIMAD_12A6"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@UP0 UIMAD.HI.U32 UR0, UP0, UR0, 0x0, UR0",
+   "opcode": "UIMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UIMAD_18A6",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000800000000000000000008a6",
+   "word_source": "zero-word sm_120a:UIMAD_18A6"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@UP0 UIMAD.HI.U32 UR0, UP0, UR0, 0x0, UR0",
+   "opcode": "UIMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UIMAD_18A6",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000800000000000000000008a6",
+   "word_source": "zero-word sm_120a:UIMAD_18A6"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UMOV.64 UR6, 0x1000000000000000",
+   "opcode": "UMOV",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UMOV_1482",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe200081000000000000000067482",
+   "word_source": "corpus sm_120a:UMOV_1482"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UMOV.64 UR6, 0x1000000000000000",
+   "opcode": "UMOV",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UMOV_1482",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe200081000000000000000067482",
+   "word_source": "corpus sm_120a:UMOV_1482"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR4, UR4, -0x1, !UP0",
+   "opcode": "USEL",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "USEL_1487",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe2000c000001ffffffff04047487",
+   "word_source": "corpus sm_120a:USEL_1487"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR4, UR4, -0x1, !UP0",
+   "opcode": "USEL",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "USEL_1487",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe2000c000001ffffffff04047487",
+   "word_source": "corpus sm_120a:USEL_1487"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR22, UR22, UR14, UP2",
+   "opcode": "USEL",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "USEL_1C87",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe200090000000000000e16167c87",
+   "word_source": "corpus sm_120a:USEL_1C87"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "opcodes",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR22, UR22, UR14, UP2",
+   "opcode": "USEL",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "USEL_1C87",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe200090000000000000e16167c87",
+   "word_source": "corpus sm_120a:USEL_1C87"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 AL2P R0, 0x0",
+   "on_have": "@P0 AL2P R0, 0x0",
+   "opcode": "AL2P",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 AL2P R0, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "AL2P_0920|24:1=1,25:1=1,26:1=1,27:1=1,28:1=1,29:1=1,30:1=1,31:1=1",
+   "verdict": "COVERED",
+   "word": "000000000000000000000000ff000920",
+   "word_source": "zero-word sm_100a:AL2P_0920__R_I"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: CCTL.IVALL",
+   "on_have": "CCTL.IVALL",
+   "opcode": "CCTL",
+   "schema_agrees": true,
+   "schema_on_missing": "CCTL.IVALL;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "CCTL_098F|24:1=1,25:1=1,26:1=1,27:1=1,28:1=1,29:1=1,30:1=1,31:1=1,72:1=0,80:1=0,87:1=0,89:1=1,90:1=0",
+   "verdict": "COVERED",
+   "word": "010fe2000200000000000000ff00798f",
+   "word_source": "corpus sm_100a:CCTL_098F__IVALL"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.PACK_AB.RS R0, R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.PACK_AB.RS R0, R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.PACK_AB.RS R0, R0, 0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=0,81:1=1,88:1=0",
+   "verdict": "COVERED",
+   "word": "0000000000020000000000000000083e",
+   "word_source": "zero-word sm_103a:2110.F2FP_MUX_F2FP_083E_0010_R_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.PACK_AB.???4 R0, R0, 0",
+   "on_have": "@P0 F2FP.F16.F32.PACK_AB.RS R0, R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.PACK_AB.???4 R0, R0, 0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=0,81:1=1,88:1=0",
+   "verdict": "COVERED",
+   "word": "0000000000020000000000000000083e",
+   "word_source": "zero-word sm_103a:2110.F2FP_MUX_F2FP_083E_0010_R_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.PACK_AB.RS R0, R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.PACK_AB.RS R0, R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.PACK_AB.RS R0, R0, 0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=0,81:1=1,88:1=1",
+   "verdict": "COVERED",
+   "word": "0000000001020000000000000000083e",
+   "word_source": "zero-word sm_103a:2110.F2FP_MUX_F2FP_083E_0011_R_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.PACK_AB.???4 R0, R0, 0",
+   "on_have": "@P0 F2FP.F16.F32.PACK_AB.RS R0, R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.PACK_AB.???4 R0, R0, 0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=0,81:1=1,88:1=1",
+   "verdict": "COVERED",
+   "word": "0000000001020000000000000000083e",
+   "word_source": "zero-word sm_103a:2110.F2FP_MUX_F2FP_083E_0011_R_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=1,81:1=0,88:1=0",
+   "verdict": "COVERED",
+   "word": "0000000000004000000000000000083e",
+   "word_source": "zero-word sm_103a:2110.F2FP_MUX_F2FP_083E_0100_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=1,81:1=0,88:1=0",
+   "verdict": "COVERED",
+   "word": "0000000000004000000000000000083e",
+   "word_source": "zero-word sm_103a:2110.F2FP_MUX_F2FP_083E_0100_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=1,81:1=0,88:1=1",
+   "verdict": "COVERED",
+   "word": "0000000001004000000000000000083e",
+   "word_source": "zero-word sm_103a:2110.F2FP_MUX_F2FP_083E_0101_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=1,81:1=0,88:1=1",
+   "verdict": "COVERED",
+   "word": "0000000001004000000000000000083e",
+   "word_source": "zero-word sm_103a:2110.F2FP_MUX_F2FP_083E_0101_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=1,88:1=0",
+   "verdict": "COVERED",
+   "word": "0000000000004000000000000000083e",
+   "word_source": "zero-word sm_120a:2110.F2FP_MUX_F2FP_083E_010_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=1,88:1=0",
+   "verdict": "COVERED",
+   "word": "0000000000004000000000000000083e",
+   "word_source": "zero-word sm_120a:2110.F2FP_MUX_F2FP_083E_010_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=1,88:1=1",
+   "verdict": "COVERED",
+   "word": "0000000001004000000000000000083e",
+   "word_source": "zero-word sm_120a:2110.F2FP_MUX_F2FP_083E_011_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.F16.F32.MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,78:1=1,88:1=1",
+   "verdict": "COVERED",
+   "word": "0000000001004000000000000000083e",
+   "word_source": "zero-word sm_120a:2110.F2FP_MUX_F2FP_083E_011_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "F2FP_083E|74:1=0,87:1=1,88:1=0",
+   "verdict": "COVERED",
+   "word": "0000000004880200000000000000083e",
+   "word_source": "synth sm_103a:2110.F2FP_MUX_F2FP_083E_010_R_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,87:1=1,88:1=0",
+   "verdict": "COVERED",
+   "word": "0000000004880200000000000000083e",
+   "word_source": "synth sm_103a:2110.F2FP_MUX_F2FP_083E_010_R_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "F2FP_083E|74:1=0,87:1=1,88:1=1",
+   "verdict": "COVERED",
+   "word": "0000000005880200000000000000083e",
+   "word_source": "synth sm_103a:2110.F2FP_MUX_F2FP_083E_011_R_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0",
+   "on_have": "@P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.E5M2.BF16.UNPACK_B_MERGE_C R0, 0, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=0,87:1=1,88:1=1",
+   "verdict": "COVERED",
+   "word": "0000000005880200000000000000083e",
+   "word_source": "synth sm_103a:2110.F2FP_MUX_F2FP_083E_011_R_R_IMM_R"
+  },
+  {
+   "have": [
+    "sm_103a",
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.BF16.E8.UNPACK_B R0, 0.H1",
+   "on_have": "@P0 F2FP.BF16.E8.UNPACK_B R0, 0.H1",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.BF16.E8.UNPACK_B R0, 0.H1;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_083E|74:1=1,88:1=1",
+   "verdict": "COVERED",
+   "word": "00000000030816ff000000000000083e",
+   "word_source": "synth sm_103a:2110.F2FP_MUX_F2FP_083E_11_R_IMM"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: F2FP.F16.E2M1.UNPACK_B R0, UR0",
+   "on_have": "F2FP.F16.E2M1.UNPACK_B R0, UR0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "F2FP.F16.E2M1.UNPACK_B R0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_1C3E|82:1=1",
+   "verdict": "COVERED",
+   "word": "000000000a0402000000000000007c3e",
+   "word_source": "synth sm_120a:3134.F2FP_MUX_F2FP_1C3E_1_R_UR"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: F2FP.F16.E2M1.UNPACK_B R0, UR0",
+   "on_have": "F2FP.F16.E2M1.UNPACK_B R0, UR0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "F2FP.F16.E2M1.UNPACK_B R0, UR0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_1C3E|82:1=1",
+   "verdict": "COVERED",
+   "word": "000000000a0402000000000000007c3e",
+   "word_source": "synth sm_120a:3134.F2FP_MUX_F2FP_1C3E_1_R_UR"
+  },
+  {
+   "have": [
+    "sm_100a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.E2M3.BF16.UNPACK_B_MERGE_C R0, R0, UR0",
+   "on_have": "@P0 F2FP.E2M3.BF16.UNPACK_B_MERGE_C R0, R0, UR0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.E2M3.BF16.UNPACK_B_MERGE_C R0, R0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "F2FP_1E3E|86:1=1",
+   "verdict": "COVERED",
+   "word": "000000000c6802000000000000000e3e",
+   "word_source": "synth sm_100a:3646.F2FP_MUX_F2FP_1E3E_1_R_R_R_UR"
+  },
+  {
+   "have": [
+    "sm_100a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 F2FP.E2M3.BF16.UNPACK_B_MERGE_C R0, R0, UR0",
+   "on_have": "@P0 F2FP.E2M3.BF16.UNPACK_B_MERGE_C R0, R0, UR0",
+   "opcode": "F2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 F2FP.E2M3.BF16.UNPACK_B_MERGE_C R0, R0, UR0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "F2FP_1E3E|86:1=1",
+   "verdict": "COVERED",
+   "word": "000000000c6802000000000000000e3e",
+   "word_source": "synth sm_100a:3646.F2FP_MUX_F2FP_1E3E_1_R_R_R_UR"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 FMNMX.IS_A R0, P0, R0, 0, P0",
+   "on_have": "@P0 FMNMX.IS_A R0, P0, R0, 0, P0",
+   "opcode": "FMNMX",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 FMNMX.IS_A R0, P0, R0, 0, P0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FMNMX_0809|65:1=1",
+   "verdict": "COVERED",
+   "word": "00000000000000020000000000000809",
+   "word_source": "zero-word sm_100a:FMNMX_0809__R_P_R_FI_P"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 FMNMX.IS_A R0, P0, R0, UR0, P0",
+   "on_have": "@P0 FMNMX.IS_A R0, P0, R0, UR0, P0",
+   "opcode": "FMNMX",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 FMNMX.IS_A R0, P0, R0, UR0, P0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FMNMX_1C09|65:1=1",
+   "verdict": "COVERED",
+   "word": "00000000080000020000000000000c09",
+   "word_source": "zero-word sm_100a:FMNMX_1C09__R_P_R_UR_P"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 FOOTPRINT.B.TEX P0, R0, R0, R0, R0, UR0, INVALID0",
+   "opcode": "FOOTPRINT",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FOOTPRINT_1F73|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f73",
+   "word_source": "zero-word sm_120a:FOOTPRINT_1F73"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 FOOTPRINT.B.TEX P0, R0, R0, R0, R0, UR0, INVALID0",
+   "opcode": "FOOTPRINT",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FOOTPRINT_1F73|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f73",
+   "word_source": "zero-word sm_120a:FOOTPRINT_1F73"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 I2FP.F16x2.U4x2 R0, R0",
+   "opcode": "I2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "I2FP_0445|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000000000000000000000000445",
+   "word_source": "zero-word sm_100a:I2FP_0445"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 I2FP.F16x2.U4x2 R0, UR0",
+   "opcode": "I2FP",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "I2FP_1E45|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000e45",
+   "word_source": "zero-word sm_100a:I2FP_1E45"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 IADD3 R0, P0, P0, R0, R0, R0",
+   "on_have": "@P0 IADD.XOR R0, P0, R0, R0, R0",
+   "opcode": "IADD",
+   "routes_to": "IADD3",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 IADD3 R0, P0, P0, R0, R0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IADD_0210|76:1=1",
+   "verdict": "ROUTES-ELSEWHERE",
+   "word": "00000000000010000000000000000210",
+   "word_source": "zero-word sm_100a:IADD_0210"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 IADD3 R0, P0, P0, R0, 0x0, R0",
+   "on_have": "@P0 IADD.XOR R0, P0, R0, 0x0, R0",
+   "opcode": "IADD",
+   "routes_to": "IADD3",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 IADD3 R0, P0, P0, R0, 0x0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IADD_0810|76:1=1",
+   "verdict": "ROUTES-ELSEWHERE",
+   "word": "00000000000010000000000000000810",
+   "word_source": "zero-word sm_100a:2064.IADD_alias76_561"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 IADD3 R0, P0, P0, R0, UR0, R0",
+   "on_have": "@P0 IADD.XOR R0, P0, R0, UR0, R0",
+   "opcode": "IADD",
+   "routes_to": "IADD3",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 IADD3 R0, P0, P0, R0, UR0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IADD_1C10|76:1=1",
+   "verdict": "ROUTES-ELSEWHERE",
+   "word": "00000000080010000000000000000c10",
+   "word_source": "zero-word sm_100a:3088.IADD_alias76_562"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: IADD3 R4, P0, PT, R8, R3, RZ",
+   "on_have": "IADD3 R4, P0, PT, R8, R3, RZ",
+   "opcode": "IADD3",
+   "schema_agrees": true,
+   "schema_on_missing": "IADD3 R4, P0, PT, R8, R3, RZ;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IADD3_0210|76:1=0",
+   "verdict": "COVERED",
+   "word": "000fc80007f1e0ff0000000308047210",
+   "word_source": "corpus sm_100a:IADD3_0210"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @!P1 IMAD R15, R14, R25, R2",
+   "on_have": "@!P1 IMAD R15, R14, R25, R2",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "@!P1 IMAD R15, R14, R25, R2;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_0224|",
+   "verdict": "COVERED",
+   "word": "000fe200078e0202000000190e0f9224",
+   "word_source": "corpus sm_120a:IMAD_0224"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @!P1 IMAD R15, R14, R25, R2",
+   "on_have": "@!P1 IMAD R15, R14, R25, R2",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "@!P1 IMAD R15, R14, R25, R2;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_0224|",
+   "verdict": "COVERED",
+   "word": "000fe200078e0202000000190e0f9224",
+   "word_source": "corpus sm_120a:IMAD_0224"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: IMAD.MOV.U32 R26, RZ, RZ, R6",
+   "on_have": "IMAD.MOV.U32 R26, RZ, RZ, R6",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "IMAD.MOV.U32 R26, RZ, RZ, R6;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_0224|76:1=0",
+   "verdict": "COVERED",
+   "word": "004fe200078e0006000000ffff1a7224",
+   "word_source": "corpus sm_100a:IMAD_0224"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: IMAD.WIDE.U32 R12, R5, R12, R2",
+   "on_have": "IMAD.WIDE.U32 R12, R5, R12, R2",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "IMAD.WIDE.U32 R12, R5, R12, R2;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_0225|76:1=0",
+   "verdict": "COVERED",
+   "word": "020fce00078e00020000000c050c7225",
+   "word_source": "corpus sm_100a:IMAD_0225"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: IMAD.MOV.U32 R40, RZ, RZ, -0x1",
+   "on_have": "IMAD.MOV.U32 R40, RZ, RZ, -0x1",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "IMAD.MOV.U32 R40, RZ, RZ, -0x1;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_0424|76:1=0",
+   "verdict": "COVERED",
+   "word": "000fd800078e00ffffffffffff287424",
+   "word_source": "corpus sm_100a:IMAD_0424"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: IMAD.IADD R25, R4.reuse, 0x1, R4",
+   "on_have": "IMAD.IADD R25, R4.reuse, 0x1, R4",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "IMAD.IADD R25, R4.reuse, 0x1, R4;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_0824|76:1=0",
+   "verdict": "COVERED",
+   "word": "040fe200078e02040000000104197824",
+   "word_source": "corpus sm_100a:IMAD_0824"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P6 IMAD.WIDE R2, R160, 0x4, R2",
+   "on_have": "@P6 IMAD.WIDE R2, R160, 0x4, R2",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "@P6 IMAD.WIDE R2, R160, 0x4, R2;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_0825|76:1=0",
+   "verdict": "COVERED",
+   "word": "002fea00078e020200000004a0026825",
+   "word_source": "corpus sm_100a:IMAD_0825"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: IMAD R10, R10, UR44, R5",
+   "on_have": "IMAD R10, R10, UR44, R5",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "IMAD R10, R10, UR44, R5;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_1C24|76:1=0",
+   "verdict": "COVERED",
+   "word": "000fe2000f8e02050000002c0a0a7c24",
+   "word_source": "corpus sm_100a:IMAD_1C24"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: IMAD.WIDE R16, R7, UR4, R16",
+   "on_have": "IMAD.WIDE R16, R7, UR4, R16",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "IMAD.WIDE R16, R7, UR4, R16;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_1C25|76:1=0",
+   "verdict": "COVERED",
+   "word": "008fd0000f8e02100000000407107c25",
+   "word_source": "corpus sm_100a:IMAD_1C25"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: IMAD R33, R119, R20, UR17",
+   "on_have": "IMAD R33, R119, R20, UR17",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "IMAD R33, R119, R20, UR17;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_1E24|76:1=0",
+   "verdict": "COVERED",
+   "word": "002fc4000f8e02140000001177217e24",
+   "word_source": "corpus sm_100a:IMAD_1E24"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 IMAD.WIDE.U32 R190, R243, R190, UR24",
+   "on_have": "@P0 IMAD.WIDE.U32 R190, R243, R190, UR24",
+   "opcode": "IMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 IMAD.WIDE.U32 R190, R243, R190, UR24;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "IMAD_1E25|76:1=0",
+   "verdict": "COVERED",
+   "word": "000fcc000f8e00be00000018f3be0e25",
+   "word_source": "corpus sm_100a:IMAD_1E25"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "LDTM.STAT.x32.MAXABS.F32 R48, R4, tmem[UR10+-0x7ffe80]",
+   "opcode": "LDTM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "LDTM_15EE|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000e2200082cff068001800a300475ee",
+   "word_source": "corpus sm_103a:LDTM_15EE"
+  },
+  {
+   "have": [
+    "sm_100a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: @P0 OUT.EMIT R0, R0, R0",
+   "on_have": "@P0 OUT.EMIT R0, R0, R0",
+   "opcode": "OUT",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 OUT.EMIT R0, R0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "OUT_0324|78:1=1,79:1=0",
+   "verdict": "COVERED",
+   "word": "00000000000040000000000000000324",
+   "word_source": "zero-word sm_100a:OUT_0324__R_R_R"
+  },
+  {
+   "have": [
+    "sm_100a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 OUT.EMIT R0, R0, R0",
+   "on_have": "@P0 OUT.EMIT R0, R0, R0",
+   "opcode": "OUT",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 OUT.EMIT R0, R0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "OUT_0324|78:1=1,79:1=0",
+   "verdict": "COVERED",
+   "word": "00000000000040000000000000000324",
+   "word_source": "zero-word sm_100a:OUT_0324__R_R_R"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 OUT.EMIT R0, R0, R0",
+   "on_have": "@P0 OUT.EMIT R0, R0, R0",
+   "opcode": "OUT",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 OUT.EMIT R0, R0, R0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "OUT_0324|78:2=1",
+   "verdict": "COVERED",
+   "word": "00000000000040000000000000000324",
+   "word_source": "zero-word sm_103a:OUT_0324__M1"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 OUT.EMIT R0, R0, R0",
+   "on_have": "@P0 OUT.EMIT R0, R0, R0",
+   "opcode": "OUT",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 OUT.EMIT R0, R0, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "OUT_0324|78:2=1",
+   "verdict": "COVERED",
+   "word": "00000000000040000000000000000324",
+   "word_source": "zero-word sm_103a:OUT_0324__M1"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 OUT.CUT R0, R0,     ???0",
+   "on_have": "@P0 OUT.CUT R0, R0,     ???0",
+   "opcode": "OUT",
+   "schema_agrees": false,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "OUT_0324|78:2=2",
+   "verdict": "SCHEMA-GAP",
+   "word": "00000000000080000000000000000324",
+   "word_source": "zero-word sm_103a:OUT_0324__M2"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 OUT.CUT R0, R0,     ???0",
+   "on_have": "@P0 OUT.CUT R0, R0,     ???0",
+   "opcode": "OUT",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 OUT.CUT R0, R0, ???0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "OUT_0324|78:2=2",
+   "verdict": "COVERED",
+   "word": "00000000000080000000000000000324",
+   "word_source": "zero-word sm_103a:OUT_0324__M2"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: @P0 OUT.EMIT_THEN_CUT R0, R0, R0",
+   "on_have": "@P0 OUT.EMIT_THEN_CUT R0, R0, R0",
+   "opcode": "OUT",
+   "schema_agrees": false,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "OUT_0324|78:2=3",
+   "verdict": "SCHEMA-GAP",
+   "word": "000000000000c0000000000000000324",
+   "word_source": "zero-word sm_103a:OUT_0324__M3"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: @P0 OUT.EMIT_THEN_CUT R0, R0, R0",
+   "on_have": "@P0 OUT.EMIT_THEN_CUT R0, R0, R0",
+   "opcode": "OUT",
+   "schema_agrees": true,
+   "schema_on_missing": "@P0 OUT.EMIT_THEN_CUT R0, R0, R0;",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "OUT_0324|78:2=3",
+   "verdict": "COVERED",
+   "word": "000000000000c0000000000000000324",
+   "word_source": "zero-word sm_103a:OUT_0324__M3"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUATOM.D.1D.ADD.EF.IGN P0, R0, [R0], R0, R0, UR0, UR0",
+   "opcode": "SUATOM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUATOM_1F94|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f94",
+   "word_source": "zero-word sm_120a:SUATOM_1F94"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUATOM.D.1D.ADD.EF.IGN P0, R0, [R0], R0, R0, UR0, UR0",
+   "opcode": "SUATOM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUATOM_1F94|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f94",
+   "word_source": "zero-word sm_120a:SUATOM_1F94"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUATOM.D.1D.CAS.EF.IGN P0, R0, [R0], R0, R0, UR0, UR0",
+   "opcode": "SUATOM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUATOM_1F96|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f96",
+   "word_source": "zero-word sm_120a:SUATOM_1F96"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUATOM.D.1D.CAS.EF.IGN P0, R0, [R0], R0, R0, UR0, UR0",
+   "opcode": "SUATOM",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUATOM_1F96|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f96",
+   "word_source": "zero-word sm_120a:SUATOM_1F96"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SULD.P.1D.EF.INVALID0.IGN P0, R0, [R0], R0, UR0, UR0",
+   "opcode": "SULD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SULD_1F98|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f98",
+   "word_source": "zero-word sm_120a:SULD_1F98"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SULD.P.1D.EF.INVALID0.IGN P0, R0, [R0], R0, UR0, UR0",
+   "opcode": "SULD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SULD_1F98|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f98",
+   "word_source": "zero-word sm_120a:SULD_1F98"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SULD.D.1D.EF.U8.IGN P0, R0, [R0], R0, UR0, UR0",
+   "opcode": "SULD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SULD_1F9A|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f9a",
+   "word_source": "zero-word sm_120a:SULD_1F9A"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SULD.D.1D.EF.U8.IGN P0, R0, [R0], R0, UR0, UR0",
+   "opcode": "SULD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SULD_1F9A|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f9a",
+   "word_source": "zero-word sm_120a:SULD_1F9A"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUQUERY.1D P0, R0, [R0], COMP_STATUS, R0, UR0, UR0",
+   "opcode": "SUQUERY",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUQUERY_1DB3|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000db3",
+   "word_source": "zero-word sm_120a:SUQUERY_1DB3"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 SUQUERY.1D P0, R0, [R0], COMP_STATUS, R0, UR0, UR0",
+   "opcode": "SUQUERY",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUQUERY_1DB3|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000db3",
+   "word_source": "zero-word sm_120a:SUQUERY_1DB3"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "opcode": "SURED",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SURED_1FA0|",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "opcode": "SURED",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SURED_1FA0|",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "opcode": "SUST",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUST_1F9C|",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "opcode": "SUST",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUST_1F9C|",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "opcode": "SUST",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUST_1F9E|",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "opcode": "SUST",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "SUST_1F9E|",
+   "verdict": "NO-WORD",
+   "why": "no corpus witness, illegal zero word, no synthesized word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.B.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TEX_0361|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000000000000000000000000361",
+   "word_source": "zero-word sm_120a:TEX_0361"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TEX.B.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TEX",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TEX_0361|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000000000000000000000000361",
+   "word_source": "zero-word sm_120a:TEX_0361"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TLD.B.LZ.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TLD_1F67|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f67",
+   "word_source": "zero-word sm_120a:TLD_1F67"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TLD.B.LZ.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TLD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TLD_1F67|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f67",
+   "word_source": "zero-word sm_120a:TLD_1F67"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TLD4.R.B.EF P0, R0, R0, R0, R0, UR0, UR0, INVALID0, 0x0",
+   "opcode": "TLD4",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TLD4_1F64|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f64",
+   "word_source": "zero-word sm_120a:TLD4_1F64"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TLD4.R.B.EF P0, R0, R0, R0, R0, UR0, UR0, INVALID0, 0x0",
+   "opcode": "TLD4",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TLD4_1F64|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f64",
+   "word_source": "zero-word sm_120a:TLD4_1F64"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TMML.B.LOD R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TMML",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TMML_1F6A|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f6a",
+   "word_source": "zero-word sm_120a:TMML_1F6A"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TMML.B.LOD R0, R0, R0, R0, UR0, 1D, 0x0",
+   "opcode": "TMML",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TMML_1F6A|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f6a",
+   "word_source": "zero-word sm_120a:TMML_1F6A"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TXD.B.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TXD_1F6D|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f6d",
+   "word_source": "zero-word sm_120a:TXD_1F6D"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TXD.B.EF P0, R0, R0, R0, R0, UR0, UR0, 1D, 0x0",
+   "opcode": "TXD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TXD_1F6D|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f6d",
+   "word_source": "zero-word sm_120a:TXD_1F6D"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TXQ.B R0, R0, R0, TEX_HEADER_DIMENSION, UR0, 0x0",
+   "opcode": "TXQ",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TXQ_1F70|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f70",
+   "word_source": "zero-word sm_120a:TXQ_1F70"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@P0 TXQ.B R0, R0, R0, TEX_HEADER_DIMENSION, UR0, 0x0",
+   "opcode": "TXQ",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "TXQ_1F70|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "00000000080000000000000000000f70",
+   "word_source": "zero-word sm_120a:TXQ_1F70"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UIMAD.HI.U32 UR4, UR5, UR17, UR4",
+   "opcode": "UIMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UIMAD_12A6|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fc8000f8e000400000011050472a6",
+   "word_source": "corpus sm_120a:UIMAD_12A6"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UIMAD.HI.U32 UR4, UR5, UR17, UR4",
+   "opcode": "UIMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UIMAD_12A6|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fc8000f8e000400000011050472a6",
+   "word_source": "corpus sm_120a:UIMAD_12A6"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@UP0 UIMAD.HI.U32 UR0, UP0, UR0, 0x0, UR0",
+   "opcode": "UIMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UIMAD_18A6|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000800000000000000000008a6",
+   "word_source": "zero-word sm_120a:UIMAD_18A6"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "@UP0 UIMAD.HI.U32 UR0, UP0, UR0, 0x0, UR0",
+   "opcode": "UIMAD",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UIMAD_18A6|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000000000800000000000000000008a6",
+   "word_source": "zero-word sm_120a:UIMAD_18A6"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UMOV.64 UR6, 0x1000000000000000",
+   "opcode": "UMOV",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UMOV_1482|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe200081000000000000000067482",
+   "word_source": "corpus sm_120a:UMOV_1482"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "UMOV.64 UR6, 0x1000000000000000",
+   "opcode": "UMOV",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "UMOV_1482|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe200081000000000000000067482",
+   "word_source": "corpus sm_120a:UMOV_1482"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR4, UR4, -0x1, !UP0",
+   "opcode": "USEL",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "USEL_1487|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe2000c000001ffffffff04047487",
+   "word_source": "corpus sm_120a:USEL_1487"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR4, UR4, -0x1, !UP0",
+   "opcode": "USEL",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "USEL_1487|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe2000c000001ffffffff04047487",
+   "word_source": "corpus sm_120a:USEL_1487"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR22, UR22, UR14, UP2",
+   "opcode": "USEL",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "USEL_1C87|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe200090000000000000e16167c87",
+   "word_source": "corpus sm_120a:USEL_1C87"
+  },
+  {
+   "have": [
+    "sm_120a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "rejected: nvdisasm error   : Unrecognized operation for functional unit 'uC' at address 0x00000000",
+   "on_have": "USEL.64 UR22, UR22, UR14, UP2",
+   "opcode": "USEL",
+   "schema_agrees": true,
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "USEL_1C87|",
+   "verdict": "ORACLE-REJECTS",
+   "word": "000fe200090000000000000e16167c87",
+   "word_source": "corpus sm_120a:USEL_1C87"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UTCHMMA gdesc[UR48], gdesc[UR52], tmem[UR67], tmem[UR4], idesc[UR5], UPT",
+   "on_have": "UTCHMMA gdesc[UR48], gdesc[UR52], tmem[UR67], tmem[UR4], idesc[UR5], UPT",
+   "opcode": "UTCHMMA",
+   "schema_agrees": true,
+   "schema_on_missing": "UTCHMMA gdesc[UR48], gdesc[UR52], tmem[UR67], tmem[UR4], idesc[UR5], UPT;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "UTCHMMA_15EA|63:1=0",
+   "verdict": "COVERED",
+   "word": "0005e2000b80004300ff0434300075ea",
+   "word_source": "corpus sm_103a:UTCHMMA_15EA"
+  },
+  {
+   "have": [
+    "sm_100a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UTCHMMA gdesc[UR20], gdesc[UR14], tmem[UR10], tmem[UR22], idesc[UR23], UPT",
+   "on_have": "UTCHMMA gdesc[UR20], gdesc[UR14], tmem[UR10], tmem[UR22], idesc[UR23], UPT",
+   "opcode": "UTCHMMA",
+   "schema_agrees": true,
+   "schema_on_missing": "UTCHMMA gdesc[UR20], gdesc[UR14], tmem[UR10], tmem[UR22], idesc[UR23], UPT;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "UTCHMMA_15EA|72:1=0",
+   "verdict": "COVERED",
+   "word": "0005e2000b80000a00ff160e140075ea",
+   "word_source": "corpus sm_100a:UTCHMMA_15EA"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UTCOMMA.2CTA gdesc[UR28], gdesc[UR26], tmem[UR18], tmem[UR34], idesc[UR35], tmem[UR6], !UPT",
+   "on_have": "UTCOMMA.2CTA gdesc[UR28], gdesc[UR26], tmem[UR18], tmem[UR34], idesc[UR35], tmem[UR6], !UPT",
+   "opcode": "UTCOMMA",
+   "schema_agrees": true,
+   "schema_on_missing": "UTCOMMA.2CTA gdesc[UR28], gdesc[UR26], tmem[UR18], tmem[UR34], idesc[UR35], tmem[UR6], !UPT;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "UTCOMMA_15EA|63:1=1",
+   "verdict": "COVERED",
+   "word": "0005e2000fa00012c006221a1c0075ea",
+   "word_source": "corpus sm_103a:UTCOMMA_15EA"
+  },
+  {
+   "have": [
+    "sm_100a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UTCOMMA.BLOCK16 gdesc[UR54], gdesc[UR56], tmem[UR70], tmem[UR28], idesc[UR29], tmem[UR32], UPT",
+   "on_have": "UTCOMMA.4X gdesc[UR54], gdesc[UR56], tmem[UR70], tmem[UR28], idesc[UR29], tmem[UR32], UPT",
+   "opcode": "UTCOMMA",
+   "schema_agrees": true,
+   "schema_on_missing": "UTCOMMA.BLOCK16 gdesc[UR54], gdesc[UR56], tmem[UR70], tmem[UR28], idesc[UR29], tmem[UR32], UPT;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "UTCOMMA_15EA|63:1=1,72:1=0",
+   "verdict": "COVERED",
+   "word": "0005e2000b80004680201c38360075ea",
+   "word_source": "corpus sm_100a:UTCHMMA_15EA_OLR_63v1"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UTCQMMA.2CTA gdesc[UR38], gdesc[UR40], tmem[UR7], tmem[UR24], idesc[UR25], !UPT",
+   "on_have": "UTCQMMA.2CTA gdesc[UR38], gdesc[UR40], tmem[UR7], tmem[UR24], idesc[UR25], !UPT",
+   "opcode": "UTCQMMA",
+   "schema_agrees": true,
+   "schema_on_missing": "UTCQMMA.2CTA gdesc[UR38], gdesc[UR40], tmem[UR7], tmem[UR24], idesc[UR25], !UPT;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "UTCQMMA_15EA|63:1=0,72:2=3",
+   "verdict": "COVERED",
+   "word": "0005e2000fa0030700ff1828260075ea",
+   "word_source": "corpus sm_103a:UTCHMMA_15EA_MX72_3"
+  },
+  {
+   "have": [
+    "sm_100a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UTCQMMA gdesc[UR28], gdesc[UR20], tmem[UR33], tmem[UR30], idesc[UR31], UPT",
+   "on_have": "UTCQMMA gdesc[UR28], gdesc[UR20], tmem[UR33], tmem[UR30], idesc[UR31], UPT",
+   "opcode": "UTCQMMA",
+   "schema_agrees": true,
+   "schema_on_missing": "UTCQMMA gdesc[UR28], gdesc[UR20], tmem[UR33], tmem[UR30], idesc[UR31], UPT;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "UTCQMMA_15EA|72:1=1,73:1=1",
+   "verdict": "COVERED",
+   "word": "0003e2000b80032100ff1e141c0075ea",
+   "word_source": "corpus sm_100a:UTCIMMA_15EA_MX73_1"
+  },
+  {
+   "have": [
+    "sm_100a"
+   ],
+   "kind": "forms",
+   "missing": "sm_103a",
+   "nvdisasm_on_missing": "printed: UTCQMMA tmem[UR20], gdesc[UR26], tmem[UR21], tmem[UR28], idesc[UR29], UP1",
+   "on_have": "UTCQMMA tmem[UR20], gdesc[UR26], tmem[UR21], tmem[UR28], idesc[UR29], UP1",
+   "opcode": "UTCQMMA",
+   "schema_agrees": true,
+   "schema_on_missing": "UTCQMMA tmem[UR20], gdesc[UR26], tmem[UR21], tmem[UR28], idesc[UR29], UP1;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "UTCQMMA_19EA|72:1=1",
+   "verdict": "COVERED",
+   "word": "0003e2000880031500ff1c1a140079ea",
+   "word_source": "corpus sm_100a:UTCHMMA_19EA_MX72_1"
+  },
+  {
+   "have": [
+    "sm_103a"
+   ],
+   "kind": "forms",
+   "missing": "sm_100a",
+   "nvdisasm_on_missing": "printed: UTCQMMA tmem[UR6], gdesc[UR4], tmem[UR18], tmem[UR14], idesc[UR15], UP0",
+   "on_have": "UTCQMMA tmem[UR6], gdesc[UR4], tmem[UR18], tmem[UR14], idesc[UR15], UP0",
+   "opcode": "UTCQMMA",
+   "schema_agrees": true,
+   "schema_on_missing": "UTCQMMA tmem[UR6], gdesc[UR4], tmem[UR18], tmem[UR14], idesc[UR15], UP0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec"
+   },
+   "token": "UTCQMMA_19EA|72:2=3",
+   "verdict": "COVERED",
+   "word": "0003e2000800031200ff0e04060079ea",
+   "word_source": "corpus sm_103a:UTCHMMA_19EA_MX72_3"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: AL2P.O.128 R0, 0x0",
+   "on_have": "AL2P.O.128 R0, 0x0",
+   "opcode": "AL2P",
+   "schema_on_missing": "AL2P.O.128 R0, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "O.128",
+   "verdict": "COVERED",
+   "word": "0000000000008c0000000000ff007920",
+   "word_source": "synth sm_100a:AL2P_0920__R_I"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: AL2P.O.64 R0, 0x0",
+   "on_have": "AL2P.O.64 R0, 0x0",
+   "opcode": "AL2P",
+   "schema_on_missing": "AL2P.O.64 R0, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "O.64",
+   "verdict": "COVERED",
+   "word": "000000000000840000000000ff007920",
+   "word_source": "synth sm_100a:AL2P_0920__R_I"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: AL2P.O.96 R0, 0x0",
+   "on_have": "AL2P.O.96 R0, 0x0",
+   "opcode": "AL2P",
+   "schema_on_missing": "AL2P.O.96 R0, 0x0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "O.96",
+   "verdict": "COVERED",
+   "word": "000000000000880000000000ff007920",
+   "word_source": "synth sm_100a:AL2P_0920__R_I"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: CCTL.C.IVALL",
+   "on_have": "CCTL.C.IVALL",
+   "opcode": "CCTL",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "C.IVALL",
+   "verdict": "SCHEMA-GAP",
+   "word": "000000000200800000000000ff00798f",
+   "word_source": "synth sm_100a:CCTL_098F__IVALL"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: CCTL.C.IVALLP",
+   "on_have": "CCTL.C.IVALLP",
+   "opcode": "CCTL",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "C.IVALLP",
+   "verdict": "SCHEMA-GAP",
+   "word": "000000000300800000000000ff00798f",
+   "word_source": "synth sm_100a:CCTL_098F__IVALL"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: CCTL.I.IVALL",
+   "on_have": "CCTL.I.IVALL",
+   "opcode": "CCTL",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "I.IVALL",
+   "verdict": "SCHEMA-GAP",
+   "word": "000000000200c00000000000ff00798f",
+   "word_source": "synth sm_100a:CCTL_098F__IVALL"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: CCTL.I.IVALLP",
+   "on_have": "CCTL.I.IVALLP",
+   "opcode": "CCTL",
+   "schema_on_missing": "(no route)",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "I.IVALLP",
+   "verdict": "SCHEMA-GAP",
+   "word": "000000000300c00000000000ff00798f",
+   "word_source": "synth sm_100a:CCTL_098F__IVALL"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "opcode": "CCTL",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "U.IVALL",
+   "verdict": "NO-WORD",
+   "why": "no synthesized and no corpus word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "opcode": "CCTL",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "U.IVALLP",
+   "verdict": "NO-WORD",
+   "why": "no synthesized and no corpus word on any have-arch"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: FMNMX.FTZ.IS_A R0, P0, R0, 0, P0",
+   "on_have": "FMNMX.FTZ.IS_A R0, P0, R0, 0, P0",
+   "opcode": "FMNMX",
+   "schema_on_missing": "FMNMX.FTZ.IS_A R0, P0, R0, 0, P0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FTZ.IS_A",
+   "verdict": "COVERED",
+   "word": "00000000000100020000000000007809",
+   "word_source": "synth sm_100a:FMNMX_0809__R_P_R_FI_P"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: FMNMX.FTZ.NAN.IS_A R0, P0, R0, 0, P0",
+   "on_have": "FMNMX.FTZ.NAN.IS_A R0, P0, R0, 0, P0",
+   "opcode": "FMNMX",
+   "schema_on_missing": "FMNMX.FTZ.NAN.IS_A R0, P0, R0, 0, P0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FTZ.NAN.IS_A",
+   "verdict": "COVERED",
+   "word": "00000000000300020000000000007809",
+   "word_source": "synth sm_100a:FMNMX_0809__R_P_R_FI_P"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: FMNMX.FTZ.NAN.XORSIGN.IS_A R0, P0, R0, 0, P0",
+   "on_have": "FMNMX.FTZ.NAN.XORSIGN.IS_A R0, P0, R0, 0, P0",
+   "opcode": "FMNMX",
+   "schema_on_missing": "FMNMX.FTZ.NAN.XORSIGN.IS_A R0, P0, R0, 0, P0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FTZ.NAN.XORSIGN.IS_A",
+   "verdict": "COVERED",
+   "word": "00000000000700020000000000007809",
+   "word_source": "synth sm_100a:FMNMX_0809__R_P_R_FI_P"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: FMNMX.FTZ.XORSIGN.IS_A R0, P0, R0, 0, P0",
+   "on_have": "FMNMX.FTZ.XORSIGN.IS_A R0, P0, R0, 0, P0",
+   "opcode": "FMNMX",
+   "schema_on_missing": "FMNMX.FTZ.XORSIGN.IS_A R0, P0, R0, 0, P0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "FTZ.XORSIGN.IS_A",
+   "verdict": "COVERED",
+   "word": "00000000000500020000000000007809",
+   "word_source": "synth sm_100a:FMNMX_0809__R_P_R_FI_P"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: FMNMX.NAN.IS_A R0, P0, R0, 0, P0",
+   "on_have": "FMNMX.NAN.IS_A R0, P0, R0, 0, P0",
+   "opcode": "FMNMX",
+   "schema_on_missing": "FMNMX.NAN.IS_A R0, P0, R0, 0, P0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "NAN.IS_A",
+   "verdict": "COVERED",
+   "word": "00000000000200020000000000007809",
+   "word_source": "synth sm_100a:FMNMX_0809__R_P_R_FI_P"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: FMNMX.NAN.XORSIGN.IS_A R0, P0, R0, 0, P0",
+   "on_have": "FMNMX.NAN.XORSIGN.IS_A R0, P0, R0, 0, P0",
+   "opcode": "FMNMX",
+   "schema_on_missing": "FMNMX.NAN.XORSIGN.IS_A R0, P0, R0, 0, P0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "NAN.XORSIGN.IS_A",
+   "verdict": "COVERED",
+   "word": "00000000000600020000000000007809",
+   "word_source": "synth sm_100a:FMNMX_0809__R_P_R_FI_P"
+  },
+  {
+   "have": [
+    "sm_100a",
+    "sm_103a"
+   ],
+   "kind": "combos",
+   "missing": "sm_120a",
+   "nvdisasm_on_missing": "printed: FMNMX.XORSIGN.IS_A R0, P0, R0, 0, P0",
+   "on_have": "FMNMX.XORSIGN.IS_A R0, P0, R0, 0, P0",
+   "opcode": "FMNMX",
+   "schema_on_missing": "FMNMX.XORSIGN.IS_A R0, P0, R0, 0, P0;",
+   "schema_sha256": {
+    "sm_100a": "9c72b4aae2cb1186170664a39fe547fd60f432b23948426a24db7701f875d1d9",
+    "sm_103a": "c882c4e1fbadbdcad21d2437dbe74d260f681f8eb05ff7e951ce8a9738757eec",
+    "sm_120a": "2c363d37a1c18e05372b7f19e48ac048093428e7412db3bb473181df6f5bb15d"
+   },
+   "token": "XORSIGN.IS_A",
+   "verdict": "COVERED",
+   "word": "00000000000400020000000000007809",
+   "word_source": "synth sm_100a:FMNMX_0809__R_P_R_FI_P"
+  }
+ ]
+}

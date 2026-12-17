@@ -1,0 +1,44 @@
+{
+ "call": {
+  "args": {
+   "function": "gelu_cuda",
+   "gpu_type": "RTX-PRO-6000",
+   "quick": true,
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief": {
+   "caveats": 5,
+   "counts": "13 of 14 points fired; 10 of 10 wait points measured",
+   "coverage": {
+    "by": "every warp",
+    "captured": 8192,
+    "pct": 100.0,
+    "total": 8192
+   },
+   "headline": "wait at FMUL (0xd0) for LDG.E.128.CONSTANT (0xb0) \u2014 median 5020.5 cy exposed, 89.8% of median kernel time; 5026.5 cy total from the producer's issue, 5 cy hidden under other work (10 of 10 wait points measured) [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>]",
+   "median_is": "one warp's entry-to-exit lifetime, not the kernel's time; compare the versions' run {bench: true} times",
+   "next": "ktime_report {run_id}: the digest; ktime_query {run_id, sql}: any per-warp question",
+   "overhead": "not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+   "plan": {
+    "hash8": "4a958fef",
+    "name": "main",
+    "shape": "check"
+   },
+   "run_id": "rn_f8d7c87ad258ce2f640e3ceb",
+   "top_waits": [
+    "FMUL R0, R4, R4 (0xd0) <- LDG.E.128.CONSTANT R4, desc[UR4][R4.64] (line 63 of gelu_and_rmsnorm.cu): median 5020.5 cy, 89.8% of the median warp",
+    "IMAD R9, R9, UR4, R0 (0x50) <- join of 3 producers: S2R 0x10, S2UR 0x20, LDC 0x40 (line 61 of gelu_and_rmsnorm.cu): median 66 cy, 1.2% of the median warp",
+    "IMAD.WIDE R4, R9, 0x10, R4 (0xa0) <- LDC.64 R4, c[0x0][0x380] (line 63 of gelu_and_rmsnorm.cu): median 51 cy, 0.9% of the median warp"
+   ],
+   "warp_lifetime_median_cy": 5594
+  }
+ },
+ "step": "gelu_ktime_cuda",
+ "what": "the Warp Timeline of A, the CUDA kernel, for comparison"
+}

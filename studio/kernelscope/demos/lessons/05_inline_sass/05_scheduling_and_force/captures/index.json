@@ -1,0 +1,373 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "integrate_attitude_sass",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_attitude_exact_safe.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "attitude_exact_safe",
+   "what": "the default mode: the spans the scheduler gave the four free rows, and the one pinned row with the wait it gained"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "integrate_attitude_cuda",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "02_attitude_cuda.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-18",
+   "step": "attitude_cuda",
+   "what": "A, the CUDA kernel: its output's digest"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "integrate_attitude_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_590102529b5af0f33efddaae"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "03_attitude_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-18",
+   "step": "attitude_same_as",
+   "what": "B (the nvidia_mimicry patch) held to A's output bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "integrate_attitude_sass",
+     "mode": "exact",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "04_attitude_exact.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "attitude_exact",
+   "what": "mode exact: what ptxas would emit, no floor layer, schedule unchecked"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "integrate_attitude_sass",
+     "mode": "conservative",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "05_attitude_conservative.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "attitude_conservative",
+   "what": "mode conservative: never tighter than NVIDIA's compiler ever spaced a pair"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "compare": true,
+     "detail": "standard",
+     "function": "integrate_attitude_sass",
+     "gpu_type": "RTX-PRO-6000",
+     "patch_id": 4,
+     "ref": "v_edad1962ac3a33fb41faedd0"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "06_attitude_ab.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-18",
+   "step": "attitude_ab",
+   "what": "does the mode change the time? the exact patch against the conservative one, ABBA on one GPU"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "integrate_attitude_sass",
+     "sb_scope": "program+stalls",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "07_attitude_sb_scope.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "attitude_sb_scope",
+   "what": "sb_scope program+stalls: the whole kernel's scoreboards and stalls re-solved"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "integrate_attitude_sass",
+     "patch_id": 2,
+     "rows": [
+      21,
+      54
+     ]
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "08_attitude_loop_block.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "attitude_loop_block",
+   "what": "the loop's stall cycles with sb_scope block (the nvidia_mimicry patch)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "integrate_attitude_sass",
+     "patch_id": 4,
+     "rows": [
+      21,
+      54
+     ]
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "09_attitude_loop_program.txt",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "attitude_loop_program",
+   "what": "the same loop with sb_scope program+stalls: the compiler's rows re-stalled"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "integrate_attitude_sass",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "10_attitude_tight.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "attitude_tight",
+   "what": "the refusal: the pair, the register, what it needs, what the span gives, the fix"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "integrate_attitude_sass",
+     "mode": "exact",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "11_attitude_override.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "attitude_override",
+   "what": "a request for mode exact meets a block that says sched(conservative): the block wins"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fadd_chain4"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "12_chain_bind.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "chain_bind",
+   "what": "A's dry run: raw R40/R41 grow the register count; each .word row decoded, with its footprint"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "13_chain_one_mode.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "chain_one_mode",
+   "what": "a dry run of the whole file in the default mode: the three chains ask for exact and the integrator's block takes nvidia_mimicry, so it refuses"
+  },
+  {
+   "call": {
+    "args": {
+     "mode": "exact",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "14_chain_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "chain_patch",
+   "what": "the patch of every block in one mode, exact, asked on the request: the raw words ship as written, with the raw_words marker and what the floor audit found"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "fadd_chain4",
+     "gpu_type": "RTX-PRO-6000",
+     "readback": "all"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "15_chain_run4.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-18",
+   "step": "chain_run4",
+   "what": "A on the GPU: y and the clock difference of every lane"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "fadd_chain2",
+     "gpu_type": "RTX-PRO-6000",
+     "readback": "all"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "16_chain_run2.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-18",
+   "step": "chain_run2",
+   "what": "B: half the stall, and half the adds lost"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "function": "fadd_chain2_text",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_4c887c82d400c49230bed059"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "17_chain_run_text.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-18",
+   "step": "chain_run_text",
+   "what": "C, the same chain as text rows: the same y and cycles as B's words, digest for digest"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fadd_chain2_text",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "18_force_text_refused.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "force_text_refused",
+   "what": "C alone in nvidia_mimicry: its seven 2-cycle FADD pairs are refused; the refusal says it is forceable"
+  },
+  {
+   "call": {
+    "args": {
+     "force": true,
+     "function": "fadd_chain2_text",
+     "spans": true,
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "19_force_text_forced.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "force_text_forced",
+   "what": "force: true on the request: the same rows ship, in exact, marked forced"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "fadd_chain2_text"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "20_force_notfree.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "force_notfree",
+   "what": "raw_register_not_free, with the registers that are free"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "force": true,
+     "function": "fadd_chain2_text"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "21_force_notfree_preview.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "force_notfree_preview",
+   "what": "force with dry_run: a preview of what the build would bypass"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fadd_chain2_text",
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "22_force_block.json",
+   "gpu_type": null,
+   "recorded": "2026-11-28",
+   "step": "force_block",
+   "what": "the block's own force: built, marked forced, as with the request key"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "05-05_scheduling_and_force",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1"
+}

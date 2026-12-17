@@ -1,0 +1,873 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Who writes the control words: scheduling modes, pinned spans, raw words and force",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "patch": {
+    "mode": "exact"
+  },
+  "kernelscope": [
+    "inline_sass mode: nvidia_mimicry (the default), exact, conservative",
+    "spans echo (spans: true)",
+    "mode_diff",
+    "pinned control spans and the wait-mask exception (pin_notes)",
+    "A/B kernels in one file + run {same_as}",
+    "run compare of two patches (ref: a version, patch_id)",
+    "sb_scope",
+    "floor refusal with explain and fix",
+    "sched(...) block option (block override)",
+    "one scheduling mode per patch",
+    "raw registers (R40) and register-count growth",
+    ".word raw instruction words: arch(...), sched(exact), a span on every text row",
+    "the raw_words marker and its floor audit",
+    "plan [expected] judging a microbenchmark",
+    "force: request key, block option, dry-run preview",
+    "the forced marker (refused_mode, shipped_mode)",
+    "raw_register_not_free",
+    "project_build {files}: edited copies of this file, then the file as written",
+    "verify: inline"
+  ],
+  "hardware": [
+    "MUFU.RSQ (variable latency, scoreboard)",
+    "fixed-latency FMUL/FFMA spacing",
+    "dependent FADD issue spacing on sm_120a (no interlock below the floor)",
+    "CS2R SR_CLOCKLO",
+    "the 128-bit instruction word and its control bits"
+  ],
+  "steps": [
+    {
+      "id": "attitude_exact_safe",
+      "what": "the default mode: the spans the scheduler gave the four free rows, and the one pinned row with the wait it gained",
+      "tool": "inline_sass",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/sched/mode",
+          "equals": "nvidia_mimicry"
+        },
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/sched/mode_why",
+          "/sched/tier",
+          "/sched/raised",
+          "/sched/mode_diff",
+          "/spans",
+          "/warnings",
+          "/verification",
+          "/cubin_sha256"
+        ]
+      }
+    },
+    {
+      "id": "attitude_cuda",
+      "what": "A, the CUDA kernel: its output's digest",
+      "tool": "run",
+      "args": {
+        "function": "integrate_attitude_cuda",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "attitude_same_as",
+      "what": "B (the nvidia_mimicry patch) held to A's output bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "detail": "standard",
+        "same_as": {
+          "$from": "attitude_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "attitude_exact",
+      "what": "mode exact: what ptxas would emit, no floor layer, schedule unchecked",
+      "tool": "inline_sass",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "mode": "exact",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/sched/mode",
+          "equals": "exact"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/sched/mode_diff",
+          "/spans",
+          "/verification",
+          "/cubin_sha256"
+        ]
+      }
+    },
+    {
+      "id": "attitude_conservative",
+      "what": "mode conservative: never tighter than NVIDIA's compiler ever spaced a pair",
+      "tool": "inline_sass",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "mode": "conservative",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/sched/mode",
+          "equals": "conservative"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/sched/mode_diff",
+          "/spans",
+          "/verification",
+          "/cubin_sha256"
+        ]
+      }
+    },
+    {
+      "id": "attitude_ab",
+      "what": "does the mode change the time? the exact patch against the conservative one, ABBA on one GPU",
+      "tool": "run",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "compare": true,
+        "ref": {
+          "$from": "attitude_exact",
+          "at": "/version_id"
+        },
+        "patch_id": {
+          "$from": "attitude_conservative",
+          "at": "/patch_id"
+        },
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "in": [
+            "pass",
+            "identical"
+          ]
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/timing/compare/call",
+          "/timing/compare/delta_pct",
+          "/timing/compare/noise_pct",
+          "/timing/compare/sides/original/median_us",
+          "/timing/compare/sides/patched/median_us"
+        ]
+      }
+    },
+    {
+      "id": "attitude_sb_scope",
+      "what": "sb_scope program+stalls: the whole kernel's scoreboards and stalls re-solved",
+      "tool": "inline_sass",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "sb_scope": "program+stalls",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/sched/sb_scope",
+          "equals": "program+stalls"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/sb_scope",
+          "/sched/tier",
+          "/spans",
+          "/cubin_sha256"
+        ]
+      }
+    },
+    {
+      "id": "attitude_loop_block",
+      "what": "the loop's stall cycles with sb_scope block (the nvidia_mimicry patch)",
+      "tool": "sass_range",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "patch_id": {
+          "$from": "attitude_exact_safe",
+          "at": "/patch_id"
+        },
+        "rows": [
+          21,
+          54
+        ]
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "attitude_loop_program",
+      "what": "the same loop with sb_scope program+stalls: the compiler's rows re-stalled",
+      "tool": "sass_range",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "patch_id": {
+          "$from": "attitude_sb_scope",
+          "at": "/patch_id"
+        },
+        "rows": [
+          21,
+          54
+        ]
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "attitude_tight_build",
+      "what": "an edit of B: the pinned row's stall from 4 to 2; the build succeeds, its patch is refused",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "{S4 Y W- R- B-} FMUL V_sq, V_r0, V_r0  // r0^2: pinned by hand",
+                "new": "{S2 Y W- R- B-} FMUL V_sq, V_r0, V_r0  // r0^2: pinned by hand"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "attitude_tight",
+      "what": "the refusal: the pair, the register, what it needs, what the span gives, the fix",
+      "tool": "inline_sass",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "verify": "inline"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_SCHED"
+        },
+        {
+          "at": "/explain/deps/0/short",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/explain/headline",
+          "/explain/cause",
+          "/explain/fix",
+          "/explain/forceable",
+          "/explain/deps/0/pair",
+          "/explain/deps/0/reg",
+          "/explain/deps/0/names",
+          "/explain/deps/0/need",
+          "/explain/deps/0/pinned",
+          "/explain/deps/0/short",
+          "/explain/deps/0/producer",
+          "/explain/deps/0/consumer"
+        ]
+      }
+    },
+    {
+      "id": "attitude_override_build",
+      "what": "the fix the refusal named (S2 -> S4), and sched(conservative) in the block's binder list",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "__sass__(in(n2), out(r))",
+                "new": "__sass__(sched(conservative), in(n2), out(r))"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "attitude_override",
+      "what": "a request for mode exact meets a block that says sched(conservative): the block wins",
+      "tool": "inline_sass",
+      "args": {
+        "function": "integrate_attitude_sass",
+        "mode": "exact",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/sched/mode",
+          "equals": "conservative"
+        },
+        {
+          "at": "/sched/mode_why",
+          "equals": "block override"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/mode",
+          "/sched/mode",
+          "/sched/mode_why",
+          "/spans"
+        ]
+      }
+    },
+    {
+      "id": "attitude_restore",
+      "what": "post the file as written again: the block option and the pin are back to the lesson's text (the next section patches it)",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "chain_bind",
+      "what": "A's dry run: raw R40/R41 grow the register count; each .word row decoded, with its footprint",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fadd_chain4",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/rows/3/decoded",
+          "equals": "FADD R40, R40, R41"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/mapping",
+          "/instances/0/auto_released",
+          "/instances/0/regcount_after",
+          "/regcount",
+          "/instances/0/rows/1",
+          "/instances/0/rows/3"
+        ]
+      }
+    },
+    {
+      "id": "chain_one_mode",
+      "what": "a dry run of the whole file in the default mode: the three chains ask for exact and the integrator's block takes nvidia_mimicry, so it refuses",
+      "tool": "inline_sass",
+      "args": {
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_SYNTAX"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "sched_mode"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code"
+        ]
+      }
+    },
+    {
+      "id": "chain_patch",
+      "what": "the patch of every block in one mode, exact, asked on the request: the raw words ship as written, with the raw_words marker and what the floor audit found",
+      "tool": "inline_sass",
+      "args": {
+        "mode": "exact",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/sched/mode",
+          "equals": "exact"
+        },
+        {
+          "at": "/unverified_schedule/kind",
+          "equals": "raw_words"
+        },
+        {
+          "at": "/sched/raw_words/checked",
+          "equals": 16
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/sched/tier",
+          "/sched/raw_words",
+          "/unverified_schedule/kind",
+          "/unverified_schedule/reason",
+          "/unverified_schedule/deps/0/sentence",
+          "/unverified_schedule/deps/0/need",
+          "/unverified_schedule/deps/0/pinned",
+          "/unverified_schedule/deps/7/sentence",
+          "/unverified_schedule/deps/13/sentence",
+          "/verification",
+          "/regcount",
+          "/warnings",
+          "/spans"
+        ]
+      }
+    },
+    {
+      "id": "chain_run4",
+      "what": "A on the GPU: y and the clock difference of every lane",
+      "tool": "run",
+      "args": {
+        "function": "fadd_chain4",
+        "detail": "full",
+        "readback": "all"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/outputs/1/values",
+          "/outputs/2/values"
+        ]
+      }
+    },
+    {
+      "id": "chain_run2",
+      "what": "B: half the stall, and half the adds lost",
+      "tool": "run",
+      "args": {
+        "function": "fadd_chain2",
+        "detail": "full",
+        "readback": "all"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "fail"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/outputs/1/values",
+          "/outputs/2/values",
+          "/outputs/1/expected_verdict/n_bad",
+          "/outputs/1/expected_verdict/first_diffs"
+        ]
+      }
+    },
+    {
+      "id": "chain_run_text",
+      "what": "C, the same chain as text rows: the same y and cycles as B's words, digest for digest",
+      "tool": "run",
+      "args": {
+        "function": "fadd_chain2_text",
+        "detail": "brief",
+        "same_as": {
+          "$from": "chain_run2",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/brief/verdict"
+        ]
+      }
+    },
+    {
+      "id": "force_text_build",
+      "what": "edit C: drop sched(exact), so C's rows are scheduled in the default nvidia_mimicry (posted to the project as this file, edited)",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "__sass__(sched(exact), in(v)",
+                "new": "__sass__(in(v)"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/05_scheduling_and_force/scheduling_and_force.cu"
+        }
+      ]
+    },
+    {
+      "id": "force_text_refused",
+      "what": "C alone in nvidia_mimicry: its seven 2-cycle FADD pairs are refused; the refusal says it is forceable",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fadd_chain2_text",
+        "verify": "inline"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_SCHED"
+        },
+        {
+          "at": "/explain/forceable",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/explain/headline",
+          "/explain/cause",
+          "/explain/forceable",
+          "/explain/deps/0/need",
+          "/explain/deps/0/pinned",
+          "/explain/deps/0/short"
+        ]
+      }
+    },
+    {
+      "id": "force_text_forced",
+      "what": "force: true on the request: the same rows ship, in exact, marked forced",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fadd_chain2_text",
+        "force": true,
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/unverified_schedule/kind",
+          "equals": "forced"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/unverified_schedule/kind",
+          "/unverified_schedule/reason",
+          "/unverified_schedule/guaranteed",
+          "/unverified_schedule/refused_mode",
+          "/unverified_schedule/shipped_mode",
+          "/unverified_schedule/forced/0/code",
+          "/warnings"
+        ]
+      }
+    },
+    {
+      "id": "force_notfree_build",
+      "what": "edit C: a raw register the kernel still needs (R11 for R41)",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "__sass__(sched(exact), in(v)",
+                "new": "__sass__(in(v)"
+              },
+              {
+                "old": "__sass__(in(v), out(r), out(dt)) {\n        {S2 W- R- B-} MOV R40, $v\n        {S3 W- R- B-} MOV R41, 0x3f800000",
+                "new": "__sass__(in(v), out(r), out(dt)) {\n        {S2 W- R- B-} MOV R40, $v\n        {S3 W- R- B-} MOV R11, 0x3f800000"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/05_scheduling_and_force/scheduling_and_force.cu"
+        }
+      ]
+    },
+    {
+      "id": "force_notfree",
+      "what": "raw_register_not_free, with the registers that are free",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fadd_chain2_text",
+        "dry_run": true
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/detail/code",
+          "equals": "raw_register_not_free"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail/code",
+          "/detail/detail"
+        ]
+      }
+    },
+    {
+      "id": "force_notfree_preview",
+      "what": "force with dry_run: a preview of what the build would bypass",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fadd_chain2_text",
+        "dry_run": true,
+        "force": true
+      },
+      "expect": [
+        {
+          "at": "/unverified_schedule/preview",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/warnings",
+          "/unverified_schedule"
+        ]
+      }
+    },
+    {
+      "id": "force_block_build",
+      "what": "edit C: force as a block option, __sass__(force, ...), and no force key",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "__sass__(sched(exact), in(v)",
+                "new": "__sass__(in(v)"
+              },
+              {
+                "old": "__sass__(in(v), out(r), out(dt)) {",
+                "new": "__sass__(force, in(v), out(r), out(dt)) {"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/05_scheduling_and_force/scheduling_and_force.cu"
+        }
+      ]
+    },
+    {
+      "id": "force_block",
+      "what": "the block's own force: built, marked forced, as with the request key",
+      "tool": "inline_sass",
+      "args": {
+        "function": "fadd_chain2_text",
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/unverified_schedule/kind",
+          "equals": "forced"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/unverified_schedule/kind",
+          "/unverified_schedule/reason",
+          "/unverified_schedule/forced/0/code",
+          "/warnings"
+        ]
+      }
+    },
+    {
+      "id": "force_rebuild",
+      "what": "back to the lesson as written: this file posted back to the project, built again",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "05_inline_sass/05_scheduling_and_force/scheduling_and_force.cu"
+        }
+      ]
+    },
+    {
+      "id": "force_repatch",
+      "what": "and patch every block again, in exact, as the lesson was installed",
+      "tool": "inline_sass",
+      "args": {
+        "mode": "exact",
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ]
+    }
+  ]
+}

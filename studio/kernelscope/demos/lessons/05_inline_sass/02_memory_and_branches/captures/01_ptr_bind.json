@@ -1,0 +1,194 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "bias_residual_sass_ptr"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/instances/0/binders": {
+   "$pb": {
+    "entry_regs": null,
+    "regs": [
+     "R10",
+     "R11"
+    ],
+    "role": "in",
+    "width": 64
+   },
+   "$ph": {
+    "entry_regs": null,
+    "regs": [
+     "R6",
+     "R7"
+    ],
+    "role": "in",
+    "width": 64
+   },
+   "$px": {
+    "entry_regs": null,
+    "regs": [
+     "R2",
+     "R3"
+    ],
+    "role": "in",
+    "width": 64
+   },
+   "$py": {
+    "entry_regs": null,
+    "regs": [
+     "R4",
+     "R5"
+    ],
+    "role": "in",
+    "width": 64
+   }
+  },
+  "/instances/0/desc_materialized": true,
+  "/instances/0/desc_ur": 0,
+  "/instances/0/mapping": {
+   "$pb": "R10,R11",
+   "$ph": "R6,R7",
+   "$px": "R2,R3",
+   "$py": "R4,R5",
+   "Q_bias": "R16",
+   "Q_bias.w": "R19",
+   "Q_bias.y": "R17",
+   "Q_bias.z": "R18",
+   "Q_resid": "R8",
+   "Q_resid.w": "R11",
+   "Q_resid.y": "R9",
+   "Q_resid.z": "R10",
+   "Q_xy": "R12",
+   "Q_xy.w": "R15",
+   "Q_xy.y": "R13",
+   "Q_xy.z": "R14"
+  },
+  "/instances/0/pool_source": {
+   "Q_bias": "grown",
+   "Q_bias.w": "grown",
+   "Q_bias.y": "grown",
+   "Q_bias.z": "grown",
+   "Q_resid": "entry",
+   "Q_resid.w": "released@3",
+   "Q_resid.y": "entry",
+   "Q_resid.z": "released@3",
+   "Q_xy": "entry",
+   "Q_xy.w": "grown",
+   "Q_xy.y": "entry",
+   "Q_xy.z": "grown"
+  },
+  "/instances/0/rows": [
+   {
+    "control": null,
+    "note": "desc materialize",
+    "sass": "LDCU.64 UR0, c[0x0][0x358]",
+    "source_line": null,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "LDG.E.128 R12, desc[UR0][R2.64]",
+    "source_line": 83,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "LDG.E.128 R16, desc[UR0][R10.64]",
+    "source_line": 84,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "LDG.E.128 R8, desc[UR0][R6.64]",
+    "source_line": 85,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R12, R12, R16",
+    "source_line": 86,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R13, R13, R17",
+    "source_line": 87,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R14, R14, R18",
+    "source_line": 88,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R15, R15, R19",
+    "source_line": 89,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R8, R8, R12",
+    "source_line": 90,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R9, R9, R13",
+    "source_line": 91,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R10, R10, R14",
+    "source_line": 92,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R11, R11, R15",
+    "source_line": 93,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "STG.E.128 desc[UR0][R4.64], R12",
+    "source_line": 94,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "STG.E.128 desc[UR0][R6.64], R8",
+    "source_line": 95,
+    "source_sass": null
+   }
+  ],
+  "/regcount": {
+   "bias_residual_sass_ptr": {
+    "after": 22,
+    "before": 16
+   }
+  }
+ },
+ "step": "ptr_bind",
+ "what": "the pointer kernel's dry run: four pointers in register pairs, three quads of scratch, and the descriptor the block has to make for itself"
+}

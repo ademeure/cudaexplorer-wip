@@ -4,7 +4,8 @@ Each axis binds a producer artifact under schemas/<arch>/ to the schema this
 server serves and withholds it, with a named reason, when the binding fails
 (fail closed; only the explicit JDI preview serves stale evidence). Routes:
 /api/attest[_matrix], /api/legality[_matrix], /api/ptx_presence,
-/api/pipeline_reference. The measured census is its own module
+/api/pipeline_reference, /api/xarch_verdicts, /api/xarch_adjudication and
+/api/modifier_xarch_evidence. The measured census is its own module
 (measured.py); the arch assets and the /api/archs manifest are in assets.py.
 State lives on `app.evidence` (State below).
 """
@@ -237,7 +238,7 @@ def _legality_entry(reg: dict, vk: str) -> dict:
 
 def _legality_meta(reg: dict) -> dict:
     m = reg.get("meta") or {}
-    keep = ("arch", "gpu", "silicon")
+    keep = ("arch", "gpu", "silicon", "date", "method", "driver", "schema_sha")
     return {k: m[k] for k in keep if m.get(k) is not None}
 
 
@@ -614,6 +615,23 @@ def _legality_path(app, arch: str) -> str:
     return os.path.join(app.schemas_dir, arch, "silicon_legality.json")
 
 
+# When and how each arch's legality was measured (date, method, driver). The shipped
+# silicon_legality.json is pinned by its arch's MANIFEST.json without them, so this sidecar holds
+# them, each entry bound to the SHA-256 of the file it describes and ignored once that file changes.
+LEGALITY_EVIDENCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "legality_evidence.json")
+
+
+def _legality_evidence(path: str, arch: str) -> dict:
+    try:
+        with open(LEGALITY_EVIDENCE) as f:
+            rec = json.load(f)["archs"][arch]
+        if rec["silicon_legality_sha256"] != sha256_file(path):
+            return {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+    return {k: rec[k] for k in ("date", "method", "driver") if rec.get(k)}
+
+
 def _legality(app, arch: str) -> "dict | None":
     """The arch's legality view; None when absent, unreadable or stale. Must declare this arch and
     the 16-hex schema_sha prefix, since variant keys are schema-local. An answer that had stale
@@ -623,10 +641,13 @@ def _legality(app, arch: str) -> "dict | None":
         artifact_identity = file_identity(path)
         schema_path = app.arch_paths.get(arch)
         schema_identity = file_identity(schema_path)
+        # the sidecar's measurement words go into the answer, so a corrected or removed sidecar is a miss too
+        sidecar_identity = file_identity(LEGALITY_EVIDENCE)
         cached = app.evidence.legality.store.get(arch)
         if (cached is not None
                 and cached["artifact_identity"] == artifact_identity
                 and cached["schema_identity"] == schema_identity
+                and cached["sidecar_identity"] == sidecar_identity
                 and (cached.get("jdi") is None
                      or cached["jdi"] == _preview_allows_stale_evidence(app, arch))):
             return cached["value"] or None
@@ -662,9 +683,12 @@ def _legality(app, arch: str) -> "dict | None":
                                       "measured/tools/isacensus/legality.py", jdi):
                     value = False
                     suppress_reasons = stale_reasons
+            if value:
+                value["_meta"] = {**_legality_evidence(path, arch), **meta}
         app.evidence.legality.store[arch] = {
             "artifact_identity": artifact_identity,
             "schema_identity": schema_identity,
+            "sidecar_identity": sidecar_identity,
             "jdi": jdi,
             "stale_reasons": suppress_reasons,
             "value": _legality_index(value) if value else False,
@@ -1777,6 +1801,14 @@ def _schema_file_sha(app, arch: str) -> "str | None":
     return _file_sha(app, app.arch_paths.get(arch))
 
 
+def _served_sha(app, arch: str) -> "str | None":
+    """The sha of the schema the server answers with for arch: the primary's startup snapshot (None
+    once the file on disk has changed, since the page then indexes other bytes), else the file's."""
+    if arch == app.arch:
+        return None if _primary_schema_changed(app) else app.schema_sha256
+    return _schema_file_sha(app, arch)
+
+
 _PRIMARY_SCHEMA_CHANGED = ("primary schema changed on disk since the server "
                            "started; restart the viewer")
 
@@ -1786,6 +1818,121 @@ def _primary_schema_changed(app) -> bool:
     schema."""
     sha = _schema_file_sha(app, app.arch)
     return sha is not None and sha != app.schema_sha256
+
+
+def _unavailable(e: Exception) -> str:
+    """Why an optional evidence file is not used, without the server's paths."""
+    if isinstance(e, FileNotFoundError):
+        return "not published on this server"
+    return f"unreadable ({type(e).__name__})" if isinstance(e, OSError) else str(e)
+
+
+def api_xarch_adjudication(app, _q: str = "") -> dict:
+    """Oracle adjudication of the ISA SM Versions differences (xarch_vocab_adjudicate.py
+    --artifact); arches whose schema changed since are reported in `stale`."""
+    try:
+        identity = path_identity(os.path.join(app.schemas_dir, "xarch_adjudication.json"))
+    except OSError as e:
+        return {"available": False, "error": _unavailable(e)}
+    with app.evidence.xarch_adj_lock:
+        if identity not in app.evidence.xarch_adj:
+            try:
+                with open(os.path.join(app.schemas_dir, "xarch_adjudication.json")) as f:
+                    payload = json.load(f)
+            except (OSError, ValueError) as e:
+                return {"available": False, "error": _unavailable(e)}
+            app.evidence.xarch_adj.put(identity, payload)
+        payload = app.evidence.xarch_adj.lookup(identity)
+    meta = payload.get("_meta") if isinstance(payload, dict) else None
+    shas = (meta or {}).get("schema_sha256") or {}
+    stale = {}
+    for arch, sha in shas.items():
+        cur = _served_sha(app, arch)
+        stale[arch] = (cur is None) or (cur != sha)
+    rows, dropped = [], 0
+    for r in payload.get("rows") or []:
+        rs = r.get("schema_sha256") if isinstance(r, dict) else None
+        if not isinstance(rs, dict) or not rs:
+            dropped += 1
+            continue
+        # An absence claim binds both present and missing arches.
+        need = set(r.get("have") or []) | ({r.get("missing")} if r.get("missing") else set())
+        if not need or any(a not in rs for a in need):
+            dropped += 1
+            continue
+        fresh = True
+        for arch, sha in rs.items():
+            cur = _served_sha(app, arch)
+            if cur is None or cur != sha:
+                fresh = False
+                break
+        if fresh:
+            rows.append(r)
+        else:
+            dropped += 1
+    return {"available": True, "_meta": meta or {}, "stale": stale,
+            "rows": rows, "dropped_stale_rows": dropped}
+
+
+def api_xarch_verdicts(app, _q: str = "") -> dict:
+    """Oracle-confirmed reading of schema arch absences: a real refusal or rename vs an unprobed
+    hole."""
+    try:
+        with open(os.path.join(app.schemas_dir, "xarch_verdicts.json")) as f:
+            payload = json.load(f)
+        if not isinstance(payload, dict):
+            raise ValueError("cross-architecture verdict artifact is not an object")
+        meta = payload.get("_meta") or {}
+        if not isinstance(meta, dict) or not isinstance(meta.get("arches", []), list) \
+                or any(not isinstance(a, str) for a in meta.get("arches", [])):
+            raise ValueError("cross-architecture verdict metadata is malformed")
+        shas = meta.get("schema_sha256") or {}
+        mnemonics = payload.get("mnemonics")
+        if not isinstance(shas, dict) or not isinstance(mnemonics, dict):
+            raise ValueError("cross-architecture verdict artifact has no schema bindings")
+        required = set(meta.get("arches") or []) | set(shas)
+        for cells in mnemonics.values():
+            if not isinstance(cells, dict):
+                raise ValueError("cross-architecture verdict cells are malformed")
+            required.update(cells)
+        stale = {a: not isinstance(shas.get(a), str) or len(shas[a]) != 64
+                 or _served_sha(app, a) != shas[a] for a in sorted(required)}
+        # Cells have no per-row bindings, so any source/target change invalidates the bundle.
+        if not required or any(stale.values()):
+            return {"available": False, "stale": stale,
+                    "error": "cross-architecture verdicts do not bind the served schemas"}
+        return {**payload, "available": True}
+    except (OSError, ValueError) as e:
+        return {"available": False, "error": _unavailable(e)}
+
+
+def api_modifier_xarch_evidence(app, _q: str = "") -> dict:
+    """The published modifier witness file (schemas/modifier_xarch_evidence.json), when a deployment
+    ships one; the page then shows its unproven claims too. Without it, witnesses are checked live."""
+    try:
+        with open(os.path.join(app.schemas_dir, "modifier_xarch_evidence.json")) as f:
+            payload = json.load(f)
+        meta = payload.get("_meta") if isinstance(payload, dict) else None
+        meta = meta if isinstance(meta, dict) else {}
+        shas = meta.get("schema_sha256") if isinstance(meta.get("schema_sha256"), dict) else {}
+        if not shas or any(_served_sha(app, a) != sha for a, sha in shas.items()):
+            return {"available": False, "error": "the published modifier witnesses do not bind the served schemas"}
+        label = meta.get("publication")
+        label = label if isinstance(label, dict) else None
+        counts = {
+            field: (label or meta).get(field)
+            for field in ("verified", "rejected", "inconclusive")
+        }
+        counts.update(claims=meta.get("claims"), failed=meta.get("failed"))
+        return {
+            **payload,
+            "available": True,
+            "incomplete": meta.get("status") == "incomplete",
+            "publication": label,
+            "counts": counts,
+        }
+    except (OSError, TypeError, ValueError) as e:
+        return {"available": False, "error": _unavailable(e)}
 
 
 class State:
@@ -1805,4 +1952,6 @@ class State:
         self.ptx_presence_lock = threading.Lock()
         self.ptx_corr: dict = {}
         self.ptx_corr_kick = threading.Event()
+        self.xarch_adj = LRU(1)
+        self.xarch_adj_lock = threading.Lock()
         self.file_sha = FileMemo(1024)

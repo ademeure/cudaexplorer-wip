@@ -1,0 +1,42 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "halo_ldg"
+   },
+   "b": {
+    "function": "halo_tma"
+   },
+   "bench": {
+    "benchtime": 0.3,
+    "l2_start": "warm",
+    "launches": 32
+   },
+   "gpu_type": "RTX-PRO-6000",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 2.3289999226108193,
+  "/b/median_us": 2.1550001110881567,
+  "/gpu": {
+   "device": "RTX PRO 6000 Blackwell Server Edition",
+   "gpu_type": "RTX-PRO-6000",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": null,
+  "/timing/delta_pct": -2.29151448039346,
+  "/timing/noise_pct": 10.427215678872175,
+  "/timing/why": "the two sides do different work: img_map (only b has it); only a launch-shape difference (grid, block, shared memory, cluster) keeps the call (work: \"differs\" asks for one anyway)",
+  "/timing/why_code": "pair_work_differs"
+ },
+ "step": "halo_check_pair",
+ "what": "the TMA filter against the bounds-checked one at check, 32 chained launches a sample: both times, out held to out, and no call, because the work key counts a tensor map where the other side has a buffer"
+}

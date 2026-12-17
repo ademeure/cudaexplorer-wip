@@ -1,0 +1,511 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "comments": true,
+     "function": "row_cumsum"
+    },
+    "tool": "plan_generate"
+   },
+   "device": null,
+   "file": "01_cumsum_default.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "cumsum_default",
+   "what": "the generated default plan, every key explained: what KernelScope guesses from the signature alone"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_cumsum"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "02_cumsum_saved.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "cumsum_saved",
+   "what": "the saved plan, evaluated: each buffer's count and fill recipe, the dims, what a run will do with it"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "row_cumsum",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "03_cumsum_dry_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "cumsum_dry_run",
+   "what": "the dry run: the launch the dims expressions become, with no GPU"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "row_cumsum",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_cumsum_pass.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "cumsum_pass",
+   "what": "the run: x and y read back whole, y judged against [expected] at atol 0"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "row_cumsum",
+     "gpu_type": "L4",
+     "input": {
+      "per_buffer": {
+       "carry": {
+        "pattern": "constant",
+        "value": 999
+       }
+      }
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_cumsum_fail.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "cumsum_fail",
+   "what": "the same plan with one input changed by the request: the expected answer fails it, and says where"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_cumsum",
+     "source": "# Launch plan for row_cumsum (docs/LAUNCH_PLAN.md): y[r, :] = carry[r] + cumsum(x[r, :]).\n# Two rows of eight, small enough to write the whole answer down below.\ngrid = \"rows\"                  # one block per row: a dims expression\nblock = \"cols\"                 # one thread per element of the row\nsmem = \"cols * 4\"              # the scan's shared array, in bytes\natol = 0                       # the answer is exact: judge it bit for bit\nrtol = 0\noutputs = [\"y\"]                # y is judged; x and carry are inputs\nreadback = { x = \"rows * cols\", y = \"rows * cols\" }   # read both back whole\n\n[dims]\nrows = 2\ncols = 8\n\n[args]\nx = { fill = \"seq\", n = \"rows * cols\", wrap = \"cols\" }   # 0 1 2 .. 7, 0 1 2 .. 7\ncarry = { fill = \"const\", n = \"rows\", value = 1000 }     # every row starts at 1000\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n\n[expected]\n# 1000 + the triangular numbers c (c + 1) / 2, on both rows\ny = [1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028,\n     1000, 1001, 1003, 1006, 1010, 1015, 1021]\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "06_cumsum_short_expected.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "cumsum_short_expected",
+   "what": "a save whose [expected] holds 15 numbers for 16 outputs: refused, the old plan stays"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_cumsum",
+     "source": "# Launch plan for row_cumsum (docs/LAUNCH_PLAN.md): y[r, :] = carry[r] + cumsum(x[r, :]).\n# Two rows of eight, small enough to write the whole answer down below.\ngrid = \"rows\"                  # one block per row: a dims expression\nblock = \"cols\"                 # one thread per element of the row\nsmem = \"cols * 4\"              # the scan's shared array, in bytes\natol = 0                       # the answer is exact: judge it bit for bit\nrtol = 0\noutputs = [\"y\"]                # y is judged; x and carry are inputs\nreadback = { x = \"rows * cols\", y = \"rows * cols\" }   # read both back whole\n\n[dims]\nrows = 2\ncols = 8\n\n[args]\nx = { fill = \"seq\", n = \"rows * cols\", wrap = \"cols\", std = 2.0 }   # 0 1 2 .. 7, 0 1 2 .. 7\ncarry = { fill = \"const\", n = \"rows\", value = 1000 }     # every row starts at 1000\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n\n[expected]\n# 1000 + the triangular numbers c (c + 1) / 2, on both rows\ny = [1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028,\n     1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028]\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "07_cumsum_wrong_key.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "cumsum_wrong_key",
+   "what": "a fill given a key it does not take (std on seq): refused by name"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_softmax"
+    },
+    "tool": "plan_eval"
+   },
+   "device": null,
+   "file": "08_softmax_eval.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_eval",
+   "what": "the main plan evaluated: dims, each buffer's count and fill, the expected answer; grid, block and smem still expressions"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_softmax",
+     "plan_name": "attn"
+    },
+    "tool": "plan_eval"
+   },
+   "device": null,
+   "file": "09_softmax_eval_attn.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_eval_attn",
+   "what": "the attn plan evaluated: the same expressions over bigger dims"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_softmax",
+     "gpu_type": "L4"
+    },
+    "tool": "launch_preview"
+   },
+   "device": null,
+   "file": "10_softmax_preview.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_preview",
+   "what": "what run would launch from the main plan: the numbers, and the layer each came from"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_softmax",
+     "gpu_type": "L4",
+     "plan": "attn"
+    },
+    "tool": "launch_preview"
+   },
+   "device": null,
+   "file": "11_softmax_preview_attn.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_preview_attn",
+   "what": "what run would launch from the attn plan: 64 blocks of 1024 threads, 65536 bytes of shared memory each"
+  },
+  {
+   "call": {
+    "args": {
+     "dry_run": true,
+     "function": "row_softmax",
+     "gpu_type": "L4",
+     "id": "lessons",
+     "plan": "attn",
+     "target": "01-01_launch_plans"
+    },
+    "tool": "project_run"
+   },
+   "device": null,
+   "file": "12_softmax_project_plan.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "softmax_project_plan",
+   "what": "the same question asked of the project: project_run's dry run reads the project's copy of the attn plan"
+  },
+  {
+   "call": {
+    "args": {
+     "dims": {
+      "cols": 32768
+     },
+     "function": "row_softmax",
+     "gpu_type": "L4",
+     "plan": "attn"
+    },
+    "tool": "launch_preview"
+   },
+   "device": null,
+   "file": "13_softmax_dims_request.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_dims_request",
+   "what": "a request may not resize a plan's launch with dims: refused before anything runs"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_softmax",
+     "plan_name": "attn",
+     "source": "# The attn plan for row_softmax: the size attention meets, 64 rows of\n# scores (heads x queries), each over a 16384-token context. No [expected]:\n# the answer is a million numbers. Preview it before you run it.\ngrid = \"rows\"\nblock = \"threads\"\nsmem = \"cols * 4\"              # the whole row in shared memory\noutputs = [\"y\"]\n\n[dims]\nrows = 64\ncols = 16384\nthreads = 2048                 # 16 elements a thread\n\n[args]\nx = { fill = \"randn\", n = \"rows * cols\", std = 4.0 }   # the scores\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "14_softmax_too_many_threads.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_too_many_threads",
+   "what": "the attn plan saved with threads = 2048: refused at the save, the old plan stays"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_softmax",
+     "plan_name": "attn",
+     "source": "# The attn plan for row_softmax: the size attention meets, 64 rows of\n# scores (heads x queries), each over a 16384-token context. No [expected]:\n# the answer is a million numbers. Preview it before you run it.\ngrid = \"rows\"\nblock = \"threads\"\nsmem = \"cols * 4\"              # the whole row in shared memory\noutputs = [\"y\"]\n\n[dims]\nrows = 64\ncols = 65536\nthreads = 1024                 # 16 elements a thread\n\n[args]\nx = { fill = \"randn\", n = \"rows * cols\", std = 4.0 }   # the scores\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "15_softmax_too_much_smem.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_too_much_smem",
+   "what": "the attn plan saved with cols = 65536: 262144 bytes of shared memory, refused"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_softmax",
+     "plan_name": "attn",
+     "source": "# The attn plan for row_softmax: the size attention meets, 64 rows of\n# scores (heads x queries), each over a 16384-token context. No [expected]:\n# the answer is a million numbers. Preview it before you run it.\ngrid = \"rows\"\nblock = \"threads\"\nsmem = \"cols * 4\"              # the whole row in shared memory\noutputs = [\"y\"]\n\n[dims]\nrows = 64\ncols = 16384\nthreads = 1024                 # 16 elements a thread\n\n[args]\nx = { fill = \"randn\", n = \"rows * cols\", std = 4.0 }   # the scores\ny = { fill = \"zero\", n = \"rows * cols\" }\ncol = \"cols\"\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "16_softmax_misnamed_arg.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_misnamed_arg",
+   "what": "the attn plan saved with the scalar bound as col, not cols: the kernel has no such parameter"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "row_softmax",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_softmax_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "softmax_run",
+   "what": "the one GPU run: the launch the preview showed, judged against [expected]"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fp8_dequant"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "18_fp8_plans.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "fp8_plans",
+   "what": "the main plan, evaluated: the plans of the function, the quantized fills as recipes, dtype's note"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "fp8_dequant",
+     "gpu_type": "L4",
+     "plan": "known"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "19_fp8_known.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "fp8_known",
+   "what": "plan: \"known\": sixteen codes from the E4M3 spec, judged exactly"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "fp8_dequant",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "20_fp8_main.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "fp8_main",
+   "what": "the main plan: a random 512 x 4096 FP8 weight; no [expected], so the run only ran"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_y",
+     "path": "lessons__01-01_launch_plans_7bb89476/runs/rn_ffb6c9b514e5133156a2d816.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "21_fp8_stats.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "fp8_stats",
+   "what": "h5_stats of main's stored output: the decoded weight's std is the fill's 0.02"
+  },
+  {
+   "call": {
+    "args": {
+     "copy_from": "fp8_dequant",
+     "function": "fp8_dequant",
+     "plan_name": "uniform",
+     "source": "[args]\nq = { fill = \"e4m3_uniform\", n = \"rows * cols\", dtype = \"uint8\" }\nsexp = { fill = \"ue8m0\", n = \"ceil_div(rows, blk) * ceil_div(cols, blk)\", lo = 120, hi = 134 }\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "22_fp8_copy.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "fp8_copy",
+   "what": "a third plan, copied from main with two fills replaced: plan_name and copy_from"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "fp8_dequant",
+     "gpu_type": "L4",
+     "plan": "uniform"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "23_fp8_uniform.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "fp8_uniform",
+   "what": "plan: \"uniform\": every finite code, scales from 2^-7 to 2^7"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fp8_dequant",
+     "plan_name": "nodtype",
+     "source": "# Launch plan \"main\" for fp8_dequant (docs/LAUNCH_PLAN.md 1.3): DeepSeek-style FP8\n# weights, E4M3 codes with one power-of-two (ue8m0) scale per 128 x 128 block.\n# q and sexp are the two halves of one random quantized weight: the same seed, pair,\n# std, lo/hi and layout, so code * 2^(e - 127) is a draw of N(0, 0.02).\n# q is a const unsigned* (4 codes per load): dtype = \"uint8\" counts it in codes.\ngrid = \"(ceil_div(cols / 4, 256), rows, 1)\"\nblock = 256\nbench = { benchtime = 0.2 }\n\n[dims]\nrows = 512\ncols = 4096\nblk = 128\n\n[args]\nq = { fill = \"e4m3_randn\", n = \"rows * cols\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7 }\nsexp = { fill = \"e4m3_randn_scales\", n = \"ceil_div(rows, blk) * ceil_div(cols, blk)\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7 }\ny = { fill = \"zero\", n = \"rows * cols\" }\nrows = \"rows\"\ncols = \"cols\"\nblk = \"blk\"\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "24_fp8_no_dtype.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "fp8_no_dtype",
+   "what": "the main plan without dtype: a byte fill behind a u32 pointer is refused"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fp8_dequant",
+     "plan_name": "badpair",
+     "source": "# Launch plan \"main\" for fp8_dequant (docs/LAUNCH_PLAN.md 1.3): DeepSeek-style FP8\n# weights, E4M3 codes with one power-of-two (ue8m0) scale per 128 x 128 block.\n# q and sexp are the two halves of one random quantized weight: the same seed, pair,\n# std, lo/hi and layout, so code * 2^(e - 127) is a draw of N(0, 0.02).\n# q is a const unsigned* (4 codes per load): dtype = \"uint8\" counts it in codes.\ngrid = \"(ceil_div(cols / 4, 256), rows, 1)\"\nblock = 256\nbench = { benchtime = 0.2 }\n\n[dims]\nrows = 512\ncols = 4096\nblk = 128\n\n[args]\nq = { fill = \"e4m3_randn\", n = \"rows * cols\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7, dtype = \"uint8\" }\nsexp = { fill = \"e4m3_randn_scales\", n = \"ceil_div(cols, blk)\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7 }\ny = { fill = \"zero\", n = \"rows * cols\" }\nrows = \"rows\"\ncols = \"cols\"\nblk = \"blk\"\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "25_fp8_bad_pair.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "fp8_bad_pair",
+   "what": "a scales half that does not cover the codes' rows: the pair check refuses it"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fp8_dequant",
+     "gpu_type": "L4",
+     "plan": "nope"
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "26_fp8_no_plan.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "fp8_no_plan",
+   "what": "a plan name the function does not have: refused before anything runs"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_softmax",
+     "to": "python"
+    },
+    "tool": "plan_convert"
+   },
+   "device": null,
+   "file": "27_python_convert.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "python_convert",
+   "what": "the main plan as a python plan: the dict init_once() returns (shown, not saved)"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_softmax"
+    },
+    "tool": "plan_header"
+   },
+   "device": null,
+   "file": "28_python_header_toml.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "python_header_toml",
+   "what": "the header of a toml plan: there is none, a toml plan imports nothing"
+  },
+  {
+   "call": {
+    "args": {
+     "header": "row_shapes"
+    },
+    "tool": "plan_header"
+   },
+   "device": null,
+   "file": "29_python_header_read.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "python_header_read",
+   "what": "the shared header row_shapes, read by name: not there yet"
+  },
+  {
+   "call": {
+    "args": {
+     "header": "row_shapes",
+     "scope": "shared",
+     "source": "# row_shapes.py: one rule for every row-softmax plan's launch.\ndef softmax_state(rows, cols):\n    threads = min(1024, 32 * -(-cols // (32 * 16)))   # about 16 elements a thread\n    return {\"grid\": rows, \"block\": threads, \"smem\": cols * 4, \"outputs\": [\"y\"],\n            \"args\": {\"x\": {\"fill\": \"randn\", \"n\": rows * cols, \"std\": 4.0},\n                     \"y\": {\"fill\": \"zero\", \"n\": rows * cols}, \"cols\": cols}}\n"
+    },
+    "tool": "plan_header"
+   },
+   "device": null,
+   "file": "30_python_header_save.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "python_header_save",
+   "what": "an agent saves the header: refused, nothing written (python runs only for the local human)"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "python",
+     "function": "row_softmax",
+     "plan_name": "py",
+     "source": "HEADER = \"row_shapes\"\nimport row_shapes\n\n\ndef init_once():\n    return row_shapes.softmax_state(rows=64, cols=16384)\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "31_python_plan.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "python_plan",
+   "what": "an agent saves a python plan that imports the header: refused, the plan is not saved"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "01-01_launch_plans",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

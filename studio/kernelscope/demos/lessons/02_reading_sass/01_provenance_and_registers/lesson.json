@@ -1,0 +1,386 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "What the build costs in registers, and which source made each SASS row",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "build reply kernels[]: registers, reg_cap, stack_bytes",
+    "local_mem: arrays vs spills, dyn, top lines",
+    "live_peak and live_top",
+    "math: the fast-math default",
+    "A/B/C kernels in one file + run {bench, same_as}",
+    "the splitter and its identity proof",
+    "sass_provenance by part and by line",
+    "sass_provenance opcodes, key, rows",
+    "plain -lineinfo view",
+    "inline chains into a shared header",
+    "sass_range footer sums",
+    "live and bytes-in-flight columns",
+    "register map (artifact_slice register_map)"
+  ],
+  "hardware": [
+    "local memory: per-thread, cached like global memory",
+    "register caps from __launch_bounds__",
+    "warp shuffle (SHFL.BFLY)",
+    "the exact reciprocal's slow-path subroutine (__frcp_rn)"
+  ],
+  "steps": [
+    {
+      "id": "build",
+      "what": "the target's build reply: the identity proof and its notes, and each kernel's registers, local memory and live-register peak",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/verified",
+          "equals": true
+        },
+        {
+          "at": "/identical",
+          "equals": true
+        },
+        {
+          "at": "/kernels/0/local_mem/kind",
+          "equals": "arrays"
+        },
+        {
+          "at": "/kernels/1/local_mem",
+          "equals": "none"
+        },
+        {
+          "at": "/kernels/2/local_mem/kind",
+          "equals": "spills"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/verified",
+          "/identical",
+          "/verify_scope",
+          "/stmts_transformed",
+          "/notes",
+          "/kernels"
+        ]
+      }
+    },
+    {
+      "id": "router_spill_sass",
+      "what": "version 3's SASS: the spill store before the loop and its reload after it",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "router_v3_capped",
+        "dump_only": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "router_run_arrays",
+      "what": "version 1 timed: its outputs' digests and its time",
+      "tool": "run",
+      "args": {
+        "function": "router_v1_arrays",
+        "bench": true,
+        "detail": "brief"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "router_run_registers",
+      "what": "version 2 timed, held to version 1's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "router_v2_registers",
+        "bench": true,
+        "detail": "brief",
+        "same_as": {
+          "$from": "router_run_arrays",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "router_run_capped",
+      "what": "version 3 timed, spill and all, held to version 1's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "router_v3_capped",
+        "bench": true,
+        "detail": "brief",
+        "same_as": {
+          "$from": "router_run_arrays",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "softmax_split_source",
+      "what": "the split copy of this file the build compiled: one operation per line, each temporary commented with its sub-expression",
+      "tool": "artifact_slice",
+      "args": {
+        "fields": [
+          "files"
+        ]
+      },
+      "capture": {
+        "text": "/files/0/split_source"
+      }
+    },
+    {
+      "id": "softmax_groups",
+      "what": "the groups, by sub-expression: rows per part, direct or via inlining, and their idx spans",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "softmax_rows",
+        "rows": false,
+        "format": "text",
+        "top": 25
+      },
+      "expect": [
+        {
+          "at": "/instructions",
+          "equals": 150
+        },
+        {
+          "at": "/tail_hidden",
+          "equals": 10
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softmax_opcodes",
+      "what": "which sub-expression owns which opcodes: each row counted once, by mnemonic",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "softmax_rows",
+        "opcodes": true,
+        "format": "text",
+        "top": 25
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softmax_plain_window",
+      "what": "rows 35..50 in the plain -lineinfo view: all 16 belong to one line",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "softmax_rows",
+        "plain": true,
+        "rows": [
+          35,
+          51
+        ],
+        "format": "text",
+        "top": 3
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softmax_split_window",
+      "what": "the same rows in the split view: three sub-expressions of that line",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "softmax_rows",
+        "rows": [
+          35,
+          51
+        ],
+        "format": "text",
+        "top": 3
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softmax_inline_chain",
+      "what": "one group, warp_max(m): ten rows it owns only through inlining, each with its call chain",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "softmax_rows",
+        "key": "p:118",
+        "format": "text"
+      },
+      "expect": [
+        {
+          "at": "/groups/0/subexpr",
+          "equals": "warp_max(m)"
+        },
+        {
+          "at": "/groups/0/direct",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softmax_slow_path",
+      "what": "__frcp_rn(s) calls a subroutine; its rows, after EXIT, carry the closing brace",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "softmax_rows",
+        "rows": [
+          61,
+          90
+        ],
+        "format": "text",
+        "top": 3
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "softmax_no_group",
+      "what": "a key that names no group: the line that declares v and m made no instruction; the refusal lists the keys",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "softmax_rows",
+        "by": "line",
+        "key": "l:02_reading_sass/01_provenance_and_registers/provenance_and_registers.cu:146"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "unknown_group"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail"
+        ]
+      }
+    },
+    {
+      "id": "softmax_range",
+      "what": "the footer's sums over warp_max's ten rows, with their opcodes",
+      "tool": "sass_range",
+      "args": {
+        "function": "softmax_rows",
+        "rows": [
+          25,
+          35
+        ],
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/insns",
+          "equals": 10
+        },
+        {
+          "at": "/waits/other",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "router_live",
+      "what": "version 3's live-register and bytes-in-flight columns, one row each",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "router_v3_capped",
+        "dump_only": true,
+        "columns": [
+          "live",
+          "bif"
+        ]
+      },
+      "capture": {
+        "text": "/columns"
+      }
+    },
+    {
+      "id": "router_regmap",
+      "what": "version 3's register map: which value each register holds, with the SASS rows behind each claim",
+      "tool": "artifact_slice",
+      "args": {
+        "function": "router_v3_capped",
+        "fields": [
+          "register_map"
+        ]
+      },
+      "capture": {
+        "keep": [
+          "/functions/router_v3_capped/register_map/method",
+          "/functions/router_v3_capped/register_map/unrolled_suspects",
+          "/functions/router_v3_capped/register_map/bindings/0",
+          "/functions/router_v3_capped/register_map/bindings/31",
+          "/functions/router_v3_capped/register_map/bindings/44",
+          "/functions/router_v3_capped/register_map/bindings/64",
+          "/functions/router_v3_capped/register_map/by_register/R2",
+          "/functions/router_v3_capped/register_map/by_register/R36"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/functions/router_v3_capped/register_map/bindings/44/home",
+          "equals": "R2"
+        }
+      ]
+    }
+  ]
+}

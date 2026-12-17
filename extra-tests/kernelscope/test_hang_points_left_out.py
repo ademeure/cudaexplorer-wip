@@ -126,7 +126,7 @@ def test_the_fitter_keeps_the_waits_first_and_never_narrows_the_grid_for_a_point
 
 
 def test_a_point_the_request_named_ranks_before_every_wait():
-    rank = hang.capture._keep_rank
+    rank = hang.capture.keep_rank
     P = SimpleNamespace
     assert rank(P(kind="region", forced=True)) < rank(P(kind="mbar_wait")) < rank(P(kind="sb_wait"))
     assert rank(P(kind="bracket")) == rank(P(kind="region", pinned=True)) == -1

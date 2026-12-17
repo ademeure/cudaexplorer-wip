@@ -328,7 +328,7 @@ class _Lib:
 def line_rows(data: bytes, rela_by_offset: Optional[Mapping[int, Optional[str]]], *,
               viewer: bool = False) -> Any:
     """``[(addr, line, func)]`` as the `.nv_debug_line_sass` decoders of build_ptx_correlation and
-    corpus_disasm (or, with ``viewer``, sassforge's viewer.py) return it, REFUSED or OUTSIDE. The
+    corpus_disasm (or, with ``viewer``, the corpus generator's viewer.py) return it, REFUSED or OUTSIDE. The
     others name a row's function by ``rela_by_offset.get(offset)`` when that is not None, viewer.py
     by ``offset in rela_by_offset``."""
     data = bytes(data)
@@ -498,7 +498,7 @@ def _read_tables(buf: bytes) -> Tuple[List[tuple], List[tuple]]:
     return symbols, relocs
 
 
-#: The largest file the two file ports read: sassforge extract's cap on one ELF member
+#: The largest file the two file ports read: the corpus extractor's cap on one ELF member
 #: (DEFAULT_FALLBACK_ELF_BYTES, 512 MiB), the only size cap among their callers. A larger file is
 #: OUTSIDE, so the original answers it.
 FILE_BYTES = 512 << 20

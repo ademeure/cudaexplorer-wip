@@ -1,0 +1,975 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "What a capture costs, which mode to pick, and did the change help",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "ktime {check: true}",
+    "blockers and the read-back budget",
+    "plan_only",
+    "ktime capture_mode lifetime",
+    "lifetime against detailed: what each costs",
+    "ktime_report by_sm and occupancy accounting (tail)",
+    "ktime_query waves view",
+    "warps filter: ctas, warp_in_cta, early/late",
+    "timebase",
+    "ktime capture_mode probe",
+    "probe {events, warps_per_cta, ctas}",
+    "__mark__ in a loop",
+    "ktime_query: stamps.fire, mark_ticks, mark_steps",
+    "project_build {files}: an edit as a new version",
+    "register_mode lower-occupancy",
+    "ktime by version_id",
+    "ktime_diff (comparable, paired points, kernel cycles)",
+    "run bench timing.prev"
+  ],
+  "hardware": [
+    "one 1024-thread block per SM (sm_89: 1536 threads an SM)",
+    "the last wave (tail)",
+    "%globaltimer (1024 ns tick on the L4)",
+    "a bandwidth-bound row reduction: every tile waits in the DRAM queue",
+    "128-bit loads (LDG.E.128)",
+    "loads in flight per warp (unrolling)"
+  ],
+  "steps": [
+    {
+      "id": "gemv_check",
+      "what": "ktime {check: true} on version 1: every blocker at once, CPU only (none here), and what a build would cost",
+      "tool": "ktime",
+      "args": {
+        "check": true,
+        "function": "gemv_rows",
+        "gpu_type": "L4"
+      },
+      "expect": [
+        {
+          "at": "/blockers",
+          "equals": []
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/summary",
+          "/blockers",
+          "/facts/rows",
+          "/facts/regcount",
+          "/facts/points",
+          "/facts/registers/declared",
+          "/facts/registers/waits",
+          "/facts/readback/budget_bytes",
+          "/facts/readback/dispatch",
+          "/estimate"
+        ]
+      }
+    },
+    {
+      "id": "gemv_check_budget",
+      "what": "the same check with a 4096-byte read-back budget: the blockers it names",
+      "tool": "ktime",
+      "args": {
+        "check": true,
+        "function": "gemv_rows",
+        "gpu_type": "L4",
+        "readback_bytes": 4096
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "ktime_check_blocked"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/code",
+          "/error",
+          "/blockers"
+        ]
+      }
+    },
+    {
+      "id": "gemv_plan_only",
+      "what": "plan_only: the planner's own plan (points, registers, shards, the buffer), no build, no GPU",
+      "tool": "ktime",
+      "args": {
+        "function": "gemv_rows",
+        "plan_only": true
+      },
+      "expect": [
+        {
+          "at": "/plan/status",
+          "equals": "planned"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/plan/status",
+          "/plan/registers",
+          "/plan/loops",
+          "/plan/capture",
+          "/plan/work",
+          "/plan/confidence"
+        ]
+      }
+    },
+    {
+      "id": "pi_lifetime",
+      "what": "capture_mode lifetime: an entry and an exit clock per warp, one 16-byte store",
+      "tool": "ktime",
+      "args": {
+        "function": "mc_pi",
+        "capture_mode": "lifetime",
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/points_planned",
+          "equals": 2
+        },
+        {
+          "at": "/summary/key_metrics/warps",
+          "equals": 1888
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/counts",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/summary/key_metrics/points_planned",
+          "/summary/key_metrics/waits_planned",
+          "/summary/key_metrics/inserted_rows",
+          "/summary/key_metrics/shards",
+          "/summary/key_metrics/overhead_ratio",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "pi_by_sm",
+      "what": "one row per SM: the SM that ran two blocks ends last",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "pi_lifetime",
+          "at": "/run_id"
+        },
+        "by_sm": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "pi_report",
+      "what": "the report: warps over time and the occupancy accounting (ramp, tail, turnover)",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "pi_lifetime",
+          "at": "/run_id"
+        },
+        "buckets": 12
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "pi_waves",
+      "what": "the waves view: each wave's CTAs, SMs, start, end and lifetimes in microseconds",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "pi_lifetime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT wave, ctas, warps, sms, us(t_entry) AS start_us, us(t_exit) AS end_us, us(med_cy) AS med_us, us(max_cy) AS max_us FROM waves ORDER BY wave"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "pi_detailed",
+      "what": "the same kernel, detailed (quick), with early/late CTA groups: what the waits cost",
+      "tool": "ktime",
+      "args": {
+        "function": "mc_pi",
+        "quick": true,
+        "summary_only": true,
+        "warps": {
+          "early": 2,
+          "late": 2,
+          "unit": "cta"
+        }
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/warps",
+          "equals": 1888
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/counts",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/loops_warning",
+          "/summary/key_metrics/points_planned",
+          "/summary/key_metrics/points_left_out",
+          "/summary/key_metrics/inserted_rows",
+          "/summary/selection/warps",
+          "/summary/caveats"
+        ]
+      }
+    },
+    {
+      "id": "pi_groups",
+      "what": "which CTAs the early and late groups hold (warps.grp)",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "pi_detailed",
+          "at": "/run_id"
+        },
+        "sql": "SELECT grp, count(*) AS warps, group_concat(DISTINCT cta) AS ctas, group_concat(DISTINCT sm) AS sms, min(t_entry) AS first_entry, max(t_exit) AS last_exit FROM warps WHERE grp IS NOT NULL GROUP BY grp ORDER BY grp"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "pi_ctas",
+      "what": "warps.ctas [56, 58]: only the last three blocks are recorded",
+      "tool": "ktime",
+      "args": {
+        "function": "mc_pi",
+        "capture_mode": "lifetime",
+        "summary_only": true,
+        "warps": {
+          "ctas": [
+            56,
+            58
+          ]
+        }
+      },
+      "expect": [
+        {
+          "at": "/brief/coverage/captured",
+          "equals": 96
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/warp_lifetime_median_cy"
+        ]
+      }
+    },
+    {
+      "id": "pi_ctas_by_sm",
+      "what": "those three blocks, per SM",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "pi_ctas",
+          "at": "/run_id"
+        },
+        "by_sm": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "pi_warp_in_cta",
+      "what": "warps.warp_in_cta 0: one warp per block",
+      "tool": "ktime",
+      "args": {
+        "function": "mc_pi",
+        "capture_mode": "lifetime",
+        "summary_only": true,
+        "warps": {
+          "warp_in_cta": 0
+        }
+      },
+      "expect": [
+        {
+          "at": "/brief/coverage/captured",
+          "equals": 59
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/warp_lifetime_median_cy"
+        ]
+      }
+    },
+    {
+      "id": "pi_early_late_refused",
+      "what": "early/late groups in a lifetime capture: refused (no slot atomics)",
+      "tool": "ktime",
+      "args": {
+        "function": "mc_pi",
+        "capture_mode": "lifetime",
+        "plan_only": true,
+        "warps": {
+          "early": 2,
+          "late": 2,
+          "unit": "cta"
+        }
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "ktime_selection"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "pi_timebase_off",
+      "what": "timebase off on a detailed capture: no global timer, no common axis",
+      "tool": "ktime",
+      "args": {
+        "function": "mc_pi",
+        "quick": true,
+        "summary_only": true,
+        "timebase": "off"
+      },
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/counts",
+          "/brief/warp_lifetime_median_cy"
+        ]
+      }
+    },
+    {
+      "id": "pi_timebase_off_by_sm",
+      "what": "its per-SM table: t0 and end are blank",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "pi_timebase_off",
+          "at": "/run_id"
+        },
+        "by_sm": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "pi_lifetime_timebase_off",
+      "what": "timebase off on a lifetime capture",
+      "tool": "ktime",
+      "args": {
+        "function": "mc_pi",
+        "capture_mode": "lifetime",
+        "summary_only": true,
+        "timebase": "off"
+      },
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/warp_lifetime_median_cy"
+        ]
+      }
+    },
+    {
+      "id": "pi_lifetime_timebase_frame",
+      "what": "its frame: still one fitted offset per SM against the global timer",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "pi_lifetime_timebase_off",
+          "at": "/run_id"
+        },
+        "sql": "SELECT key, value FROM meta WHERE key IN ('capture_mode', 'clock_ghz', 'clock_source', 'axis', 'frame')"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sumsq_check_immediate",
+      "what": "every firing at the SASS level on sm_89? loops immediate is refused, and the refusal names probe",
+      "tool": "ktime",
+      "refusal": true,
+      "args": {
+        "check": true,
+        "function": "row_sumsq",
+        "points": {
+          "marks": true,
+          "kinds": [
+            "entry",
+            "exit"
+          ]
+        },
+        "loops": "immediate"
+      },
+      "expect": [
+        {
+          "at": "/blockers/0/code",
+          "equals": "ktime_arch"
+        },
+        {
+          "at": "/facts/probe/state",
+          "equals": "yes"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/blockers",
+          "/facts/probe"
+        ]
+      }
+    },
+    {
+      "id": "sumsq_detailed",
+      "what": "the default capture with the mark: every warp, but only the mark's last firing",
+      "tool": "ktime",
+      "args": {
+        "function": "row_sumsq",
+        "points": {
+          "marks": true,
+          "kinds": [
+            "entry",
+            "exit"
+          ]
+        },
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/marks_timed",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/loops_warning",
+          "/brief/coverage",
+          "/brief/overhead",
+          "/summary/key_metrics/marks"
+        ]
+      }
+    },
+    {
+      "id": "sumsq_probe",
+      "what": "capture_mode probe: the source recompiled with the mark as an event store, every firing",
+      "tool": "ktime",
+      "args": {
+        "function": "row_sumsq",
+        "capture_mode": "probe",
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ktime/probe/capped_warps",
+          "equals": 0
+        },
+        {
+          "at": "/brief/coverage/captured",
+          "equals": 256
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/overhead",
+          "/ktime/overhead",
+          "/ktime/probe/events",
+          "/ktime/probe/warps_per_cta",
+          "/ktime/probe/ctas",
+          "/ktime/probe/sites",
+          "/ktime/probe/buffer_bytes",
+          "/ktime/probe/events_recorded",
+          "/ktime/probe/capped_warps"
+        ]
+      }
+    },
+    {
+      "id": "sumsq_report",
+      "what": "the probe capture's digest: perturbed build, overhead, every firing of the mark",
+      "tool": "ktime_report",
+      "args": {
+        "function": "row_sumsq",
+        "run_id": {
+          "$from": "sumsq_probe",
+          "at": "/run_id"
+        },
+        "format": "both"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sumsq_fires",
+      "what": "stamps: warp 0's 16 firings of the mark, numbered by fire",
+      "tool": "ktime_query",
+      "args": {
+        "function": "row_sumsq",
+        "run_id": {
+          "$from": "sumsq_probe",
+          "at": "/run_id"
+        },
+        "sql": "SELECT s.fire, s.iter, s.mark, s.c0 AS at FROM stamps s JOIN points p ON p.id = s.point WHERE s.warp = 0 AND p.kind = 'mark' ORDER BY s.fire",
+        "limit": 100
+      },
+      "capture": {
+        "text": "/text"
+      },
+      "expect": [
+        {
+          "at": "/rows",
+          "equals": 16
+        }
+      ]
+    },
+    {
+      "id": "sumsq_arrivals",
+      "what": "mark_ticks: when the warps reach each tile (cycles from their entry)",
+      "tool": "ktime_query",
+      "args": {
+        "function": "row_sumsq",
+        "run_id": {
+          "$from": "sumsq_probe",
+          "at": "/run_id"
+        },
+        "sql": "SELECT fire AS tile, count(*) AS warps, median(at) AS med_at, pctl(at, 5) AS p5, pctl(at, 95) AS p95 FROM mark_ticks GROUP BY fire ORDER BY fire",
+        "limit": 100
+      },
+      "capture": {
+        "text": "/text"
+      },
+      "expect": [
+        {
+          "at": "/rows",
+          "equals": 16
+        }
+      ]
+    },
+    {
+      "id": "sumsq_per_tile",
+      "what": "mark_steps: one tile's cycles, tile by tile, over the 256 warps",
+      "tool": "ktime_query",
+      "args": {
+        "function": "row_sumsq",
+        "run_id": {
+          "$from": "sumsq_probe",
+          "at": "/run_id"
+        },
+        "sql": "SELECT to_fire AS tile, count(*) AS warps, median(cycles) AS med, pctl(cycles, 5) AS p5, pctl(cycles, 95) AS p95 FROM mark_steps GROUP BY to_fire ORDER BY to_fire",
+        "limit": 100
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sumsq_probe_8w",
+      "what": "probe {events: 32, warps_per_cta: 8, ctas: 8}: every warp of the first 8 CTAs",
+      "tool": "ktime",
+      "args": {
+        "function": "row_sumsq",
+        "capture_mode": "probe",
+        "probe": {
+          "events": 32,
+          "warps_per_cta": 8,
+          "ctas": 8
+        },
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ktime/probe/capped_warps",
+          "equals": 0
+        },
+        {
+          "at": "/brief/coverage/captured",
+          "equals": 64
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/overhead",
+          "/ktime/overhead",
+          "/ktime/probe/events",
+          "/ktime/probe/warps_per_cta",
+          "/ktime/probe/ctas",
+          "/ktime/probe/sites",
+          "/ktime/probe/buffer_bytes",
+          "/ktime/probe/events_recorded",
+          "/ktime/probe/capped_warps"
+        ]
+      }
+    },
+    {
+      "id": "sumsq_cta0",
+      "what": "the 8 warps of CTA 0: one SM, the same 16 tiles, almost the same times",
+      "tool": "ktime_query",
+      "args": {
+        "function": "row_sumsq",
+        "run_id": {
+          "$from": "sumsq_probe_8w",
+          "at": "/run_id"
+        },
+        "sql": "SELECT w.warp, w.warp_in_cta, w.sm, w.cy AS life, count(*) AS tiles, min(t.at) AS tile0_at, max(t.at) AS tile15_at FROM warps w JOIN mark_ticks t ON t.warp = w.warp WHERE w.cta = 0 GROUP BY w.warp ORDER BY w.warp"
+      },
+      "capture": {
+        "text": "/text"
+      },
+      "expect": [
+        {
+          "at": "/rows",
+          "equals": 8
+        }
+      ]
+    },
+    {
+      "id": "sumsq_events_16",
+      "what": "16 events per warp is too few (entry + 16 tiles + exit): every slice fills, and it refuses",
+      "tool": "ktime",
+      "refusal": true,
+      "args": {
+        "function": "row_sumsq",
+        "capture_mode": "probe",
+        "probe": {
+          "events": 16,
+          "warps_per_cta": 8,
+          "ctas": 8
+        },
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "ktime_selection"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/stage",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "sumsq_probe_points",
+      "what": "the SASS-level knobs do not apply to a probe: points is refused by name",
+      "tool": "ktime",
+      "refusal": true,
+      "args": {
+        "check": true,
+        "function": "row_sumsq",
+        "capture_mode": "probe",
+        "points": {
+          "marks": true
+        }
+      },
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "ktime_selection"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "gemv_v1",
+      "what": "version 1, this file as the project holds it: its version id, for the capture by version",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/verified",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "gemv_bench_v1",
+      "what": "version 1's time (the kernel's, not a warp's)",
+      "tool": "run",
+      "args": {
+        "function": "gemv_rows",
+        "bench": true
+      },
+      "capture": {
+        "keep": [
+          "/timing/median_us",
+          "/timing/cv",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "gemv_edit",
+      "what": "version 2: this file with the loop unrolled by 4, posted to the build",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "#pragma unroll 1\n    for (int j",
+                "new": "#pragma unroll 4\n    for (int j"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "04_warp_timeline/02_capture_modes/capture_modes.cu"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/version_id",
+          "/kernels/0/registers",
+          "/kernels/0/live_peak",
+          "/write_back"
+        ]
+      }
+    },
+    {
+      "id": "gemv_check_v2",
+      "what": "ktime {check: true} on version 2: more shards, wait rows with no free register",
+      "tool": "ktime",
+      "args": {
+        "check": true,
+        "function": "gemv_rows",
+        "gpu_type": "L4"
+      },
+      "capture": {
+        "keep": [
+          "/summary",
+          "/facts/regcount",
+          "/facts/points",
+          "/facts/registers/waits",
+          "/estimate/measurement_shards",
+          "/estimate/duration_shards",
+          "/estimate/build_wall_s",
+          "/estimate/planned_points",
+          "/estimate/selected_points"
+        ]
+      }
+    },
+    {
+      "id": "gemv_check_v2_lo",
+      "what": "the same with register_mode lower-occupancy: one shard",
+      "tool": "ktime",
+      "args": {
+        "check": true,
+        "function": "gemv_rows",
+        "gpu_type": "L4",
+        "register_mode": "lower-occupancy"
+      },
+      "capture": {
+        "keep": [
+          "/summary",
+          "/estimate/measurement_shards",
+          "/estimate/duration_shards",
+          "/estimate/build_wall_s",
+          "/estimate/planned_points"
+        ]
+      }
+    },
+    {
+      "id": "gemv_ktime_v2",
+      "what": "version 2 captured (lower-occupancy)",
+      "tool": "ktime",
+      "args": {
+        "function": "gemv_rows",
+        "summary_only": true,
+        "register_mode": "lower-occupancy"
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/points_measured",
+          "min": 10
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/version_id",
+          "/brief/headline",
+          "/brief/counts",
+          "/brief/warp_lifetime_median_cy",
+          "/points",
+          "/summary/caveats"
+        ]
+      }
+    },
+    {
+      "id": "gemv_ktime_v1",
+      "what": "version 1 captured again by its version_id, with the same settings",
+      "tool": "ktime",
+      "args": {
+        "function": "gemv_rows",
+        "summary_only": true,
+        "register_mode": "lower-occupancy",
+        "version_id": {
+          "$from": "gemv_v1",
+          "at": "/version_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/points_measured",
+          "min": 8
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/version_id",
+          "/brief/headline",
+          "/brief/counts",
+          "/brief/warp_lifetime_median_cy",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "gemv_diff",
+      "what": "ktime_diff: version 2 against version 1, point by point",
+      "tool": "ktime_diff",
+      "args": {
+        "function": "gemv_rows",
+        "run_id": {
+          "$from": "gemv_ktime_v2",
+          "at": "/run_id"
+        },
+        "ref_run_id": {
+          "$from": "gemv_ktime_v1",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/comparable",
+          "equals": true
+        },
+        {
+          "at": "/kernel_cycles/pct",
+          "max": -20
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/headline",
+          "/selected_by",
+          "/comparable",
+          "/differs",
+          "/paired_by",
+          "/kernel_cycles",
+          "/points",
+          "/only_a",
+          "/only_b"
+        ]
+      }
+    },
+    {
+      "id": "gemv_bench_v2",
+      "what": "version 2's time against version 1's (timing.prev)",
+      "tool": "run",
+      "args": {
+        "function": "gemv_rows",
+        "bench": true
+      },
+      "capture": {
+        "keep": [
+          "/timing/median_us",
+          "/timing/prev",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "gemv_restore",
+      "what": "this file's text posted back: the project holds version 1 again, and the build memo gives back its id",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "04_warp_timeline/02_capture_modes/capture_modes.cu"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/version_id",
+          "/memo",
+          "/write_back",
+          "/kernels/0/registers"
+        ]
+      }
+    }
+  ]
+}

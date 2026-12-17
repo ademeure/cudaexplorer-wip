@@ -1,0 +1,51 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "L4",
+   "id": "lessons",
+   "plan": {
+    "program": "sum_chain",
+    "project": "lessons",
+    "step": 1
+   }
+  },
+  "tool": "project_run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/fid": "10-01_projects_and_programs::final_sum",
+  "/inputs_note": "this run of step 1 alone starts from the program's declared fills, not from what earlier steps write: 'partial' (declared fill 'zero') is written by step 0 (10-01_projects_and_programs::partial_sums), before step 1 in program 'sum_chain'. Its time and outputs are for those fills. For the step's time on the chain's real inputs, run two programs that end one step apart and subtract their chain times",
+  "/outcome/state": "ran",
+  "/outputs/0/values": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "/outputs/1/values": [
+   0.0
+  ],
+  "/run/input/resolved": [
+   {
+    "name": "partial",
+    "param": 0,
+    "pattern": "zero"
+   },
+   {
+    "name": "total",
+    "param": 1,
+    "pattern": "zero"
+   }
+  ]
+ },
+ "step": "prog_alone",
+ "what": "step 1 (final_sum) alone, from the program's fills: partial is its declared zeros, not stage 1's sums"
+}

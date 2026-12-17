@@ -1,0 +1,24 @@
+# Launch plan for row_cumsum (docs/LAUNCH_PLAN.md): y[r, :] = carry[r] + cumsum(x[r, :]).
+# Two rows of eight, small enough to write the whole answer down below.
+grid = "rows"                  # one block per row: a dims expression
+block = "cols"                 # one thread per element of the row
+smem = "cols * 4"              # the scan's shared array, in bytes
+atol = 0                       # the answer is exact: judge it bit for bit
+rtol = 0
+outputs = ["y"]                # y is judged; x and carry are inputs
+readback = { x = "rows * cols", y = "rows * cols" }   # read both back whole
+
+[dims]
+rows = 2
+cols = 8
+
+[args]
+x = { fill = "seq", n = "rows * cols", wrap = "cols" }   # 0 1 2 .. 7, 0 1 2 .. 7
+carry = { fill = "const", n = "rows", value = 1000 }     # every row starts at 1000
+y = { fill = "zero", n = "rows * cols" }
+cols = "cols"
+
+[expected]
+# 1000 + the triangular numbers c (c + 1) / 2, on both rows
+y = [1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028,
+     1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028]

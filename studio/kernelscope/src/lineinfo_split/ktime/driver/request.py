@@ -97,6 +97,19 @@ class PlanRequest:
     # D7.1 and D17: {point row: record} of direct waits an earlier build's refusal named by their
     # held producer stamp, planned without it; recorded as stamp_dropped_rows when not empty.
     stamp_dropped: Any = None
+    # False where the plan drops its duration shard (planner._plan_refit), so the size law counts
+    # only the clock buffers that run. Not recorded: without_duration_shard records it.
+    duration: bool = True
+    # the largest automatic shared-memory ring that lets the record keep every warp, where
+    # the size law cut CTAs off a record that ring's words grew (planner._ring_cap). Not recorded:
+    # the planner derives it from the request, the read-back budget and the cubin alone, as the
+    # size law derives the CTAs it keeps.
+    ring_cap: Optional[int] = None
+    # the points left out so the record keeps every warp, where leaving them out loses less
+    # than the CTAs the size law cut (planner._points_to_leave_out), by pid. Not recorded, as
+    # ring_cap: the planner derives them from the same inputs, and the plan names each as left
+    # out.
+    leave_out: frozenset = frozenset()
     # D17 PHASE 2: the firing log's K cap and advice of plan_instrumentation's refit retry.
     log_k_cap: Optional[int] = None
     log_k_advice: str = ""

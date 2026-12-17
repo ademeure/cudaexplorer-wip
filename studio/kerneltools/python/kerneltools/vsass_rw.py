@@ -78,8 +78,8 @@ def live_synth_path(rw: Any) -> Optional[str]:
 def load_tiers(arch: str, rw: Any = None) -> Dict[str, Any]:
     """Load the learned and synth R/W tiers into ``rw`` (default: :func:`sass_rw`) for ``arch``, in
     regflow/cli.py's order and sources (SASS_RW_LEARNED; SASS_RW_SYNTH "0" disables, a path overrides).
-    Each source loads once per process; a missing table is a warning, one that refuses to load raises
-    ``TierError``.
+    Each source loads once per process; a missing table is a warning, and a synth table still installed then
+    goes with it (another arch's would answer for ``arch``); one that refuses to load raises ``TierError``.
 
     The scheduler usually installs the same synth artifact first, so the load is skipped when sass_rw says
     it is live (re-auditing it cost 10.2 s on a cold sm_120a patch). That needs an arch-derived path: under
@@ -173,6 +173,19 @@ def _load_locked(arch: str, rw: Any, rep: Dict[str, Any], t0: float) -> Dict[str
 
     # only an arch-derived path proves the arch by itself; see load_tiers
     arch_derived = not os.environ.get(rw.SYNTH_ENV)
+    if synth is None:
+        # No synth table for ``arch`` (none committed, or SASS_RW_SYNTH=0): one still installed is another arch's,
+        # or one this setting turns off, and a classify would read it. A worker forked from a parent warm on
+        # another arch held that arch's, and the binder admitted a live register (a fork's binder accepted a patch
+        # writing UR7 that the arch's own table refuses). So it goes, and the warning says so: only the analytic and
+        # learned tiers apply, as in a process that never loaded one.
+        installed = live_synth_path(rw)
+        if installed is not None or TIERS["synth"] is not None:
+            rw.clear_synth()
+            TIERS["synth"] = None
+            rep["reloaded"] = True
+            rep["warnings"].append(f"the synth R/W table {installed or 'loaded earlier'} is not {arch}'s: removed, "
+                                   f"so only the analytic + learned tiers apply")
     if synth is not None:
         already_live = (arch_derived and live_synth_path(rw) == os.path.abspath(synth))
         if already_live:

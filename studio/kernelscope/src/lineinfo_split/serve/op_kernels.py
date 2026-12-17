@@ -67,7 +67,7 @@ NOT_NAMING = {
     "diff_h5": "a NumScope input file path opened for reading, including a saved run's h5_path",
     "original": "whether a rebuild updates or restores its original source",
     "dual_copy": "the direct capture's copy policy",
-    "schedule": "what of the kernel a ktime build may change (#4482)",
+    "schedule": "what of the kernel a ktime build may change",
     "prepare": "a person id whose starting kernels workspaces queues to build",
     "kernels": "the kernels a text search reads, in its own process, holding and writing none (kernel_text_search)",
     "generation": "the build of the named kernel that the page shows (the op's name names the kernel)",

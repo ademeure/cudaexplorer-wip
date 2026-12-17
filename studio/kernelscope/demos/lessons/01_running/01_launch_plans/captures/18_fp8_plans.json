@@ -1,0 +1,84 @@
+{
+ "call": {
+  "args": {
+   "function": "fp8_dequant"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/plan_name": "main",
+  "/plans": [
+   {
+    "evaluated": true,
+    "format": "toml",
+    "hash8": "10c8303f",
+    "name": "main",
+    "path": "<path>"
+   },
+   {
+    "evaluated": true,
+    "format": "toml",
+    "hash8": "8f933d6e",
+    "name": "known",
+    "path": "<path>"
+   },
+   {
+    "evaluated": true,
+    "format": "toml",
+    "hash8": "c82b7fc6",
+    "name": "uniform",
+    "path": "<path>"
+   }
+  ],
+  "/resolved/args/0": {
+   "count": 2097152,
+   "elem": "u8",
+   "elem_override": true,
+   "fill": {
+    "block": 128,
+    "cols": 4096,
+    "hi": 116,
+    "lo": 114,
+    "pair": 1,
+    "pattern": "e4m3_randn",
+    "seed": 7,
+    "std": 0.02
+   },
+   "fill_digest": "blake3:a1adf351dfa19ee05bcf1171d7101e5e9a02926e1714eaaf29c874b0dfb9d036",
+   "kind": "buffer",
+   "name": "q",
+   "param": 0,
+   "role": "input",
+   "sig_elem": "u32"
+  },
+  "/resolved/args/1": {
+   "count": 128,
+   "elem": "u8",
+   "fill": {
+    "block": 128,
+    "cols": 4096,
+    "hi": 116,
+    "lo": 114,
+    "pair": 1,
+    "pattern": "e4m3_randn_scales",
+    "seed": 7,
+    "std": 0.02
+   },
+   "fill_digest": "blake3:20d39dfb4b066baf547d491ae77b7883ec8dc889abb55609dc5a673f7e2958ac",
+   "kind": "buffer",
+   "name": "sexp",
+   "param": 1,
+   "role": "input"
+  },
+  "/resolved/notes": [
+   "args['q']: dtype uint8 binds this const unsigned int * buffer as u8 elements (the signature's type is u32)",
+   "q (const unsigned int *): n counts u8 elements, 4 per unsigned int: n = 2097152 is 524288 unsigned int",
+   "y (float4 *): n counts f32 elements, 4 per float4: n = 2097152 is 524288 float4"
+  ]
+ },
+ "step": "fp8_plans",
+ "what": "the main plan, evaluated: the plans of the function, the quantized fills as recipes, dtype's note"
+}

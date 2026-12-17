@@ -1,0 +1,54 @@
+{
+ "call": {
+  "args": {
+   "detail": "standard",
+   "function": "xent_naive",
+   "gpu_type": "L4",
+   "plan": "drifted"
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/expected_verdict/outputs/loss/inf": {
+   "actual": 9,
+   "expected": 0
+  },
+  "/expected_verdict/outputs/loss/n_bad": 16,
+  "/expected_verdict/outputs/loss/nan": {
+   "actual": 7,
+   "expected": 0,
+   "mismatch": 7
+  },
+  "/expected_verdict/outputs/loss/nonfinite_mismatch": 16,
+  "/outcome": {
+   "differ": 1,
+   "n": 3,
+   "sampled": 0,
+   "state": "fail",
+   "worst": {
+    "abs": 0.0,
+    "name": "loss"
+   }
+  },
+  "/outputs/2/values": [
+   "Infinity",
+   "NaN",
+   "NaN",
+   "NaN",
+   "NaN",
+   "Infinity",
+   "NaN",
+   "Infinity",
+   {
+    "$more": 8,
+    "offset": 8,
+    "path": "/outputs/2/values"
+   }
+  ]
+ },
+ "step": "naive_drifted",
+ "what": "drifted logits (plan @drifted): the naive loss is NaN or Inf in every row"
+}

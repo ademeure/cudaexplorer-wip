@@ -1,0 +1,27 @@
+# Launch plan for absmax_scale_coop: the same floats as absmax_scale.toml, in
+# a cooperative launch of one 1024-thread block per SM (grid = "num_sms"),
+# covered by grid-stride loops. A run remembers the last shape it used, so
+# name the one you want:
+#   full is the 262144 floats above;
+#   fits is the 32768 floats of absmax_scale's fits shape, with the same seed
+#   and so the same bytes.
+grid = "num_sms"
+block = 1024
+cooperative = true
+readback = { y = 64 }
+
+[dims]
+n = 262144
+
+[args]
+x = { fill = "randn", n = "n", seed = 1 }
+partial = { fill = "zero", n = 1024 }           # one max per block, with room for 1024 blocks
+arrived = { fill = "zero", n = 1 }
+y = { fill = "zero", n = "n" }
+n = "n"
+
+[shapes.full]
+n = 262144
+
+[shapes.fits]
+n = 32768

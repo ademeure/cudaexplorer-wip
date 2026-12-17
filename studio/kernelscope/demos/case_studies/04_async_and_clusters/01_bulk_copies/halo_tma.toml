@@ -1,0 +1,36 @@
+# Launch plan for halo_tma (docs/LAUNCH_PLAN.md): the same filter as halo_ldg,
+# with the image read through a tensor map (section 1.7). The kernel has no
+# pointer to the image, so [buffers] declares img, with the same fill as
+# halo_ldg's img. img_map describes it: 2-D, W x H floats, rows W * 4 bytes
+# apart, a 72 x 10 box. KernelBox encodes the map against img's buffer at
+# launch.
+#   check (the default shape): 1024 x 256; every output is read back.
+#   big: 8192 x 8192, 256 MB each way.
+grid = "(W / 64, H / 8, 1)"
+block = [64, 8, 1]
+atol = 0
+rtol = 0
+readback = { out = 262144 }
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[buffers]
+img = { dtype = "float32", fill = "randn", n = "W * H", seed = 5 }
+
+[dims]
+W = 1024
+H = 256
+
+[args]
+img_map = { tensor_map = "img", dtype = "float32", global_dim = ["W", "H"], global_strides = ["W * 4"], box_dim = [72, 10] }
+w = { fill = "randn", n = 9, seed = 7 }
+out = { fill = "zero", n = "W * H" }
+W = "W"
+H = "H"
+
+[shapes.check]
+W = 1024
+
+[shapes.big]
+W = 8192
+H = 8192

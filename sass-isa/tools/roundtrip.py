@@ -8,7 +8,9 @@ them back reassembles the IC, so a reconstruction failure is always a harness
 or schema bug. The interesting number is the residual size after removing bits
 that are constant per variant: the bits the schema does not model but that vary.
 
-For a command-line example, see docs/assembler.md and tests/tools.py.
+The command line (roundtrip_cli.py) turns a kernel's words into editable text and back,
+assembles plain SASS files with predicted control words, and checks words against nvdisasm:
+`python3 sass-isa/tools/roundtrip.py <schema.json> --help`. docs/assembler.md has examples.
 """
 from __future__ import annotations
 
@@ -22,9 +24,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 if __name__ == "__main__":
-    print("This module is a library. See docs/assembler.md and run python3 tests/tools.py "
-          "from the checkout root after building the tools.")
-    raise SystemExit(0 if sys.argv[1:] in (["--help"], ["-h"]) else 2)
+    # roundtrip_cli imports this file as `roundtrip`, which must be this module, not a second copy
+    sys.modules.setdefault("roundtrip", sys.modules[__name__])
 
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -505,3 +506,8 @@ class Codec:
         return {"ic": ic_to_hex(ic), "legal": gold is not None,
                 "nvdisasm": gold, "schema": sass,
                 "matches": gold is not None and norm(sass) == norm(gold)}
+
+
+if __name__ == "__main__":
+    import roundtrip_cli
+    raise SystemExit(roundtrip_cli.main(sys.argv))

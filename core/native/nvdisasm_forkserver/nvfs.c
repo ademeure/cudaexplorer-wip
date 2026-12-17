@@ -130,7 +130,7 @@ static int read_request(int fd, char *line) {
 
 // explicit transport/infra failure — the client must go cold, never cache this.
 // MSG_NOSIGNAL: a client that hung up before its answer took the on-demand
-// parent down with SIGPIPE (Opus, nvfs-idle review), and the daemon with it.
+// parent down with SIGPIPE, and the daemon with it.
 static int write_all_fd(int fd, const char *buf, size_t len) {
     size_t off = 0;
     while (off < len) {

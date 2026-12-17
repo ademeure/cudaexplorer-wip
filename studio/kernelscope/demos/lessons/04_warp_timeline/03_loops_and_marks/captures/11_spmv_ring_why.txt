@@ -1,0 +1,7 @@
+# why: the auto ring size, and the warps it wrapped on
+# ktime_query {"function": "csr_spmv", "run_id": "rn_77f7fc09e6834faf528b436d", "sql": "SELECT code, text FROM warnings WHERE code IN ('ring_size', 'ring_wrapped')"}
+# recorded 2026-10-16 (sm_120a build)
+
+code	text
+ring_size	ring size auto: 2048 B per warp: the largest ring that keeps 6 resident CTA(s) per SM (8 warp(s) per CTA, 18432 B allocated of 102400 B per CTA, 131072 B per SM); 4096 B lowers the resident CTAs per S
+ring_wrapped	the shared-memory ring wrapped on 18 of 256 warp(s): keeps the first 32 and latest 32 batches per warp; 2..16 middle batches were overwritten. Per-warp dropped_range identifies the missing batch seque

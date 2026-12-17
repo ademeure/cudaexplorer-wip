@@ -9,7 +9,7 @@ file it writes, its materialized source or tree and the inline-SASS pre-pass's p
 renames a new inode into place, so a stamp that no longer matches means someone else wrote the file
 since, an undo back to the same bytes included. A change of mtime alone counts as a save too, such as
 a touch, a restore of times or a sync tool: the check stays strict and fails closed, and the refusal
-asks for the file's current text (the maintainer's ruling on the reported case). The build checks its stamps under the
+asks for the file's current text. The build checks its stamps under the
 source lock before the pre-pass writes over a file (inline_sass_build.inline_sass_prepass), before it parks a
 phased build (recompile_phased._pending_marker) and before it persists anything
 (recompile_persist.persist_artifact). A stamp that moved refuses the build with

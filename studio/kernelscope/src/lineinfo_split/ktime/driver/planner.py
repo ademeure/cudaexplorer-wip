@@ -45,7 +45,7 @@ from .. import regplan as regplan_mod
 from ...regsite import spill as spill_mod
 from ...regsite.sites import retaddr_proofs
 from ..model import (LATENCY_DEFAULT, LOOP_IMMEDIATE, LOOP_LAST, LOOP_RING, META_WORDS,
-                     RING_LOOP_MODES, RING_SCOPE_DEFAULT, RING_STORAGE_DEFAULT,
+                     RING_LOOP_MODES, RING_MIN_BYTES, RING_SCOPE_DEFAULT, RING_STORAGE_DEFAULT,
                      RING_STORAGE_GLOBAL, KtimeError, dedupe_warnings,
                      direct_ur_capture, global_ring_plans_on, ring_plans_on, schema_ports,
                      slot0_offset)
@@ -61,8 +61,9 @@ from .reglimits import (_block_ceiling, register_cap_note, _growth_launchable, _
                         _planned_ids, refuse_unlaunchable, _register_candidates, launch_waves,
                         waves_note)
 from .request import PlanRequest, resolve_request
-from .sizelaw import (_copy_exits, _direct_size_of, _resolve_warp_mode, direct_log_k_fit,
-                      direct_refit_advice)
+from .sizelaw import (_copy_exits, _direct_size_of, _resolve_warp_mode, buffer_shapes,
+                      direct_log_k_fit, direct_refit_advice, holds_every_warp, running_shards,
+                      warp_slot_count)
 from .shardplan import spill_facts_of
 from .trial import TrialContext, plan_trial
 from .validate import (direct_ur_for, validate_log_k, validate_log_overflow, validate_loops,
@@ -398,9 +399,21 @@ def _after_retry(exc: KtimeError, again: KtimeError) -> KtimeError:
 
 def _plan_refit(cubin: bytes, function: str, arch: str, grid, block, workdir,
                 request: PlanRequest, duration: bool) -> InstrumentationPlan:
-    """One plan of ``request``, without its duration shard when ``duration`` is False."""
+    """One plan of ``request``, without its duration shard when ``duration`` is False. The size
+    law sizes the record then for the buffers that run, so the dropped shard holds no share of
+    the clock room (``PlanRequest.duration``)."""
+    request = dataclasses.replace(request, duration=duration)
+    started = time.monotonic()
+
+    def once(req):
+        p = _plan_once(cubin, function, arch, grid, block, workdir, req)
+        if not duration:
+            # dropped before the refit weighs it, so the after-plan check counts the buffers
+            # that run
+            without_duration_shard(p)
+        return p
     try:
-        plan = _plan_once(cubin, function, arch, grid, block, workdir, request)
+        plan = once(request)
     except KtimeError as exc:
         # D17 PHASE 2: the log's K is sized before the record's other words are known; a
         # record the budget then refuses plans once more with the K that fits. A K the
@@ -408,12 +421,347 @@ def _plan_refit(cubin: bytes, function: str, arch: str, grid, block, workdir,
         cap = direct_log_k_fit(exc) if request.log_k_asked is None else None
         if cap is None:
             raise
-        plan = _plan_once(cubin, function, arch, grid, block, workdir,
-                          dataclasses.replace(request, log_k_cap=cap,
-                                              log_k_advice=direct_refit_advice(exc)))
-    if not duration:
-        without_duration_shard(plan)
+        plan = once(dataclasses.replace(request, log_k_cap=cap,
+                                        log_k_advice=direct_refit_advice(exc)))
+    spent = time.monotonic() - started
+    ring_cap = _ring_cap(plan, request)
+    if ring_cap is not None:
+        # THE RING BY THE RECORD: a smaller automatic ring keeps every warp where its words
+        # made the size law cut CTAs; the ring loses old stamps, never the newest (D14)
+        capped_req = dataclasses.replace(request, ring_cap=ring_cap)
+        taken = _second_plan(plan, request, spent,
+                             f"trying a {ring_cap} B ring so the record keeps every warp",
+                             lambda: once(capped_req))
+        if taken is not plan:
+            plan, request = taken, capped_req
+    left = _points_to_leave_out(plan, request)
+    if left:
+        # where the size law still cuts CTAs, leave points out in Hang's order instead, but only
+        # where that loses less of the points than the cut loses of the warps, so a cut of a few
+        # warps keeps every point
+        first = plan
+        plan = _second_plan(first, request, spent,
+                            f"leaving {len(left)} point(s) out so the record keeps every warp",
+                            lambda: once(dataclasses.replace(request, leave_out=left)), left)
+        if plan is not first:
+            _note_left_out(plan, first, left)
+            if ((first.budget or {}).get("search") or {}).get("refit_open"):
+                # the ring refit was left open: a longer search may keep every warp with a
+                # smaller ring and every point, so the memo keeps this plan no more than the
+                # first
+                _mark_cut_short(plan)
     return plan
+
+
+def _second_plan(plan: "InstrumentationPlan", request: PlanRequest, spent: float, why: str,
+                 make, left_out: frozenset = frozenset()) -> "InstrumentationPlan":
+    """``make()``'s plan where it is better than ``plan`` (_capped_keeps, the points in
+    ``left_out`` aside), else ``plan``. The first plan stands unless the second is better; a
+    refusal or a deadline of the second search leaves it too (a
+    finished plan is never lost to the retry). Skipped where too little time is left
+    (_second_search_deadline). A skip, a deadline or a tool failure there (noted as transient,
+    operation_budget.ToolFailure), or a second search the time left cut short, marks ``plan``
+    so, since a retry with more time may take the second plan, and the memo keeps neither. A
+    refusal is the same on every retry. A second plan taken without the runner's count (a preview, a check) is marked
+    too, so the run counts it again."""
+    deadline = _second_search_deadline(spent)
+    if deadline is False:
+        _mark_cut_short(plan)
+        return plan
+    try:
+        with budget_clock.scope(deadline=deadline), stages.prefixed(why):
+            second = make()
+    except budget_clock.ToolFailure:
+        _mark_cut_short(plan)
+        return plan
+    except KtimeError:
+        return plan
+    if _capped_keeps(plan, second, request, left_out):
+        if not preflight_mod.after_plan_installed():
+            _mark_cut_short(second)
+        return second
+    if _cut_short(second) and not _cut_short(plan):
+        _mark_cut_short(plan)
+    return plan
+
+
+def _points_to_leave_out(plan: "InstrumentationPlan", request: PlanRequest
+                         ) -> Optional[frozenset]:
+    """The pids of the points to leave out so the record keeps every
+    warp, where the size law cut CTAs off ``plan``'s; None where it cut none, or where leaving
+    them out loses as large a share of the measured points (the entry and EXITs aside, which
+    every record keeps) as the cut loses of the warps, or more (a cut of a few warps keeps every
+    point: on a 163,840-warp megakernel the cut lost 4 % of the warps, and one point of its few
+    was more). So the points between the entry and the EXITs are never all left out.
+
+    The order is Hang's (hang.capture.KEEP_FIRST) read backwards: the plain points first, then
+    the other waits, then the mbarrier waits and barriers, each from the last row; never a point
+    the request named, an anchor, the entry, an EXIT, a wait a bracket or SASS block starts on,
+    or a ring's point, whose words are not the record's clock words. How many: each measured
+    shard past the largest aligned words per warp with which the record holds every warp
+    (_every_warp) loses points until the words they free (_stamp_words) cover the whole step, as
+    if its record filled its slot, the most it can need. The plan made without them is the truth
+    (_capped_keeps). Not on a plan with a global ring, whose bytes _every_warp does not count,
+    nor under an SM filter, where which warps the cut loses is known only when the run places
+    the CTAs."""
+    if (request.direct or request.timed_copy is not None or not _cut_ctas(plan)
+            or plan.selection_policy.warps.smids is not None
+            or any((sr := getattr(s, "smem_ring", None)) is not None and sr.is_global
+                   for s in plan.shards)
+            or any(q.ring is not None for s in plan.shards for q in s.planned)):
+        return None
+    sel = plan.selection_policy
+    asked = warp_slot_count(plan.grid, plan.block, dataclasses.replace(sel.warps, ctas=None))
+    kept = warp_slot_count(plan.grid, plan.block, sel.warps)
+    shards = [s for s in plan.shards if not s.duration]
+    measured = _between_ids(shards)
+    if not shards or not measured or kept >= asked:
+        return None
+    align = epi_mod.SLOT_ALIGN_WORDS
+    target = max(s.words_per_warp for s in shards) - align
+
+    def capped_at(t):
+        return lambda s: s.words_per_warp if s.duration else min(s.words_per_warp, t)
+    while target > 0 and not _every_warp(plan, request, capped_at(target)):
+        target -= align
+    if target <= 0:
+        return None
+    # a wait on a bracket's or SASS block's first row hosts it: its record names the wait
+    hosts = {q.point.span[0] for s in shards for q in s.planned
+             if getattr(q.point, "span", None) is not None
+             and (getattr(q.point, "bracket", None) or getattr(q.point, "sass_block", None))}
+    left = set()
+    for s in shards:
+        need = s.words_per_warp - target
+        borrowed = _borrowed_homes(s.planned)
+        for q in sorted((q for q in s.planned if _may_leave_out(q, hosts)), key=_leave_order):
+            if need <= 0:
+                break
+            left.add(q.point.pid)
+            need -= _stamp_words(q, borrowed)
+        if need > 0:
+            return None             # not enough points to leave out: the cut stays
+    if len(left) * asked >= (asked - kept) * len(measured):
+        return None                 # the points lost are as large a share as the warps cut
+    return frozenset(left)
+
+
+def _between_ids(shards) -> set:
+    """The pids ``shards`` plan between the entry and the EXITs: the points the share rule of
+    _points_to_leave_out weighs, since every record keeps the entry and the EXITs."""
+    return {q.point.pid for s in shards for q in s.planned
+            if q.point.kind not in ("entry", "exit")}
+
+
+def _may_leave_out(q, hosts=frozenset()) -> bool:
+    """May the planner leave the planned point ``q`` out (_points_to_leave_out)? Not a wait on
+    a row in ``hosts``, the first rows of the brackets and SASS blocks, whose records name the
+    wait whether or not they share its arrival stamp. Not a point with a sample in the
+    shared-memory ring, whose words are the ring's (a plan with a global ring leaves nothing
+    out)."""
+    p = q.point
+    return (hang.capture.keep_rank(p) >= 0 and p.kind not in ("entry", "exit")
+            and not getattr(p, "anchor", False) and p.row not in hosts
+            and not getattr(q, "smem_ring", None))
+
+
+def _leave_order(q) -> tuple:
+    """The order points are left out in: Hang's keep order backwards, the last row first."""
+    return (-hang.capture.keep_rank(q.point), -q.point.row, -q.point.pid)
+
+
+def _borrowed_homes(planned) -> list:
+    """The homes the points of one shard (``planned``) borrow from another point: a shared
+    capture's stamp, pre or producer stamp (``stamp_shared``, ``pre_shared``, ``prod_shared``,
+    as model.point_homes reads them), and a chained wait's pre stamp, which is its predecessor's
+    stamp (D4)."""
+    out = []
+    for q in planned:
+        if getattr(q, "stamp_shared", False):
+            out.append(q.home)
+        if getattr(q, "pre_shared", False) or getattr(q, "chain_pre", None) is not None:
+            out.append(q.home_pre)
+        if getattr(q, "prod_shared", False):
+            out.append(getattr(q, "home_prod", None))
+    return [h for h in out if h is not None]
+
+
+def _stamp_words(q, borrowed=()) -> int:
+    """The fewest clock words planned point ``q`` frees in its shard's record when it is left
+    out: each of its stamp, pre stamp and producer stamp that it owns and no other point
+    borrows (``borrowed``, _borrowed_homes), since a borrower left in keeps the word."""
+    own = [q.home if not getattr(q, "stamp_shared", False) else None,
+           q.home_pre if not getattr(q, "pre_shared", False)
+           and getattr(q, "chain_pre", None) is None else None,
+           getattr(q, "home_prod", None) if not getattr(q, "prod_shared", False) else None]
+    return sum(1 for h in own if h is not None and not any(h is b or h == b for b in borrowed))
+
+
+def _note_left_out(plan: "InstrumentationPlan", first: "InstrumentationPlan",
+                   left: frozenset) -> None:
+    """Name the points ``plan`` left out so its record keeps every warp (_points_to_leave_out):
+    a left-out record for each (``budget["left_out"]``, which the capture shows as omitted) and
+    a warning with the counts and what stamps every point."""
+    sel = first.selection_policy
+    asked = warp_slot_count(first.grid, first.block, dataclasses.replace(sel.warps, ctas=None))
+    kept = warp_slot_count(first.grid, first.block, sel.warps)
+    n_all = len(_between_ids([s for s in first.shards if not s.duration]))
+    why = (f"left out so the record keeps every one of the capture's {asked} warps, where with "
+           f"it the read-back budget held {kept}; a larger readback_bytes (up to the read-back "
+           f"ceiling) or a warps.ctas range stamps it")
+    points = {q.point.pid: q.point for s in first.shards for q in s.planned}
+    if isinstance(plan.budget, dict):
+        omitted = plan.budget.setdefault("left_out", [])
+        omitted.extend({"pid": pid, "row": points[pid].row, "pc": points[pid].pc,
+                        "kind": points[pid].kind, "why": why}
+                       for pid in sorted(left) if pid in points)
+        # the selection shares the budget's list where the shard planner installed it, and a
+        # plan of every warp and the default points has none: install it, so the run's counts
+        # (report_counts, ktime_coverage) name them too
+        selection = getattr(plan, "selection", None)
+        if isinstance(selection, dict) and "left_out" not in selection:
+            selection["left_out"] = omitted
+    # the second plan decoded without them, so its selected points are the first plan's again,
+    # in their order: the capture counts them selected and lists each as omitted
+    mine = {q.pid: q for q in plan.all_points}
+    before = {q.pid for q in first.all_points}
+    plan.all_points = ([mine.get(q.pid, q) for q in first.all_points
+                        if q.pid in mine or q.pid in left]
+                       + [q for q in plan.all_points if q.pid not in before])
+    # warning_codes' warp_points_budget pattern reads its first sentence
+    plan.warnings.append(
+        f"the capture's {asked} warps would be cut to {kept} by the read-back budget, so the "
+        f"record keeps every warp with {n_all - len(left)} of the {n_all} points between the "
+        f"entry and the EXITs (the named points, then the mbarrier waits and barriers first): "
+        f"{len(left)} {'point is' if len(left) == 1 else 'points are'} not stamped, a smaller "
+        f"share of the points than the {asked - kept} warps were of the warps. Fix: a larger "
+        f"readback_bytes, where every warp's whole record fits the read-back ceiling, or a "
+        f"warps.ctas range stamps every point")
+
+
+def _second_search_deadline(spent: float):
+    """The deadline of a refit's second search (a smaller ring, points left out: _second_plan),
+    which plans the whole function again in about the ``spent`` seconds the first took: None
+    without a deadline, False where too little
+    is left, else halfway to the run's own. So the build and the run keep half the time left, and
+    a second search that runs long stops there, leaving the first plan. It runs only where its
+    half holds twice the first search and the 30 s the entry timer's comparison needs (exitkit),
+    so the time left shapes its choices as it shaped the first's (a deadline of one first search
+    skipped that comparison every time). Nothing at plan time knows what the build will take, so
+    this is a rule of thumb."""
+    from .exitkit import _ENTRY_TIMER_CHECK_MIN_S
+    end = budget_clock.current()
+    if end is None:
+        return None
+    now = time.monotonic()
+    if end - now < 2 * (2 * spent + _ENTRY_TIMER_CHECK_MIN_S):
+        return False
+    return now + (end - now) / 2
+
+
+def _cut_short(plan: "InstrumentationPlan") -> bool:
+    """Was ``plan``'s search cut by the deadline or shaped by the time left
+    (``memo.search_cut_short``)?"""
+    from ..memo import search_cut_short
+    return search_cut_short((plan.budget or {}).get("search"))
+
+
+def _mark_cut_short(plan: "InstrumentationPlan") -> None:
+    """Mark ``plan``'s search shaped by the time left (``budget_shaped``), so the memo keeps
+    neither it nor its build, and its ring refit open (``refit_open``), so the check calls its
+    dispatch refusal one that may happen: a retry with more time, or a run that counts the
+    dispatch, may plan another ring."""
+    if isinstance(plan.budget, dict):
+        search = plan.budget.setdefault("search", {})
+        search["budget_shaped"] = True
+        search["refit_open"] = True
+
+
+def _after_plan_holds(plan: "InstrumentationPlan") -> bool:
+    """Does the build's after-plan check (``preflight.after_plan``: the runner's own count of the
+    dispatch, beside the outputs as each budget reads them) take ``plan``? True where the caller
+    installed none."""
+    try:
+        preflight_mod.run_after_plan(plan)
+    except (KtimeError, budget_clock.ToolFailure):
+        return False
+    return True
+
+
+def _cut_ctas(plan: "InstrumentationPlan") -> bool:
+    """Did the size law keep only the first CTAs of a plain request: no CTA range and no group
+    of its own (a group's launch-order fallback keeps a tail beside its head)? The plan records
+    the warps the request asked for, not the law's cut."""
+    if plan.selection_policy.warps.ctas is None:
+        return False
+    asked = plan.request.get("warps") or {}
+    return not any(k in asked for k in ("ctas", "early", "late", "max_warps"))
+
+
+def _every_warp(plan: "InstrumentationPlan", request: PlanRequest, words) -> bool:
+    """Does ``plan``'s record, at ``words(shard)`` words per warp, hold every warp the request
+    asked for (``sizelaw.holds_every_warp``)?"""
+    sel = plan.selection_policy
+    asked = dataclasses.replace(sel, warps=dataclasses.replace(sel.warps, ctas=None))
+    shapes = [(4 * words(s), 0) for s in running_shards(plan.shards, request.duration)]
+    return holds_every_warp(asked, plan.grid, plan.block, max(words(s) for s in plan.shards),
+                            shapes, dual=request.dual is not None)
+
+
+def _capped_keeps(first: "InstrumentationPlan", capped: "InstrumentationPlan",
+                  request: PlanRequest, left_out: frozenset = frozenset()) -> bool:
+    """Is ``capped`` the better plan: its own size law cut no CTAs and every warp is held,
+    every point ``first`` planned is planned too (those in ``left_out`` aside) and every one its
+    ring kept is still in the ring, it needs no more measurement shards, its search was cut
+    short only where the first's was (a second search with less time left may stop early or
+    skip a comparison the first made), and the build's after-plan check takes it (the runner's own count: a packed output that comes back inline under the ceiling
+    is in it, which the size law's outputs count is not)?"""
+    def measured(p):
+        return [s for s in p.shards if not s.duration]
+
+    def ringed(p):
+        return {q.point.pid for s in p.shards for q in s.planned if getattr(q, "smem_ring", None)}
+    return (not _cut_ctas(capped)
+            and _every_warp(capped, request, lambda s: s.words_per_warp)
+            and _planned_ids(measured(capped)) >= _planned_ids(measured(first)) - left_out
+            and ringed(capped) >= ringed(first) - left_out
+            and len(measured(capped)) <= len(measured(first))
+            and (not _cut_short(capped) or _cut_short(first))
+            and _after_plan_holds(capped))
+
+
+def _ring_cap(plan: "InstrumentationPlan", request: PlanRequest) -> Optional[int]:
+    """The largest automatic shared-memory ring with which the record holds every warp,
+    where the size law cut CTAs off ``plan``'s; None where it cut none, the ring is the request's
+    or no ring grew the record (a global ring sizes by the budget itself, a drained one keeps only
+    its head words), or no ring from half the plan's down to the smallest holds every warp.
+
+    The probe is the size law's own test (``sizelaw.holds_every_warp``) on the plan's buffers,
+    each ring copy's words taken off (twice in the "control" copy mode, which keeps a shadow): a
+    ring's words are its bytes / 4, so a power-of-two ring of at least RING_MIN_BYTES moves whole
+    slot groups and the words stay exact. The capped plan is the truth (``_capped_keeps``)."""
+    if request.direct or request.ring_bytes is not None or request.timed_copy is not None:
+        return None             # a block range (D20) times its own CTAs: no cut of the law's
+    # an automatic ring copied at EXIT first: the cheapest test, and the one a plan without any
+    # ring fails before its record is read
+    rings = {id(s): sr for s in plan.shards
+             if (sr := getattr(s, "smem_ring", None)) is not None and getattr(sr, "auto", False)
+             and not sr.is_global and sr.drain is None}
+    if not rings or not _cut_ctas(plan):
+        return None
+    if any(q.ring is not None for s in plan.shards for q in s.planned):
+        return None             # loops 'immediate' stores at the grid slot and never narrows
+    size = max(sr.bytes for sr in rings.values()) // 2
+    while size >= RING_MIN_BYTES:
+        def words(s, size=size):
+            sr = rings.get(id(s))
+            if sr is None or sr.bytes <= size:
+                return s.words_per_warp
+            return s.words_per_warp - (2 if sr.copy_mode == "control" else 1) * (sr.bytes - size) // 4
+        if _every_warp(plan, request, words):
+            return size
+        size //= 2
+    return None
 
 
 def _drain_misfit(plan: "InstrumentationPlan", pool_slots: Optional[int] = None
@@ -526,6 +874,10 @@ def _decode(cubin: bytes, function: str, arch: str, workdir, req: PlanRequest):
         lo, hi = req.dual["copy_rows"]
         pp.points = [q for q in pp.points if q.kind == "entry"
                      or (lo <= q.row < hi and all(lo <= r < hi for r in (q.span or ())))]
+    if req.leave_out:
+        # the points left out so the record keeps every warp (_points_to_leave_out), which
+        # the plan names as left out (_note_left_out)
+        pp.points = [q for q in pp.points if q.pid not in req.leave_out]
     facts = pp.facts
     if req.max_registers is not None:
         if type(facts.regcount) is not int or facts.regcount < 3:
@@ -730,8 +1082,7 @@ class _Search:
                     f"exit ({_head(exc)}), so the capture is planned without it")
             except KtimeError as again:
                 # D8 THE ENTRY SCRATCH: the retry starts from this timed search, so its
-                # register refusal reaches the gate
-                # when the untimed search refuses alike
+                # register refusal reaches the gate when the untimed search refuses alike
                 if (again.code == exc.code == "ktime_loop_immediate_budget"
                         and loopmodes.entry_scratch_may_seat(exc.detail)):
                     again.detail = dict(again.detail or {}, ring_registers_short=True)
@@ -880,7 +1231,13 @@ class _Search:
                                   immediate=any(q.ring is not None for s in shards
                                                 for q in s.planned),
                                   direct=req.direct, direct_log_k=req.log_k, dual=dual,
-                                  direct_size=direct_size, buffers=len(shards))
+                                  direct_size=direct_size,
+                                  # the buffers that run (a dropped duration shard holds no
+                                  # share); the probe takes the timer's words off every one, or
+                                  # it sizes by the timer's shares and can miss a replan that
+                                  # keeps every warp
+                                  shapes=[(max(4, w - 4 * less), r) for w, r in
+                                          buffer_shapes(running_shards(shards, req.duration))])
 
     def without_timer(self, why: str) -> dict:
         """The whole search again with the entry timer off for ``why``."""
@@ -908,7 +1265,7 @@ class _Search:
             counters_mod.size_record(out, len(ctx.counter_points))
         # A request ending in counted mode: the kit's two extra registers are this candidate's
         # budget, so plan and build agree.
-        if _ends_counted(req.sel, ctx.grid, ctx.block, ctx.arch, out):
+        if _ends_counted(req.sel, ctx.grid, ctx.block, ctx.arch, out, duration=req.duration):
             out["kit_strict"] = _counted_kit_check(out, arch=ctx.arch, desc_bank=ctx.desc_bank)
         return out
 

@@ -1,0 +1,88 @@
+# B's marker build around the block and the switch: the marker loop, then acts[g] loaded and dispatched through LDC c[0x2] + BRX
+# sass_provenance {"format": "text", "function": "bias_act_sass", "rows": [43, 66], "top": 8}
+# recorded 2026-11-28 (sm_120a build)
+
+SASS provenance of bias_act_sass: 244 instructions, grouped by sub-expression (by part); rows idx 43..65
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's sub-expression; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+12 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 29, the 8 largest:
+     108  l:05_inline_sass/07_calls_and_arches/calls_and_arches.cu:101  calls_and_arches.cu:101  direct 108, via inlining 0  | }
+      74  p:62  calls_and_arches.cu:100  direct 0, via inlining 74  | activation(h, acts[g])
+      26  l:05_inline_sass/07_calls_and_arches/calls_and_arches.cu:67  calls_and_arches.cu:67  direct 26, via inlining 0  | case 2: return h / (1.f + expf(-h)); // the IEEE divide: FCHK, then a C…
+      25  l:05_inline_sass/07_calls_and_arches/calls_and_arches.cu:66  calls_and_arches.cu:66  direct 25, via inlining 0  | case 1: return 0.5f * h * (1.f + tanhf(0.7978845608f * (h + 0.044715f *…
+      24  p:41  calls_and_arches.cu:91  direct 24, via inlining 0  | i % cols
+      13  p:0  calls_and_arches.cu:64  direct 13, via inlining 0  | code
+       7  l:05_inline_sass/07_calls_and_arches/calls_and_arches.cu:95  calls_and_arches.cu:95  direct 7, via inlining 0  | FADD V_sum, $v, $b
+       6  l:05_inline_sass/07_calls_and_arches/calls_and_arches.cu:94  calls_and_arches.cu:94  direct 0, via inlining 6  | __sass__(in(v), in(b), in(s), out(h)) {
+
+instructions:
+  [43] 0x02b0  S2R R0, SR_EQMASK
+      calls_and_arches.cu:95[1/7]*
+      | FADD V_sum, $v, $b
+  [44] 0x02c0  UMOV UR4, URZ
+      calls_and_arches.cu:95[2/7]*
+      | FADD V_sum, $v, $b
+  [45] 0x02d0  ISETP.NE.U32.AND P0, PT, R0, RZ, PT
+      calls_and_arches.cu:95[3/7]*
+      | FADD V_sum, $v, $b
+  [46] 0x02e0  MOV R0, RZ
+      calls_and_arches.cu:94[1/6] › calls_and_arches.cu:94[1/3]*
+      = auto __is0_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [47] 0x02f0  STS [UR4+0x1], RZ
+      calls_and_arches.cu:95[4/7]*
+      | FADD V_sum, $v, $b
+  [48] 0x0300  STS [UR4+0x5], R2
+      calls_and_arches.cu:94[2/6] › calls_and_arches.cu:94[1/1]*
+      = auto __is0_ref_0in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [49] 0x0310  @P0 LDS R0, [UR4+0x11]
+      calls_and_arches.cu:94[3/6] › calls_and_arches.cu:94[2/3]*
+      = auto __is0_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [50] 0x0320  STS [UR4+0x9], R6
+      calls_and_arches.cu:94[4/6] › calls_and_arches.cu:94[1/1]*
+      = auto __is0_ref_1in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [51] 0x0330  STS [UR4+0xd], R8
+      calls_and_arches.cu:94[5/6] › calls_and_arches.cu:94[1/1]*
+      = auto __is0_ref_2in = [](int off, auto& v) { auto t = v; using T = decltype(t); if constexpr (sizeof…
+  [52] 0x0340  STS [UR4+0x15], R0
+      calls_and_arches.cu:94[6/6] › calls_and_arches.cu:94[3/3]*
+      = auto __is0_ref_3out = [](int lo, int eo, unsigned lm, auto& v) { using T = __typeof__(v); if conste…
+  [53] 0x0350  CS2UR.32 UR5, SR_CLOCKLO
+      calls_and_arches.cu:95[5/7]*
+      | FADD V_sum, $v, $b
+  [54] 0x0360  ULOP3.LUT UP0, URZ, UR5, 0x3, URZ, 0xc0, !UPT
+      calls_and_arches.cu:95[6/7]*
+      | FADD V_sum, $v, $b
+  [55] 0x0370  BRA.U UP0, `(.L_x_8)
+      calls_and_arches.cu:95[7/7]*
+      | FADD V_sum, $v, $b
+  [56] 0x0380  LDC.64 R2, c[0x0][0x398]
+      calls_and_arches.cu:100[1/3]*
+      = acts[g]
+  [57] 0x0390  IMAD.WIDE.U32 R2, R5, 0x4, R2
+      calls_and_arches.cu:100[2/3]*
+      = acts[g]
+  [58] 0x03a0  LDG.E.CONSTANT R2, desc[UR6][R2.64]
+      calls_and_arches.cu:100[3/3]*
+      = acts[g]
+  [59] 0x03b0  ISETP.GT.AND P0, PT, R2, 0x1, PT
+      calls_and_arches.cu:100[1/74] › calls_and_arches.cu:64[1/13]*
+      = code
+  [60] 0x03c0  @P0 BRA `(.L_x_9)
+      calls_and_arches.cu:100[2/74] › calls_and_arches.cu:64[2/13]*
+      = code
+  [61] 0x03d0  VIMNMX.U32 R2, R2, 0x2, PT
+      calls_and_arches.cu:100[3/74] › calls_and_arches.cu:64[3/13]*
+      = code
+  [62] 0x03e0  IMAD.SHL.U32 R5, R2, 0x4, RZ
+      calls_and_arches.cu:100[4/74] › calls_and_arches.cu:64[4/13]*
+      = code
+  [63] 0x03f0  LDC R2, c[0x2][R5]
+      calls_and_arches.cu:100[5/74] › calls_and_arches.cu:64[5/13]*
+      = code
+  [64] 0x0400  SHF.R.S32.HI R3, RZ, 0x1f, R2
+      calls_and_arches.cu:100[6/74] › calls_and_arches.cu:64[6/13]*
+      = code
+  [65] 0x0410  BRX R2 -0x420
+      calls_and_arches.cu:100[7/74] › calls_and_arches.cu:64[7/13]*
+      = code

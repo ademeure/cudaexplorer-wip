@@ -757,7 +757,7 @@
     return lead.join("") + chart + legend +
       (notes.length ? notes.map((n) => `<div class="se-note tm-pw-note">${esc(n)}</div>`).join("") : "") + tables;
   }
-  // The phased timing audit's results (analysis/agent_audit/phased_timing/README.md, M3c) are RTX PRO 6000's: the
+  // The phased timing audit's results are RTX PRO 6000's: the
   // driver window it fitted on that GPU, and its per-interval power result at 50 ms intervals, each quoted only there.
   function auditNote(r, trs, sides) {
     const gpu = String((((r && r.execution) || (sides && r && (r[sides[0][1]] || {}).execution) || {}).gpu || {}).device_name || "");

@@ -1,0 +1,156 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "The L4's tensor cores: one HMMA's latency, and four formats' rates",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "HMMA, QMMA and IMMA rows in a __sass__ block: register groups as tiles (QV, DV), .ROW and .COL",
+    "CS2R SRZ: zeroing a pair of a scratch group",
+    "a NOP the scheduler adds: a wait longer than a stall field holds",
+    "plan [expected] on a counter of wrong threads, plan [sweep] over warps per SM, sweep {bench}",
+    "run {detail: full, readback: all} of a small output"
+  ],
+  "hardware": [
+    "HMMA and QMMA on sm_89 are fixed latency (the stall is the wait); IMMA is scoreboarded",
+    "the latency of a dependent HMMA.16816.F32",
+    "fp16, fp8 and int8 tensor rates on the L4, measured against the datasheet",
+    "the L4's tensor peak from first principles: operations a cycle x SMs x clock",
+    "Little's law for tensor cores: independent accumulator tiles a warp"
+  ],
+  "steps": [
+    {
+      "id": "patch",
+      "what": "both blocks patched and proved",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/verification",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "chain_sass",
+      "what": "hmma_chain's loop: a NOP after each dependent HMMA, because the wait is longer than a stall field holds",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "hmma_chain",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "chain_run",
+      "what": "hmma_chain with one warp per scheduler: 131072.0 on every thread",
+      "tool": "run",
+      "args": {
+        "function": "hmma_chain",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "chain_cycles",
+      "what": "what every warp of hmma_chain read on its clock, for 1024 passes",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "chain_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_cycles",
+        "bins": 4
+      },
+      "capture": {
+        "keep": [
+          "/numel",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "chain_sweep",
+      "what": "hmma_chain at 1 to 16 warps an SM, one dispatch, each point timed",
+      "tool": "sweep",
+      "args": {
+        "function": "hmma_chain",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "rates_sass",
+      "what": "tensor_rates' four loops with their control words: S8, S11, and scoreboards on IMMA",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "tensor_rates",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "rates_run",
+      "what": "the four formats' cycle counts, one warp per scheduler",
+      "tool": "run",
+      "args": {
+        "function": "tensor_rates",
+        "detail": "full",
+        "readback": "all"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outputs/0/values"
+        ]
+      }
+    }
+  ]
+}

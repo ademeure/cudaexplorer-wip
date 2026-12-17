@@ -45,8 +45,8 @@ def _parse_sched_spec(spec):
 
 def _sched_engine(mode):
     """The Scheduler mode a preset spelling runs; ValueError for an unknown one, or for a lowering:
-    such words sit below NVIDIA's contract and need a below_contract label (owner ruling,
-    KNOWN_DEFECTS D147) that assembled bytes cannot carry."""
+    such words sit below NVIDIA's contract and need a below_contract label that
+    assembled bytes cannot carry."""
     spec = sched_presets.parse(mode, where="--sched")
     if spec.lowerings:
         raise ValueError(f"--sched {mode}: some of its reads sit below NVIDIA's contract, and "

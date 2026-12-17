@@ -80,9 +80,25 @@ def _version_verdict(desc: dict, data: bytes) -> Optional[dict]:
     return verdict if not sha or sha == verdict["sha256"] else None
 
 
+def plain_unverified_line(line) -> bool:
+    """The store's line for bytes its lookup gave no reason about: ``unverified``, or since the line
+    carries explain()'s reason, ``unverified, because ...`` (kerneltools verdict.BECAUSE). A store's own
+    reason (a record under other tools, a full or unreadable store) and the fallbacks for a store that
+    fails come in parentheses, and kinds after a colon. The page mirrors this (outputpane_insass.js)."""
+    return line in (None, "unverified") or str(line).startswith("unverified, because ")
+
+
+#: describe()'s line for bytes verified under other tools or settings than the ones running now
+OTHER_TOOLS_LINE = "unverified (verified under other tools or settings)"
+
+
 def _missing(verdict):
-    """Only an empty verdict store permits another record to turn unverified into verified."""
-    return (verdict["state"] == "unverified" and verdict.get("line") == "unverified"
+    """Only an empty verdict store permits another record to turn unverified into verified: a lookup
+    (every record key present, which the fallbacks for a store that fails lack) that found no record,
+    no kinds and no verified record under other tools. A full store holds nothing about the bytes
+    either. The line's reason is never read."""
+    return (verdict["state"] == "unverified" and "written" in verdict
+            and verdict.get("line") != OTHER_TOOLS_LINE
             and not any(verdict.get(k) for k in ("kinds", "error", "record", "written", "audit")))
 
 
@@ -140,7 +156,7 @@ def cubin_verdict(data: bytes, *, unverified_schedule=None) -> dict:
         sha = hashlib.sha256(data).hexdigest()
         return {"state": state, "sha256": sha, "guaranteed": False,
                 "line": line + " (no kerneltools here: no verdict store)",
-                "header": f"{state}; sha256={sha}",
+                "header": f"{state}; sha256={sha}; why=no kerneltools here: no verdict store",
                 "why": "kerneltools is not installed here, so there is no verdict store "
                        "to say whether these bytes are verified",
                 "next": ("Inspect the instructions and controls. Install kerneltools beside CUDA "
@@ -169,13 +185,11 @@ def cubin_verdict(data: bytes, *, unverified_schedule=None) -> dict:
         # a store that fails reads unverified, and so does a libidwalk that cannot walk the
         # verifier's trees, its text naming the fix (in the header too, escaped as headers are)
         sha = hashlib.sha256(data).hexdigest()
-        header = f"{state}; sha256={sha}"
         if isinstance(e, Unusable):
             _log_once(str(e))
-            header = se.verdict_header({"state": state, "sha256": sha, "why": str(e)})
         return {"state": state, "sha256": sha, "guaranteed": False,
                 "line": line + " (verdict store: %s)" % e,
-                "header": header,
+                "header": se.verdict_header({"state": state, "sha256": sha, "why": "verdict store: %s" % e}),
                 **se.verdict_explain({"state": "unverified", "kinds": marker},
                                      why="the verdict store could not be read: %s" % e)}
 

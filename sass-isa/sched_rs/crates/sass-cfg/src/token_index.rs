@@ -1,4 +1,4 @@
-//! Shared completion-token & mbarrier helpers for `sass-verify` and `sass-sched` (`#6047` #2, #3, #4).
+//! Shared completion-token & mbarrier helpers for `sass-verify` and `sass-sched`.
 //!
 //! Mirrors Python `sass-isa/tools/stall/barrier_rules.py` (`MBAR_ROOTS`, `syncs_init_token_waiter`,
 //! `token_drained_inline`, `token_index_pin`, and CFG-path `token_index_allowed` / `_le_conflict`)

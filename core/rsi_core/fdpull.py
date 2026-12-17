@@ -39,7 +39,6 @@ import socket
 import struct
 import threading
 import time
-from multiprocessing import reduction
 from typing import Optional
 
 _NR_PIDFD_OPEN, _NR_PIDFD_GETFD = 434, 438          # x86_64 and every newer arch
@@ -315,20 +314,31 @@ def _on_taker(pid: int, named) -> list:
 
 
 def send_handle(conn, fd: int, destination_pid: int) -> None:
-    """multiprocessing.reduction.send_handle, by the pull when it is on."""
-    if not _on:
-        with room_to_pass():
-            return reduction.send_handle(conn, fd, destination_pid)
+    """multiprocessing.reduction.send_handle, by the pull when it is on. Without the pull, the
+    descriptor goes over the socket in multiprocessing's message, but with no answer byte on any
+    system. multiprocessing waits for one on macOS, and that byte shares the connection with the
+    op's own messages: a worker that sent a message first had it read as a wrong answer, and both
+    ends then failed. macOS keeps a descriptor in flight valid after the sender closes its copy."""
     with socket.fromfd(conn.fileno(), socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-        send(sock, [fd])
+        if _on:
+            return send(sock, [fd])
+        with room_to_pass():
+            socket.send_fds(sock, [b"\x01"], [fd])
 
 
 def recv_handle(conn) -> int:
-    """multiprocessing.reduction.recv_handle, by the pull when it is on."""
-    if not _on:
-        return reduction.recv_handle(conn)
+    """multiprocessing.reduction.recv_handle, by the pull when it is on (see send_handle)."""
     with socket.fromfd(conn.fileno(), socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-        return recv(sock, 1)[0]
+        if _on:
+            return recv(sock, 1)[0]
+        msg, fds, flags, _ = socket.recv_fds(sock, 1, 1)
+    if not msg and not fds:
+        raise EOFError
+    if len(fds) != 1 or flags & socket.MSG_CTRUNC:
+        for fd in fds:
+            os.close(fd)
+        raise RuntimeError(f"received {len(fds)} descriptors where one was sent")
+    return fds[0]
 
 
 def send_fds_checked(sock: socket.socket, payload, fds) -> int:

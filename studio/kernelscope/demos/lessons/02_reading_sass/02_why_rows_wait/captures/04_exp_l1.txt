@@ -1,0 +1,31 @@
+# the SM Latency Model's one-warp walk at the arch's default global load, its measured L1 hit
+# sass_pipe {"function": "exp2_poly"}
+# recorded 2026-12-14 (sm_120a build)
+
+sass_pipe lessons__02-02_why_rows_wait_b0849650 exp2_poly sm_120a: 32 rows, calibration measured, mem_cycles 36 (default: sm_120a L1 hit, CONFIRMED), warps 1
+legend: [idx] is 0-based (the UI's # is idx + 1). t: issue cycle of the one-warp straight-line walk (model, not a measurement); >=t a lower bound, - no cycle. unit/pipe: the lane the walk holds / the pipe the catalog names, one word when they agree (? unknown). why(setter): start | gap(prev row) | sb<k>(the row that set scoreboard k) | unit(the row holding the unit) | bank(the row holding the collector) | ctl(control-flow cost). stall: the control word (y: the warp yields). bank: conflict cycles of the row's reads, h a reuse hit, ? unknown (never 0). flags: est an estimate, class-est t rests on a class-table estimate, unit? no known unit for the form, rel? its barrier release is not measured, waits-rel? waits on such a release, wait-too-soon a wait issued too soon after its barrier's setter (silicon does not honour it), never-runs padding after an unguarded EXIT / BRA, guard-off its guard is off for every active lane, below-contract a read below NVIDIA's contract, below-observed below our silicon's observed value (a lower bound, not the contract).
+cols: [idx] t unit/pipe why(setter) stall bank flags sass
+tail: the 9 rows of the dead trap and NOP pad at the end are hidden, as the SASS pane hides them
+[0] 0 adu start 1 0 -  LDC R1, c[0x0][0x37c]
+[1] 1 lsu gap(0) 7 0 -  S2R R0, SR_TID.X
+[2] 8 adu gap(1) 1 0 -  S2UR UR4, SR_CTAID.X
+[3] 9 misc/control gap(2) 7 0 -  LDCU UR5, c[0x0][0x390]
+[4] 16 adu gap(3) 2 0 -  LDC R7, c[0x0][0x360]
+[5] 44 fmaheavy sb0(2) 5y 0 -  IMAD R7, R7, UR4, R0
+[6] 49 fmaheavy/alu gap(5) 13y 0 -  ISETP.GE.AND P0, PT, R7, UR5, PT
+[7] 62 cbu gap(6) 5 0 -  @P0 EXIT
+[8] 67 adu gap(7) 1 0 -  LDC.64 R2, c[0x0][0x380]
+[9] 68 misc/control gap(8) 1 0 -  LDCU.64 UR4, c[0x0][0x358]
+[10] 69 fmaheavy/fma gap(9) 6y 0 -  HFMA2 R9, -RZ, RZ, 0.64111328125, -6.9200992584228515625e-05
+[11] 75 adu gap(10) 1 0 -  LDC.64 R4, c[0x0][0x388]
+[12] 93 fmaheavy sb0(8) 6y 0 -  IMAD.WIDE R2, R7, 0x4, R2
+[13] 101 lsu gap(12) 1 0 -  LDG.E.CONSTANT R2, desc[UR4][R2.64]
+[14] 102 fmaheavy gap(13) 4y 0 -  IMAD.WIDE R4, R7, 0x4, R4
+[15] 137 fma sb3(13) 4y 0 -  FFMA R9, R2, R9, 0.0013333557872101664543
+[16] 141 fma gap(15) 4y 0 -  FFMA R9, R2, R9, 0.009618128649890422821
+[17] 145 fma gap(16) 4y 0 -  FFMA R9, R2, R9, 0.055504109710454940796
+[18] 149 fma gap(17) 4y 0 -  FFMA R9, R2, R9, 0.24022650718688964844
+[19] 153 fma gap(18) 4y 0 -  FFMA R9, R2, R9, 0.69314718246459960938
+[20] 157 fma gap(19) 5y 0 -  FFMA R9, R2, R9, 1
+[21] 162 lsu gap(20) 1 0 -  STG.E desc[UR4][R4.64], R9
+[22] 163 cbu gap(21) 5 0 -  EXIT

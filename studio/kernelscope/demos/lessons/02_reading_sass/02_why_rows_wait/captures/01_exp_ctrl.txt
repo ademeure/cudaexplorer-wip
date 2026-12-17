@@ -1,0 +1,37 @@
+# the model's input: each row's control word (stall, the scoreboard the load sets, the one the first FFMA waits on)
+# sass_textedit {"ctrl": {"spans": true}, "dump_only": true, "function": "exp2_poly"}
+# recorded 2026-12-14 (sm_120a build)
+
+[0x0] {S1 W- R- B-} LDC R1, c[0x0][0x37c];
+[0x10] {S7 W0 R- B-} S2R R0, SR_TID.X;
+[0x20] {S1 W0 R- B-} S2UR UR4, SR_CTAID.X;
+[0x30] {S7 W1 R- B-} LDCU UR5, c[0x0][0x390];
+[0x40] {S2 W0 R- B-} LDC R7, c[0x0][0x360];
+[0x50] {S5 Y W- R- B0} IMAD R7, R7, UR4, R0;
+[0x60] {S13 Y W- R- B1} ISETP.GE.AND P0, PT, R7, UR5, PT;
+[0x70] {S5 W- R- B-} @P0 EXIT;
+[0x80] {S1 W0 R- B-} LDC.64 R2, c[0x0][0x380];
+[0x90] {S1 W1 R- B-} LDCU.64 UR4, c[0x0][0x358];
+[0xa0] {S6 Y W- R- B-} HFMA2 R9, -RZ, RZ, 0.64111328125, -6.9200992584228515625e-05;
+[0xb0] {S1 W2 R- B-} LDC.64 R4, c[0x0][0x388];
+[0xc0] {S6 Y W- R- B0} IMAD.WIDE R2, R7, 0x4, R2;
+[0xd0] {S1 W3 R- B1} LDG.E.CONSTANT R2, desc[UR4][R2.64];
+[0xe0] {S4 Y W- R- B2} IMAD.WIDE R4, R7, 0x4, R4;
+[0xf0] {S4 Y W- R- B3} FFMA R9, R2, R9, 0.0013333557872101664543;
+[0x100] {S4 Y W- R- B-} FFMA R9, R2, R9, 0.009618128649890422821;
+[0x110] {S4 Y W- R- B-} FFMA R9, R2, R9, 0.055504109710454940796;
+[0x120] {S4 Y W- R- B-} FFMA R9, R2, R9, 0.24022650718688964844;
+[0x130] {S4 Y W- R- B-} FFMA R9, R2, R9, 0.69314718246459960938;
+[0x140] {S5 Y W- R- B-} FFMA R9, R2, R9, 1;
+[0x150] {S1 W- R- B-} STG.E desc[UR4][R4.64], R9;
+[0x160] {S5 W- R- B-} EXIT;
+L_0170:
+[0x170] {S0 Y W- R- B-} BRA L_0170;
+[0x180] {S0 Y W- R- B-} NOP;
+[0x190] {S0 Y W- R- B-} NOP;
+[0x1a0] {S0 Y W- R- B-} NOP;
+[0x1b0] {S0 Y W- R- B-} NOP;
+[0x1c0] {S0 Y W- R- B-} NOP;
+[0x1d0] {S0 Y W- R- B-} NOP;
+[0x1e0] {S0 Y W- R- B-} NOP;
+[0x1f0] {S0 Y W- R- B-} NOP;

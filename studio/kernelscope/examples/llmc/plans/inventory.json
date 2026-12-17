@@ -1,0 +1,5271 @@
+{
+ "schema": "llmc-plans-inventory@1",
+ "note": "the kernels a serve's project_build lists for each target; gen_plans.py --inventory URL rewrites it",
+ "projects": {
+  "llmc-dev-cuda": {
+   "adamw": {
+    "entries": [
+     {
+      "kernel": "adamw_kernel1",
+      "template_args": [],
+      "symbol": "_Z13adamw_kernel1PfPKfS_S_lfffffff",
+      "params": [
+       [
+        "params_memory",
+        "float*"
+       ],
+       [
+        "grads_memory",
+        "float const*"
+       ],
+       [
+        "m_memory",
+        "float*"
+       ],
+       [
+        "v_memory",
+        "float*"
+       ],
+       [
+        "num_parameters",
+        "long"
+       ],
+       [
+        "learning_rate",
+        "float"
+       ],
+       [
+        "beta1",
+        "float"
+       ],
+       [
+        "beta2",
+        "float"
+       ],
+       [
+        "beta1_correction",
+        "float"
+       ],
+       [
+        "beta2_correction",
+        "float"
+       ],
+       [
+        "eps",
+        "float"
+       ],
+       [
+        "weight_decay",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "adamw_kernel2",
+      "template_args": [],
+      "symbol": "_Z13adamw_kernel2PfPKfS_S_lfffffff",
+      "params": [
+       [
+        "params_memory",
+        "float*"
+       ],
+       [
+        "grads_memory",
+        "float const*"
+       ],
+       [
+        "m_memory",
+        "float*"
+       ],
+       [
+        "v_memory",
+        "float*"
+       ],
+       [
+        "num_parameters",
+        "long"
+       ],
+       [
+        "learning_rate",
+        "float"
+       ],
+       [
+        "beta1",
+        "float"
+       ],
+       [
+        "beta2",
+        "float"
+       ],
+       [
+        "beta1_correction",
+        "float"
+       ],
+       [
+        "beta2_correction",
+        "float"
+       ],
+       [
+        "eps",
+        "float"
+       ],
+       [
+        "weight_decay",
+        "float"
+       ]
+      ]
+     }
+    ]
+   },
+   "attention_backward": {
+    "entries": [
+     {
+      "kernel": "permute_kernel",
+      "template_args": [],
+      "symbol": "_Z14permute_kernelPfS_S_PKfiiii",
+      "params": [
+       [
+        "q",
+        "float*"
+       ],
+       [
+        "k",
+        "float*"
+       ],
+       [
+        "v",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "permute_kernel_backward",
+      "template_args": [],
+      "symbol": "_Z23permute_kernel_backwardPfPKfS1_S1_iiii",
+      "params": [
+       [
+        "dinp",
+        "float*"
+       ],
+       [
+        "dq",
+        "float const*"
+       ],
+       [
+        "dk",
+        "float const*"
+       ],
+       [
+        "dv",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel1",
+      "template_args": [],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel1PfPKfS1_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel2",
+      "template_args": [],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel2PfPKfS1_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel3",
+      "template_args": [],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel3PfPKfS1_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel4",
+      "template_args": [],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel4PfPKfS1_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel5",
+      "template_args": [],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel5PfPKfS1_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel6",
+      "template_args": [
+       "1024"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi1024EEvPfPKfS2_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel6",
+      "template_args": [
+       "128"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi128EEvPfPKfS2_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel6",
+      "template_args": [
+       "256"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi256EEvPfPKfS2_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel6",
+      "template_args": [
+       "32"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi32EEvPfPKfS2_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel6",
+      "template_args": [
+       "512"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi512EEvPfPKfS2_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel6",
+      "template_args": [
+       "64"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel6ILi64EEvPfPKfS2_iiii",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel7",
+      "template_args": [
+       "1024"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi1024EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel7",
+      "template_args": [
+       "128"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi128EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel7",
+      "template_args": [
+       "256"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi256EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel7",
+      "template_args": [
+       "32"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi32EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel7",
+      "template_args": [
+       "512"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi512EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel7",
+      "template_args": [
+       "64"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel7ILi64EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel8",
+      "template_args": [
+       "1024"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi1024EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel8",
+      "template_args": [
+       "128"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi128EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel8",
+      "template_args": [
+       "256"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi256EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel8",
+      "template_args": [
+       "32"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi32EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel8",
+      "template_args": [
+       "512"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi512EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_kernel8",
+      "template_args": [
+       "64"
+      ],
+      "symbol": "_Z39softmax_autoregressive_backward_kernel8ILi64EEvPfPKfS2_iiif",
+      "params": [
+       [
+        "dpreatt",
+        "float*"
+       ],
+       [
+        "datt",
+        "float const*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_kernel5",
+      "template_args": [],
+      "symbol": "_Z23softmax_forward_kernel5PffPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inv_temperature",
+        "float"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "unpermute_kernel",
+      "template_args": [],
+      "symbol": "_Z16unpermute_kernelPKfPfiiii",
+      "params": [
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "unpermute_kernel_backward",
+      "template_args": [],
+      "symbol": "_Z25unpermute_kernel_backwardPfPKfiiii",
+      "params": [
+       [
+        "dinp",
+        "float*"
+       ],
+       [
+        "dout",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "attention_forward": {
+    "entries": [
+     {
+      "kernel": "attention_forward_fused1",
+      "template_args": [],
+      "symbol": "_Z24attention_forward_fused1PfS_S_PKfiiii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "preatt",
+        "float*"
+       ],
+       [
+        "att",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "attention_forward_kernel2",
+      "template_args": [],
+      "symbol": "_Z25attention_forward_kernel2PKfS0_S0_iiiiiifPfS1_S1_",
+      "params": [
+       [
+        "Q",
+        "float const*"
+       ],
+       [
+        "K",
+        "float const*"
+       ],
+       [
+        "V",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ],
+       [
+        "Tc",
+        "int"
+       ],
+       [
+        "Tr",
+        "int"
+       ],
+       [
+        "Bc",
+        "int"
+       ],
+       [
+        "Br",
+        "int"
+       ],
+       [
+        "softmax_scale",
+        "float"
+       ],
+       [
+        "l",
+        "float*"
+       ],
+       [
+        "m",
+        "float*"
+       ],
+       [
+        "O",
+        "float*"
+       ]
+      ]
+     },
+     {
+      "kernel": "attention_query_key_kernel1",
+      "template_args": [],
+      "symbol": "_Z27attention_query_key_kernel1PfPKfiiii",
+      "params": [
+       [
+        "preatt",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "attention_softmax_kernel1",
+      "template_args": [],
+      "symbol": "_Z25attention_softmax_kernel1PfPKfiii",
+      "params": [
+       [
+        "att",
+        "float*"
+       ],
+       [
+        "preatt",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "attention_value_kernel1",
+      "template_args": [],
+      "symbol": "_Z23attention_value_kernel1PfPKfS1_iiii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "att",
+        "float const*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "permute_kernel",
+      "template_args": [],
+      "symbol": "_Z14permute_kernelPfS_S_PKfiiii",
+      "params": [
+       [
+        "q",
+        "float*"
+       ],
+       [
+        "k",
+        "float*"
+       ],
+       [
+        "v",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "permute_kernel_lowp",
+      "template_args": [],
+      "symbol": "_Z19permute_kernel_lowpP13__nv_bfloat16S0_S0_PKfiiii",
+      "params": [
+       [
+        "q",
+        "__nv_bfloat16*"
+       ],
+       [
+        "k",
+        "__nv_bfloat16*"
+       ],
+       [
+        "v",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "scale_kernel",
+      "template_args": [],
+      "symbol": "_Z12scale_kernelPffiii",
+      "params": [
+       [
+        "inp",
+        "float*"
+       ],
+       [
+        "scale",
+        "float"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_kernel4",
+      "template_args": [],
+      "symbol": "_Z23softmax_forward_kernel4PfPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_kernel5",
+      "template_args": [],
+      "symbol": "_Z23softmax_forward_kernel5PffPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inv_temperature",
+        "float"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_kernel5_lowp",
+      "template_args": [],
+      "symbol": "_Z28softmax_forward_kernel5_lowpP13__nv_bfloat16fPKS_ii",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inv_temperature",
+        "float"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "unpermute_kernel",
+      "template_args": [],
+      "symbol": "_Z16unpermute_kernelPKfPfiiii",
+      "params": [
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "unpermute_kernel_lowp",
+      "template_args": [],
+      "symbol": "_Z21unpermute_kernel_lowpPK13__nv_bfloat16Pfiiii",
+      "params": [
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "classifier_fused": {
+    "entries": [
+     {
+      "kernel": "fused_classifier_kernel1",
+      "template_args": [],
+      "symbol": "_Z24fused_classifier_kernel1PfS_PKfS1_PKiiiii",
+      "params": [
+       [
+        "dlogits",
+        "float*"
+       ],
+       [
+        "losses",
+        "float*"
+       ],
+       [
+        "logits",
+        "float const*"
+       ],
+       [
+        "dlosses",
+        "float const*"
+       ],
+       [
+        "targets",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "V",
+        "int"
+       ],
+       [
+        "P",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_classifier_kernel2",
+      "template_args": [],
+      "symbol": "_Z24fused_classifier_kernel2PfS_S_PKfS1_PKiiiii",
+      "params": [
+       [
+        "dlogits",
+        "float*"
+       ],
+       [
+        "losses",
+        "float*"
+       ],
+       [
+        "probs",
+        "float*"
+       ],
+       [
+        "logits",
+        "float const*"
+       ],
+       [
+        "dlosses",
+        "float const*"
+       ],
+       [
+        "targets",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "V",
+        "int"
+       ],
+       [
+        "P",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_classifier_kernel3",
+      "template_args": [],
+      "symbol": "_Z24fused_classifier_kernel3PfS_S_PKfS1_PKiiiii",
+      "params": [
+       [
+        "dlogits",
+        "float*"
+       ],
+       [
+        "losses",
+        "float*"
+       ],
+       [
+        "probs",
+        "float*"
+       ],
+       [
+        "logits",
+        "float const*"
+       ],
+       [
+        "dlosses",
+        "float const*"
+       ],
+       [
+        "targets",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "V",
+        "int"
+       ],
+       [
+        "P",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_classifier_kernel4",
+      "template_args": [],
+      "symbol": "_Z24fused_classifier_kernel4PfS_S_PKfS1_PKiiiii",
+      "params": [
+       [
+        "dlogits",
+        "float*"
+       ],
+       [
+        "losses",
+        "float*"
+       ],
+       [
+        "probs",
+        "float*"
+       ],
+       [
+        "logits",
+        "float const*"
+       ],
+       [
+        "dlosses",
+        "float const*"
+       ],
+       [
+        "targets",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "V",
+        "int"
+       ],
+       [
+        "P",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_classifier_kernel5",
+      "template_args": [
+       "true",
+       "false"
+      ],
+      "symbol": "_Z24fused_classifier_kernel5ILb1ELb0EEvPfS0_S0_PKfS2_PKiiiii",
+      "params": [
+       [
+        "dlogits",
+        "float*"
+       ],
+       [
+        "losses",
+        "float*"
+       ],
+       [
+        "probs",
+        "float*"
+       ],
+       [
+        "logits",
+        "float const*"
+       ],
+       [
+        "dlosses",
+        "float const*"
+       ],
+       [
+        "targets",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "V",
+        "int"
+       ],
+       [
+        "P",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "crossentropy_forward": {
+    "entries": [
+     {
+      "kernel": "crossentropy_forward_kernel1",
+      "template_args": [],
+      "symbol": "_Z28crossentropy_forward_kernel1PfPKfPKiiii",
+      "params": [
+       [
+        "losses",
+        "float*"
+       ],
+       [
+        "probs",
+        "float const*"
+       ],
+       [
+        "targets",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "V",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "crossentropy_softmax_backward": {
+    "entries": [
+     {
+      "kernel": "crossentropy_softmax_backward_kernel1",
+      "template_args": [],
+      "symbol": "_Z37crossentropy_softmax_backward_kernel1PfPKfS1_PKiiii",
+      "params": [
+       [
+        "dlogits",
+        "float*"
+       ],
+       [
+        "dlosses",
+        "float const*"
+       ],
+       [
+        "probs",
+        "float const*"
+       ],
+       [
+        "targets",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "V",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "encoder_backward": {
+    "entries": [
+     {
+      "kernel": "encoder_backward_kernel1",
+      "template_args": [],
+      "symbol": "_Z24encoder_backward_kernel1PfS_PKfPKiiii",
+      "params": [
+       [
+        "dwte",
+        "float*"
+       ],
+       [
+        "dwpe",
+        "float*"
+       ],
+       [
+        "dout",
+        "float const*"
+       ],
+       [
+        "inp",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "encoder_backward_kernel2",
+      "template_args": [],
+      "symbol": "_Z24encoder_backward_kernel2PfS_PKfPKiiii",
+      "params": [
+       [
+        "dwte",
+        "float*"
+       ],
+       [
+        "dwpe",
+        "float*"
+       ],
+       [
+        "dout",
+        "float const*"
+       ],
+       [
+        "inp",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "encoder_forward": {
+    "entries": [
+     {
+      "kernel": "encoder_forward_kernel1",
+      "template_args": [],
+      "symbol": "_Z23encoder_forward_kernel1P13__nv_bfloat16PKiPKS_S4_iii",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "int const*"
+       ],
+       [
+        "wte",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "wpe",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "encoder_forward_kernel2",
+      "template_args": [],
+      "symbol": "_Z23encoder_forward_kernel2P13__nv_bfloat16PKiPKS_S4_iii",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "int const*"
+       ],
+       [
+        "wte",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "wpe",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "encoder_forward_kernel3",
+      "template_args": [],
+      "symbol": "_Z23encoder_forward_kernel3P13__nv_bfloat16PKiPKS_S4_iii",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "int const*"
+       ],
+       [
+        "wte",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "wpe",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "fused_residual_forward": {
+    "entries": [
+     {
+      "kernel": "fused_residual_forward2",
+      "template_args": [],
+      "symbol": "_Z23fused_residual_forward2P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+      "params": [
+       [
+        "residual",
+        "__nv_bfloat16*"
+       ],
+       [
+        "normed",
+        "__nv_bfloat16*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "bias",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_residual_forward3",
+      "template_args": [],
+      "symbol": "_Z23fused_residual_forward3P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+      "params": [
+       [
+        "residual",
+        "__nv_bfloat16*"
+       ],
+       [
+        "normed",
+        "__nv_bfloat16*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "bias",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_residual_forward_kernel4",
+      "template_args": [],
+      "symbol": "_Z30fused_residual_forward_kernel4P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+      "params": [
+       [
+        "residual",
+        "__nv_bfloat16*"
+       ],
+       [
+        "normed",
+        "__nv_bfloat16*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "bias",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_residual_forward_kernel5",
+      "template_args": [],
+      "symbol": "_Z30fused_residual_forward_kernel5P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+      "params": [
+       [
+        "residual",
+        "__nv_bfloat16*"
+       ],
+       [
+        "normed",
+        "__nv_bfloat16*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "bias",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_residual_forward_kernel6",
+      "template_args": [],
+      "symbol": "_Z30fused_residual_forward_kernel6P13__nv_bfloat16S0_S0_S0_PKS_S2_S2_S2_ii",
+      "params": [
+       [
+        "residual",
+        "__nv_bfloat16*"
+       ],
+       [
+        "normed",
+        "__nv_bfloat16*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "bias",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_forward_kernel1",
+      "template_args": [],
+      "symbol": "_Z25layernorm_forward_kernel1P13__nv_bfloat16S0_S0_PKS_S2_S2_ii",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "bias",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "residual_forward_kernel1",
+      "template_args": [],
+      "symbol": "_Z24residual_forward_kernel1P13__nv_bfloat16PKS_S2_i",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "gelu_backward": {
+    "entries": [
+     {
+      "kernel": "gelu_backward1",
+      "template_args": [],
+      "symbol": "_Z14gelu_backward1P13__nv_bfloat16PKS_S2_i",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "gelu_backward2",
+      "template_args": [],
+      "symbol": "_Z14gelu_backward2P13__nv_bfloat16PKS_S2_i",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "gelu_forward": {
+    "entries": [
+     {
+      "kernel": "gelu_forward_kernel1",
+      "template_args": [],
+      "symbol": "_Z20gelu_forward_kernel1P13__nv_bfloat16PKS_i",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "gelu_forward_kernel2",
+      "template_args": [],
+      "symbol": "_Z20gelu_forward_kernel2P13__nv_bfloat16PKS_i",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "global_norm": {
+    "entries": [
+     {
+      "kernel": "global_norm_aggregate_kernel",
+      "template_args": [],
+      "symbol": "_Z28global_norm_aggregate_kernelPfm",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "count",
+        "unsigned long"
+       ]
+      ]
+     },
+     {
+      "kernel": "norm_kernel1",
+      "template_args": [
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z12norm_kernel1I13__nv_bfloat16EvPfPKT_m",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "data",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "count",
+        "unsigned long"
+       ]
+      ]
+     },
+     {
+      "kernel": "norm_kernel2",
+      "template_args": [
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z12norm_kernel2I13__nv_bfloat16EvPfPKT_m",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "data",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "count",
+        "unsigned long"
+       ]
+      ]
+     },
+     {
+      "kernel": "norm_kernel3",
+      "template_args": [
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z12norm_kernel3I13__nv_bfloat16EvPfPKT_m",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "data",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "count",
+        "unsigned long"
+       ]
+      ]
+     },
+     {
+      "kernel": "norm_kernel4",
+      "template_args": [
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z12norm_kernel4I13__nv_bfloat16EvPfPKT_m",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "data",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "count",
+        "unsigned long"
+       ]
+      ]
+     }
+    ]
+   },
+   "layernorm_backward": {
+    "entries": [
+     {
+      "kernel": "copy_to_dweight_dbias",
+      "template_args": [
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z21copy_to_dweight_dbiasI13__nv_bfloat16EviPT_S2_PfS3_",
+      "params": [
+       [
+        "C",
+        "int"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias_tmp",
+        "float*"
+       ],
+       [
+        "dweight_tmp",
+        "float*"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel1",
+      "template_args": [],
+      "symbol": "_Z26layernorm_backward_kernel1PfS_S_PKfS1_S1_S1_S1_iii",
+      "params": [
+       [
+        "dinp",
+        "float*"
+       ],
+       [
+        "dweight",
+        "float*"
+       ],
+       [
+        "dbias",
+        "float*"
+       ],
+       [
+        "dout",
+        "float const*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "weight",
+        "float const*"
+       ],
+       [
+        "mean",
+        "float const*"
+       ],
+       [
+        "rstd",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel10",
+      "template_args": [],
+      "symbol": "_Z27layernorm_backward_kernel10P13__nv_bfloat16S0_S0_PfPKS_S3_S3_S3_S3_iii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "scratch",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel2",
+      "template_args": [
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z26layernorm_backward_kernel2I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PKT1_PKT2_PKS3_SA_SA_iiiPfSD_",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "dweight_tmp",
+        "float*"
+       ],
+       [
+        "dbias_tmp",
+        "float*"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel3",
+      "template_args": [
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z26layernorm_backward_kernel3I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PKT1_PKT2_PKS3_SA_SA_iii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel4",
+      "template_args": [
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z26layernorm_backward_kernel4I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PKT1_PKT2_PKS3_SA_SA_iii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel5",
+      "template_args": [
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z26layernorm_backward_kernel5I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PfPKT1_PKT2_PKS3_SB_SB_iii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "scratch",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel6",
+      "template_args": [
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16",
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z26layernorm_backward_kernel6I13__nv_bfloat16S0_S0_S0_EvPT_PT0_S4_PfPKT1_PKT2_PKS3_SB_SB_iii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "scratch",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel7",
+      "template_args": [],
+      "symbol": "_Z26layernorm_backward_kernel7P13__nv_bfloat16S0_S0_PfPKS_S3_S3_S3_S3_iii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "scratch",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel8",
+      "template_args": [],
+      "symbol": "_Z26layernorm_backward_kernel8P13__nv_bfloat16S0_S0_PfPKS_S3_S3_S3_S3_iii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "scratch",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel9",
+      "template_args": [],
+      "symbol": "_Z26layernorm_backward_kernel9P13__nv_bfloat16S0_S0_PfPKS_S3_S3_S3_S3_iii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "scratch",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "rstd",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "layernorm_forward": {
+    "entries": [
+     {
+      "kernel": "layernorm_forward_kernel1",
+      "template_args": [],
+      "symbol": "_Z25layernorm_forward_kernel1PfS_S_PKfS1_S1_ii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "weight",
+        "float const*"
+       ],
+       [
+        "bias",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_forward_kernel3",
+      "template_args": [],
+      "symbol": "_Z25layernorm_forward_kernel3PfS_S_PKfS1_S1_ii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "weight",
+        "float const*"
+       ],
+       [
+        "bias",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_forward_kernel4",
+      "template_args": [],
+      "symbol": "_Z25layernorm_forward_kernel4PfS_S_PKfS1_S1_ii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "weight",
+        "float const*"
+       ],
+       [
+        "bias",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_forward_kernel5",
+      "template_args": [],
+      "symbol": "_Z25layernorm_forward_kernel5PfS_S_PKfS1_S1_ii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "weight",
+        "float const*"
+       ],
+       [
+        "bias",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_forward_kernel6",
+      "template_args": [],
+      "symbol": "_Z25layernorm_forward_kernel6PfS_S_PKfS1_S1_ii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "weight",
+        "float const*"
+       ],
+       [
+        "bias",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "mean_kernel",
+      "template_args": [],
+      "symbol": "_Z11mean_kernelPfPKfiii",
+      "params": [
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "block_size",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "normalization_kernel",
+      "template_args": [],
+      "symbol": "_Z20normalization_kernelPfPKfS_S_S1_S1_iii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "weight",
+        "float const*"
+       ],
+       [
+        "bias",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "rstd_kernel",
+      "template_args": [],
+      "symbol": "_Z11rstd_kernelPfPKfS1_iii",
+      "params": [
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "mean",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "block_size",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "matmul_backward": {
+    "entries": [
+     {
+      "kernel": "matmul_backward_bias_kernel_faster",
+      "template_args": [],
+      "symbol": "_Z34matmul_backward_bias_kernel_fasterPfPKfiii",
+      "params": [
+       [
+        "dbias",
+        "float*"
+       ],
+       [
+        "dout",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel_naive",
+      "template_args": [],
+      "symbol": "_Z33matmul_backward_bias_kernel_naivePfPKfiii",
+      "params": [
+       [
+        "dbias",
+        "float*"
+       ],
+       [
+        "dout",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "matmul_backward_bias": {
+    "entries": [
+     {
+      "kernel": "cast_and_add_kernel",
+      "template_args": [],
+      "symbol": "_Z19cast_and_add_kernelP13__nv_bfloat16PKfm",
+      "params": [
+       [
+        "dst",
+        "__nv_bfloat16*"
+       ],
+       [
+        "src",
+        "float const*"
+       ],
+       [
+        "n",
+        "unsigned long"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel1",
+      "template_args": [],
+      "symbol": "_Z28matmul_backward_bias_kernel1P13__nv_bfloat16PKS_iii",
+      "params": [
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel2",
+      "template_args": [],
+      "symbol": "_Z28matmul_backward_bias_kernel2P13__nv_bfloat16PKS_iii",
+      "params": [
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel3",
+      "template_args": [],
+      "symbol": "_Z28matmul_backward_bias_kernel3P13__nv_bfloat16PKS_iii",
+      "params": [
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel4",
+      "template_args": [],
+      "symbol": "_Z28matmul_backward_bias_kernel4P13__nv_bfloat16PKS_iii",
+      "params": [
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel7",
+      "template_args": [],
+      "symbol": "_Z28matmul_backward_bias_kernel7PfPK13__nv_bfloat16iiii",
+      "params": [
+       [
+        "dbias",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ],
+       [
+        "block_size",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel8",
+      "template_args": [
+       "__nv_bfloat16",
+       "false"
+      ],
+      "symbol": "_Z28matmul_backward_bias_kernel8I13__nv_bfloat16Lb0EEvPT_PKS0_iiiSt17integral_constantIbXT0_EE",
+      "params": [
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ],
+       [
+        "",
+        "std::integral_constant<bool, false>"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel8",
+      "template_args": [
+       "float",
+       "true"
+      ],
+      "symbol": "_Z28matmul_backward_bias_kernel8IfLb1EEvPT_PK13__nv_bfloat16iiiSt17integral_constantIbXT0_EE",
+      "params": [
+       [
+        "dbias",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ],
+       [
+        "",
+        "std::integral_constant<bool, true>"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel9",
+      "template_args": [
+       "__nv_bfloat16",
+       "false"
+      ],
+      "symbol": "_Z28matmul_backward_bias_kernel9I13__nv_bfloat16Lb0EEvPT_PKS0_iiiSt17integral_constantIbXT0_EE",
+      "params": [
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ],
+       [
+        "",
+        "std::integral_constant<bool, false>"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel9",
+      "template_args": [
+       "float",
+       "true"
+      ],
+      "symbol": "_Z28matmul_backward_bias_kernel9IfLb1EEvPT_PK13__nv_bfloat16iiiSt17integral_constantIbXT0_EE",
+      "params": [
+       [
+        "dbias",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ],
+       [
+        "",
+        "std::integral_constant<bool, true>"
+       ]
+      ]
+     },
+     {
+      "kernel": "reduce_add_sum_kernel",
+      "template_args": [],
+      "symbol": "_Z21reduce_add_sum_kernelP13__nv_bfloat16PKfmm",
+      "params": [
+       [
+        "dst",
+        "__nv_bfloat16*"
+       ],
+       [
+        "src",
+        "float const*"
+       ],
+       [
+        "n",
+        "unsigned long"
+       ],
+       [
+        "m",
+        "unsigned long"
+       ]
+      ]
+     }
+    ]
+   },
+   "matmul_forward": {
+    "entries": [
+     {
+      "kernel": "add_bias",
+      "template_args": [],
+      "symbol": "_Z8add_biasPfPKfiii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "bias",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_forward_kernel1",
+      "template_args": [],
+      "symbol": "_Z22matmul_forward_kernel1PfPKfS1_S1_iii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "weight",
+        "float const*"
+       ],
+       [
+        "bias",
+        "float const*"
+       ],
+       [
+        "BT",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_forward_kernel4",
+      "template_args": [],
+      "symbol": "_Z22matmul_forward_kernel4PfPKfS1_S1_ii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "weight",
+        "float const*"
+       ],
+       [
+        "bias",
+        "float const*"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "nccl_all_reduce": {
+    "error": "the build stops at compile: mpi.h and nccl.h are not on the build host",
+    "stage": "compile"
+   },
+   "permute": {
+    "entries": [
+     {
+      "kernel": "permute_kernel",
+      "template_args": [],
+      "symbol": "_Z14permute_kernelPKfPfiiii",
+      "params": [
+       [
+        "matrix",
+        "float const*"
+       ],
+       [
+        "out_matrix",
+        "float*"
+       ],
+       [
+        "dim1",
+        "int"
+       ],
+       [
+        "dim2",
+        "int"
+       ],
+       [
+        "dim3",
+        "int"
+       ],
+       [
+        "dim4",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "residual_forward": {
+    "entries": [
+     {
+      "kernel": "residual_forward_kernel1",
+      "template_args": [],
+      "symbol": "_Z24residual_forward_kernel1P13__nv_bfloat16PKS_S2_i",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "residual_forward_kernel2",
+      "template_args": [],
+      "symbol": "_Z24residual_forward_kernel2P13__nv_bfloat16PKS_S2_i",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "softmax_forward": {
+    "entries": [
+     {
+      "kernel": "softmax_forward_kernel1",
+      "template_args": [],
+      "symbol": "_Z23softmax_forward_kernel1PfPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_kernel2",
+      "template_args": [],
+      "symbol": "_Z23softmax_forward_kernel2PfPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_kernel3",
+      "template_args": [],
+      "symbol": "_Z23softmax_forward_kernel3PfPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_kernel4",
+      "template_args": [],
+      "symbol": "_Z23softmax_forward_kernel4PfPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_kernel7",
+      "template_args": [],
+      "symbol": "_Z23softmax_forward_kernel7PfPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_online_kernel1",
+      "template_args": [],
+      "symbol": "_Z30softmax_forward_online_kernel1PfPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_online_kernel2",
+      "template_args": [],
+      "symbol": "_Z30softmax_forward_online_kernel2PfPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_online_kernel8",
+      "template_args": [],
+      "symbol": "_Z30softmax_forward_online_kernel8PfPKfii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     }
+    ]
+   },
+   "trimat_forward": {
+    "entries": [
+     {
+      "kernel": "permute_kernel",
+      "template_args": [],
+      "symbol": "_Z14permute_kernelPfS_S_PKfiiii",
+      "params": [
+       [
+        "q",
+        "float*"
+       ],
+       [
+        "k",
+        "float*"
+       ],
+       [
+        "v",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "HS",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "trimul_global",
+      "template_args": [
+       "&(matmul_tri3(float*, int, float const*, int, float const*, int, int, int, float))"
+      ],
+      "symbol": "_Z13trimul_globalIXadL_Z11matmul_tri3PfiPKfiS2_iiifEEEvS0_S2_iii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "trimul_global",
+      "template_args": [
+       "&(matmul_tri4(float*, int, float const*, int, float const*, int, int, int, float))"
+      ],
+      "symbol": "_Z13trimul_globalIXadL_Z11matmul_tri4PfiPKfiS2_iiifEEEvS0_S2_iii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "trimul_global",
+      "template_args": [
+       "&(matmul_tri_naive(float*, int, float const*, int, float const*, int, int, int, float))"
+      ],
+      "symbol": "_Z13trimul_globalIXadL_Z16matmul_tri_naivePfiPKfiS2_iiifEEEvS0_S2_iii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "trimul_global",
+      "template_args": [
+       "&(matmul_tri_registers(float*, int, float const*, int, float const*, int, int, int, float))"
+      ],
+      "symbol": "_Z13trimul_globalIXadL_Z20matmul_tri_registersPfiPKfiS2_iiifEEEvS0_S2_iii",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "inp",
+        "float const*"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "llmc-train": {
+   "train_gpt2": {
+    "entries": [
+     {
+      "kernel": "adamw_kernel3",
+      "template_args": [
+       "__nv_bfloat16",
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z13adamw_kernel3I13__nv_bfloat16S0_EvPT_PfPT0_S3_S3_mlllffffffffj",
+      "params": [
+       [
+        "params_memory",
+        "__nv_bfloat16*"
+       ],
+       [
+        "master_params_memory",
+        "float*"
+       ],
+       [
+        "grads_memory",
+        "__nv_bfloat16*"
+       ],
+       [
+        "m_memory",
+        "float*"
+       ],
+       [
+        "v_memory",
+        "float*"
+       ],
+       [
+        "num_parameters",
+        "unsigned long"
+       ],
+       [
+        "w_stride",
+        "long"
+       ],
+       [
+        "g_stride",
+        "long"
+       ],
+       [
+        "s_stride",
+        "long"
+       ],
+       [
+        "learning_rate",
+        "float"
+       ],
+       [
+        "beta1",
+        "float"
+       ],
+       [
+        "beta2",
+        "float"
+       ],
+       [
+        "beta1_correction",
+        "float"
+       ],
+       [
+        "beta2_correction",
+        "float"
+       ],
+       [
+        "eps",
+        "float"
+       ],
+       [
+        "weight_decay",
+        "float"
+       ],
+       [
+        "grad_scale",
+        "float"
+       ],
+       [
+        "seed",
+        "unsigned int"
+       ]
+      ]
+     },
+     {
+      "kernel": "copy_and_cast_kernel",
+      "template_args": [
+       "float",
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z20copy_and_cast_kernelIf13__nv_bfloat16EvPT_PKT0_mll",
+      "params": [
+       [
+        "dst",
+        "float*"
+       ],
+       [
+        "src",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "n",
+        "unsigned long"
+       ],
+       [
+        "stride_dst",
+        "long"
+       ],
+       [
+        "stride_src",
+        "long"
+       ]
+      ]
+     },
+     {
+      "kernel": "encoder_forward_kernel3",
+      "template_args": [],
+      "symbol": "_Z23encoder_forward_kernel3P13__nv_bfloat16PKiPKS_S4_iii",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "int const*"
+       ],
+       [
+        "wte",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "wpe",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_classifier_kernel5",
+      "template_args": [
+       "true",
+       "false"
+      ],
+      "symbol": "_Z24fused_classifier_kernel5ILb1ELb0EEvP13__nv_bfloat16PfS1_fPKiiiiiSt17integral_constantIbXT_EE",
+      "params": [
+       [
+        "logits",
+        "__nv_bfloat16*"
+       ],
+       [
+        "losses",
+        "float*"
+       ],
+       [
+        "probs",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dloss",
+        "float"
+       ],
+       [
+        "targets",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "V",
+        "int"
+       ],
+       [
+        "P",
+        "int"
+       ],
+       [
+        "",
+        "std::integral_constant<bool, true>"
+       ]
+      ]
+     },
+     {
+      "kernel": "fused_residual_forward_kernel5",
+      "template_args": [],
+      "symbol": "_Z30fused_residual_forward_kernel5P13__nv_bfloat16S0_PfS1_PKS_S3_S3_S3_ii",
+      "params": [
+       [
+        "residual",
+        "__nv_bfloat16*"
+       ],
+       [
+        "normed",
+        "__nv_bfloat16*"
+       ],
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "bias",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "gelu_backward_inplace_kernel",
+      "template_args": [],
+      "symbol": "_Z28gelu_backward_inplace_kernelP13__nv_bfloat16PKS_",
+      "params": [
+       [
+        "d_in_out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ]
+      ]
+     },
+     {
+      "kernel": "gelu_forward_kernel2",
+      "template_args": [],
+      "symbol": "_Z20gelu_forward_kernel2P13__nv_bfloat16PKS_",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ]
+      ]
+     },
+     {
+      "kernel": "global_norm_aggregate_kernel",
+      "template_args": [],
+      "symbol": "_Z28global_norm_aggregate_kernelPfm",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "grid_size",
+        "unsigned long"
+       ]
+      ]
+     },
+     {
+      "kernel": "global_norm_squared_kernel",
+      "template_args": [
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z26global_norm_squared_kernelI13__nv_bfloat16EvPfPKT_ml",
+      "params": [
+       [
+        "out",
+        "float*"
+       ],
+       [
+        "data",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "count",
+        "unsigned long"
+       ],
+       [
+        "stride",
+        "long"
+       ]
+      ]
+     },
+     {
+      "kernel": "global_sum_single_block_kernel",
+      "template_args": [
+       "float"
+      ],
+      "symbol": "_Z30global_sum_single_block_kernelIfEvPfPKT_m",
+      "params": [
+       [
+        "result",
+        "float*"
+       ],
+       [
+        "values",
+        "float const*"
+       ],
+       [
+        "count",
+        "unsigned long"
+       ]
+      ]
+     },
+     {
+      "kernel": "init_from_master_kernel",
+      "template_args": [
+       "__nv_bfloat16"
+      ],
+      "symbol": "_Z23init_from_master_kernelI13__nv_bfloat16EvPT_Pfmllj",
+      "params": [
+       [
+        "params_memory",
+        "__nv_bfloat16*"
+       ],
+       [
+        "master_params_memory",
+        "float*"
+       ],
+       [
+        "num_parameters",
+        "unsigned long"
+       ],
+       [
+        "w_stride",
+        "long"
+       ],
+       [
+        "s_stride",
+        "long"
+       ],
+       [
+        "seed",
+        "unsigned int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_backward_kernel10",
+      "template_args": [],
+      "symbol": "_Z27layernorm_backward_kernel10P13__nv_bfloat16S0_S0_PfPKS_S3_S3_PKfS5_iii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dweight",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "scratch",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "mean",
+        "float const*"
+       ],
+       [
+        "rstd",
+        "float const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_forward_kernel3",
+      "template_args": [],
+      "symbol": "_Z25layernorm_forward_kernel3P13__nv_bfloat16PfS1_PKS_S3_S3_ii",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "bias",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "layernorm_forward_kernel6",
+      "template_args": [],
+      "symbol": "_Z25layernorm_forward_kernel6P13__nv_bfloat16PfS1_PKS_S3_S3_ii",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "mean",
+        "float*"
+       ],
+       [
+        "rstd",
+        "float*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "weight",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "bias",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel9",
+      "template_args": [
+       "__nv_bfloat16",
+       "true"
+      ],
+      "symbol": "_Z28matmul_backward_bias_kernel9I13__nv_bfloat16Lb1EEvPT_PKS0_iiiSt17integral_constantIbXT0_EE",
+      "params": [
+       [
+        "dbias",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ],
+       [
+        "",
+        "std::integral_constant<bool, true>"
+       ]
+      ]
+     },
+     {
+      "kernel": "matmul_backward_bias_kernel9",
+      "template_args": [
+       "float",
+       "true"
+      ],
+      "symbol": "_Z28matmul_backward_bias_kernel9IfLb1EEvPT_PK13__nv_bfloat16iiiSt17integral_constantIbXT0_EE",
+      "params": [
+       [
+        "dbias",
+        "float*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "OC",
+        "int"
+       ],
+       [
+        "",
+        "std::integral_constant<bool, true>"
+       ]
+      ]
+     },
+     {
+      "kernel": "permute_kernel",
+      "template_args": [],
+      "symbol": "_Z14permute_kernelP13__nv_bfloat16S0_S0_PKS_iiii",
+      "params": [
+       [
+        "q",
+        "__nv_bfloat16*"
+       ],
+       [
+        "k",
+        "__nv_bfloat16*"
+       ],
+       [
+        "v",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "permute_kernel_backward",
+      "template_args": [],
+      "symbol": "_Z23permute_kernel_backwardP13__nv_bfloat16PKS_S2_S2_iiii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dq",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "dk",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "dv",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "reduce_add_sum_kernel",
+      "template_args": [],
+      "symbol": "_Z21reduce_add_sum_kernelP13__nv_bfloat16PKfmm",
+      "params": [
+       [
+        "dst",
+        "__nv_bfloat16*"
+       ],
+       [
+        "src",
+        "float const*"
+       ],
+       [
+        "n",
+        "unsigned long"
+       ],
+       [
+        "m",
+        "unsigned long"
+       ]
+      ]
+     },
+     {
+      "kernel": "residual_forward_kernel",
+      "template_args": [],
+      "symbol": "_Z23residual_forward_kernelP13__nv_bfloat16PKS_S2_",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inp1",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp2",
+        "__nv_bfloat16 const*"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_autoregressive_backward_inplace_kernel",
+      "template_args": [],
+      "symbol": "_Z46softmax_autoregressive_backward_inplace_kernelP13__nv_bfloat16PKS_iiif",
+      "params": [
+       [
+        "datt",
+        "__nv_bfloat16*"
+       ],
+       [
+        "att",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "scale",
+        "float"
+       ]
+      ]
+     },
+     {
+      "kernel": "softmax_forward_kernel5",
+      "template_args": [],
+      "symbol": "_Z23softmax_forward_kernel5P13__nv_bfloat16fPKS_ii",
+      "params": [
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "inv_temperature",
+        "float"
+       ],
+       [
+        "inp",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "unpermute_kernel",
+      "template_args": [],
+      "symbol": "_Z16unpermute_kernelP13__nv_bfloat16S0_iiii",
+      "params": [
+       [
+        "inp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "out",
+        "__nv_bfloat16*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "unpermute_kernel_backward",
+      "template_args": [],
+      "symbol": "_Z25unpermute_kernel_backwardP13__nv_bfloat16PKS_iiii",
+      "params": [
+       [
+        "dinp",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "N",
+        "int"
+       ],
+       [
+        "NH",
+        "int"
+       ],
+       [
+        "d",
+        "int"
+       ]
+      ]
+     },
+     {
+      "kernel": "wpe_backward_kernel",
+      "template_args": [],
+      "symbol": "_Z19wpe_backward_kernelP13__nv_bfloat16PKS_PKiiiij",
+      "params": [
+       [
+        "dwpe",
+        "__nv_bfloat16*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "int const*"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ],
+       [
+        "seed",
+        "unsigned int"
+       ]
+      ]
+     },
+     {
+      "kernel": "wte_backward_kernel",
+      "template_args": [
+       "256"
+      ],
+      "symbol": "_Z19wte_backward_kernelILi256EEvP13__nv_bfloat16PK4int4PKiPKS0_S6_jiii",
+      "params": [
+       [
+        "dwte",
+        "__nv_bfloat16*"
+       ],
+       [
+        "bucket_info",
+        "int4 const*"
+       ],
+       [
+        "workload_indices",
+        "int const*"
+       ],
+       [
+        "dout",
+        "__nv_bfloat16 const*"
+       ],
+       [
+        "inp",
+        "int const*"
+       ],
+       [
+        "seed",
+        "unsigned int"
+       ],
+       [
+        "B",
+        "int"
+       ],
+       [
+        "T",
+        "int"
+       ],
+       [
+        "C",
+        "int"
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

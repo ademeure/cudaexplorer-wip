@@ -1,0 +1,7 @@
+# one CTA per row by opcode
+# sass_range {"function": "rmsnorm_row", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 376, both included (the UI's #1 -> #377) · 377 insns + 13 labels · 1105 stall cy · SB waits 10 global load · 56 other (13 with no earlier setter) · bank +2 cy on 2 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FMUL 44 · FADD 34 · IADD 24 · FFMA 21 · IADD.64 20 · MOV 19 · BRA 17 · IMAD 17 · LDG.E.128.CONSTANT 15 · ISETP.NE.U32.AND 12 · LOP3.LUT 12 · HFMA2 9 · UMOV 8 · IMAD.SHL.U32 7 · LDS.128 7 · UIADD3 7 · ULEA 7 · ISETP.GE.U32.AND 6 · LEA 6 · SHF.R.S32.HI 6 · IMAD.WIDE 5 · LDC 5 · LDCU.64 5 · LEA.HI.X 5 · S2UR 5 · SHF.L.U64.HI 5 · SHFL.BFLY 5 · STG.E.128 5 · EXIT 4 · LDC.64 4 · IABS 3 · ISETP.GE.AND 3 · S2R 3 · BAR.SYNC.DEFER_BLOCKING 2 · FSETP.GEU.AND 2 · IMAD.HI.U32 2 · MUFU.RCP 2 · SHF.R.U32.HI 2 · F2I.FTZ.U32.TRUNC.NTZ 1 · FSEL 1 · I2F.RP 1 · I2FP.F32.S32 1 · IMAD.WIDE.U32 1 · ISETP.GT.U32.AND 1 · ISETP.LE.AND 1 · ISETP.NE.AND 1 · LDS 1 · LEA.HI 1 · MUFU.RSQ 1 · STS 1

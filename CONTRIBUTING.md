@@ -24,7 +24,8 @@ clearer example or a fix to these guides.
 | Command | What it checks | Time |
 | --- | --- | --- |
 | `make test` | The SASS parser, the instruction and scheduler tables, cubins, the MCP tools' names and arguments, the local editor and what each installation packs | About ten seconds |
-| `make extra-tests` | Everything else in `extra-tests/`. Tests that need `make tools`, Node or PyTorch skip without them. | About ten seconds |
+| `make extra-tests` | Everything else in `extra-tests/`. Tests that need `make tools`, Node or PyTorch skip without them, and so do the secret lint's until `make kg-check` has built its judge. | About ten seconds, a minute more with the secret lint |
+| `make lint` | The [repository lints](docs/development.md#run-the-repository-lints): no secret, private name or e-mail address in a tracked file, pinned and read-only workflows, whole vendored folders | About a minute |
 | `make check-tools` | Builds `sass` and `cuda-edit` and tests them on all seven tables | A minute or two the first time |
 | `make native-tests` | `cargo test` in every Cargo workspace | Several minutes the first time |
 
@@ -77,7 +78,7 @@ platforms or GPUs you tried.
 
 | If you change | Start with |
 | --- | --- |
-| Browser editing | `uv run local.py`, then `uv run tests/editor.py` in another terminal. |
+| Browser editing | `uv run local.py --editor`, then `uv run tests/editor.py` in another terminal. |
 | ISA Viewer or Corpus Search | `uv run local.py --viewer`, then `uv run tests/viewer.py` in another terminal. Add `--assembly` to the test for the [assembler-backed viewer](docs/local.md#assemble-in-the-offline-viewer). |
 | Compilation or the IDE | On Linux with CUDA, `uv run tests/studio.py` in a disposable checkout. |
 | The assembler or cubin tools | `make check-tools`, which runs the [table checks](docs/assembler.md#check-all-seven-tables), then `make test`, which uses your build. |

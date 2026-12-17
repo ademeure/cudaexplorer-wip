@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Check scoreboard barriers on a proposed schedule."""
+"""Check scoreboard barriers on a proposed schedule.
+
+    python3 verify_barriers.py --cubin kernel.cubin [--cfg] [--strict] [--show N]
+    python3 verify_barriers.py --selfcheck
+
+--cubin prints every hazard in each kernel of a cubin with the rows around it, and exits 1
+when any hazard is blocking. --selfcheck runs the synthetic probes in barrier_selfcheck.py.
+"""
 
 import argparse
 import bisect
@@ -8,11 +15,12 @@ import os
 import sys
 from collections import namedtuple
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [_HERE, os.path.dirname(_HERE)]   # stall/, then sass-isa/tools for rsi_core
 import sass_rw
 import silicon_rules
 from analyze_deps import (  # noqa: F401
-    BRANCH_TGT_RE, _HIDDEN_DESC_BASES, classify_cached, decode_ctrl, pipe_of, refine_metas)
+    BRANCH_TGT_RE, _HIDDEN_DESC_BASES, classify_cached, decode_ctrl, load_pipes, pipe_of, refine_metas)
 from predict_stall import ARCH_ALIAS, DEFAULT_PIPES  # noqa: F401
 import stall_laws
 from rsi_core.arches import canonical_arch
@@ -1550,3 +1558,70 @@ def _native_differs(mode, py, nat, inputs):
     if mode == "shadow-strict":
         raise AssertionError("cfgwalk shadow: the native walk differs from "
                              "the Python walk")
+
+
+def _window(texts, ctr, j, i, lo_pad=2, hi_pad=2):
+    """The rows from producer j to consumer i with their control fields, middle elided."""
+    lo, hi = max(0, j - lo_pad), min(len(texts), i + hi_pad + 1)
+    out = []
+    for x in range(lo, hi):
+        if hi - lo > 14 and j + 3 < x < i - 3:
+            if x == j + 4:
+                out.append("    ...")
+            continue
+        out.append("%+4d|st%2d w%d r%d wat%02x| %s" % (
+            x - i, ctr[x][0], ctr[x][2], ctr[x][3], ctr[x][4], texts[x][:86]))
+    return out
+
+
+def run_cubin(args):
+    """Print every kernel's hazards in one cubin; exit 1 when any is blocking."""
+    import extract_dataset
+    path, kernels, err = extract_dataset.parse_cubin(args.cubin)
+    if err:
+        print("ERROR: %s" % err)
+        sys.exit(2)
+    nblock = 0
+    for k in kernels:
+        hz = verify_barriers(k["texts"], k["his"], arch=k["arch"], war_floors=args.war_floors,
+                             addrs=k.get("addrs"), cfg=args.cfg, strict=args.strict)
+        blk = blocking(hz)
+        nblock += len(blk)
+        print("%s [%s]: %d inst, %d blocking, %d info" % (
+            k["name"][:70], k["arch"], len(k["texts"]), len(blk), len(hz) - len(blk)))
+        ctr = [decode_ctrl(h) for h in k["his"]]
+        for h in blk[:args.show]:
+            print("  %s %s i=%d j=%d reg=%s b=%d sp=%d %s" % (
+                h.rule, h.kind, h.i, h.j, h.reg, h.bar, h.spacing, h.note))
+            for ln in _window(k["texts"], ctr, max(h.j, 0), h.i):
+                print("    %s" % ln)
+    sys.exit(1 if nblock else 0)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Check the scoreboard barriers of a schedule.")
+    ap.add_argument("--cubin", help="verify every kernel of one cubin (exit 1 on a blocking hazard)")
+    ap.add_argument("--selfcheck", action="store_true",
+                    help="synthetic probes: each rule fires on a violation and not on its fix")
+    ap.add_argument("--war-floors", action="store_true",
+                    help="accept S4 overwrites past the documented floors")
+    ap.add_argument("--cfg", action="store_true",
+                    help="prove cross-block and loop-carried coverage on every CFG path")
+    ap.add_argument("--strict", action="store_true",
+                    help="the demand mode for generated schedules; never for NVIDIA's words")
+    ap.add_argument("--learned", default=os.path.join(DEFAULT_DATA, "learned_rw_v3.json"))
+    ap.add_argument("--show", type=int, default=2, help="hazard windows printed per kernel")
+    args = ap.parse_args()
+    if not (args.selfcheck or args.cubin):
+        ap.error("give --cubin or --selfcheck")
+    sass_rw.load_learned(args.learned)
+    load_pipes(DEFAULT_PIPES)
+    if args.selfcheck:
+        from barrier_selfcheck import run_selfcheck
+        run_selfcheck()
+    else:
+        run_cubin(args)
+
+
+if __name__ == "__main__":
+    main()

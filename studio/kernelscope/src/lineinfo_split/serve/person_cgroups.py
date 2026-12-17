@@ -57,8 +57,8 @@ GUEST_LIMITS = {"memory.max": str(GUEST_MEM_MAX), "memory.swap.max": "0", "memor
 #: (extra_arches), and each such arch adds GUEST_ARCH_MEM and GUEST_ARCH_PIDS to the guests' cgroup (guest_limits).
 #: An arch lane's worker loads its arch's scheduler from the release's guest folder (serve/guest_sched.py) in 5.0 to
 #: 6.4 s and holds 705 to 868 MiB after it, and a worker and its children came to at most 1.85e9 B through a first
-#: build (sm_107a, on the host). Each lane's share is 2,048 MiB, about 16% above that
-#: peak. N is 2, as the owner asked for guests, and 0 turns the lanes off. The front
+#: build on the host. Each lane's share is 2,048 MiB, about 16% above that
+#: peak. N is 2 by default, and 0 turns the lanes off. The front
 #: takes the lanes' shares out of the people's cap with GUEST_MEM_MAX when it starts (PersonCgroups), live or idle.
 GUEST_EXTRA_ARCHES_DEFAULT, GUEST_EXTRA_ARCHES_ALL = 2, 5
 GUEST_ARCH_MEM, GUEST_ARCH_PIDS = 2048 << 20, 64

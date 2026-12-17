@@ -168,14 +168,14 @@ def defines_of_version(data_dir: str, vid: Optional[str], kernel: str) -> Option
 SPLIT_UNPROVEN = ("built with verify \"off\": this cubin is CUDA Explorer's line-split rewrite of "
                   "the source, not nvcc's compile of it, and no proof says they match, so its "
                   "SASS, times and outputs can differ from what nvcc builds. Build with verify "
-                  "\"full\" for anything you time or cite (#2335)")
+                  "\"full\" for anything you time or cite")
 
 
 #: what a build reply says when no line-split rewrite was proven to match the source, so the
 #: source as written is served unsplit
 SPLIT_DIFFERS = ("no line-split rewrite was proven to match the source's machine code and line "
                  "table, so this build is the source as written, nvcc's compile, with its "
-                 "statement-level line map (#2335)")
+                 "statement-level line map")
 
 
 def split_differs(art) -> str:
@@ -421,12 +421,25 @@ def resolve(cfg, name: str, body: dict, *, pending=None, early=None,
 
 
 def earlier(cfg, name: str, look: Optional[LookSubject]) -> bool:
-    """A saved state that is not the working copy's current build. A plan's GPU lock is the working copy's, so it
-    holds for a state of the current build and not for an earlier one (run/gpu.py gpu_arch_lock_refusal)."""
+    """A saved state that is not the working copy's. A plan's GPU lock is the working copy's, so it holds for the
+    current build and for the SASS patch active on it (patch_stack.working_state), and not for an earlier state
+    (run/gpu.py gpu_arch_lock_refusal). A state is the working copy's when its content id is one of theirs, so either
+    form of its id (v_X or v_X.<tag>) and a family member's instance of the same bytes (its twin's, an agent copy's)
+    count as current. Heads or a patch stack that cannot be read keep the lock."""
     if look is None:
         return False
-    from ..versions import alias_version_id
-    return look.vid != alias_version_id(cfg.data_dir, name + ".json")
+    from ..items import ItemError
+    from ..patch_stack import PatchesCorrupt, working_state
+    from ..versions import alias_version_id, content_id
+    try:
+        ws = working_state(cfg.data_dir, cfg.workdir, name)
+        # "<name>.json" too: working_state takes "current:<name>" first, and the two heads can name different builds;
+        # the active patch's alias too, as its record's version_id is taken first and may not be an id
+        current = (ws["version"], ws["patch_version"], alias_version_id(cfg.data_dir, name + ".json"),
+                   ws["patch"] and alias_version_id(cfg.data_dir, f"patch:{name}:p{ws['patch']}"))
+    except (PatchesCorrupt, ItemError, ValueError):
+        return False
+    return content_id(look.vid) not in {content_id(v) for v in current} - {None}
 
 
 def read(ls: LookSubject, name: str) -> Tuple[Optional[bytes],

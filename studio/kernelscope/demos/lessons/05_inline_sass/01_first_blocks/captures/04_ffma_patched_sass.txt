@@ -1,0 +1,65 @@
+# the patched function: the marker rows are one FFMA
+# sass_textedit {"ctrl": {"spans": true}, "dump_only": true, "function": "scale_shift_sass"}
+# recorded 2026-11-28 (sm_120a build)
+
+[0x0] {S1 W- R- B-} LDC R1, c[0x0][0x37c];
+[0x10] {S7 W0 R- B-} S2R R3, SR_TID.X;
+[0x20] {S1 W0 R- B-} S2UR UR4, SR_CTAID.X;
+[0x30] {S7 W1 R- B-} LDCU UR5, c[0x0][0x3a4];
+[0x40] {S2 W0 R- B-} LDC R0, c[0x0][0x360];
+[0x50] {S5 Y W- R- B0} IMAD R0, R0, UR4, R3;
+[0x60] {S13 Y W- R- B1} ISETP.GE.AND P0, PT, R0, UR5, PT;
+[0x70] {S5 W- R- B-} @P0 EXIT;
+[0x80] {S1 W0 R- B-} LDC R10, c[0x0][0x3a0];
+[0x90] {S1 W- R- B-} IABS R8, R0;
+[0xa0] {S1 W1 R- B-} LDCU.64 UR6, c[0x0][0x358];
+[0xb0] {S4 Y W- R- B0} IABS R9, R10;
+[0xc0] {S2 W0 R- B-} I2F.RP R4, R9;
+[0xd0] {S2 W0 R- B0} MUFU.RCP R4, R4;
+[0xe0] {S4 Y W- R- B0} IADD R2, R4, 0xffffffe;
+[0xf0] {S2 W2 R0 B-} F2I.FTZ.U32.TRUNC.NTZ R3, R2;
+[0x100] {S1 W- R- B0} HFMA2 R2, -RZ, RZ, 0, 0;
+[0x110] {S5 Y W- R- B2} IADD R6, RZ, -R3;
+[0x120] {S2 W- R- B-} IMAD R5, R6, R9, RZ;
+[0x130] {S2 W0 R- B-} LDC.64 R6, c[0x0][0x390];
+[0x140] {S6 Y W- R- B-} IMAD.HI.U32 R3, R3, R5, R2;
+[0x150] {S1 W- R- B-} IMAD.HI.U32 R3, R3, R8, RZ;
+[0x160] {S4 W2 R- B-} LDC.64 R4, c[0x0][0x388];
+[0x170] {S5 Y W- R- B-} IADD R3, -R3, RZ;
+[0x180] {S2 W- R- B-} IMAD R8, R9.reuse, R3, R8;
+[0x190] {S3 W3 R- B-} LDC.64 R2, c[0x0][0x380];
+[0x1a0] {S13 Y W- R- B-} ISETP.GT.U32.AND P0, PT, R9, R8, PT;
+[0x1b0] {S1 W- R- B-} @!P0 IADD R8, R8, -R9;
+[0x1c0] {S4 Y W- R- B-} ISETP.GE.AND P0, PT, R0, RZ, PT;
+[0x1d0] {S1 W- R- B-} ISETP.GT.U32.AND P1, PT, R9, R8, PT;
+[0x1e0] {S6 Y W- R- B3} IMAD.WIDE R2, R0, 0x4, R2;
+[0x1f0] {S6 W5 R1 B1} LDG.E.CONSTANT R2, desc[UR6][R2.64];
+[0x200] {S1 W- R- B-} @!P1 IADD R8, R8, -R9;
+[0x210] {S4 Y W- R- B-} ISETP.NE.AND P1, PT, R10, RZ, PT;
+[0x220] {S9 Y W- R- B-} @!P0 IADD R8, -R8, RZ;
+[0x230] {S5 Y W- R- B-} @!P1 LOP3.LUT R8, RZ, R10, RZ, 0x33, !PT;
+[0x240] {S4 Y W- R- B2} IMAD.WIDE R4, R8, 0x4, R4;
+[0x250] {S2 W- R- B0} IMAD.WIDE R6, R8, 0x4, R6;
+[0x260] {S4 W5 R1 B-} LDG.E.CONSTANT R4, desc[UR6][R4.64];
+[0x270] {S2 W5 R0 B-} LDG.E.CONSTANT R6, desc[UR6][R6.64];
+[0x280] {S3 Y W- R- B0,1,5} FFMA R5, R2, R4, R6;
+[0x290] {S2 W0 R- B-} LDC.64 R2, c[0x0][0x398];
+[0x2a0] {S5 Y W- R- B0} IMAD.WIDE R2, R0, 0x4, R2;
+[0x2b0] {S1 W- R- B-} STG.E desc[UR6][R2.64], R5;
+[0x2c0] {S5 W- R- B-} EXIT;
+L_02d0:
+[0x2d0] {S0 Y W- R- B-} BRA L_02d0;
+[0x2e0] {S0 Y W- R- B-} NOP;
+[0x2f0] {S0 Y W- R- B-} NOP;
+[0x300] {S0 Y W- R- B-} NOP;
+[0x310] {S0 Y W- R- B-} NOP;
+[0x320] {S0 Y W- R- B-} NOP;
+[0x330] {S0 Y W- R- B-} NOP;
+[0x340] {S0 Y W- R- B-} NOP;
+[0x350] {S0 Y W- R- B-} NOP;
+[0x360] {S0 Y W- R- B-} NOP;
+[0x370] {S0 Y W- R- B-} NOP;
+[0x380] {S0 Y W- R- B-} NOP;
+[0x390] {S0 Y W- R- B-} NOP;
+[0x3a0] {S0 Y W- R- B-} NOP;
+[0x3b0] {S0 Y W- R- B-} NOP;

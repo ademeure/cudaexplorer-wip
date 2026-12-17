@@ -238,8 +238,7 @@ class DrainSizes:
         ``readback_room``, ``readback_alone`` and ``cliff`` (which may hold None), and derives
         the recorded ``fixed_bytes``, ``pool_bytes``, ``head_bytes`` and ``gpu_bytes``. A record
         without a key it reads raises a KeyError that names the key, which the runner meets as
-        it lays out the runs, before any dispatch (no run of an older drain was ever made,
-        review round 21)."""
+        it lays out the runs, before any dispatch (no run of an older drain was ever made)."""
         cliff = rec["cliff"]
         return cls(int(rec["n_warps"]), int(rec["chunk_bytes"]), int(rec["fixed_slots"]),
                    int(rec["pool_slots"]), int(rec["readback_room"]), int(rec["readback_alone"]),
@@ -779,13 +778,13 @@ def plan_ring_drain(texts: Sequence[str], tails: Sequence[Tuple[int, int]], *, a
                           f"any tail in the loop of batches {sorted(tags)}, so no tail there can "
                           f"copy, and the ring may overwrite chunks before any copy")
         if held:
-            # Rule (d) of review round 5: a pass of the loop that skips every tail that copies
+            # A pass of the loop that skips every tail that copies
             # writes on with nothing copied, and past the ring's 4 GiB limit its byte count can
             # wrap with no sign in the head. The drain does not trace a loop's paths, so it
             # cannot show that a copying tail runs on every pass, and it refuses every loop that
             # holds a deferred tail. A batch's loop is its wait point's, so in a build this
             # refuses every deferred tail, one before the loop too (narrows it); the
-            # reason therefore says only what is true wherever the tail sits (review round 6).
+            # reason therefore says only what is true wherever the tail sits.
             a, f = window_of[held[0]]
             return None, (f"the drain cannot show that the kernel's own bulk group is closed at "
                           f"the tail of batch {held[0]} (rows {rows_ref(a, f)}), so that tail "

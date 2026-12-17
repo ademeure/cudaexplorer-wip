@@ -1,0 +1,57 @@
+# softmax_vocab: a kbox climb task written as a KernelScope launch plan
+# (studio/kernelbox/docs/CLIMB.md, studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# x[T, V] bf16 -> y[T, V] bf16
+
+grid = "T"
+block = 1024
+outputs = ["y"]
+# bf16 output rounding (2^-9) plus fp32 exp and sum error
+atol = 1e-9
+rtol = 0.01
+default_shape = "check_t3"
+
+[dims]
+V = 151936
+
+[args]
+x = { fill = "randn", n = "T * V", seed = 21 }
+y = { fill = "zero", n = "T * V" }
+T = "T"
+V = "V"
+
+[shapes.check_t3]
+T = 3
+
+[shapes.t1]
+target = true
+check = "args"
+T = 1
+
+[shapes.t32]
+target = true
+check = "args"
+T = 32
+
+[shapes.t512]
+target = true
+check = "args"
+T = 512
+
+[task]
+name = "softmax_vocab"
+summary = "Row softmax over a 151936-entry vocabulary (Qwen2.5/Qwen3), bf16 logits in, bf16 probabilities out"
+arch = "sm_120a"
+entry = "softmax_vocab"
+
+[task.check]
+reference = "ref.py:softmax_vocab"
+input_variants = ["randn*1000", "randn*0.001", "neg", "zeros", "abs*30"]
+
+[task.sol]
+bytes = "4 * T * V"
+flops = "5 * T * V"
+peak_bw = "gddr7"
+
+[task.timing]
+benchtime = 0.2

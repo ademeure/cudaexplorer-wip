@@ -39,6 +39,7 @@ from _frontdoor_consts import (
     SESSION_S,
     SIGNED_OUT,
     VISITOR_ISA_BUSY_CODE,
+    VISITOR_ISA_FILES_PER_ADDRESS,
     VISITOR_ISA_PER_ADDRESS,
     VISITOR_ISA_QUEUE_PER_ADDRESS,
     VISITOR_ISA_WAIT_S,
@@ -729,9 +730,19 @@ def _object(body: bytes) -> dict:
     return req
 
 
-def _visitor_isa_take(addr: str, gone=lambda: False) -> bool:
+def _visitor_isa_turns(files: bool) -> tuple:
+    """(the door's turns, the turns each address holds, an address's share) of visitors' reads of the viewer's scripts
+    and styles when ``files``, else of its other reads (Door._visitor_isa)."""
+    if files:
+        return _fd()._VISITOR_ISA_FILES, _fd()._VISITOR_ISA_FILES_HELD, VISITOR_ISA_FILES_PER_ADDRESS
+    return _fd()._VISITOR_ISA, _fd()._VISITOR_ISA_HELD, VISITOR_ISA_PER_ADDRESS
+
+
+def _visitor_isa_take(addr: str, gone=lambda: False, files: bool = False) -> bool:
     """Wait at most VISITOR_ISA_WAIT_S for one of ``addr``'s VISITOR_ISA_PER_ADDRESS turns and then one of the door's
-    VISITOR_ISA_AT_ONCE (Door._visitor_isa) -> whether this read holds both, which _visitor_isa_give gives back. It
+    VISITOR_ISA_AT_ONCE (Door._visitor_isa) -> whether this read holds both, which _visitor_isa_give gives back. A read
+    of the viewer's scripts and styles (``files``) takes the turns of its own kind instead, VISITOR_ISA_FILES_PER_ADDRESS
+    and VISITOR_ISA_FILES_AT_ONCE, and waits in the same line. It
     waits for neither, and says False at once, when VISITOR_ISA_QUEUE of all visitors' reads wait already, or
     VISITOR_ISA_QUEUE_PER_ADDRESS of the address's. A read counts as waiting from here until it holds both turns or
     gives up. It gives up as well once ``gone()`` says its client has left, which it asks at least every
@@ -739,6 +750,7 @@ def _visitor_isa_take(addr: str, gone=lambda: False) -> bool:
     alone, and its reads count among all visitors'."""
     until = _fd().time.monotonic() + _fd().VISITOR_ISA_WAIT_S
     look = _fd().VISITOR_ISA_LOOK_S
+    door, held, share = _visitor_isa_turns(files)
     with _fd()._VISITOR_ISA_MU:
         waiting = _fd()._VISITOR_ISA_WAITING
         if (sum(waiting.values()) >= _fd().VISITOR_ISA_QUEUE
@@ -748,19 +760,19 @@ def _visitor_isa_take(addr: str, gone=lambda: False) -> bool:
     try:
         if addr:
             with _fd()._VISITOR_ISA_MU:
-                while _fd()._VISITOR_ISA_HELD.get(addr, 0) >= VISITOR_ISA_PER_ADDRESS:
+                while held.get(addr, 0) >= share:
                     left = until - _fd().time.monotonic()
                     if left <= 0 or gone():
                         return False
                     _fd()._VISITOR_ISA_MU.wait(min(left, look))
-                _fd()._VISITOR_ISA_HELD[addr] = _fd()._VISITOR_ISA_HELD.get(addr, 0) + 1
+                held[addr] = held.get(addr, 0) + 1
         while True:
             left = until - _fd().time.monotonic()
-            if _fd()._VISITOR_ISA.acquire(timeout=max(0.0, min(left, look))):
+            if door.acquire(timeout=max(0.0, min(left, look))):
                 return True
             if left <= look or gone():
                 break
-        _visitor_isa_give(addr, door_turn=False)
+        _visitor_isa_give(addr, door_turn=False, files=files)
         return False
     finally:
         with _fd()._VISITOR_ISA_MU:
@@ -770,14 +782,16 @@ def _visitor_isa_take(addr: str, gone=lambda: False) -> bool:
             _fd()._VISITOR_ISA_MU.notify_all()
 
 
-def _visitor_isa_give(addr: str, door_turn: bool = True) -> None:
-    """Give back what _visitor_isa_take took: the door's turn, unless ``door_turn`` is False, and the address's."""
+def _visitor_isa_give(addr: str, door_turn: bool = True, files: bool = False) -> None:
+    """Give back what _visitor_isa_take took, of the read's kind (``files``): the door's turn, unless ``door_turn`` is
+    False, and the address's."""
+    door, held, _share = _visitor_isa_turns(files)
     if door_turn:
-        _fd()._VISITOR_ISA.release()
+        door.release()
     if addr:
         with _fd()._VISITOR_ISA_MU:
-            left = _fd()._VISITOR_ISA_HELD.pop(addr) - 1
+            left = held.pop(addr) - 1
             if left:
-                _fd()._VISITOR_ISA_HELD[addr] = left
+                held[addr] = left
             _fd()._VISITOR_ISA_MU.notify_all()
 

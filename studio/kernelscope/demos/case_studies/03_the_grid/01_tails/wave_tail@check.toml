@@ -1,0 +1,35 @@
+# The check plan for wave_tail: 59 options, every count exact. The expected
+# counts come from a NumPy model of the same integer random walks (the
+# kernel's xorshift32 and fixed-point steps, run on the CPU), not from the
+# GPU. A count does not depend on how the work is cut, so one [expected]
+# judges all three shapes: run {plan: "check", shape: "..."}.
+#   one_per_item (default): 59 CTAs, one per option.
+#   split4: 236 CTAs, each a quarter of an option's paths.
+#   persistent: 58 CTAs (grid = num_sms) loop over the 59 options.
+grid = "items * split"
+block = 1024
+atol = 0
+rtol = 0
+
+[dims]
+items = 59
+split = 1
+
+[args]
+strike = { fill = "randint", n = "items", lo = -40000, hi = 40000, seed = 7 }
+count = { fill = "zero", n = "items" }
+items = "items"
+split = "split"
+
+[expected]
+count = [963, 895, 1763, 940, 1942, 1765, 2405, 2011, 837, 1982, 2832, 3168, 1434, 2789, 839, 997, 726, 1778, 1543, 2747, 749, 3105, 756, 966, 3006, 2295, 958, 2528, 2808, 3346, 1829, 638, 1055, 2411, 1438, 1720, 3467, 2660, 3436, 1234, 2435, 2943, 1978, 1293, 2170, 3174, 3086, 1331, 2175, 2074, 2934, 830, 648, 2977, 3386, 3016, 1302, 2469, 2113]
+
+[shapes.one_per_item]
+split = 1
+
+[shapes.split4]
+split = 4
+
+[shapes.persistent]
+split = 1
+grid = "num_sms"

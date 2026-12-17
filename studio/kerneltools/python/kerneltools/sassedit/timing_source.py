@@ -1026,7 +1026,7 @@ MEASURED_STATUSES = frozenset({"CONFIRMED", "measured"})
 def throughput(rec: dict, table_stall: Optional[int] = None) -> dict:
     """``{throughput_stall, throughput_source, fallback, law_unapplied}``: the law's cadence as a stall,
     else the July table's (labelled, never a tombstoned value), else None. An unmeasured cadence never
-    lowers the table's stall (owner's rule 2026-10-01); it rides in ``law_unapplied``."""
+    lowers the table's stall; it rides in ``law_unapplied``."""
     cad = rec.get("cadence") or {}
     v = _num(cad.get("value"))
     table_ok = table_stall is not None and _tombstoned(rec, "throughput_stall", table_stall) is None

@@ -1,0 +1,245 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "L4",
+   "id": "lessons",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "02-01_provenance_and_registers"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/identical": true,
+  "/kernels": [
+   {
+    "function": "router_v1_arrays",
+    "live_peak": 23,
+    "live_top": [
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 115,
+      "live": 23,
+      "text": "top_w[t * K + k] = __expf(best[k] - m) * inv;..."
+     },
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 112,
+      "live": 22,
+      "text": "const float inv = __fdividef(1.0f, s);"
+     },
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 116,
+      "live": 22,
+      "text": "top_e[t * K + k] = who[k];"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": {
+     "arrays": {
+      "bytes": 64,
+      "n": 2
+     },
+     "dyn": 7,
+     "kind": "arrays",
+     "ldl": 7,
+     "ldl_bytes": 76,
+     "lines": 6,
+     "note": "local array(s): depot declared 64 B; frame 64 B; dynamic index at provenance_and_registers.cu:75 (`if (pos < K) { best[pos] = best[pos - 1]; who...`)",
+     "stl": 8,
+     "stl_bytes": 80,
+     "top": [
+      {
+       "dyn": 4,
+       "file": "provenance_and_registers.cu",
+       "ldl": 2,
+       "line": 75,
+       "stl": 2,
+       "text": "if (pos < K) { best[pos] = best[pos - 1]; who..."
+      },
+      {
+       "file": "provenance_and_registers.cu",
+       "ldl": 0,
+       "line": 104,
+       "stl": 4,
+       "text": "for (int k = 0; k < K; ++k) { best[k] = -INFI..."
+      },
+      {
+       "dyn": 2,
+       "file": "provenance_and_registers.cu",
+       "ldl": 0,
+       "line": 78,
+       "stl": 2,
+       "text": "if (pos < K) { best[pos] = v; who[pos] = e; }"
+      },
+      {
+       "file": "provenance_and_registers.cu",
+       "ldl": 2,
+       "line": 115,
+       "stl": 0,
+       "text": "top_w[t * K + k] = __expf(best[k] - m) * inv;..."
+      },
+      {
+       "file": "provenance_and_registers.cu",
+       "ldl": 2,
+       "line": 116,
+       "stl": 0,
+       "text": "top_e[t * K + k] = who[k];"
+      }
+     ]
+    },
+    "registers": 27,
+    "shared_bytes": 0,
+    "stack_bytes": 64,
+    "symbol": "router_v1_arrays"
+   },
+   {
+    "function": "router_v2_registers",
+    "live_peak": 39,
+    "live_top": [
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 65,
+      "live": 39,
+      "text": "const float m2 = fmaxf(m, v);"
+     },
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 66,
+      "live": 39,
+      "text": "s = fmaf(s, __expf(m - m2), __expf(v - m2));"
+     },
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 88,
+      "live": 39,
+      "text": "if (c > best[k]) {"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 41,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "router_v2_registers"
+   },
+   {
+    "function": "router_v3_capped",
+    "live_peak": 38,
+    "live_top": [
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 65,
+      "live": 38,
+      "text": "const float m2 = fmaxf(m, v);"
+     },
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 66,
+      "live": 38,
+      "text": "s = fmaf(s, __expf(m - m2), __expf(v - m2));"
+     },
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 88,
+      "live": 38,
+      "text": "if (c > best[k]) {"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": {
+     "kind": "spills",
+     "ldl": 1,
+     "ldl_bytes": 4,
+     "stl": 1,
+     "stl_bytes": 4,
+     "top": [
+      {
+       "file": "provenance_and_registers.cu",
+       "ldl": 0,
+       "line": 99,
+       "stl": 1,
+       "text": "const int t = blockIdx.x * blockDim.x + threa..."
+      },
+      {
+       "file": "provenance_and_registers.cu",
+       "ldl": 1,
+       "line": 107,
+       "stl": 0,
+       "text": "for (int e = 0; e < E; ++e) {"
+      }
+     ]
+    },
+    "reg_cap": 40,
+    "registers": 40,
+    "shared_bytes": 0,
+    "stack_bytes": 8,
+    "symbol": "router_v3_capped"
+   },
+   {
+    "function": "softmax_rows",
+    "live_peak": 15,
+    "live_top": [
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 239,
+      "live": 15,
+      "text": "const float inv = __frcp_rn(s);"
+     },
+     {
+      "file": "provenance_and_registers.cu",
+      "line": 241,
+      "live": 12,
+      "text": "}"
+     },
+     {
+      "file": "lessons.cuh",
+      "line": 25,
+      "live": 10,
+      "text": "for (int o = 16; o > 0; o >>= 1) v += __shfl_..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 19,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "softmax_rows"
+   }
+  ],
+  "/notes": [
+   "common/lessons.cuh: ceil_div: constexpr/consteval function kept whole (a split body can no longer be called in a constant expression)",
+   "common/lessons.cuh: lane_id: 1 of 1 statement(s) SPLIT through the call site (inline device helper, entered because it computes 1 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "common/lessons.cuh: warp_id: 1 of 1 statement(s) SPLIT through the call site (inline device helper, entered because it computes 1 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "common/lessons.cuh: warp_sum: 5 statement(s) tracked verbatim (inline device helper kept whole because every sub-expression the split would emit (1) is a whole call or a no-op hoist, whose SASS attributes to the callee's own lines; its SASS attributes through the -gi inline chain; split_inline_helpers=True restores sub-expression splitting)",
+   "common/lessons.cuh: warp_max: 5 statement(s) tracked verbatim (inline device helper kept whole because every sub-expression the split would emit (2) is a whole call or a no-op hoist, whose SASS attributes to the callee's own lines; its SASS attributes through the -gi inline chain; split_inline_helpers=True restores sub-expression splitting)",
+   "02_reading_sass/01_provenance_and_registers/provenance_and_registers.cu: softmax_step: 3 of 3 statement(s) SPLIT through the call site (inline device helper, entered because it computes 2 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "02_reading_sass/01_provenance_and_registers/provenance_and_registers.cu: insert_shift: 9 of 9 statement(s) SPLIT through the call site (inline device helper, entered because it computes 6 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "02_reading_sass/01_provenance_and_registers/provenance_and_registers.cu: insert_carry: 12 of 12 statement(s) SPLIT through the call site (inline device helper, entered because it computes 4 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "02_reading_sass/01_provenance_and_registers/provenance_and_registers.cu: route: 25 of 25 statement(s) SPLIT through the call site (inline device helper, entered because it computes 16 sub-expression(s) at its own level, so its lines are where that SASS reports)",
+   "common/lessons.cuh: 9 inline device helpers that nothing in this project's device code names, so the compiler never emits them; kept whole: warp_min, block_sum, block_max, tanh_approx, ex2_approx, rcp_approx, rsqrt_approx, load4, store4",
+   "all 31 statement(s) split across 2 file(s); machine code verified identical (instruction text + 128-bit encodings + all non-debug ELF sections byte-identical; both sides compiled through one canonical proof link with identical argv \u2014 the ONE proof form)",
+   "phase B, original side of the identity proof: ADOPTED phase A's compiled original as the proof's original side, so no compile of the original was run for this proof \u2014 every input file of the translation unit (main source + the nvcc -M closure) re-read and byte-identical to what phase A compiled (sha256)",
+   "inline lineinfo: 20 instruction(s) re-attributed via their inline chains (nvdisasm -gi; mode=project-first \u2014 the deepest frame is preserved per instruction and shown on hover)",
+   "sassflow[softmax_rows]: 9 block(s) unreachable from entry \u2014 their unexplained register uses are reported (reachable=0), not exempted as entry-live",
+   "attribution[softmax_rows]: 95/160 SASS insns linked to a source sub-expression (part); 65 unlinked = 0 library-header (source in library_files), 65 project prologue/epilogue/control-flow line (no sub-expression), 0 without a source line",
+   "sassflow[router_v3_capped]: 2 block(s) unreachable from entry \u2014 their unexplained register uses are reported (reachable=0), not exempted as entry-live",
+   "attribution[router_v3_capped]: 204/216 SASS insns linked to a source sub-expression (part); 12 unlinked = 0 library-header (source in library_files), 12 project prologue/epilogue/control-flow line (no sub-expression), 0 without a source line",
+   "sassflow[router_v2_registers]: 2 block(s) unreachable from entry \u2014 their unexplained register uses are reported (reachable=0), not exempted as entry-live",
+   "attribution[router_v2_registers]: 201/216 SASS insns linked to a source sub-expression (part); 15 unlinked = 0 library-header (source in library_files), 15 project prologue/epilogue/control-flow line (no sub-expression), 0 without a source line",
+   "sassflow[router_v1_arrays]: 2 block(s) unreachable from entry \u2014 their unexplained register uses are reported (reachable=0), not exempted as entry-live",
+   "attribution[router_v1_arrays]: 160/176 SASS insns linked to a source sub-expression (part); 16 unlinked = 0 library-header (source in library_files), 16 project prologue/epilogue/control-flow line (no sub-expression), 0 without a source line",
+   "line map: 108 part-less project row(s) cross-checked against the original compile's lineinfo \u2014 all agree (statement-level anchors are exact)"
+  ],
+  "/stmts_transformed": 31,
+  "/verified": true,
+  "/verify_scope": "all"
+ },
+ "step": "build",
+ "what": "the target's build reply: the identity proof and its notes, and each kernel's registers, local memory and live-register peak"
+}

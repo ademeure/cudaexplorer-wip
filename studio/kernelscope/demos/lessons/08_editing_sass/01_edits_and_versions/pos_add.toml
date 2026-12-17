@@ -1,0 +1,33 @@
+# Launch plan for pos_add: y[b][t][d] = x[b][t][d] + wpe[t][d], f32, B = 4
+# sequences of T * D = 4 * td4 floats, one thread per float4 of y,
+# blockIdx.y = b.
+#   check (the default): td4 = 65536, 1 MB per sequence: y is read back
+#     whole, so a compare judges every element (atol = 0).
+#   mid: td4 = 3145728, a 48 MB table, x and y 192 MB each: between two
+#     reads of a wpe line the kernel touches 144 MB, more than the 128 MB
+#     L2. Only the head of y is read back; the whole-buffer digest is
+#     still compared.
+grid = "(td4 / 256, B, 1)"
+block = 256
+atol = 0
+rtol = 0
+readback = { y = "ny" }
+bench = { benchtime = 0.3 }
+
+[dims]
+B = 4
+td4 = 65536
+ny = 1048576                         # all of y at check (B * td4 * 4 floats)
+
+[args]
+x = { fill = "randn", n = "B * td4 * 4" }
+wpe = { fill = "randn", n = "td4 * 4", std = 0.02 }
+y = { fill = "zero", n = "B * td4 * 4" }
+td4 = "td4"
+
+[shapes.check]
+B = 4
+
+[shapes.mid]
+td4 = 3145728
+ny = 4096

@@ -1,41 +1,113 @@
 # Run CUDA Explorer locally
 
-This guide covers running CUDA Explorer on your own computer, without Modal. The editor and
-the ISA Viewer run on a Mac or Linux. Compiling and running kernels needs x86-64 Linux.
-If you'd rather not install anything, [www.cudaexplorer.com](https://www.cudaexplorer.com)
-is the public deployment, and it's free to use.
+This guide covers running CUDA Explorer on your own computer. The whole IDE runs on x86-64
+Linux and on Apple silicon Macs, and the ISA Viewer runs anywhere. If you'd rather not install
+anything, [www.cudaexplorer.com](https://www.cudaexplorer.com) is the public deployment, and
+it's free to use.
 
 Run every command from the root of your clone.
 
 | What you want | Command |
 | --- | --- |
-| Edit and compare CUDA and SASS files, no GPU or CUDA needed | `uv run local.py` |
+| The IDE and the ISA Viewer, set up for this computer | `uv run local.py` |
+| The IDE, compiling without running kernels | `uv run local.py --cpu` |
+| The IDE on Linux, running kernels on your GPU | `uv run local.py --gpu` |
+| The IDE, running kernels on your [Modal](#use-modal-gpus) KernelBox | `uv run local.py --modal /path/to/cudaexplorer.json --gpu-type L4` |
 | Browse the ISA and use Corpus Search, no GPU or CUDA needed | `uv run local.py --viewer` |
-| The whole IDE on Linux, compiling without a GPU | `uv run local.py --cpu` |
-| The whole IDE on Linux, running kernels on your GPU | `uv run local.py --gpu` |
-| The IDE on Linux, with GPU work on your [Modal](#use-modal-gpus-from-linux) deployment | `uv run local.py --modal /path/to/cudaexplorer.json --gpu-type L4` |
+| Edit and compare CUDA and SASS files offline, without compiling | `uv run local.py --editor` |
 | Open a Linux machine's IDE from your laptop | `python3 local.py --ssh your-server` |
 
-The editor and the IDE use port 8764, and the ISA Viewer uses 8765. Everything listens on
+The IDE and the editor use port 8764, and the ISA Viewer uses 8765. Everything listens on
 `127.0.0.1` only, and Ctrl+C stops it all. These services are meant for one trusted user on
 their own machine, because anyone who can reach the ports can compile code and use the GPU.
+Other accounts on the same computer can reach `127.0.0.1` too. On Linux the IDE refuses
+their programs, because it can see which account owns each connection. A Mac can't tell
+it that, so there the launcher makes a key, as described in
+[Run the IDE on a Mac](#run-the-ide-on-a-mac).
 
-## Edit and compare files offline
+## Start the IDE
 
 ```sh
 uv run local.py
 ```
 
-Open http://127.0.0.1:8764/. If you don't have uv, `python3 local.py` works too, with any
-Python from 3.9 up and no network at all.
+The first line it prints says which mode it chose and how to choose another:
 
-Open an example from **Examples**, or your own file with **Open file**. **Save revision**
-(Cmd+S or Ctrl+S) keeps a version, and **Compare** shows what changed since. Revisions live in
-your browser, for this exact address and port, so use **Download** for anything you want to
-keep.
+- On x86-64 Linux with [CUDA 13.5.37](#install-cuda-13537) and a supported NVIDIA GPU, it runs
+  kernels on that GPU, as `--gpu` does. The GPU needs a driver that answers and a kernel with
+  [Landlock](#landlock).
+- On x86-64 Linux without such a GPU, it compiles and shows the SASS, as `--cpu` does. It still
+  needs CUDA 13.5.37.
+- On an Apple silicon Mac, it compiles with NVIDIA's tools in your Modal account, and runs
+  kernels on your KernelBox there if you have one. See [Run the IDE on a Mac](#run-the-ide-on-a-mac).
 
-The editor can't compile, because NVIDIA's compiler doesn't run on a Mac. For that, use
-[Modal](modal.md) or [a Linux machine over SSH](#open-the-linux-ui-over-ssh).
+It prepares everything itself, starts the IDE at http://127.0.0.1:8764/ and the ISA Viewer at
+http://127.0.0.1:8765/, and opens the IDE in your browser when you started it at the computer
+itself. `--no-browser` leaves the browser alone. The first start builds the native tools and
+the starter kernel, so give it several minutes. Later starts take seconds.
+
+In the IDE, choose **Build** on `demo_saxpy_fma` and click the multiply in the CUDA source to
+find its SASS.
+
+| Option | What it does |
+| --- | --- |
+| `--data DIR` | Keeps projects and builds in `DIR` instead of `.local` (or `.local/gpu` for `--gpu`). Use the same path every time, and a separate one for each GPU target. |
+| `--demos` | Installs the whole [example gallery](examples.md), not just the starters. |
+| `--courses` | Adds the [lessons and case studies](examples.md#take-a-course) projects once, before the studio starts. |
+| `--verbose` | Shows compiler logs and every request. |
+| `--rebuild` | Rebuilds the native tools. |
+| `--port`, `--viewer-port` | Moves the IDE and the ISA Viewer off 8764 and 8765. |
+
+## Run the IDE on a Mac
+
+NVIDIA doesn't make its compiler for macOS, so on a Mac both servers run natively and only
+NVIDIA's command-line tools (`nvcc`, `ptxas`, `nvdisasm`, `cuobjdump` and a few more) run on
+Linux, in a small CPU-only container in your [Modal](https://modal.com/) account. Shims for
+them live in `.local/cuda`. Each one sends a command's files to the container and brings back
+what it writes, so a warm call takes about half a second.
+
+You need an Apple silicon Mac, uv, Git and Apple's command line tools (`xcode-select --install`
+if you don't have them), and a Modal account. You don't need Rust or Homebrew, because the
+first start downloads the pinned Rust release into a temporary folder for the native build.
+
+The first start signs you in to Modal if needed, as `uv run deploy.py` does with the same
+sign-in. It then puts the tools' container in its own Modal environment, `cudaexplorer-local`,
+and later starts reuse it. `--env NAME` chooses another environment. The container stops
+five minutes after the last build, and Modal bills it only while it runs: one CPU core and
+2 GiB of memory cost about six cents an hour at Modal's list prices, and a big build briefly
+uses more cores.
+
+To run kernels as well, you need a KernelBox on Modal. If you installed CUDA Explorer with
+`uv run deploy.py`, or KernelBox alone with `uv run deploy.py --kernelbox-only`, the launcher
+finds its record in `~/.config/cudaexplorer` and runs kernels on an L4 there. `--gpu-type`
+chooses another card, and `--cpu` only compiles. Without a KernelBox, the IDE compiles and
+shows the SASS, and **Run** needs one.
+
+What doesn't work on a Mac:
+
+- Running kernels on the Mac itself, and a local KernelBox (`--gpu`, `--kbox-port`). KernelBox
+  on Modal works, and so does the IDE's own MCP server.
+- The warm parent process that hands each build a loaded worker needs Linux, so a Mac's
+  workers start fresh, and the first build after a start takes a few seconds longer.
+- Working offline (`--offline`), because every build calls Modal.
+- The assembler is built for the Mac, so it isn't the pinned Linux build. Assembly and
+  decoding work, and the ISA Viewer says the pinned proof doesn't bind to it.
+
+Other accounts on the Mac, such as a second login or an SSH user, can reach `127.0.0.1` too,
+and the IDE can't tell which account a connection comes from. So each start makes a new
+secret key, and the IDE and the ISA Viewer answer only requests that carry it. The
+launcher opens the IDE with the key, and prints both addresses with `?launch_key=` at the
+end. Your browser keeps the key as a cookie that pages can't read and other sites can't
+send, until you close the browser. If a page answers `401 launch_key_needed`, open the
+address the launcher printed. The CLI and the MCP settings that `uv run cx.py --config
+"$CX_CONFIG"` prints send the key themselves. Any other program must send it in the
+`X-KScope-Launch-Key` header. The key is in the file `launch-key` beside the `CX_CONFIG`
+file. `uv run local.py --viewer` makes its own key in the same way, and keeps it in
+`~/.config/cudaexplorer/viewer-<port>/launch-key`.
+
+To remove the container, stop its app with
+`uv run --with modal==1.5.5 modal app stop cudaexplorer-cudatools --env cudaexplorer-local`.
+Run one IDE at a time from a checkout on a Mac, because they share the shims in `.local/cuda`.
 
 ## Browse the ISA without CUDA
 
@@ -50,9 +122,20 @@ To start, pick **SM 89**, open **Corpus Search** and choose **Trace a multiply-a
 open **Instruction Atlas** and search for `FFMA`. Cubin uploads and the Encoding Lab need the
 [Linux IDE](#build-and-inspect-kernels-on-linux) or [Modal](modal.md).
 
+**Timing law** (under **More**) lists every value of the per-arch timing law with its unit
+and status. Filter by opcode or by status, and open a row for the resolver's detail. Each
+value also says which GPU measured it, when, how, and in how many rounds. That evidence comes
+from `sass-isa/timing/law_evidence.json`, which `sass-isa/timing/law_evidence.py` cuts from a
+full law and binds to the SHA-256 of `sass-isa/timing/law.json`. If `law.json` changes, the
+page says the evidence was cut for another law until the sidecar is cut again. In the
+Instruction Atlas, the **Where this comes from** card at the bottom of an instruction's page
+names the input files and the schema behind it.
+
 Use `--port 8865` if 8765 is taken. To use the viewer with no network, run
 `uv run local.py --viewer --prepare` while you're online, and later start it with `--offline`.
-The [Corpus Search guide](corpus.md) shows how to search from a terminal.
+The [Corpus Search guide](corpus.md) shows how to search from a terminal and how to index your
+own cubins, and [Searching every schema-legal form](isa-forms.md) explains the form search below
+ISA Search results.
 
 ### Assemble in the offline viewer
 
@@ -72,6 +155,22 @@ with its control fields. Change `R3` to `R4` and watch the word change. The chec
 encoding only. It doesn't run anything or check the schedule. The
 [assembler guide](assembler.md#read-an-instruction-both-ways) does the same from the command
 line.
+
+## Edit and compare files offline
+
+```sh
+uv run local.py --editor
+```
+
+Open http://127.0.0.1:8764/. If you don't have uv, `python3 local.py --editor` works too, with
+any Python from 3.9 up and no network at all.
+
+Open an example from **Examples**, or your own file with **Open file**. **Save revision**
+(Cmd+S or Ctrl+S) keeps a version, and **Compare** shows what changed since. Revisions live in
+your browser, for this exact address and port, so use **Download** for anything you want to
+keep.
+
+The editor doesn't compile. For that, [start the IDE](#start-the-ide).
 
 ## Analyze saved outputs with NumScope
 
@@ -187,32 +286,21 @@ unpacks them into `~/cuda-13.5.37` (about 1.2 GB).
 
 </details>
 
-### Start the IDE
+### Start the IDE on Linux
 
-Point `CUDA_HOME` at the toolkit and start the IDE. The launcher puts `$CUDA_HOME/bin` first
-on its own `PATH`, so another CUDA elsewhere on your system won't get in the way.
+Point `CUDA_HOME` at the toolkit and [start the IDE](#start-the-ide). The launcher puts
+`$CUDA_HOME/bin` first on its own `PATH`, so another CUDA elsewhere on your system won't get in
+the way.
 
 ```sh
 export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda-13.5}"
-uv run local.py --cpu
+uv run local.py
 ```
 
 The first start downloads Python packages and the pinned Rust and Zig toolchains, builds the
 native tools and compiles the starter kernel, so give it several minutes. On a small server,
-`CARGO_BUILD_JOBS=1 uv run local.py --cpu --prepare` uses less memory for that build. Later
-starts are quick.
-
-Open http://127.0.0.1:8764/, choose **Build** on `demo_saxpy_fma` and click the multiply in
-the CUDA source to find its SASS. Without a GPU the IDE builds for `sm_120a`, and **Run** and
-**Perf** need one.
-
-| Option | What it does |
-| --- | --- |
-| `--data DIR` | Keeps projects and builds in `DIR` instead of `.local` (or `.local/gpu` for `--gpu`). Use the same path every time, and a separate one for each GPU target. |
-| `--demos` | Installs the whole [example gallery](examples.md), not just the starters. |
-| `--verbose` | Shows compiler logs and every request. |
-| `--rebuild` | Rebuilds the native tools. |
-| `--port`, `--viewer-port` | Moves the IDE and the ISA Viewer off 8764 and 8765. |
+`CARGO_BUILD_JOBS=1 uv run local.py --prepare` uses less memory for that build. Without a GPU
+the IDE builds for `sm_120a`, and **Run** and **Perf** need one.
 
 ### Prepare once and work offline
 
@@ -235,10 +323,11 @@ Use a Linux machine that only you use, with a working NVIDIA driver (check `nvid
 GCC and make, on top of the [Linux setup](#build-and-inspect-kernels-on-linux).
 
 ```sh
-uv run local.py --gpu
+uv run local.py
 ```
 
-The first start downloads several GiB for the CUDA build of PyTorch, builds the GPU worker
+Plain `uv run local.py` chooses `--gpu` when the GPU can run kernels, and otherwise says why it
+only compiles. `--gpu` insists, and stops with the reason. The first start downloads several GiB for the CUDA build of PyTorch, builds the GPU worker
 and checks that your GPU is supported. Then open http://127.0.0.1:8764/, press **Run** on the
 starter kernel to compare it with its CUDA reference, and try **Perf** for timing. The
 [examples](examples.md) are good next steps.
@@ -262,7 +351,7 @@ it complains:
 
 The worker never runs kernels without the sandbox. Until your host supports it, compile with
 `--cpu`, [pass prebuilt cubins](#pass-a-cubin-to-kernelbox) or
-[send GPU work to Modal](#use-modal-gpus-from-linux).
+[send GPU work to Modal](#use-modal-gpus).
 
 ### Share a GPU
 
@@ -314,8 +403,14 @@ python3 local.py --ssh your-server
 
 It carries each connection through an SSH session that runs as you. If the server uses other
 ports, pass the same `--port` and `--viewer-port` here, because the numbers must match on
-both ends. As with `ssh -L`, only do this on a laptop that you alone use. The CLI and MCP
-server stay on the server, so run them in an SSH session there.
+both ends. It makes a new launch key at each start and prints addresses that end in
+`?launch_key=`. Those addresses carry the key, so don't paste them, or a log or recording of the
+terminal, anywhere shared. Open the IDE's address in your browser, which keeps the key until it closes. A
+connection without the key gets `401 launch_key_needed`, so other accounts on your computer,
+Mac or Linux, stay out. The only requests that need no key are the viewer's public instruction
+tables, which the IDE reads from the viewer's port. Plain `ssh -L` has no key, so use it only
+on a computer that you alone use. The CLI and MCP server stay on the server, so run them in an
+SSH session there.
 
 ## Use the local CLI and MCP server
 
@@ -383,11 +478,12 @@ uv run examples/scale_cubin.py --arch sm_89 --launch |
 For another card, use the architecture `local.py --gpu` printed, such as `sm_120a` for an
 RTX PRO 6000.
 
-## Use Modal GPUs from Linux
+## Use Modal GPUs
 
-If you have a [Modal deployment](modal.md), you can keep the IDE and your projects on Linux
-and send only the GPU work to your Modal account. Pass the private `cudaexplorer.json` the
-installer wrote (it must be yours, with mode `600`) and pick a card:
+If you have a [Modal deployment](modal.md), you can keep the IDE and your projects on your
+computer and send the GPU work to your Modal account. A Mac, which also compiles there, finds
+the record by itself. Elsewhere, or to choose among several, pass the private
+`cudaexplorer.json` the installer wrote (it must be yours, with mode `600`) and pick a card:
 
 ```sh
 uv run local.py --modal /path/to/cudaexplorer.json --gpu-type L4 \
@@ -404,7 +500,8 @@ work as [above](#use-the-local-cli-and-mcp-server), with `--boundary modal` inst
 | Problem | What to do |
 | --- | --- |
 | A port is busy | Pick others with `--port 8864 --viewer-port 8865`, plus `--kbox-port 8866` if you use KernelBox, and a separate `--data` for each running copy. |
-| The launcher says it needs x86-64 Linux or can't find CUDA | On a Mac, or without CUDA, use `uv run local.py` or `uv run local.py --viewer`. |
+| The launcher can't find CUDA on Linux | [Install 13.5.37](#install-cuda-13537), or use `uv run local.py --viewer` without it. |
+| A Mac can't reach Modal | Check your connection, and sign in again with `uv run deploy.py login`. `rm .local/remote-tools.json` deploys the compiler tools again on the next start. |
 | The toolkit check refuses your CUDA or lists `MIXED` versions | [Install 13.5.37](#install-cuda-13537) and point `CUDA_HOME` at it. If a line names a setting such as `NVCC_APPEND_FLAGS`, unset it. Check that no older CUDA is on your library path. |
 | `nvcc` can't preprocess `cuda_runtime.h` | Install the CUDA development headers and a supported C++ compiler. `echo '#include <cuda_runtime.h>' \| nvcc --preprocess --x cu - >/dev/null` shows the error. |
 | A setup step or service stops with code -9 or 137 | It ran out of memory, often because of a container limit. `CARGO_BUILD_JOBS=1` helps with the native build, and `VIEWER_MEMORY_MAX=4G` caps the viewer. |
@@ -420,7 +517,7 @@ work as [above](#use-the-local-cli-and-mcp-server), with `--boundary modal` inst
 
 Install Chromium once with
 `uv run --python 3.12 --with playwright==1.60.0 playwright install chromium`. Then, with
-`uv run local.py` running, `uv run tests/editor.py` tests the editor, and with
+`uv run local.py --editor` running, `uv run tests/editor.py` tests the editor, and with
 `uv run local.py --viewer` running, `uv run tests/viewer.py` tests the viewer (add
 `--assembly` if you started it with `--sass`). On Linux with CUDA, `uv run tests/studio.py`
 starts its own IDE and tests it, and `uv run tests/pair.py` tests a

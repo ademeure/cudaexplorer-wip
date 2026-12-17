@@ -1,0 +1,78 @@
+{
+ "call": {
+  "args": {
+   "function": "row_softmax",
+   "gpu_type": "L4",
+   "plan": "attn"
+  },
+  "tool": "launch_preview"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/launch": {
+   "block": [
+    1024,
+    1,
+    1
+   ],
+   "grid": [
+    64,
+    1,
+    1
+   ],
+   "shmem": 65536
+  },
+  "/launch_from": {
+   "args": "plan",
+   "block": "plan",
+   "dims": "plan",
+   "gpu_type": "request",
+   "grid": "plan",
+   "input": "plan",
+   "shmem": "plan"
+  },
+  "/launch_plan": {
+   "hash8": "3095612a",
+   "name": "attn",
+   "shape": null
+  },
+  "/nthreads": 65536,
+  "/params": [
+   {
+    "count": 1048576,
+    "elem": "f32",
+    "kind": "buffer",
+    "lanes": 1,
+    "name": "x",
+    "read_back": 65536,
+    "role": "input",
+    "type": "const float *"
+   },
+   {
+    "count": 1048576,
+    "elem": "f32",
+    "kind": "buffer",
+    "lanes": 1,
+    "name": "y",
+    "read_back": 65536,
+    "role": "output",
+    "tol": {
+     "atol": 1e-05,
+     "rtol": 1e-05
+    },
+    "type": "float *"
+   },
+   {
+    "elem": "i32",
+    "kind": "scalar",
+    "name": "cols",
+    "type": "int",
+    "value": 16384
+   }
+  ]
+ },
+ "step": "softmax_preview_attn",
+ "what": "what run would launch from the attn plan: 64 blocks of 1024 threads, 65536 bytes of shared memory each"
+}

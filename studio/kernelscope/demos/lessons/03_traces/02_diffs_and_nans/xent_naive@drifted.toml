@@ -1,0 +1,29 @@
+# Launch plan xent_naive@drifted: the main plan with every logit shifted up by
+# 90: N(90, 4), the same z draws plus 90. Softmax ignores a common shift, so
+# the true losses are the main plan's: the host's float64 losses on these
+# inputs are within 6e-6 of them, and the same [expected] list judges both.
+#   check (the default): 16 rows. batch: 4096 rows, 64 MB of logits.
+grid = "ceil_div(rows * 32, 256)"
+block = 256
+atol = 1e-4
+rtol = 1e-5
+readback = { loss = "rows" }
+trace = { warp = 0 }
+
+[dims]
+rows = 16
+
+[args]
+logits = { fill = "randn", n = "rows * 4096", std = 4.0, mean = 90.0, seed = 11 }
+labels = { fill = "randint", n = "rows", lo = 0, hi = 4095, seed = 12 }
+loss = { fill = "zero", n = "rows" }
+rows = "rows"
+
+[shapes.check]
+rows = 16
+
+[shapes.batch]
+rows = 4096
+
+[shapes.check.expected]      # the main plan's float64 losses (see the header)
+loss = [18.856212615966797, 12.59326171875, 17.133268356323242, 15.179533958435059, 3.4450321197509766, 20.290273666381836, 14.130362510681152, 21.657323837280273, 19.84076690673828, 19.522829055786133, 17.724802017211914, 13.661956787109375, 18.51401138305664, 10.19483757019043, 19.020679473876953, 23.065433502197266]

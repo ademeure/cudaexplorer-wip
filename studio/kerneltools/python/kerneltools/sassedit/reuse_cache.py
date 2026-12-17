@@ -98,7 +98,7 @@ SLOT_NAMES = "ABCD"
 #: all, which may let the warp's other thread group run on), a KILL, a YIELD, a NANOSLEEP and a waiting BAR may
 #: switch the thread group that runs in diverged code, and nothing measured says which entries survive that
 #: switch, and so may a SYNCS.PHASECHK...TRYWAIT and a UCGABAR_WAIT, which
-#: suspend the warp as a waiting BAR does (ruling (b)). BRA is a drop instead. BSSY and BREAK only arm or shrink a
+#: suspend the warp as a waiting BAR does. BRA is a drop instead. BSSY and BREAK only arm or shrink a
 #: convergence barrier and the lanes run straight on (BREAK only falls through: sass_sched CFG.md), BAR.ARV
 #: arrives without waiting, and a SYNCS that does not try-wait only arrives or tests, so they pass.
 TRANSFERS = frozenset(("CALL", "CALLU", "CALLA", "JCAL", "RET", "RETU", "PRET", "JMP", "JMX", "JMXU", "BRX", "BRXU",
@@ -649,7 +649,7 @@ def unavailable(kernel: str, exc: BaseException) -> ValueError:
     from kerneltools.sassedit import common as _common
     why = next(w for t, w in _UNAVAILABLE_WHY if isinstance(exc, t))
     return _common.refusal(UNAVAILABLE_KIND, "%s: kernel %s: the reuse-flag check is unavailable (%s), so no flag "
-                                             "of the edit can be proven safe (#5908)" % (UNAVAILABLE_KIND, kernel, why))
+                                             "of the edit can be proven safe" % (UNAVAILABLE_KIND, kernel, why))
 
 
 def marks_dropped(old: str, new: str, most: int) -> bool:
@@ -696,12 +696,12 @@ def check_redecoded(texts: Sequence[str], words: Sequence[int], new: Dict[int, i
             how = ("leaves a word that no longer decodes" if now is None else
                    "turns it into %s: its variant is chosen on a reuse bit" % now.split(";", 1)[0].strip())
             if joined is None:
-                why = ("%s must go, and clearing them %s, so the flag can neither ship nor be cleared (#5908). Change "
+                why = ("%s must go, and clearing them %s, so the flag can neither ship nor be cleared. Change "
                        "the edit so it leaves the flag's window as it was" % (flags, how))
             else:
                 why = ("%s in .text.%s must go, because one launch may run that section with .text.%s, which this edit "
                        "changes, and clearing them %s, so the flag can neither ship nor be cleared, and every edit "
-                       "of .text.%s refuses while one launch may run the two (#5908)" % (flags, kernel, joined, how,
+                       "of .text.%s refuses while one launch may run the two" % (flags, kernel, joined, how,
                                                                                          joined))
             raise _common.refusal(REFUSAL_KIND, "%s: kernel %s: %s" % (REFUSAL_KIND, kernel, why))
 
@@ -734,14 +734,14 @@ def clear_stale(texts: Sequence[str], words: Sequence[int], arch: str, *, kernel
         flags = flags_to_clear(texts, words, arch, judged)
     except UnnamedReuseBit as e:
         raise _common.refusal(UNNAMED_KIND, "%s: kernel %s: %s, so the reuse-flag check cannot tell a flag from "
-                                            "an instruction field (#5908)" % (UNNAMED_KIND, kernel, e)) from None
+                                            "an instruction field" % (UNNAMED_KIND, kernel, e)) from None
     except UNAVAILABLE as e:
         raise unavailable(kernel, e) from None
     blocked = [(d, why) for d in flags for why in (cannot_clear(d),) if why]
     if blocked:
         d, why = blocked[0]
         raise _common.refusal(REFUSAL_KIND, (
-            "%s: kernel %s: %s is %s, and its .reuse flag on %s in slot %s must go: %s (#5908). Drop .reuse "
+            "%s: kernel %s: %s is %s, and its .reuse flag on %s in slot %s must go: %s. Drop .reuse "
             "from that operand%s" % (
                 REFUSAL_KIND, kernel, _row(texts, d.row), why, reg_name(d.reg), SLOT_NAMES[d.slot],
                 explain(d, texts),
@@ -782,7 +782,7 @@ def nvdisasm_texts(words: Sequence[int], arch: str, *, kernel: str) -> List[str]
     if texts is None or any(t is None for t in texts):
         raise _common.refusal(UNAVAILABLE_KIND, (
             "%s: kernel %s: the reuse-flag check is unavailable (no operand schema for %s, and nvdisasm cannot read "
-            "the kernel's rows), so no flag of the edit can be proven safe (#5908)" % (UNAVAILABLE_KIND, kernel, arch)))
+            "the kernel's rows), so no flag of the edit can be proven safe" % (UNAVAILABLE_KIND, kernel, arch)))
     return _st.absolute_targets(texts)
 
 
@@ -824,12 +824,12 @@ def clear_without_schema(texts: Sequence[str], words: Sequence[int], arch: str, 
             if slot == 3:
                 raise _common.refusal(UNNAMED_KIND, (
                     "%s: kernel %s: bit %d of %s is set in a window the edit touched, and with no operand schema for "
-                    "%s the reuse-flag check cannot tell a flag from an instruction field (#5908)" % (
+                    "%s the reuse-flag check cannot tell a flag from an instruction field" % (
                         UNNAMED_KIND, kernel, REUSE_BIT0 + slot, _row(texts, i), arch)))
             blocked = cannot_clear(i, slot)
             if blocked:
                 raise _common.refusal(REFUSAL_KIND, (
-                    "%s: kernel %s: %s is %s, and its .reuse flag in slot %s must go: %s (#5908). Drop .reuse from "
+                    "%s: kernel %s: %s is %s, and its .reuse flag in slot %s must go: %s. Drop .reuse from "
                     "that operand" % (REFUSAL_KIND, kernel, _row(texts, i), blocked, SLOT_NAMES[slot], why)))
             masks[i] = masks.get(i, 0) | 1 << slot
     if not masks:
@@ -943,7 +943,7 @@ def note_line(note: dict, limit: Optional[int] = None, would: bool = False) -> s
     clear" and so is no line the identity gates read."""
     flags = list(note.get("flags") or ())
     shown = flags if limit is None else flags[:limit]
-    return "%s %d .reuse flag(s) in %s that a later read could hit stale (#5908): %s" % (
+    return "%s %d .reuse flag(s) in %s that a later read could hit stale: %s" % (
         "would clear" if would else "cleared", len(flags), note.get("kernel"), ", ".join(
             "row %d %s slot %s%s%s" % (f["row"], f["register"], f["slot"],
                                        " in %s" % f["function"] if f.get("function") else "",

@@ -1,0 +1,36 @@
+{
+ "call": {
+  "args": {
+   "function": "csr_spmv",
+   "gpu_type": "RTX-PRO-6000",
+   "loops": "last",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/headline": "wait at STS (0x160) for LDG.E.CONSTANT (0xe0) \u2014 median 1866.5 cy exposed, 16.4% of median kernel time; 1921 cy total from the producer's issue, 55 cy hidden under other work (19 of 19 wait points measured) \u2014 loops \"last\": 82.2% of warp life is in loop iterations this capture did not record (each lo\u2026",
+  "/brief/overhead": "overhead x1.01 (+95 cy) worst shard 0; exit block 60 rows, 165 cy measured (median, block_end - block_start)",
+  "/brief/warp_lifetime_median_cy": 11365,
+  "/summary/key_metrics/loop_uncaptured": {
+   "mode": "last",
+   "pct": "82.2%",
+   "points": [
+    23,
+    4,
+    5,
+    6
+   ],
+   "share": 0.8216,
+   "text": "loops \"last\": 82.2% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\" or \"ring\" every firing",
+   "threshold": 0.5,
+   "warn": true
+  }
+ },
+ "step": "spmv_last",
+ "what": "loops last (the default): every loop point keeps its last firing; the headline says how much of a warp's life that leaves out"
+}

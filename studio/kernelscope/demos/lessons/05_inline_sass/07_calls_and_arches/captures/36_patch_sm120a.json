@@ -1,0 +1,68 @@
+{
+ "call": {
+  "args": {
+   "function": "softmax_div_sass",
+   "spans": true,
+   "verify": "inline"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/instances/0/auto_released": {
+   "R2": 2,
+   "R4": 4
+  },
+  "/instances/0/mapping": {
+   "$d": "R2",
+   "$x": "R4",
+   "$y": "R5",
+   "V_r": "R3",
+   "V_t": "R0"
+  },
+  "/regcount": {
+   "softmax_div_sass": {
+    "after": null,
+    "before": 12
+   }
+  },
+  "/sched/raised": [],
+  "/spans": {
+   "softmax_div_sass block 3 instance 0": [
+    {
+     "pinned": false,
+     "row": 0,
+     "sass": "MUFU.RCP R3, R2",
+     "span": "{S2 W0 R- B0,5}"
+    },
+    {
+     "pinned": false,
+     "row": 1,
+     "sass": "FFMA R0, -R2, R3, 1",
+     "span": "{S4 Y W- R- B0}"
+    },
+    {
+     "pinned": false,
+     "row": 2,
+     "sass": "FFMA R3, R3, R0, R3",
+     "span": "{S4 Y W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 3,
+     "sass": "FMUL R5, R4, R3",
+     "span": "{S3 Y W- R- B-}"
+    }
+   ]
+  },
+  "/verification": {
+   "bytes": "verified",
+   "schedule": "floor-checked",
+   "status": "passed"
+  }
+ },
+ "step": "patch_sm120a",
+ "what": "sm_120a: the binders' registers, the four rows and their control spans"
+}

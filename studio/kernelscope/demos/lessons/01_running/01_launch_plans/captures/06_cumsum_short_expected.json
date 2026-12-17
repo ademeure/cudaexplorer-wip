@@ -1,0 +1,21 @@
+{
+ "call": {
+  "args": {
+   "function": "row_cumsum",
+   "source": "# Launch plan for row_cumsum (docs/LAUNCH_PLAN.md): y[r, :] = carry[r] + cumsum(x[r, :]).\n# Two rows of eight, small enough to write the whole answer down below.\ngrid = \"rows\"                  # one block per row: a dims expression\nblock = \"cols\"                 # one thread per element of the row\nsmem = \"cols * 4\"              # the scan's shared array, in bytes\natol = 0                       # the answer is exact: judge it bit for bit\nrtol = 0\noutputs = [\"y\"]                # y is judged; x and carry are inputs\nreadback = { x = \"rows * cols\", y = \"rows * cols\" }   # read both back whole\n\n[dims]\nrows = 2\ncols = 8\n\n[args]\nx = { fill = \"seq\", n = \"rows * cols\", wrap = \"cols\" }   # 0 1 2 .. 7, 0 1 2 .. 7\ncarry = { fill = \"const\", n = \"rows\", value = 1000 }     # every row starts at 1000\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n\n[expected]\n# 1000 + the triangular numbers c (c + 1) / 2, on both rows\ny = [1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028,\n     1000, 1001, 1003, 1006, 1010, 1015, 1021]\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "plan_broken",
+  "/error": "the plan does not evaluate (contract: expected['y'] has 15 elements but the buffer holds 16 \u2014 make them equal) \u2014 not saved; the previous plan is untouched and stays active: runs use it",
+  "/hint": "fix it and save again; allow_broken: true saves it anyway (a GPU verb refuses a broken plan)",
+  "/saved": false,
+  "/stage": "contract"
+ },
+ "step": "cumsum_short_expected",
+ "what": "a save whose [expected] holds 15 numbers for 16 outputs: refused, the old plan stays"
+}

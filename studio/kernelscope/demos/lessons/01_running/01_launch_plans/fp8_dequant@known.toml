@@ -1,0 +1,24 @@
+# Launch plan "known" for fp8_dequant: sixteen codes whose values the E4M3 spec gives.
+grid = "(ceil_div(cols / 4, 256), rows, 1)"
+block = 256
+atol = 0
+rtol = 0
+
+[dims]
+rows = 2
+cols = 8
+blk = 4
+
+[args]
+# a list binds in the pointer's own type: four u32 words, four codes each, low byte first
+#   row 0: 38 40 B8 7E | 01 00 30 C0      row 1: 3C 44 08 FE | 34 3A 48 B0
+q = [0x7EB84038, 0xC0300001, 0xFE08443C, 0xB0483A34]
+sexp = [127, 129]            # one 4 x 4 block each: x 1 for columns 0-3, x 4 for 4-7
+y = { fill = "zero", n = "rows * cols" }
+rows = "rows"
+cols = "cols"
+blk = "blk"
+
+[expected]
+y = [1.0, 2.0, -1.0, 448.0, 0.0078125, 0.0, 2.0, -8.0,
+     1.5, 3.0, 0.015625, -448.0, 3.0, 5.0, 16.0, -2.0]

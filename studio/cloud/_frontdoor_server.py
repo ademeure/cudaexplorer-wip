@@ -36,6 +36,7 @@ from _frontdoor_consts import (
     KSCOPE_BASE,
     LINE_QUIET,
     LINE_WELCOME,
+    OPEN_COMMAND,
     OWNER_SUBJECT,
     PREVIEW_MODES,
     REGISTRATIONS,
@@ -194,7 +195,8 @@ def make_server(host: str, port: int, tokens: Tokens, actor_key: bytes,
                 sheds_load: bool = False, temporary_accounts: bool = False,
                 registration: str = "open", film_folder: "Path | None" = None,
                 film_copies: "Path | None" = None, film_named: bool = True,
-                signed_out_dir: "Path | None" = None, signed_out_read_only: bool = False) -> ThreadingHTTPServer:
+                signed_out_dir: "Path | None" = None, signed_out_read_only: bool = False,
+                open_command: str = OPEN_COMMAND) -> ThreadingHTTPServer:
     """``forwarded_proto`` is the scheme the browser used: https behind Modal's proxy, http on a
     self-hosted door that listens on plain HTTP. With ``guest_codes`` a sign-in code makes a guest
     session (Door._guest): its own principal at the serve, never the owner, so it cannot open the
@@ -204,6 +206,8 @@ def make_server(host: str, port: int, tokens: Tokens, actor_key: bytes,
     the door signs that person as ``guest-<id>``; without one each sign-in is a new guest. With
     ``forwarded_for`` a proxy on this box appends the client's address to X-Forwarded-For, and the
     door tags a person's network from it (door_seen.py); without it a loopback peer has none.
+    ``open_command`` is what prints a new owner sign-in link where the studio was installed, which the door's
+    refusals and account page name: the hosted studio's by default, a self-hosted installation's own when it passes one.
     ``owner_actor`` is the user the door signs the owner as, ``owner`` unless a serve already knows
     its owner by another name (the host's, whose bookmarks and admin entry name the gateway's user).
     ``signup_limits`` may hold the install's settings of door_logins.SIGNUP_LIMITS' names; the rest keep their defaults.
@@ -272,6 +276,7 @@ def make_server(host: str, port: int, tokens: Tokens, actor_key: bytes,
                                           "login_html": login_html or login_page(),
                                           "signin_html": signin_html or signin_page(),
                                           "forwarded_proto": forwarded_proto,
+                                          "open_command": open_command,
                                           "guest_codes": guest_codes,
                                           "bundle_token": bundle_token, "people": people,
                                           "forwarded_for": forwarded_for, "owner_actor": owner_actor,

@@ -1,0 +1,116 @@
+{
+ "call": {
+  "args": {
+   "function": "gemv_rows",
+   "gpu_type": "L4"
+  },
+  "tool": "ktime_check"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/blockers": [],
+  "/estimate": {
+   "build_cpu_s": 24.0,
+   "build_jobs": 1,
+   "build_rounds": 2,
+   "build_wall_s": 24.0,
+   "duration_shards": 1,
+   "lower_bound": false,
+   "measurement_shards": 1,
+   "note": "each shard batch = max(12 s, 0.046 s x rows), calibrated on c53's Llama-1B megakernel (~10,240 rows: 454-470 s a shard); batches run in build_rounds; a jump table or a call can make a batch longer; a real run plans first (plan_s), then builds",
+   "omitted_reasons": {},
+   "per_row_shard_s": 0.046,
+   "plan_s": 0.2,
+   "planned_points": 13,
+   "rows": 64,
+   "selected_points": 13,
+   "shard_batch_s": 12.0,
+   "shards_exact": true,
+   "shards_from": "the planner's work summary (plan_only's work)"
+  },
+  "/facts/points": {
+   "by_kind": {
+    "entry": 1,
+    "exit": 1,
+    "region": 3,
+    "sb_wait": 8
+   },
+   "selected": 13
+  },
+  "/facts/readback/budget_bytes": 8388608,
+  "/facts/readback/dispatch": {
+   "basis": "plan",
+   "budget_bytes": 8388608,
+   "bytes": 144448,
+   "clock_bytes": [
+    8224,
+    4128
+   ],
+   "fits": true,
+   "launches": 6,
+   "outputs_read": "whole"
+  },
+  "/facts/regcount": 18,
+  "/facts/registers/declared": 18,
+  "/facts/registers/waits": {
+   "P": {
+    "max": 7,
+    "median": 7,
+    "min": 4,
+    "zero": 0
+   },
+   "R": {
+    "max": 10,
+    "median": 5,
+    "min": 0,
+    "zero": 3
+   },
+   "UP": {
+    "max": 7,
+    "median": 7,
+    "min": 7,
+    "zero": 0
+   },
+   "UR": {
+    "max": 61,
+    "median": 61,
+    "min": 61,
+    "zero": 0
+   },
+   "courier_R": {
+    "max": 11,
+    "median": 11,
+    "min": 0,
+    "zero": 2
+   },
+   "examples": [
+    {
+     "chain": [],
+     "idx": 27,
+     "kind": "sb_wait",
+     "line_table": "capture_modes.cu:68",
+     "pc": "0x1b0",
+     "source": "capture_modes.cu:62",
+     "text": "IADD3 R2, P2, R2, 0x200, RZ"
+    },
+    {
+     "chain": [],
+     "idx": 30,
+     "kind": "sb_wait",
+     "line_table": "capture_modes.cu:72",
+     "pc": "0x1e0",
+     "source": "capture_modes.cu:64",
+     "text": "FMUL R5, R5, R9"
+    }
+   ],
+   "no_r_or_ur": 2,
+   "sites": 8
+  },
+  "/facts/rows": 64,
+  "/summary": "no blocker found: a build should plan and run"
+ },
+ "step": "gemv_check",
+ "what": "ktime_check on version 1: every blocker at once, CPU only (none here), and what a build would cost"
+}

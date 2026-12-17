@@ -1,0 +1,164 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "masked_powi_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/instances/0/auto_released": {
+   "R2": 4,
+   "R4": 1,
+   "R6": 3
+  },
+  "/instances/0/binders": {
+   "$m": {
+    "entry_regs": null,
+    "regs": [
+     "R4"
+    ],
+    "role": "in",
+    "width": 32
+   },
+   "$p": {
+    "entry_regs": null,
+    "regs": [
+     "R6"
+    ],
+    "role": "in",
+    "width": 32
+   },
+   "$r": {
+    "entry_regs": null,
+    "regs": [
+     "R5"
+    ],
+    "role": "out",
+    "width": 32
+   },
+   "$v": {
+    "entry_regs": null,
+    "regs": [
+     "R2"
+    ],
+    "role": "in",
+    "width": 32
+   }
+  },
+  "/instances/0/mapping": {
+   "$m": "R4",
+   "$p": "R6",
+   "$r": "R5",
+   "$v": "R2",
+   "UVP_bit": "UP0",
+   "UV_p": "UR0",
+   "VP_off": "P0",
+   "V_b": "R0"
+  },
+  "/instances/0/pool_source": {
+   "UVP_bit": "entry",
+   "UV_p": "entry",
+   "VP_off": "entry",
+   "V_b": "entry"
+  },
+  "/instances/0/released": {},
+  "/instances/0/rows": [
+   {
+    "control": null,
+    "note": null,
+    "sass": "ISETP.EQ.AND P0, PT, R4, RZ, PT",
+    "source_line": 360,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "@P0 EXIT",
+    "source_line": 361,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "R2UR UR0, R6",
+    "source_line": 362,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "MOV R0, R2",
+    "source_line": 363,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "MOV R5, 0x3f800000",
+    "source_line": 364,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "ULOP3.LUT UP0, URZ, UR0, 0x1, URZ, 0xc0, !UPT",
+    "source_line": 366,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "BRA.U !UP0, 0x20",
+    "source_line": 367,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMUL R5, R5, R0",
+    "source_line": 368,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMUL R0, R0, R0",
+    "source_line": 370,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "USHF.R.U32.HI UR0, URZ, 0x1, UR0",
+    "source_line": 371,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "UISETP.NE.U32.AND UP0, UPT, UR0, URZ, UPT",
+    "source_line": 372,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "BRA.U UP0, -0x60",
+    "source_line": 373,
+    "source_sass": null
+   }
+  ],
+  "/regcount": {
+   "masked_powi_sass": {
+    "after": null,
+    "before": 10
+   }
+  }
+ },
+ "step": "powi_bind",
+ "what": "masked_powi_sass's dry run: the predicates, the uniform loop counter, and the labels turned into branch distances"
+}

@@ -1,0 +1,40 @@
+# Launch plan for bn_grid_sync: the same BatchNorm as bn_per_channel.toml, in
+# one cooperative launch of one CTA per SM (grid num_sms, 58 on the L4).
+# cooperative = true asks the driver to promise that every CTA is resident
+# at once, which grid.sync() needs, and to give the kernel the small grid
+# workspace that holds the barrier's counter.
+#   check (the default shape): P = 2048, 0.5 MB.
+#   big: P = 100352, 25.7 MB.
+#   shifted: the check shape with a large mean (100.5) and a small spread.
+# Every shape reads back the first 131,072 outputs, as bn_per_channel.toml
+# does, with the same seeded fills. part[] is the partial-sum scratch, an
+# input by role (outputs = ["y"]).
+grid = "num_sms"
+block = 256
+cooperative = true
+outputs = ["y"]
+readback = { y = 131072 }
+saved = { y = 131072 }        # the .h5 keeps every y read back, which h5_diff compares
+bench = { benchtime = 0.3 }
+
+[dims]
+P = 2048
+
+[args]
+x = { fill = "randn", n = "P * 64", mean = 0.5, std = 1.5, seed = 31 }
+gamma = { fill = "randn", n = 64, mean = 1.0, std = 0.1, seed = 32 }
+beta = { fill = "randn", n = 64, std = 0.1, seed = 33 }
+y = { fill = "zero", n = "P * 64" }
+part = { fill = "zero", n = "1024 * 64 * 2" } # a float2 per (CTA, channel), up to 1024 CTAs
+P = "P"
+eps = 1e-5
+
+[shapes.check]
+P = 2048
+
+[shapes.big]
+P = 100352
+
+[shapes.shifted]
+P = 2048
+args = { x = { fill = "randn", n = "P * 64", mean = 100.5, std = 1.5, seed = 31 } }

@@ -23,7 +23,16 @@ ROWS = (
     Asset(name='samples.json', scope='arch', required=False, served=True, gz=False, binds=(('_meta.arch', 'arch'), ('_meta.schema_sha256', 'schema')), producer=None, pinned=True),
     Asset(name='ptx_correlation.json.gz', scope='arch', required=True, served=True, gz=False, binds=(), producer=None, pinned=True),
     Asset(name='tileir_correlation.json.gz', scope='arch', required=False, served=True, gz=False, binds=(), producer=None, pinned=True),
+    # Cross-architecture oracle verdicts beside the arch folders, checked against each arch's schema by
+    # viewer/server/evidence.py and bound to the shipped schemas by tools/rebind_xarch_evidence.py.
+    Asset(name='xarch_verdicts.json', scope='root', required=False, served=True, gz=False, binds=(('_meta.schema_sha256.{arch}', 'schema'),), producer=None, pinned=False),
+    Asset(name='xarch_adjudication.json', scope='root', required=False, served=True, gz=False, binds=(('_meta.schema_sha256.{arch}', 'schema'),), producer=None, pinned=False),
 )
+
+
+# The per-arch files tools/export_static_viewer.py bakes into a single-file page: every one the viewer's
+# front end fetches beside schema.json. A name the viewer does not serve is left out of the page.
+STATIC_EXPORT = ('coverage.json', 'coverage_by_variant.json', 'pipes.json', 'descriptions.json', 'modifier_names.json', 'unverified.json', 'variant_pipes.json', 'samples.json')
 
 
 def rows(scope: str) -> tuple:

@@ -1,0 +1,319 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Throughput and pipes: how many of each instruction the L4 starts a cycle",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "five __sass__ blocks in one kernel, __syncthreads() between them",
+    "in(s): a shared array's address through a binder",
+    "QV and DV scratch as 128- and 64-bit results",
+    "stalls and scoreboards in the SASS dump: a unit's spacing, six scoreboards a warp",
+    "sass_pipes: each form's pipe, with its provenance (measured or assumed)",
+    "control words in the SASS dump: S2 on one pipe, S1 across two",
+    "run {detail: full, readback: all} of a small output",
+    "h5_stats of a run's output",
+    "plan [sweep] over warps per SM: a measurement of an assumed table row"
+  ],
+  "hardware": [
+    "issue intervals on sm_89: FFMA, MUFU.EX2, LDS, LDS.128 and DFMA",
+    "one row a cycle per scheduler; one shared memory per SM",
+    "shared memory: 128 B a cycle, of which a 4-byte LDS gets half",
+    "Little's law per unit: rows in flight = latency / issue interval",
+    "the ALU and FMA pipes of a scheduler, and IMAD.MOV.U32 as a copy on the FMA pipe"
+  ],
+  "steps": [
+    {
+      "id": "patch",
+      "what": "every block in the file patched and proved, with each kernel's register count before and after",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/verification",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "rates_sass",
+      "what": "the sections with their control words: each unit's spacing, and the scoreboards",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "throughput",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "rates_run",
+      "what": "the five cycle counts: the slowest warp of each section",
+      "tool": "run",
+      "args": {
+        "function": "throughput",
+        "detail": "full",
+        "readback": "all"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outputs/0/values"
+        ]
+      }
+    },
+    {
+      "id": "pipes",
+      "what": "which pipe runs each row form on sm_89, and how each entry is known (measured or assumed)",
+      "tool": "sass_pipes",
+      "args": {
+        "arch": "sm_89",
+        "ops": [
+          "LOP3.LUT",
+          "MOV",
+          "IMAD.MOV.U32",
+          "FFMA"
+        ]
+      },
+      "capture": {
+        "keep": [
+          "/ops",
+          "/pipes"
+        ]
+      }
+    },
+    {
+      "id": "alu_run",
+      "what": "alu_only with one warp per scheduler: the result is right on every thread",
+      "tool": "run",
+      "args": {
+        "function": "alu_only",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "alu_cycles",
+      "what": "what every warp of alu_only read on its clock, for 1024 passes",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "alu_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_cycles",
+        "bins": 4
+      },
+      "capture": {
+        "keep": [
+          "/numel",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "moves_sass",
+      "what": "alu_moves's loop: every row 2 cycles after the last (S2)",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "alu_moves",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "moves_run",
+      "what": "alu_moves with one warp per scheduler: the result is right on every thread",
+      "tool": "run",
+      "args": {
+        "function": "alu_moves",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "moves_cycles",
+      "what": "what every warp of alu_moves read on its clock, for 1024 passes",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "moves_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_cycles",
+        "bins": 4
+      },
+      "capture": {
+        "keep": [
+          "/numel",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "sweep_alu",
+      "what": "alu_only at 1 to 32 warps an SM, one dispatch, each point timed",
+      "tool": "sweep",
+      "args": {
+        "function": "alu_only",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "sweep_moves",
+      "what": "alu_moves at 1 to 32 warps an SM, one dispatch, each point timed",
+      "tool": "sweep",
+      "args": {
+        "function": "alu_moves",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "fma_sass",
+      "what": "fma_moves's loop: LOP3 and IMAD.MOV.U32 alternate, 1 cycle apart (S1)",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "fma_moves",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "fma_run",
+      "what": "fma_moves with one warp per scheduler: the result is right on every thread",
+      "tool": "run",
+      "args": {
+        "function": "fma_moves",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "fma_cycles",
+      "what": "what every warp of fma_moves read on its clock, for 1024 passes",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "fma_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_cycles",
+        "bins": 4
+      },
+      "capture": {
+        "keep": [
+          "/numel",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "sweep_fma",
+      "what": "fma_moves at 1 to 32 warps an SM, one dispatch, each point timed",
+      "tool": "sweep",
+      "args": {
+        "function": "fma_moves",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    }
+  ]
+}

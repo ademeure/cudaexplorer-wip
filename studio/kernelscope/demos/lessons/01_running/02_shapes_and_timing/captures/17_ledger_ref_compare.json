@@ -1,0 +1,51 @@
+{
+ "call": {
+  "args": {
+   "function": "row_sum",
+   "gpu_type": "L4"
+  },
+  "tool": "ref_compare"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/outputs/compared": {
+   "a": "ref v_2f5c0e8a9bdc9215921ac345",
+   "b": "current lessons__01-02_shapes_and_timing_b7c7dfb8 (cubin 689b82758ccb)"
+  },
+  "/outputs/sides": {
+   "current": "ran",
+   "ref": "ran"
+  },
+  "/outputs/state": "pass",
+  "/perf": {
+   "call": "FASTER",
+   "cur_median_us": 269.82399821281433,
+   "delta_pct": -53.00431544880855,
+   "l2": "memset_read",
+   "median_delta_pct": -52.92541454044494,
+   "noise_pct": 0.6167369012692275,
+   "order": "ABBAABBA",
+   "path": "bench_pair",
+   "ref_median_us": 573.1840133666992,
+   "rounds": 4,
+   "rule": "kbox paired_verdict over 4 ABBA rounds in the one dispatch: the mean of the per-round differences against the larger of their t95 interval and the per-iteration ci95, floored at the timer step; round 0's outputs are the ones checked, the timed launches only by KernelBox's benchmark verify",
+   "time": "per_launch"
+  },
+  "/sass": {
+   "added": 17,
+   "changed": 40,
+   "functions": 3,
+   "only_a": 0,
+   "only_b": 0,
+   "removed": 1,
+   "renamed_only": 68,
+   "skipped": 0,
+   "state": "differs"
+  },
+  "/text": "outputs (current vs ref) PASS (1 buffer) \u00b7 perf FASTER -53.0 % (noise 0.62 %; 573.18 -> 269.82 us) \u00b7 SASS differs: ~40 +17 -1 (68 renamed-only) \u00b7 values: no cross-side series"
+ },
+ "step": "ledger_ref_compare",
+ "what": "ref_compare: the pinned row_sum against the adopted one as one bench_pair, 4 ABBA rounds, b's outputs held to a's"
+}

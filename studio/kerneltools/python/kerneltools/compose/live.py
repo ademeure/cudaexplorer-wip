@@ -692,7 +692,7 @@ def _stale_wait(where, fn, eff, live_in, must, may) -> None:
                               f"the try-wait at row 0x{wait * S.ROW:x} ({fn.texts[wait]!r}) writes, or, on a path "
                               f"from {fn.name}'s entry that writes no {p} first, the {p} its caller left, which is "
                               f"how ptxas 13.5 miscompiles a whole-program mbarrier wait (the join after the wait "
-                              f"reads a predicate only its retry loop writes, #5606): the composed function would "
+                              f"reads a predicate only its retry loop writes): the composed function would "
                               f"take what its program left in {p}")
 
 

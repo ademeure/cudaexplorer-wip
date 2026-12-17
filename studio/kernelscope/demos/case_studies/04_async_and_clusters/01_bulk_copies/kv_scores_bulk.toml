@@ -1,0 +1,40 @@
+# Launch plan for kv_scores_bulk (docs/LAUNCH_PLAN.md). The three kv_scores kernels have
+# the same parameters and the same plan, so their outputs compare bit for bit.
+# Attention-decode scores q . k / sqrt(128) for every cached token of every
+# sequence, f32. One CTA per 4 pages (64 tokens) of one sequence: grid
+# (pages_per_seq / 4, seqs). The page table is a random permutation of the
+# pool, so logical page j of a sequence lives at a random physical page, as
+# after a long serving run.
+#   check (the default shape): 8 sequences x 512 tokens, 2 MB of keys; every
+#     score is read back.
+#   wide: 64 sequences x 512 tokens, 512 CTAs, 16 MB.
+#   big: 64 sequences x 8192 tokens, 8192 CTAs, 256 MB of keys, past the
+#     128 MB L2; compared by the whole-buffer digest.
+grid = "(pages_per_seq / 4, seqs, 1)"
+block = 128
+atol = 0
+rtol = 0
+readback = { scores = 4096 }
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+seqs = 8
+pages_per_seq = 32
+
+[args]
+q = { fill = "randn", n = "seqs * 128", seed = 2 }
+k_pool = { fill = "randn", n = "seqs * pages_per_seq * 16 * 128", seed = 3 }   # floats: pages x 16 tokens x 128 dims
+page_table = { fill = "perm", n = "seqs * pages_per_seq", pool = "seqs * pages_per_seq", seed = 4 }
+scores = { fill = "zero", n = "seqs * pages_per_seq * 16" }
+pages_per_seq = "pages_per_seq"
+
+[shapes.check]
+seqs = 8
+
+[shapes.wide]
+seqs = 64
+
+[shapes.big]
+seqs = 64
+pages_per_seq = 512

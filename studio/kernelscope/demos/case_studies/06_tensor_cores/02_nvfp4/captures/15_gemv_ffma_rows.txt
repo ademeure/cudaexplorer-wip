@@ -1,0 +1,7 @@
+# the CUDA-core GEMV by opcode: the decodes (F2FP ... UNPACK_B, HADD2.F32) and the FFMAs
+# sass_range {"function": "nvfp4_gemv_ffma", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 320, both included (the UI's #1 -> #321) · 321 insns + 2 labels · 500 stall cy · SB waits 6 global load · 11 other (1 with no earlier setter) · bank +15 cy on 15 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FFMA 68 · HADD2.F32 68 · F2FP.F16.E2M1.UNPACK_B 32 · LOP3.LUT 28 · SHF.R.U32.HI 26 · IMAD 9 · FMUL 8 · SHF.R.S32.HI 8 · IADD 7 · IMAD.WIDE 7 · IADD.64 6 · LEA 5 · F2FP.F16.E4M3.UNPACK_B 4 · LDC.64 4 · LDG.E.64.CONSTANT 4 · LDG.E.U8.CONSTANT 4 · LEA.HI.X 4 · STG.E 4 · IMAD.WIDE.U32 3 · LEA.HI 3 · MOV 3 · S2R 3 · BRA 2 · HFMA2 2 · LDC 2 · SHF.L.U32 2 · EXIT 1 · ISETP.GE.AND 1 · ISETP.NE.U32.AND 1 · LDCU.128 1 · LDCU.64 1

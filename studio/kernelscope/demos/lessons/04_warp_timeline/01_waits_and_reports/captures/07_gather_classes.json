@@ -1,0 +1,187 @@
+{
+ "call": {
+  "args": {
+   "function": "embed_gather",
+   "gpu_type": "L4",
+   "points": {
+    "classes": [
+     "global-load"
+    ]
+   },
+   "quick": true,
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/headline": "wait at FMUL (0x250) for LDG.E.CONSTANT (0x170) \u2014 median 3430.5 cy exposed, 39.6% of median kernel time; 3589.5 cy total from the producer's issue, 130 cy hidden under other work (5 of 5 wait points measured) [NVIDIA L4 <board>]",
+  "/brief/top_waits": [
+   "FMUL R13, R14, c[0x0][0x178] (0x250) <- LDG.E.CONSTANT R14, [R14.64] (line 72): median 3430.5 cy, 39.6% of the median warp",
+   "FMUL R15, R10, c[0x0][0x178] (0x260) <- LDG.E.CONSTANT R10, [R10.64] (line 72): median 340 cy, 3.9% of the median warp",
+   "@!P0 STS [R17.X4], R2 (0xc0) <- @!P0 LDG.E.CONSTANT R2, [R2.64] (line 59): median 21 cy, 0.2% of the median warp"
+  ],
+  "/points": [
+   {
+    "fired": 8192,
+    "id": 0,
+    "kind": "entry",
+    "pc": "0x0",
+    "row": 0,
+    "text": "MOV R1, c[0x0][0x28]",
+    "warps": 8192
+   },
+   {
+    "fired": 8192,
+    "id": 1,
+    "kind": "exit",
+    "pc": "0x2d0",
+    "row": 45,
+    "text": "EXIT",
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 6,
+    "id": 2,
+    "kind": "sb_wait",
+    "max": 10440,
+    "med": 21,
+    "n": 8192,
+    "p95": 3241,
+    "pc": "0xc0",
+    "producer": "@!P0 LDG.E.CONSTANT R2, [R2.64]",
+    "producer_class": "vmem",
+    "producer_line": 59,
+    "producer_pc": "0x90",
+    "row": 12,
+    "share": 0.0024,
+    "text": "@!P0 STS [R17.X4], R2",
+    "total": 27,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 130,
+    "id": 3,
+    "kind": "sb_wait",
+    "max": 11816,
+    "med": 3430.5,
+    "n": 8192,
+    "p95": 7863,
+    "pc": "0x250",
+    "producer": "LDG.E.CONSTANT R14, [R14.64]",
+    "producer_class": "vmem",
+    "producer_line": 72,
+    "producer_pc": "0x170",
+    "row": 37,
+    "share": 0.3959,
+    "text": "FMUL R13, R14, c[0x0][0x178]",
+    "total": 3589.5,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 3562.5,
+    "id": 4,
+    "kind": "sb_wait",
+    "max": 10000,
+    "med": 340,
+    "n": 8192,
+    "p95": 3614,
+    "pc": "0x260",
+    "producer": "LDG.E.CONSTANT R10, [R10.64]",
+    "producer_class": "vmem",
+    "producer_line": 72,
+    "producer_pc": "0x1b0",
+    "row": 38,
+    "share": 0.0392,
+    "text": "FMUL R15, R10, c[0x0][0x178]",
+    "total": 4256,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 4269.5,
+    "id": 5,
+    "kind": "sb_wait",
+    "max": 9206,
+    "med": 2,
+    "n": 8192,
+    "p95": 1992,
+    "pc": "0x280",
+    "producer": "LDG.E.CONSTANT R16, [R16.64]",
+    "producer_class": "vmem",
+    "producer_line": 72,
+    "producer_pc": "0x1d0",
+    "row": 40,
+    "share": 0.0002,
+    "text": "FMUL R11, R16, c[0x0][0x178]",
+    "total": 4556,
+    "warps": 8192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 8192,
+    "hidden": 4569.5,
+    "id": 6,
+    "kind": "sb_wait",
+    "max": 4757,
+    "med": 1,
+    "n": 8192,
+    "p95": 1312,
+    "pc": "0x2a0",
+    "producer": "LDG.E.CONSTANT R18, [R18.64]",
+    "producer_class": "vmem",
+    "producer_line": 72,
+    "producer_pc": "0x1e0",
+    "row": 42,
+    "share": 0.0001,
+    "text": "FMUL R17, R18, c[0x0][0x178]",
+    "total": 4774,
+    "warps": 8192
+   }
+  ],
+  "/summary/key_metrics/inserted_rows": 58,
+  "/summary/key_metrics/waits_planned": 5,
+  "/summary/selection": {
+   "anchors": {
+    "loop_exits": false,
+    "pcs": [],
+    "top_waits": 3
+   },
+   "classes": [
+    "global-load"
+   ],
+   "force": [],
+   "kinds": [
+    "entry",
+    "exit",
+    "sb_wait",
+    "mbar_wait",
+    "bar",
+    "region"
+   ],
+   "quick": true,
+   "skip": []
+  }
+ },
+ "step": "gather_classes",
+ "what": "points.classes [global-load]: only the waits on global loads (plus entry and exit)"
+}

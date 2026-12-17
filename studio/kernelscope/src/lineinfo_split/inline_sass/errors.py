@@ -110,8 +110,8 @@ def arch_supported(arch):
 
 def exact_refusal(arch, *, advice=True):
     """The words ``exact`` gets on ``arch``, or None where it is served; the driver and patch boundary both
-    ask it. Exact's law batches cover none of the hidden-descriptor arches (owner ruling, floor-arch
-    2026-10-10), so there exact refuses; a regflow that cannot answer refuses it below sm_90 too.
+    ask it. Exact's law batches cover none of the hidden-descriptor arches,
+    so there exact refuses; a regflow that cannot answer refuses it below sm_90 too.
     ``advice=False`` leaves out the modes to use instead, for a caller (force) already in one of them."""
     from rsi_core.distribution import advanced_refusal
     if why := advanced_refusal(arch):

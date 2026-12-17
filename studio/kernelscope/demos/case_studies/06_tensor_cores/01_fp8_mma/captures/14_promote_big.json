@@ -1,0 +1,60 @@
+{
+ "call": {
+  "args": {
+   "bench": true,
+   "detail": "standard",
+   "function": "fp8_tile_qmma_promote",
+   "gpu_type": "L4",
+   "shape": "big",
+   "sol": {
+    "flops": 34359738368
+   },
+   "wait_s": 300
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/cv_frac": 0.0008293140580138201,
+  "/brief/time_us": 882.6879858970642,
+  "/launch": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "grid": [
+    32,
+    32,
+    1
+   ],
+   "shmem": 0
+  },
+  "/timing/iters": 86,
+  "/timing/median_us": 882.6879858970642,
+  "/timing/sol": {
+   "achieved_tflops": 38.926255842352546,
+   "bytes": 0.0,
+   "flops": 34359738368.0,
+   "gpu_type": "L4",
+   "peak": "fp32",
+   "published": {
+    "basis": "NVIDIA published per-GPU peaks; BF16 dense; FMA=2 FLOPs",
+    "bound": "compute",
+    "ideal_us": 1133.984764620462,
+    "over": "above 100 %: the flops overstate the work, or the kernel runs on faster units than the fp32 peak counts (name them with sol.peak)",
+    "sol_pct": 128.4694912288863,
+    "tflops": 30.3
+   },
+   "spec": {
+    "why": "no tflops.fp32 for this GPU"
+   },
+   "time": "per_launch",
+   "time_us": 882.6879858970642
+  }
+ },
+ "step": "promote_big",
+ "what": "the promoting kernel at the big shape, timed"
+}

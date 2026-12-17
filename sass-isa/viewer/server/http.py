@@ -26,7 +26,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from types import SimpleNamespace
 from urllib.parse import parse_qs
 
-from rsi_core import distribution, serve_mode
+from rsi_core import distribution, launch_key, serve_mode
 from viewer.server import config as VC, ptx_lean as PL, schema_pack as SP
 from viewer.server.cache import LRU, PER_ARCH, FileMemo, stat_identity as _stat_identity
 
@@ -211,6 +211,12 @@ def _ip_literal(name: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+# The GETs a viewer answers without its launch key (_launch_key_answered): the IDE's page reads them from its own
+# port, and a browser sends no cookie with such a read. They answer from the public instruction tables alone.
+# One list with the --ssh relay's, which lets the same GETs through (rsi_core.launch_key.admit).
+_KEYLESS_GETS = launch_key.VIEWER_KEYLESS_GETS
 
 
 def _host_answered(h) -> bool:
@@ -747,6 +753,8 @@ def _asset_missing_error(app, arch: str, fname: str) -> str:
                 "(asset not provisioned for this SM)")
     return f"unknown arch {arch!r} (see /api/archs)"
 
+# Allowlisted repo docs only.
+_DOC_PATHS = {"/docs/METRICS.md": ("docs", "METRICS.md")}
 _EXAMPLE_PATH_RE = re.compile(
     r"/examples/trivial/(?:([a-z0-9_]+)/(add_one\.(?:cubin|ptx|sass))"
     r"|(add_one\.cu|manifest\.json|README\.md))")
@@ -910,6 +918,8 @@ class Handler(SimpleHTTPRequestHandler):
         if not _host_answered(self):
             self._refuse_host(head_only=method == "HEAD")
             return
+        if not self._launch_key_answered(method):
+            return
         if method == "POST":
             self._dispatch_post()
             return
@@ -951,6 +961,9 @@ class Handler(SimpleHTTPRequestHandler):
         m = _EXAMPLE_PATH_RE.fullmatch(raw_path)
         if m:
             self._send_example_payload(m, head_only=head_only)
+            return
+        if raw_path in _DOC_PATHS:
+            self._send_doc(_DOC_PATHS[raw_path], head_only=head_only)
             return
         route = None if head_only else app.get_routes.get(raw_path)
         if route is not None:
@@ -1282,6 +1295,22 @@ class Handler(SimpleHTTPRequestHandler):
             return
         _send_blob(self, blob, gz=True, last_modified=last_modified, etag=etag)
 
+    def _send_doc(self, rel, *, head_only: bool = False) -> None:
+        """One allowlisted repo doc as UTF-8; 404 when not shipped."""
+        try:
+            with open(os.path.join(self.app.repo_dir, *rel), 'rb') as f:
+                blob = f.read()
+        except OSError:
+            self._send_json({"ok": False, "error": f"this deployment ships no {'/'.join(rel)}"},
+                            404, head_only=head_only)
+            return
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/markdown; charset=utf-8')
+        self.send_header('Content-Length', str(len(blob)))
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(blob)
+
     def _send_example_payload(self, m, *, head_only: bool = False) -> None:
         """Example fixtures outside the static root, allowlisted by _EXAMPLE_PATH_RE; 404 when the
         arch ships none."""
@@ -1305,6 +1334,32 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         if not head_only:
             self.wfile.write(blob)
+
+    def _launch_key_answered(self, method: str) -> bool:
+        """Whether the request goes on past the launch key its launcher may require (rsi_core.launch_key: on a Mac,
+        where nothing tells which account a program that calls on loopback runs as). It goes on when no key is
+        required, when it carries the key, and when it is a GET of _KEYLESS_GETS. A GET or HEAD whose query carries
+        the key gets the page that keeps it in a cookie and moves on without it; any other request gets a 401."""
+        key = launch_key.configured()
+        if key is None or launch_key.carried(self.headers, key):
+            return True
+        if method == "GET" and self.path.split('?', 1)[0].split('#', 1)[0] in _KEYLESS_GETS:
+            return True
+        self.close_connection = True
+        onward = launch_key.from_query(self.path, key) if method in ("GET", "HEAD") else None
+        if onward is None:
+            self._send_json(launch_key.refusal("ISA viewer"), 401, head_only=method == "HEAD")
+            return False
+        page = launch_key.landing_page(onward)
+        self.send_response(200)
+        self.send_header('Set-Cookie', launch_key.cookie_header(key))
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(page)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        if method == "GET":
+            self.wfile.write(page)
+        return False
 
     def do_OPTIONS(self):
         """A CORS preflight: a JSON POST from another origin (a dev KernelScope) is preflighted and

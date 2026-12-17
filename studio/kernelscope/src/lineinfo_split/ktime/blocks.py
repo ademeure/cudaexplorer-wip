@@ -82,7 +82,7 @@ def refuse_unsupported(capture_mode: str, loops: str, sel) -> None:
         raise KtimeError("ktime_selection",
                          "the selection names rows or PCs (force, skip, anchor pcs, sass_blocks, "
                          "marks or sections), which a block range cannot yet map onto the copy "
-                         "it times (#1911); leave them out, or leave blocks out to time every "
+                         "it times; leave them out, or leave blocks out to time every "
                          "block", {"option": "blocks", "reason": "names_rows"})
 
 

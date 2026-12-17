@@ -4370,7 +4370,7 @@ mod tests {
         );
     }
 
-    // Issue 6465: floors_full_v28 holds ULDC.64 -> LDG.64 at 2, a fall an A100 confirmed only for one read at two
+    // floors_full_v28 holds ULDC.64 -> LDG.64 at 2, a fall an A100 confirmed only for one read at two
     // operand positions. A spelling under that pooled key with no figure of its own (LDG.E.64.CONSTANT) keeps the
     // base answer of 4 here, at every position, while an unrelated pooled key still takes its row's 2.
     #[test]
@@ -4408,7 +4408,7 @@ mod tests {
         assert_eq!(answer("LDG.128", "LDG.E.128.CONSTANT"), Some(2), "an unrelated key keeps its row's fall");
     }
 
-    // Issue 6465: tables floor_classes never lowered (FLOORS_STRICT's A/B lever, such as floors_strict_v10) carry no
+    // Tables floor_classes never lowered (FLOORS_STRICT's A/B lever, such as floors_strict_v10) carry no
     // base, and a base may lack the pair, so there is no base answer to hold a read to while v28's full row
     // ULDC.64 -> LDG.64 holds the fall at 2, and a base's own pooled row may hold the fall too. Every spelling under
     // that pooled key then keeps the floor the key had before the fall, 4, at the descriptor and offset positions

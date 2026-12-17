@@ -1,6 +1,6 @@
 """The posted tree of a files build: the request's own files, main and include_dirs, as the person
 or agent sent them, before the unroll transform, the legacy marker strip or the inline-SASS
-pre-pass rewrite any of them (POSTED_TREE_STORE.md at tag archive-tier1-20261129, option G2).
+pre-pass rewrite any of them.
 
 Three places hold it. A version's artifact carries :func:`digest` of it as ``posted_tree``, so the
 version id, which hashes the whole artifact, covers the whole tree, and every caller that freezes

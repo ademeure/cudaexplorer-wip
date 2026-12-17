@@ -1,0 +1,31 @@
+# the main plan as a python plan: the dict init_once() returns (shown, not saved)
+# plan_convert {"function": "row_softmax", "to": "python"}
+# recorded 2026-10-16 (sm_89 build)
+
+# KernelScope plan for lessons__01-01_launch_plans_7bb89476 · row_softmax   (keys: plan_generate {name, function, comments: true}; repo: docs/LAUNCH_PLAN.md)
+# Converted from the declarative (toml) plan: the same launch as a
+# python dict. init_once() may now compute inputs with numpy/torch,
+# and run(inputs) -> {name: array} computes expected on the host.
+# A python plan runs only for the local human (the serve's own machine,
+# no token): over MCP keep the toml plan.
+import numpy as np
+
+
+def init_once():
+    return {
+        "args": {
+            "x": {"fill": "seq", "n": "rows * cols", "wrap": "cols"},
+            "y": {"fill": "zero", "n": "rows * cols"},
+            "cols": "cols",
+        },
+        "expected": {
+            "y": [0.0005766128, 0.001567396, 0.004260624, 0.01158158, 0.03148199, 0.08557692, 0.2326222, 0.6323327, 0.0005766128, 0.001567396, 0.004260624, 0.01158158, 0.03148199, 0.08557692, 0.2326222, 0.6323327],
+        },
+        "outputs": ["y"],
+        "grid": "rows",
+        "block": "threads",
+        "smem": "cols * 4",
+        "dims": {"rows": 2, "cols": 8, "threads": 32},
+        "atol": 1e-06,
+        "rtol": 0.0001,
+    }

@@ -1,0 +1,11 @@
+# the same in SQL: hang_groups, and the verdict in meta
+# ktime_query {"function": "absmax_scale", "run_id": "rn_d2561b9d87ff6cfd75393ae4", "sql": "SELECT g.*, (SELECT value FROM meta WHERE key = 'hang_verdict') AS verdict FROM hang_groups g"}
+# recorded 2026-10-16 (sm_120a build)
+
+state	point	pc	kind	text	in_wait	warps	lanes_launched	lanes_left	left_exits	verdict
+stuck	62	0x450	bar	BAR.SYNC.DEFER_BLOCKING 0x0	1	5828	186496	0		deadlock+livelock
+progressing	9	0x410	sb_wait	ISETP.GE.U32.AND P1, PT, R9, R12, PT	1	107	3424	0		deadlock+livelock
+progressing	9	0x410	sb_wait	ISETP.GE.U32.AND P1, PT, R9, R12, PT	0	47	1504	0		deadlock+livelock
+progressing	8	0x400	sb_wait	ATOMG.E.OR.STRONG.GPU PT, R9, desc[UR6][R10.64], RZ	0	14	448	0		deadlock+livelock
+progressing	65	0x3f0	region	YIELD	0	12	384	0		deadlock+livelock
+progressing	8	0x400	sb_wait	ATOMG.E.OR.STRONG.GPU PT, R9, desc[UR6][R10.64], RZ	1	8	256	0		deadlock+livelock

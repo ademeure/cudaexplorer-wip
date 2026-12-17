@@ -12,10 +12,11 @@ the noise cubin's bytes (``kernelbox/stress/plan.py``), the strace-verified fron
 
 Code that cannot import this module still restates the release, and moves by hand with it:
 
-- shell: ``scripts/consolidated_proof.sh``, ``sass-isa/tools/build_search_subset.sh``,
-  ``sassforge/tools/oracle_transfer/scan_native.sh`` and a B200 server's update script;
-- the Modal images' base tag ``nvidia/cuda:13.3.0-devel-ubuntu24.04`` (``kernelbox/modal_shared.py``,
-  ``cloud/app.py``, ``kernelbox/remote_cuda/app.py``), which the pinned toolkit wheels overlay;
+- shell: ``scripts/consolidated_proof.sh``, ``sass-isa/tools/build_search_subset.sh``
+  and the corpus generator's own scripts;
+- the Modal devel images' base tag ``nvidia/cuda:13.5.0-devel-ubuntu24.04``
+  (``kernelbox/modal_shared.py:CUDA_BASE``), whose own toolkit they run, and which their build checks
+  against these pins;
 - the release's messages in ``studio/kernelbox/Makefile`` and the docs that name a number.
 
 A toolkit epoch (``KG_TOOLKIT_EPOCH``, :data:`EPOCHS`) puts a whole process tree on one release, the
@@ -92,7 +93,7 @@ RELEASE = ".".join(str(n) for n in numeric_version(VERSION)[:2])
 #: ``/usr/local/cuda`` symlink that points elsewhere. A version with no ``X.Y`` (an empty override)
 #: leaves only ``/usr/local/cuda``.
 ROOT = _EPOCH_ROOT or (_release_root(RELEASE) if RELEASE.count(".") == 1 else "/usr/local/cuda")
-#: The PTX ISA version the corpus generators emit (sassforge's enumerators, sass-isa's ptxsynth). It
+#: The PTX ISA version the corpus generators emit (the corpus enumerators, sass-isa's ptxsynth). It
 #: moves with the corpus, not with VERSION: nvcc 13.5 emits PTX 9.5 for real kernels on its own, while
 #: the corpus stays the one the schemas were attested on. An epoch sets its own.
 PTX_ISA = _EPOCH_PTX_ISA or "9.4"
@@ -101,9 +102,10 @@ PTX_ISA = _EPOCH_PTX_ISA or "9.4"
 #: whose build it names, and nothing else: the compilers (VERSION, ROOT) and PTX_ISA stay where they are.
 #: A serve that runs another nvdisasm than the split's names its build here beside $NVDISASM (a
 #: self-host release, kernelgod.py:child_env; a build box's serves, a systemd drop-in), so the checks
-#: and messages that name the oracle of record name the binary that runs. Modal's images install the
-#: nvdisasm wheel at the deploying process's ORACLE_VERSION, so they move only with a deploy run under
-#: it, and then carry ORACLE_SELECTED into their containers (kernelbox.modal_shared). Unset or empty keeps
+#: and messages that name the oracle of record name the binary that runs. Modal's slim images install
+#: the nvdisasm wheel at the deploying process's ORACLE_VERSION, and its devel images build only when
+#: their base's nvdisasm is that build, so they move only with a deploy run under it, and then carry
+#: ORACLE_SELECTED into their containers (kernelbox.modal_shared). Unset or empty keeps
 #: the split; under an epoch it may only repeat the epoch's build; a build no EPOCHS row has is refused at
 #: import, as an unknown epoch is. ORACLE_SELECTED is the build it names, or None.
 ORACLE_SELECTED = os.environ.get("KG_ORACLE_BUILD", "").strip() or None
@@ -114,16 +116,18 @@ if ORACLE_SELECTED is not None and _ORACLE_EPOCH is None:
 if EPOCH is not None and ORACLE_SELECTED not in (None, _EPOCH_BUILD):
     raise RuntimeError(f"KG_ORACLE_BUILD={ORACLE_SELECTED} is not toolkit epoch {EPOCH}'s build {_EPOCH_BUILD} "
                        "(KG_TOOLKIT_EPOCH): unset one of them")
-_ORACLE_ROW = EPOCHS[EPOCH or _ORACLE_EPOCH] if (EPOCH or _ORACLE_EPOCH) else None
+#: The release whose nvdisasm is the ISA oracle when neither an epoch nor KG_ORACLE_BUILD picks one. The
+#: bound evidence (witnesses, the modifier and JDI schema evidence) has been earned under nvdisasm 13.5.37
+#: since 2026-11-13, and the split followed it on 2026-12-17; it was 13.4 before. It moves only when the
+#: evidence is re-earned on a new nvdisasm, never with a bump of VERSION.
+SPLIT_ORACLE_RELEASE = "13.5"
 
-# The nvdisasm the bound evidence (witnesses, the modifier and JDI schema evidence) was earned under.
-# These are recorded evidence, not the pin: they move only when that evidence is re-earned on a new
-# nvdisasm (sass-isa/tools/rebind/), never with a bump of VERSION. Under an epoch, or KG_ORACLE_BUILD,
-# they name that row's own nvdisasm.
+# The ORACLE_* names below are that row's, or the epoch's or KG_ORACLE_BUILD's row when one is chosen.
+_ORACLE_ROW = EPOCHS[EPOCH or _ORACLE_EPOCH or SPLIT_ORACLE_RELEASE]
 #: the oracle's release, as its banner prints it
-ORACLE_RELEASE = EPOCH or _ORACLE_EPOCH or "13.4"
-#: the oracle's build, as its banner prints it
-ORACLE_BUILD = _ORACLE_ROW[2] if _ORACLE_ROW else "V13.4.46"
+ORACLE_RELEASE = EPOCH or _ORACLE_EPOCH or SPLIT_ORACLE_RELEASE
+#: the oracle's build, as its banner prints it (the build its bound evidence names)
+ORACLE_BUILD = _ORACLE_ROW[2]
 #: where the oracle's release usually installs, ROOT when it is the compilers' release, or an epoch's root
 ORACLE_ROOT = _EPOCH_ROOT or (ROOT if ORACLE_RELEASE == RELEASE else f"/usr/local/cuda-{ORACLE_RELEASE}")
 #: the one action that fixes a missing or wrong nvdisasm
@@ -133,17 +137,17 @@ NVDISASM_FIX = (f"install the CUDA {ORACLE_RELEASE} toolkit at {ORACLE_ROOT}: to
                 f"NVDISASM={ORACLE_ROOT}/bin/nvdisasm "
                 f"(the path of any CUDA {ORACLE_RELEASE} nvdisasm)")
 #: The oracle build that runs. nvdisasm stays on it when VERSION moves, because the schemas, corpus and
-#: evidence were attested against its listing text, and nvdisasm 13.5 prints different listing text
-#: for every cubin (CUDA_13_5_TRANSITION.md at tag archive-tier1-20261129 section 1). It is the GA build of
-#: ORACLE_RELEASE, and the version of the nvdisasm wheel an image installs.
-ORACLE_VERSION = _ORACLE_ROW[0] if _ORACLE_ROW else "13.4.92"
+#: evidence are attested against its listing text, and each release's nvdisasm prints different listing
+#: text (13.5's differs from 13.4's for every cubin). It is the GA build of ORACLE_RELEASE, and the
+#: version of the nvdisasm wheel an image installs.
+ORACLE_VERSION = _ORACLE_ROW[0]
 #: The tools that read code into ISA text, so they follow ORACLE_VERSION and never VERSION. cuobjdump
 #: is not one: it follows the compilers, because cuobjdump 13.4's ``-elf`` refuses a 13.5-built cubin
 #: ("Unrecognized opcode 10" in its .debug_line), while nvdisasm 13.4 reads one as 13.5 does.
 ORACLE_TOOLS = ("nvdisasm",)
 #: The ptxas release whose output the scheduler of record's bundle (``bundle_pins.json``: the pred
 #: floors, the latency tables, the learned read/write model) was learned from. It stays on 13.4 when
-#: VERSION moves to 13.5 (decision 12 of CUDA_13_5_TRANSITION.md at tag archive-tier1-20261129, option a): the bundle
+#: VERSION moves to 13.5: the bundle
 #: schedules 13.5 code too and never refuses it for its toolkit. The pred floors were mined on
 #: 2026-09-19, the day the pin moved from 13.4.46 (RC) to 13.4.92 (GA), and the bundle never recorded
 #: which build it read, so only the release is stamped. Moving it means re-learning the bundle.
@@ -372,7 +376,7 @@ def link_base() -> str:
 
 
 def oracle_bin() -> str | None:
-    """A directory holding only links to the ORACLE_TOOLS of ORACLE_ROOT (nvdisasm 13.4), so a bare
+    """A directory holding only links to the ORACLE_TOOLS of ORACLE_ROOT (the oracle's nvdisasm), so a bare
     ``nvdisasm`` ahead of the compile toolkit's bin still runs the oracle; or None when no oracle tool
     is installed or no such directory can be made. It lives in this user's own :func:`link_base` (mode
     700; never the user's cache, which a run outside a checkout must leave alone, nor $TMPDIR),
@@ -681,6 +685,10 @@ FRONTENDS = {"13.0": "13.0.88", "13.1": "13.1.115", "13.2": "13.2.86", "13.3": "
 #: release it does not name is looked for at ``/usr/local/cuda-X.Y``, NVIDIA's own install path.
 ROOTS_ENV = "KG_CUDA_ROOTS"
 DEFAULT_ROOT = "/usr/local/cuda-{}"
+#: ``KG_CUDA_ROOTS_ONLY=1`` offers no older release that KG_CUDA_ROOTS does not name, so the machine's own
+#: /usr/local/cuda-X.Y installs stay out: a self-hosted studio sets it (_kg_common.child_env), because its people
+#: compile with its release's toolkit and only the toolkits its owner names.
+ROOTS_ONLY_ENV = "KG_CUDA_ROOTS_ONLY"
 
 
 class FrontendRefused(ValueError):
@@ -694,6 +702,12 @@ def frontend_releases() -> tuple[str, ...]:
     if EPOCH is not None:
         return (RELEASE,)
     older = tuple(r for r in FRONTENDS if numeric_version(r) < numeric_version(RELEASE))
+    if os.environ.get(ROOTS_ONLY_ENV) == "1":
+        try:
+            named = _named_roots()
+        except FrontendRefused:            # a malformed KG_CUDA_ROOTS offers nothing it might have meant
+            named = {}
+        older = tuple(r for r in older if r in named)
     return older + (RELEASE,)
 
 

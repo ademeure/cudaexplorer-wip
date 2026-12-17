@@ -1,0 +1,7 @@
+# question 3: the length load's wait, warp by warp, by CTA wave
+# ktime_query {"run_id": "rn_3813621fa2ba8cc61e0bd6f0", "sql": "SELECT w.wave, count(*) AS warps, min(s.wait) AS min, median(s.wait) AS med, pctl(s.wait, 95) AS p95, max(s.wait) AS max FROM stamps s JOIN warps w USING (warp) WHERE s.home = 1 AND s.point = (SELECT id FROM points WHERE pc = '0xc0') GROUP BY w.wave ORDER BY w.wave"}
+# recorded 2026-10-16 (sm_89 build)
+
+wave	warps	min	med	p95	max
+0	3960	563	1415	1790	4349
+1	136	696	957.5	2564	2600

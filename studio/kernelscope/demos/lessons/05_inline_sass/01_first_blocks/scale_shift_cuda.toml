@@ -1,0 +1,19 @@
+# Launch plan for scale_shift_sass (and scale_shift_cuda: the same inputs, so their outputs compare): 4096 tokens x 1024 channels, f32.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+channels = 1024
+n = 4194304
+
+[args]
+x = { fill = "randn", n = "n" }
+scale = { fill = "randn", n = "channels", mean = 1.0, std = 0.1 }
+shift = { fill = "randn", n = "channels", std = 0.1 }
+y = { fill = "zero", n = "n" }
+channels = "channels"
+n = "n"

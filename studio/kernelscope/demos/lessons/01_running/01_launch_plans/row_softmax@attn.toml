@@ -1,0 +1,17 @@
+# The attn plan for row_softmax: the size attention meets, 64 rows of
+# scores (heads x queries), each over a 16384-token context. No [expected]:
+# the answer is a million numbers. Preview it before you run it.
+grid = "rows"
+block = "threads"
+smem = "cols * 4"              # the whole row in shared memory
+outputs = ["y"]
+
+[dims]
+rows = 64
+cols = 16384
+threads = 1024                 # 16 elements a thread
+
+[args]
+x = { fill = "randn", n = "rows * cols", std = 4.0 }   # the scores
+y = { fill = "zero", n = "rows * cols" }
+cols = "cols"

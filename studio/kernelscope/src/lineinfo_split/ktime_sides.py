@@ -1,4 +1,4 @@
-"""The per-side split of a ktime summary (LOCALITY_FULL.md at tag archive-tier1-20261129 row L26).
+"""The per-side split of a ktime summary.
 
 A B200 or B300 has two die sides, and a side-split megakernel whose one side finishes late shows
 in ktime only as a long tail. ktime records each warp's ``%smid`` (SR_VIRTUALSMID), so joining it

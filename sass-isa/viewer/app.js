@@ -1,5 +1,5 @@
 import { Lifetime } from './lifecycle.mjs';
-import { hideTimingLaw } from './timing_law.js?v=timing_law_v1';
+import { hideTimingLaw } from './timing_law.js?v=timing_law_v2';
 import { applyKernelScopeArchHint, archCapability, bindViewerLifetime, earlyArchs, hydrateBootEvidence, lifecycle, lsGet, schemaCache,
   setArchManifestFirst, state, viewAvailable } from './app/core.js';
 import { applySidebarState, bindArchPinnedLinks, bindInstructionList, closeListOver, closeOpDrawer, fetchBootSchema,

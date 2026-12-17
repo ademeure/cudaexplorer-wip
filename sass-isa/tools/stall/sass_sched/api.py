@@ -433,7 +433,7 @@ def _annotate_yield_overrides(stalls, ylds):
 
 
 POSTURES = {
-    # The presets (rsi_core.sched_presets, docs/sched/SCHED_MODES.md) and their old names.
+    # The presets (rsi_core.sched_presets) and their old names.
     # nvidia_mimicry is the default; exact_safe and nvidia_safe are its old names, the same
     # flags. hardware walks each fixed-latency ALU / FMA / uniform row by
     # what it needs, with the timing law's silicon floors for every read the law answers

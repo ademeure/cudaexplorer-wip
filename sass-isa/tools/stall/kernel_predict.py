@@ -1,9 +1,16 @@
-"""predict_kernel: the greedy stall walk over one kernel."""
+"""predict_kernel: the greedy stall walk over one kernel, and the eval harness."""
 
+import argparse
+import collections
+import os
 from itertools import islice
+from multiprocessing import get_context
 
+import artifact_io
+import floor_shards
+import input_identity
 import silicon_rules
-from analyze_deps import (classify_cached, decode_ctrl, BRANCH_TGT_RE,
+from analyze_deps import (classify_cached, decode_ctrl, DEFAULT_PIPES, BRANCH_TGT_RE,
                           refine_metas, roles_cached, war_reads)
 from mine_floors_strict import full_sig
 from stall_knobs import FP64LAWS, NO_REPAIR, SETWAIT2, V3LAWS
@@ -1015,3 +1022,120 @@ def _hardware_rows(texts, need, safe, owns, pads, keep=frozenset()):
     for i, v in pads.items():
         out[i] = max(out[i], v)
     return out
+
+
+# (tables_path, arch, conservative, bump, the knobs that pick its files) ->
+# (Tables, the keys of the files it was built from), per worker
+_EVAL_TBL_CACHE = {}
+
+
+def tables_for(tables_path, arch, conservative, bump=None):
+    """Per-worker Tables cached across chunks, for the eval / report harnesses; built again when
+    a file it was built from changed (input_identity.recording), its prediction floors included."""
+    tkey = (tables_path, arch, conservative, bump, artifact_io.env_knobs(),
+            os.environ.get("FLOORS_CALIB"), os.environ.get("FLOORS_STRICT"))
+    hit = _EVAL_TBL_CACHE.get(tkey)
+    if hit is not None and _still_current(*hit):
+        return hit[0]
+    with input_identity.recording() as read:
+        tbl = predict_stall.Tables(tables_path, arch, conservative)
+        if bump:
+            tbl.load_bump(bump)
+    _EVAL_TBL_CACHE[tkey] = (tbl, read)
+    return tbl
+
+
+def _still_current(tbl, read):
+    if not input_identity.current(read):
+        return False
+    path = getattr(tbl, "_pred_floors_path", None)
+    return path is None or floor_shards.floor_stamp(path, tbl.arch) == tbl._pred_floors_stamp
+
+
+def eval_chunk(job):
+    # one version of the silicon rules for the chunk, and one stat of their file
+    with silicon_rules.pinned():
+        return _eval_chunk(job)
+
+
+def _eval_chunk(job):
+    chunk_path, tables_path, conservative, bump_path = job
+    chunk = artifact_io.load_pickle(chunk_path)
+    res = collections.Counter()
+    miss = collections.Counter()
+    for k in chunk:
+        arch = k["arch"] or "?"
+        tbl = tables_for(tables_path, arch, conservative, bump_path)
+        try:
+            preds = predict_kernel(tbl, k["addrs"], k["texts"], k["his"])
+        except Exception:
+            res[(arch, "err")] += 1
+            continue
+        for i, (text, hi) in enumerate(zip(k["texts"], k["his"])):
+            act = (hi >> 41) & 0xF
+            pred = preds[i]
+            root = classify_cached(text)[3]
+            res[(arch, "n")] += 1
+            res[(arch, "sum_act")] += act
+            res[(arch, "sum_pred")] += pred
+            miss[(arch, "P", root, pred, -1)] += 1  # the denominator per cell
+            if pred == act:
+                res[(arch, "exact")] += 1
+            elif pred < act:
+                res[(arch, "under")] += 1
+                miss[(arch, "U", root, pred, act)] += 1
+            else:
+                res[(arch, "over")] += 1
+                miss[(arch, "O", root, pred, act)] += 1
+    return res, miss
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tables", required=True)
+    ap.add_argument("--chunk-dir", required=True)
+    ap.add_argument("--conservative", action="store_true")
+    ap.add_argument("--workers", type=int, default=20)
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--learned", default=None)
+    ap.add_argument("--top", type=int, default=30)
+    ap.add_argument("--bump", default=None)
+    ap.add_argument("--emit-miss", default=None)
+    args = ap.parse_args()
+
+    import sched_pool
+    chunks = artifact_io.paths(args.chunk_dir, ".pkl")
+    if args.limit:
+        chunks = chunks[: args.limit]
+    jobs = [(c, args.tables, args.conservative, args.bump) for c in chunks]
+
+    res = collections.Counter()
+    miss = collections.Counter()
+    with get_context("fork").Pool(args.workers, initializer=sched_pool.worker_init,
+              initargs=(args.learned, DEFAULT_PIPES)) as pool:
+        for i, (r, m) in enumerate(pool.imap_unordered(eval_chunk, jobs)):
+            res.update(r)
+            miss.update(m)
+            if (i + 1) % 20 == 0:
+                print(f"  {i+1}/{len(jobs)}", flush=True)
+
+    archs = sorted({a for (a, _k) in res if _k == "n"})
+    print(f"\n{'arch':9s} {'n':>10s} {'exact%':>8s} {'under%':>8s} "
+          f"{'over%':>8s} {'cyc_infl':>9s}")
+    for a in archs:
+        n = res[(a, "n")]
+        if not n:
+            continue
+        print(f"{a:9s} {n:10d} {100*res[(a,'exact')]/n:8.3f} "
+              f"{100*res[(a,'under')]/n:8.3f} {100*res[(a,'over')]/n:8.3f} "
+              f"{res[(a,'sum_pred')]/max(res[(a,'sum_act')],1):9.4f}")
+
+    if args.emit_miss:
+        artifact_io.dump_pickle_atomic(miss, args.emit_miss)
+
+    print("\ntop misses (kind U=under O=over):")
+    real = collections.Counter(
+        {k: v for k, v in miss.items() if k[1] != "P"})
+    for key, c in real.most_common(args.top):
+        a, kind, root, pred, act = key
+        print(f"  [{c:8d}] {a} {kind} {root:14s} pred={pred:2d} act={act:2d}")

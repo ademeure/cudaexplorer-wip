@@ -1,0 +1,7 @@
+# the promoting kernel's SASS by opcode: the same QMMAs, plus the FADDs of the promotion
+# sass_range {"function": "fp8_tile_qmma_promote", "opcodes": true}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 0 -> 193, both included (the UI's #1 -> #194) · 194 insns + 2 labels · 532 stall cy · SB waits 13 global load · 6 other · bank +50 cy on 36 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: LDG.E.CONSTANT 48 · CS2R 16 · FADD 16 · QMMA.16832.F32.E4M3.E4M3 16 · IADD3 11 · IMAD.X 9 · LOP3.LUT 8 · STG.E.64 8 · LEA 7 · LEA.HI.X 7 · IMAD.SHL.U32 6 · S2R 6 · IMAD 5 · IMAD.MOV.U32 4 · IMAD.WIDE 4 · LEA.HI 4 · SHF.R.S32.HI 4 · UIADD3 3 · BRA 2 · LEA.HI.X.SX32 2 · SHF.R.U32.HI 2 · EXIT 1 · IMAD.IADD 1 · ISETP.GE.AND 1 · ISETP.LE.AND 1 · ULDC.64 1 · UMOV 1

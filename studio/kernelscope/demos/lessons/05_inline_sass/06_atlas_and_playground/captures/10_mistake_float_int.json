@@ -1,0 +1,52 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "fake_bf16_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/atlas/lines": [
+   {
+    "also": [
+     "IADD3.X"
+    ],
+    "block": 0,
+    "differs": [
+     "missing Pd (predicate); nvdisasm prints PT when unused",
+     "missing Pd2 (predicate); nvdisasm prints PT when unused"
+    ],
+    "head": "IADD3",
+    "info": [
+     "scratch registers read as registers of their file: V_lsb, V_u"
+    ],
+    "line": 91,
+    "text": "IADD3 V_lsb, V_u, 0x7fff, V_lsb",
+    "verdict": "guess"
+   }
+  ],
+  "/code": "REFUSED_BIND",
+  "/detail/code": "assemble",
+  "/detail/detail": {
+   "block": 0,
+   "problems": [
+    {
+     "line": 90,
+     "message": "LOP3.LUT R3, R3, 1.0, RZ, 0xc0, !PT: could not assemble 'LOP3.LUT R3, R3, 1.0, RZ, 0xc0, !PT' (3 candidate variants tried)"
+    }
+   ],
+   "rows": {
+    "4": "could not assemble 'LOP3.LUT R3, R3, 1.0, RZ, 0xc0, !PT' (3 candidate variants tried)"
+   }
+  },
+  "/error": "Inline SASS in 05_inline_sass/06_atlas_and_playground/atlas_and_playground.cu on line 90: The inline SASS instruction did not assemble. LOP3.LUT R3, R3, 1.0, RZ, 0xc0, !PT: could not assemble 'LOP3.LUT R3, R3, 1.0, RZ, 0xc0, !PT' (3 candidate variants tried). Check the block and build again.",
+  "/ok": false,
+  "/stage": "bind"
+ },
+ "step": "mistake_float_int",
+ "what": "1.0 in an integer slot: the refusal names the bits to write"
+}

@@ -1,0 +1,38 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "route_count_atomic",
+    "shape": "big"
+   },
+   "b": {
+    "function": "route_count_match",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 3651.5839099884033,
+  "/b/median_us": 605.184018611908,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -83.40775135422051,
+  "/timing/noise_pct": 0.3002050703724957
+ },
+ "step": "match_atomic_pair",
+ "what": "MATCH.ANY groups against one RED per id at the big shape (16M ids, 8 experts), in one dispatch on one board, the match kernel's counts held to the atomic kernel's"
+}

@@ -10,7 +10,7 @@ with KernelBox's own verbs, such as ``ab``: runpy imports the kernelbox package 
 needed more than that, and none does.
 
 The move rewrote every in-repo name to the new one, and api-check's OLD-PATH rule refuses an old one in
-an import or a patch target, so this table serves outside callers (rsi-dsv4, notebooks, old pickles)
+an import or a patch target, so this table serves outside callers (other repositories, notebooks, old pickles)
 and the kept ``-m`` entries. Under ``KG_MOVED_STRICT=1``, which every pytest run sets
 (testing/rsi_pytest.py), an old name imported from a file of this checkout raises ``OldPathImport``,
 so an old spelling hidden in a string cannot survive in the repo either. The finder must

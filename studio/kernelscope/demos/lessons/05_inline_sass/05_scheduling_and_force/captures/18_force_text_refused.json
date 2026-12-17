@@ -1,0 +1,25 @@
+{
+ "call": {
+  "args": {
+   "function": "fadd_chain2_text",
+   "verify": "inline"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/code": "REFUSED_SCHED",
+  "/explain/cause": "Your span on line 372 pins that stall at 2, and the scheduler never changes a span you wrote.",
+  "/explain/deps/0/need": 4,
+  "/explain/deps/0/pinned": 2,
+  "/explain/deps/0/short": 2,
+  "/explain/forceable": true,
+  "/explain/headline": "Line 372: `{S2} FADD R40` lets `FADD R40, R40, R41` (line 373) read R40 2 cycles after it is written; FADD's result needs 4. (6 more dependencies below.)",
+  "/ok": false,
+  "/stage": "sched"
+ },
+ "step": "force_text_refused",
+ "what": "C alone in nvidia_mimicry: its seven 2-cycle FADD pairs are refused; the refusal says it is forceable"
+}

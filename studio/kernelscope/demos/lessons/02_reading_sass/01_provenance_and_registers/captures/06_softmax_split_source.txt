@@ -1,0 +1,577 @@
+# the split copy of this file the build compiled: one operation per line, each temporary commented with its sub-expression
+# artifact_slice {"fields": ["files"]}
+# recorded 2026-10-19 (sm_89 build)
+
+// LESSON 02-01: What the build costs in registers, and which source made each SASS row.
+// GPU: L4 (sm_89). Plans: router_v1_arrays.toml, router_v2_registers.toml,
+// router_v3_capped.toml, softmax_rows.toml.
+//
+// Every build in KernelScope answers two questions before you run anything.
+// The first is what each kernel costs: its registers, its local memory and
+// the peak number of registers alive at once. The second is where each SASS
+// row came from: which line, which part of that line, and which inlined
+// helper. This lesson reads both from one build of this file, first for a
+// mixture-of-experts router written three ways and then for a row softmax,
+// and ends by joining them: which value of the source each register holds.
+//
+// Sections:
+//   1. Registers, local memory and spills. A router in three versions, and
+//      the build reply's row for each: arrays in local memory, everything in
+//      registers, and one spilled value under a register cap.
+//   2. Which sub-expression made each row. A row softmax, built twice and
+//      proved identical, so that each SASS row can name the part of a busy
+//      line it computes.
+//   3. Rows from somewhere else. The softmax's rows that come from an
+//      inlined helper, from CUDA's own headers and from a subroutine placed
+//      after EXIT, and the footer's sums over a range of rows.
+//   4. Which value lives in which register. The capped router again, row by
+//      row: live registers, bytes in flight, and the register map.
+//   5. Try it. Small edits, and what the tools should say about each one.
+//
+// Every output quoted below is in captures/ beside this file, and
+// captures/index.json lists each call with the GPU it ran on. Only the three
+// runs in section 1 use the GPU: every other step reads the build. To run
+// the steps yourself, open the project "KernelScope lessons" and pick the
+// target 02-01_provenance_and_registers, or run
+// `python3 install.py --mcp URL --only 02-01 --check` from the lessons
+// directory. The tools print a middle dot between counts and an angle quote
+// between stack frames, which this ASCII file writes as "." and ">".
+
+#include "common/lessons.cuh"
+
+// ============================================================================
+// 1. Registers, local memory and spills
+// ============================================================================
+//
+// Every build reply carries one row per kernel in `kernels[]`: its
+// registers, its local memory and its peak number of live registers. Local
+// memory is per-thread memory that lives in DRAM and is cached like global
+// memory, so a kernel that uses it pays a load for what could have been a
+// register. This section reads those rows for three versions of one kernel.
+//
+// The kernel is a mixture-of-experts router. Each token reads its 64 expert
+// logits, keeps a running softmax (the maximum m and the sum s) and the 8
+// largest logits with their experts, then writes the 8 weights and the 8
+// expert ids. The three versions share route() and differ in one thing
+// each:
+//
+//   router_v1_arrays     insert_shift moves the smaller entries down to a
+//                        position known only at run time.
+//   router_v2_registers  insert_carry carries the smaller value down an
+//                        unrolled loop, so every index is a constant.
+//   router_v3_capped     router_v2's code under __launch_bounds__(256, 6).
+
+#define E 64  // experts
+#define K 8   // experts kept per token
+
+// The online softmax: a running maximum m and sum s, the same in all three.
+__device__ __forceinline__ void softmax_step(float& m, float& s, float v) {
+    auto t0 = fmaxf(m, v);  // fmaxf(m, v)
+    const float m2 = t0;
+    float t1 = m - m2;  // m - m2
+    auto t2 = __expf(t1);  // __expf(m - m2)
+    float t3 = v - m2;  // v - m2
+    auto t4 = __expf(t3);  // __expf(v - m2)
+    auto t5 = fmaf(s, t2, t4);  // fmaf(s, __expf(m - m2), __expf(v - m2))
+    s = t5;
+    m = m2;
+}
+
+// Version 1's insertion. pos is known only at run time, so best[] and who[]
+// need addresses, and a register has no address.
+__device__ __forceinline__ void insert_shift(float* best, int* who, float v, int e) {
+    int pos = K;
+    while (
+        pos > 0 && best[pos - 1] < v
+    ) {
+        bool t6 = pos < K;  // pos < K
+        if (t6) { int t7 = pos - 1;  // pos - 1
+        float t8 = best[t7];  // best[pos - 1]
+        best[pos] = t8; int t9 = pos - 1;  // pos - 1
+        int t10 = who[t9];  // who[pos - 1]
+        who[pos] = t10; }
+        --pos;
+    }
+    bool t11 = pos < K;  // pos < K
+    if (t11) { best[pos] = v; who[pos] = e; }
+}
+
+// Versions 2 and 3's insertion. The loop is unrolled, so every best[k] names
+// a fixed slot and the arrays can live in registers.
+__device__ __forceinline__ void insert_carry(float* best, int* who, float v, int e) {
+    float c = v;
+    int id = e;
+#pragma unroll
+    for (int k = 0;
+        k < K;
+        ++k) {
+        float t12 = best[k];  // best[k]
+        bool t13 = c > t12;  // c > best[k]
+        if (t13) {
+            float t14 = best[k];  // best[k]
+            const float bv = t14; int t15 = who[k];  // who[k]
+            const int bi = t15;
+            best[k] = c; who[k] = id; c = bv; id = bi;
+        }
+    }
+}
+
+// One thread per token: its 64 logits in, its 8 best experts and their
+// weights out. `carry` picks the insertion.
+__device__ __forceinline__ void route(const float* __restrict__ logits, float* __restrict__ top_w,
+                                      int* __restrict__ top_e, int tokens, bool carry) {
+    unsigned int t16 = blockIdx.x;  // blockIdx.x
+    unsigned int t17 = blockDim.x;  // blockDim.x
+    unsigned int t18 = t16 * t17;  // blockIdx.x * blockDim.x
+    unsigned int t19 = threadIdx.x;  // threadIdx.x
+    unsigned int t20 = t18 + t19;  // blockIdx.x * blockDim.x + threadIdx.x
+    const int t = t20;
+    bool t21 = t >= tokens;  // t >= tokens
+    if (t21) return;
+    float best[K];  // the K largest logits so far, largest first
+    int who[K];     // and their experts
+#pragma unroll
+    for (int k = 0;
+        k < K;
+        ++k) { float t22 = -INFINITY;  // -INFINITY
+    best[k] = t22; int t23 = -1;  // -1
+    who[k] = t23; }
+    float m = -INFINITY, s = 0.0f;
+#pragma unroll 1
+    for (int e = 0;
+        e < E;
+        ++e) {
+        int t24 = t * E;  // t * E
+        int t25 = t24 + e;  // t * E + e
+        float t26 = logits[t25];  // logits[t * E + e]
+        const float v = t26;
+        softmax_step(m, s, v);
+        if (carry) insert_carry(best, who, v, e); else insert_shift(best, who, v, e);
+    }
+    auto t27 = __fdividef(1.0f, s);  // __fdividef(1.0f, s)
+    const float inv = t27;
+#pragma unroll
+    for (int k = 0;
+        k < K;
+        ++k) {
+        float t28 = best[k];  // best[k]
+        float t29 = t28 - m;  // best[k] - m
+        auto t30 = __expf(t29);  // __expf(best[k] - m)
+        float t31 = t30 * inv;  // __expf(best[k] - m) * inv
+        int t32 = t * K;  // t * K
+        int t33 = t32 + k;  // t * K + k
+        top_w[t33] = t31;  // the k-th best expert's weight
+        int t34 = who[k];  // who[k]
+        int t35 = t * K;  // t * K
+        int t36 = t35 + k;  // t * K + k
+        top_e[t36] = t34;
+    }
+}
+
+extern "C" __global__ void router_v1_arrays(const float* __restrict__ logits, float* __restrict__ top_w,
+                                            int* __restrict__ top_e, int tokens) {
+    route(logits, top_w, top_e, tokens, false);
+}
+
+extern "C" __global__ void router_v2_registers(const float* __restrict__ logits,
+                                               float* __restrict__ top_w, int* __restrict__ top_e,
+                                               int tokens) {
+    route(logits, top_w, top_e, tokens, true);
+}
+
+// Six blocks of 256 threads on one SM leave each thread at most 42 of the
+// SM's 65536 registers, and ptxas rounds that down to a cap of 40.
+extern "C" __global__ void __launch_bounds__(256, 6)
+router_v3_capped(const float* __restrict__ logits, float* __restrict__ top_w, int* __restrict__ top_e,
+                 int tokens) {
+    route(logits, top_w, top_e, tokens, true);
+}
+
+// The build reply's three rows
+//
+// `project_build {id, target: "02-01_provenance_and_registers", gpu_type:
+// "L4", nvcc_flags: ["--no-fast-math"]}` builds the whole file, and its
+// `kernels[]` holds one row per kernel, in name order
+// (captures/01_build.json):
+//
+//   router_v1_arrays     registers 27, stack_bytes 64, live_peak 23,
+//                        local_mem kind "arrays": ldl 7, stl 8, dyn 7,
+//                        arrays {bytes: 64, n: 2}
+//   router_v2_registers  registers 41, stack_bytes 0, local_mem "none",
+//                        live_peak 39
+//   router_v3_capped     registers 40, reg_cap 40, stack_bytes 8,
+//                        live_peak 38, local_mem kind "spills": ldl 1, stl 1
+//
+// ldl and stl count the LDL and STL rows (local loads and stores), not how
+// often they run. dyn counts the rows whose address is computed at run
+// time, because a constant index or a spill slot is [R1+imm], with R1 the
+// stack pointer. `arrays` is what the PTX declared, best and who, 64 bytes
+// in 2 arrays. The frame (stack_bytes) is no bigger than that, so the kind
+// is "arrays" and nothing was spilled. local_mem.top lists the source lines
+// with the most LDL and STL rows, and its note names the line with the
+// dynamic index, the shifting store in insert_shift.
+//
+// live_peak is the largest number of general registers live at once, and
+// live_top names the lines where that happens. In version 1 the peak is in
+// the epilogue, because inside the loop best and who are in memory. In
+// version 2 all 16 values are registers, so the peak moves into the loop,
+// onto the softmax step and the insertion's compare.
+//
+// Version 3 was compiled under a cap of 40 (reg_cap), and version 2 needed
+// 41, so one value had to go to local memory. The PTX declares no local
+// array, so every LDL and STL is a spill by ptxas, and the kind is "spills".
+//
+// The course builds with IEEE math (--no-fast-math, lesson 01-01), while
+// KernelScope builds with fast math unless told otherwise. Denormals are
+// kept, so rows read FADD and FMUL rather than the .FTZ forms
+// (captures/02_router_spill_sass.txt), and division is correctly rounded.
+// Sections 2 and 3 show what that costs in __expf and in a reciprocal.
+//
+// Where the spill is
+//
+// `sass_textedit {function: "router_v3_capped", dump_only: true}` lists the
+// SASS (captures/02_router_spill_sass.txt):
+//
+//     [0x40]  IMAD R2, R0, c[0x0][0x0], R3;      t = blockIdx.x * ...
+//     [0x50]  STL [R1], R2;                      the spill of t
+//     L_0200:
+//     [0x200] LDG.E.CONSTANT R36, [R2.64];      the loop's one load
+//     [0x780] @P0 BRA L_0200;                    the back edge
+//     [0x790] LDL.LU R25, [R1];                  the reload, after the loop
+//
+// ptxas spilled t, which the loop never reads (it walks a pointer) and the
+// epilogue needs for the output index. So there is one store before the
+// loop, one load after it, and none inside, which is about the cheapest
+// spill there is. local_mem.top names t's line and the loop's `for` line,
+// and a spill inside the loop would name a line of the loop's body.
+//
+// What local memory costs
+//
+// The three plans fill the same inputs, so their outputs can be compared
+// bit for bit. The steps run version 1 with bench, then versions 2 and 3
+// with `same_as` set to version 1's run id, and both say "identical"
+// (captures/03_router_run_arrays.json, 04_router_run_registers.json,
+// 05_router_run_capped.json; lesson 01-03 explains same_as). Version 1 takes
+// about 136 us and versions 2 and 3 about 33 us each, so the local arrays
+// cost about four times the run time. Version 3's spill costs nothing you
+// can measure, as its place outside the loop predicted.
+
+// ============================================================================
+// 2. Which sub-expression made each row
+// ============================================================================
+//
+// nvcc's -lineinfo gives every SASS row one source line. That is too coarse
+// for a line like the exponentials' loop below, which holds a subtraction,
+// an exponential and a sum: a line number cannot say which of the three an
+// FMUL belongs to. KernelScope answers per sub-expression, which it calls a
+// part. To do that it compiles a second, split copy of the file with one
+// operation per line, and proves that copy compiles to the same machine
+// code as the file you wrote.
+//
+// softmax_rows gives one warp to each row of 128 logits, so each lane holds
+// 4 values. It takes the row's maximum with warp_max, exponentiates and sums
+// with warp_sum (both from common/lessons.cuh), and scales by the
+// reciprocal of the sum. It asks for the correctly rounded reciprocal by
+// name, with __frcp_rn, so the result stays exact whatever math flags the
+// build uses, and section 3 follows it into a subroutine. The plan runs
+// 4096 rows.
+
+extern "C" __global__ void softmax_rows(const float* __restrict__ x, float* __restrict__ y, int rows) {
+    unsigned int t37 = blockIdx.x;  // blockIdx.x
+    unsigned int t38 = blockDim.x;  // blockDim.x
+    unsigned int t39 = t38 / 32;  // blockDim.x / 32
+    unsigned int t40 = t37 * t39;  // blockIdx.x * (blockDim.x / 32)
+    unsigned int t41 = threadIdx.x;  // threadIdx.x
+    unsigned int t42 = t41 / 32;  // threadIdx.x / 32
+    unsigned int t43 = t40 + t42;  // blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32
+    const int row = t43;
+    unsigned int t44 = threadIdx.x;  // threadIdx.x
+    unsigned int t45 = t44 % 32;  // threadIdx.x % 32
+    const int lane = t45;
+    bool t46 = row >= rows;  // row >= rows
+    if (t46) return;
+    size_t t47 = (size_t)row;  // (size_t)row
+    size_t t48 = t47 * 128;  // (size_t)row * 128
+    const float * t49 = x + t48;  // x + (size_t)row * 128
+    const float* xr = t49;
+    float v[4], m = -INFINITY;
+    for (int k = 0;
+        k < 4;
+        ++k) { int t50 = 32 * k;  // 32 * k
+    int t51 = lane + t50;  // lane + 32 * k
+    float t52 = xr[t51];  // xr[lane + 32 * k]
+    v[k] = t52; float t53 = v[k];  // v[k]
+    auto t54 = fmaxf(m, t53);  // fmaxf(m, v[k])
+    m = t54; }
+    float t55 = warp_max(m);  // warp_max(m)
+    m = t55;
+    float s = 0.f;
+    for (int k = 0;
+        k < 4;
+        ++k) { float t56 = v[k];  // v[k]
+    float t57 = t56 - m;  // v[k] - m
+    auto t58 = __expf(t57);  // __expf(v[k] - m)
+    v[k] = t58; float t59 = v[k];  // v[k]
+    s += t59; }
+    float t60 = warp_sum(s);  // warp_sum(s)
+    s = t60;
+    auto t61 = __frcp_rn(s);  // __frcp_rn(s)
+    const float inv = t61;
+    for (int k = 0;
+        k < 4;
+        ++k) {
+        float t62 = v[k];  // v[k]
+        float t63 = t62 * inv;  // v[k] * inv
+        size_t t64 = (size_t)row;  // (size_t)row
+        size_t t65 = t64 * 128;  // (size_t)row * 128
+        size_t t66 = t65 + lane;  // (size_t)row * 128 + lane
+        int t67 = 32 * k;  // 32 * k
+        size_t t68 = t66 + t67;  // (size_t)row * 128 + lane + 32 * k
+        y[t68] = t63;
+    }
+}
+
+// The proof
+//
+// The build of section 1 compiled the file twice, as written and split, and
+// its reply says `verified: true` and `identical: true`
+// (captures/01_build.json). Its notes spell the proof out: "all 31
+// statement(s) split across 2 file(s); machine code verified identical
+// (instruction text + 128-bit encodings + ...)". Only because the bytes
+// match may the split copy's line numbers stand for yours. Other notes say
+// how each helper was treated. warp_max and warp_sum are "tracked
+// verbatim", which means kept whole, so their rows reach the header's lines
+// through the inline chain that section 3 follows. The header's helpers
+// that this file never calls, such as block_sum, are kept whole because
+// nothing in the project's device code names them.
+//
+// The split copy itself is `artifact_slice {fields: ["files"]}`
+// (captures/06_softmax_split_source.txt). The exponentials' line becomes
+// one statement per operation, each temporary commented with the expression
+// it stands for. You never edit this copy, because it exists only to be
+// compiled and proved.
+//
+// The groups
+//
+// `sass_provenance {function: "softmax_rows", rows: false, format: "text"}`
+// lists the groups without their rows, which is the cheap first read of a
+// big kernel (captures/07_softmax_groups.txt). The kernel has 150 rows, and
+// the 10 dead rows at its end (a branch to itself and the NOP padding) are
+// left out, as the SASS pane leaves them out. These are the largest groups:
+//
+//     54  l:<this file>:<the closing brace>  direct 54  | }
+//     20  p:126  __expf(v[k] - m)            direct 20
+//     14  p:132  __frcp_rn(s)                direct 14
+//     10  p:118  warp_max(m)                 direct 0, via inlining 10
+//     10  p:130  warp_sum(s)                 direct 0, via inlining 10
+//     10  p:159  lessons.cuh, line 30        direct 10  | v = fmaxf(v, ...)
+//
+// A key is p:<n> for a part, l:<file>:<line> for a line that has no part
+// (the kernel's opening line, a closing brace), or r:<file>:<line> for a
+// line that no loaded file holds, such as CUDA's header behind
+// __shfl_xor_sync. Parts are numbered through the whole file, so the
+// router's parts come first. `direct` counts the rows a group owns, and
+// `via inlining` the rows it reaches through a call. warp_max(m) owns none
+// of its 10 rows, because the header's line owns them. With `opcodes:
+// true`, each group lists its own rows by mnemonic instead
+// (captures/08_softmax_opcodes.txt):
+//
+//     p:126 __expf(v[k] - m)   own rows: FMUL 12 . FSETP.GEU.AND 4 . MUFU.EX2 4
+//
+// So __expf costs five rows a value under IEEE math. A multiply by log2(e)
+// and the MUFU.EX2, the hardware's approximate 2^x, do the work. The other
+// three keep a tiny result as a denormal instead of zero: a compare with
+// -126, and two multiplies that run only when it fails, one halving the
+// input before the MUFU.EX2 and one squaring the result after it.
+//
+// One busy line, read two ways
+//
+// Rows 35 to 50 are the start of the exponentials' loop. `sass_provenance
+// {plain: true, rows: [35, 51]}` reads them with the plain build's
+// -lineinfo, and every one of the 16 belongs to the same line, which owns
+// 28 rows in all, so they read [1/28] to [16/28]
+// (captures/09_softmax_plain_window.txt). The same window without `plain`
+// names two parts of that line (captures/10_softmax_split_window.txt):
+//
+//     [35] FADD R0, R0, -R10.reuse         [1/4]   = v[k] - m
+//     [39] FMUL R0, R0, 1.44269502...      [1/20]  = __expf(v[k] - m)
+//     [47] @!P0 FMUL R0, R0, 0.5           [9/20]  = __expf(v[k] - m)
+//
+// The line's third part, the sum s, owns rows 55, 58, 60 and 62, just after
+// the window (captures/07_softmax_groups.txt), such as [62] FADD R0, R0, R5
+// at [4/4] (captures/12_softmax_slow_path.txt).
+//
+// The rows and their addresses are the same in both views, because the
+// proof above says the two builds are one machine code. [k/N] is the row's
+// rank in its group, and `*` marks the frame the row is attributed to.
+//
+// In the web UI, click a SASS row and its part lights up in the source
+// pane. The source pane's highlighting menu offers "plain lineinfo" for a
+// verified build, which is the view of the plain window.
+
+// ============================================================================
+// 3. Rows from somewhere else
+// ============================================================================
+//
+// Some of softmax_rows' rows were written in another file, and some in no
+// file you can open. This section reads them without a new kernel: an
+// inlined helper's rows through its call chain, the exact reciprocal's slow
+// path after EXIT, a key that names no group, and the footer's sums over a
+// range of rows.
+//
+// Through an inlined helper
+//
+// `sass_provenance {key: "p:118", format: "text"}` lists one group, the 10
+// rows of warp_max(m), each with its stack
+// (captures/11_softmax_inline_chain.txt):
+//
+//     [25] SHFL.BFLY PT, R13, R2, 0x10, 0x1f
+//          provenance_and_registers.cu:<the call>[1/10]
+//          > lessons.cuh:30[1/10]* > sm_30_intrinsics.hpp:448(raw)[1/10]
+//     [26] FMNMX R13, R2, R13, !PT
+//          provenance_and_registers.cu:<the call>[2/10]
+//          > lessons.cuh:30[2/10]*
+//
+// A stack reads outermost first: the call `m = warp_max(m)` in this file,
+// the helper's line 30 in common/lessons.cuh, then the CUDA header behind
+// __shfl_xor_sync. The `*` frame is the deepest one in the project's own
+// files. A header that the build does not hold shows as (raw), which
+// groups and counts but has no text to light. In the web UI, the stack
+// button in the SASS footer opens one level per frame, each with a
+// navigator (<- k/N ->) through that group's other rows.
+//
+// Rows on the closing brace
+//
+// The largest group is the closing brace, with 54 rows. __frcp_rn is a
+// fast reciprocal plus a call to a slow path for extreme values of s, and
+// that slow path is a subroutine placed after EXIT. `rows: [61, 90]` shows
+// the call side (captures/12_softmax_slow_path.txt):
+//
+//     [78] CALL.REL.NOINC `($__internal_0_$__cuda_sm20_rcp_rn_f32_slowpath)
+//          [7/14]  = __frcp_rn(s)
+//     [81] MUFU.RCP R0, R13                [10/14]  = __frcp_rn(s)
+//
+// The subroutine's name has no ftz, because this build keeps denormals.
+// The usual path is the MUFU.RCP and the FFMA, FADD.FTZ and FFMA after it
+// that refine it, and the CALL runs only when the exponent of s is out of
+// their range. The closing brace's rows run from idx 96, just after the
+// last store, to idx 149 (captures/07_softmax_groups.txt), so they hold the
+// kernel's EXIT and everything after it. Their opcodes include the slow
+// path's own four MUFU.RCP, an FFMA.RM, an FFMA.RP and the RET.REL.NODEC
+// that returns to the CALL (captures/08_softmax_opcodes.txt). The CALL row
+// belongs to __frcp_rn(s), so it says who owns those rows.
+//
+// A key that names no group
+//
+// The line that declares v and m makes no instruction of its own. Asked
+// for it with `by: "line"`, sass_provenance refuses with unknown_group
+// (captures/13_softmax_no_group.json), and its detail.keys lists the 14 line
+// keys the kernel does have, so a mistyped key is easy to correct.
+//
+// The footer's sums
+//
+// Select rows in the SASS pane and its footer sums them. The same sums are
+// `sass_range {function: "softmax_rows", rows: [25, 35], opcodes: true}`,
+// over warp_max's 10 rows (captures/14_softmax_range.txt):
+//
+//     idx 25 -> 34 ... 10 insns . 35 stall cy . SB waits 0 global load . 5 other .
+//       bank +0 cy on 0 rows
+//
+// The stall cycles are the stall fields of the control words (the scheduling
+// bits in every instruction, which lesson 02-02 reads) added up, which is a
+// floor and not a time. A scoreboard (SB) is one of six counters a row can set
+// when its result will arrive late, and a later row can wait on it (lesson
+// 02-02 reads them). Here each FMNMX waits on the shuffle before it, which
+// counts as "other" because it is not a global load. The bank sum is the
+// pipeline model's count of the cycles one warp loses when a row reads two
+// registers from the same bank of the register file. It charges none of these
+// ten rows (lesson 02-02 reads the banks).
+
+// ============================================================================
+// 4. Which value lives in which register
+// ============================================================================
+//
+// Section 1 gave one number per kernel. Two finer views give one number per
+// row, and the register map says which value of the source each register
+// holds, using the split build of section 2. This section reads all three
+// for router_v3_capped, the version with the spill.
+//
+// Live registers and bytes in flight
+//
+// `sass_textedit {function: "router_v3_capped", dump_only: true, columns:
+// ["live", "bif"]}` adds a table beside the listing, keyed by idx and
+// address (captures/15_router_live.txt):
+//
+//     idx  addr   live  bif
+//     5    0x50   2     0      the STL
+//     32   0x200  27    128    the LDG
+//     43   0x2b0  38    128
+//     44   0x2c0  39    0      the first row that reads R36
+//     60   0x3c0  44    0      the first row at the column's maximum
+//     120  0x780  40    0      the back edge
+//     121  0x790  22    0      after the loop, the insertion's copies are dead
+//
+// `live` is nvdisasm's count of registers live at the row. It counts
+// predicate and uniform registers too, so it can exceed the kernel's 40
+// registers, while live_peak counts general registers only. `bif` is the
+// bytes of global loads in flight per warp after the row, a straight-line
+// estimate: 32 lanes times 4 bytes is 128 bytes, from the LDG until row 44
+// reads its result. Only global loads count, and `?` means untracked. In
+// the SASS pane, the settings "Register view and row totals" and "Global
+// memory bytes in flight" show these two columns.
+//
+// The register map
+//
+// nvcc emits no table from variables to registers for optimized code, so
+// KernelScope builds one from the split build. Each split line defines a
+// value, and its home is the destination of the last SASS row attributed to
+// that line. The destinations of its other rows are `connected`, and every
+// claim carries its rows as evidence (`insns`). It is a best effort, and its
+// `method` says how it was made. `artifact_slice {function:
+// "router_v3_capped", fields: ["register_map"]}` returns it, and the capture
+// keeps four bindings and two registers (captures/16_router_regmap.json):
+//
+//   blockIdx.x * blockDim.x + threadIdx.x   home R2, from the rows
+//                                           IMAD R2, ... and STL [R1], R2
+//   logits[t * E + e]                       home R36, from the LDG
+//   fmaxf(m, v)                             home R22, from FMNMX R27, ...
+//                                           and three predicated moves,
+//                                           the last @P0 MOV R22, R36
+//   c > best[k]                             home R0, 38 rows,
+//                                           unrolled_suspect true
+//
+// R2 holds t, and the spill of section 1 stores t. The maximum is computed
+// into R27 by the FMNMX, but the home rule names R22, because ptxas
+// attributed three of the insertion's moves to the same line and the last
+// one wins. That is the best effort showing, with the evidence beside it to
+// judge it. The compare c > best[k] was unrolled 8 times, so "the last row"
+// is ambiguous, and the binding is flagged rather than guessed. by_register
+// answers the other way round: R2 holds t (its home), the loop test e < E
+// and the epilogue's __fdividef(1.0f, s) (both connected), and the address
+// of the top_w store (role "addr"). A binding's `line` counts lines of the
+// split copy, and `orig_start` is a byte offset into this file.
+//
+// In the web UI, the register pane holds the map as "bindings (variable ->
+// registers)" and "register file (register -> variables)", and hovering a
+// register in the SASS pane says what it holds. Fused, contracted and
+// common-subexpression values have no register and say so in their
+// `classification`, and a source the split cannot parse gets no map.
+
+// ============================================================================
+// 5. Try it
+// ============================================================================
+//
+// - Make K 16. Version 2 needs far more than 40 registers, and version 3's
+//   local_mem.top should name lines inside the loop.
+// - Write `#pragma unroll 1` over insert_carry's loop. k is a run-time index
+//   again, so version 2's kind should go back to "arrays".
+// - Give version 3 __launch_bounds__(256, 4). The cap rises above 41, so the
+//   spill and reg_cap should both go.
+// - Write `1.f / s` for softmax_rows' reciprocal. Under IEEE math it is the
+//   same correctly rounded reciprocal, so the SASS should not change. Build
+//   it with --use_fast_math instead and it becomes one MUFU.RCP, so the
+//   CALL goes and the closing-brace group shrinks to EXIT.
+// - Split the exponentials' loop into two statements yourself and build.
+//   The plain view now has two groups where it had one.
+// - Ask `sass_provenance {by: "line", opcodes: true}` for the same counts
+//   per source line, which answers "which line makes my MUFUs?" in one call.

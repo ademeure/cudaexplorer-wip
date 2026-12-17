@@ -1243,7 +1243,9 @@ def schedule_verdict(cubin: bytes) -> dict:
         v = _se_api.cubin_verdict(cubin)
     except (OSError, ValueError, Unusable) as e:
         return {"state": "unverified", "line": "unverified (verdict store: %s)" % e,
-                "header": "unverified; sha256=%s" % hashlib.sha256(cubin).hexdigest()}
+                "header": _se_api.verdict_header({"state": "unverified",
+                                                  "sha256": hashlib.sha256(cubin).hexdigest(),
+                                                  "why": "verdict store: %s" % e})}
     return {"state": v["state"], "line": _se_api.verdict_line(v), "header": _se_api.verdict_header(v)}
 
 

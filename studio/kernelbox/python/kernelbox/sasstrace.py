@@ -90,7 +90,7 @@ def sass_trace(target: str, kernel: str, *, arch: Optional[str] = None,
     block-major) of ``kernel`` in ``target`` on the GPU; ``cta`` with ``warp_in_cta`` picks a
     block's warps instead. None lets the CLI pick every warp of block 0, up to 8 (in whole
     warpgroups for warpgroup MMA). ``reads`` ("memory", the CLI's default, "all" or "none") picks the
-    source registers each row records before it runs (docs/SASS_TRACE.md §3b). ``keep`` ("first",
+    source registers each row records before it runs (studio/kernelscope/docs/SASS_TRACE.md §3b). ``keep`` ("first",
     the CLI's default for a checked capture, or "newest", its default for a crash one) picks which
     records a full ring keeps (§2).
 

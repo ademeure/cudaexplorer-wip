@@ -1,0 +1,14 @@
+# Launch plan for avg3_heap_fixed (and avg3_heap, avg3_shared: the same inputs, so
+# their outputs compare): one thread per output, 128 outputs per block.
+#   n = 1000: 8 blocks, the last one partly full (outputs 896 to 999), small
+#   enough for compute-sanitizer, which runs 10-100x slower.
+grid = "ceil_div(n, 128)"
+block = 128
+
+[dims]
+n = 1000
+
+[args]
+x = { fill = "randn", n = "n", seed = 108 }
+y = { fill = "zero", n = "n" }
+n = "n"

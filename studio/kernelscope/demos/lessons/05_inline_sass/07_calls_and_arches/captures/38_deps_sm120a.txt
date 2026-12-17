@@ -1,0 +1,10 @@
+# sm_120a: what the MUFU.RCP waits for, and what waits for it
+# sass_deps {"function": "softmax_div_sass", "idx": 17}
+# recorded 2026-11-28 (sm_120a build)
+
+sass_deps lessons__05-07_calls_and_arches_59621e41 softmax_div_sass p9: [17] MUFU.RCP R3, R2 (the UI's #18); [idx] is 0-based
+reads R2 <- [15] LDG.E.CONSTANT R2, desc[UR6][R2.64]
+writes R3 -> [18] FFMA R0, -R2, R3, 1, [19] FFMA R3, R3, R0, R3
+waits sb0 <- [15] LDG.E.CONSTANT R2, desc[UR6][R2.64] (read barrier), [16] LDG.E.CONSTANT R4, desc[UR6][R4.64] (read barrier)
+waits sb5 <- [15] LDG.E.CONSTANT R2, desc[UR6][R2.64] (write barrier), [16] LDG.E.CONSTANT R4, desc[UR6][R4.64] (write barrier)
+sets sb0 (write barrier) -> [18] FFMA R0, -R2, R3, 1

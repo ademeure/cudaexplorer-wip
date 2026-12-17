@@ -1,0 +1,224 @@
+# trace_explain of that trace: the verdict and every part that held a NaN or an Inf, with counts
+# trace_explain {"id": "tr_12b3d2585a3e87dbbac6"}
+# recorded 2026-10-16 (sm_89 build)
+
+# explain: xent_naive   (single-trace mode)
+
+Self-contained debug bundle: a value trace of every sub-expression, with anomaly and deadlock analysis. No reference kernel was supplied, so this focuses on NaN/Inf and hangs; pass `--against <ref.cu>` for a value diff.
+
+- arch: sm_89   grid: [2, 1, 1]   block: [256, 1, 1]
+- run status: ran ok   ·   17570 records over 32 threads
+
+## VERDICT: ANOMALY — NaN/Inf first at line 225 `expf(x[j])`
+
+## Anomalies — 2864 NaN/Inf value(s) captured
+
+- line 225: `expf(x[j])` (t47) — 2606 value(s) across 32 thread(s), first e.g. tid 33 = inf
+- line 39: `v += __shfl_xor_sync(0xffffffffu, v, o)` (+=) — 160 value(s) across 32 thread(s), first e.g. tid 32 = inf
+- line 227: `warp_sum(s)` (t48) — 32 value(s) across 32 thread(s), first e.g. tid 32 = inf
+- line 228: `expf(x[labels[r]])` (t51) — 32 value(s) across 32 thread(s), first e.g. tid 32 = inf
+- line 228: `expf(x[labels[r]]) / s` (t52) — 32 value(s) across 32 thread(s), first e.g. tid 32 = nan
+- line 230: `logf(p)` (t54) — 1 value(s) across 1 thread(s), first e.g. tid 32 = nan
+- line 230: `-logf(p)` (t55) — 1 value(s) across 1 thread(s), first e.g. tid 32 = nan
+
+## SASS control flow & dataflow (function `xent_naive`)
+
+_Flow layer absent: not built: this bundle explains STORED traces and compiles nothing (the flow and latency of a stored artifact: artifact_slice; the SASS alignment of two versions: compare)._
+
+## Single-warp latency (function `xent_naive`)
+
+_Latency layer absent: not built: this bundle explains STORED traces and compiles nothing (the flow and latency of a stored artifact: artifact_slice; the SASS alignment of two versions: compare)._
+
+## Per-thread value waveform (sample)
+
+```
+### thread 32
+  line 219:
+    t34      = 0                  blockIdx.x
+    t35      = 256                blockDim.x
+    t36      = 0                  blockIdx.x * blockDim.x
+    t37      = 32                 threadIdx.x
+    t38      = 32                 blockIdx.x * blockDim.x + threadIdx.x
+    t39      = 1                  (blockIdx.x * blockDim.x + threadIdx.x) >> 5
+  line 220:
+    t40      = 32                 threadIdx.x
+    t41      = 0                  threadIdx.x & 31
+  line 221:
+    t42      = False              r >= rows
+  line 222:
+    t43      = 1                  (size_t)r
+    t44      = 4096               (size_t)r * V
+    t45      = 87978210771200     logits + (size_t)r * V
+  line 224:
+    ?        = 0                  j
+    ?        = True               j < V
+  line 225:
+    t46      = 84.21891784667969  x[j]
+    t47      = 3.7654014546047276e+36 expf(x[j])
+  line 224:
+    ?#1      = 32                 j
+    ?#1      = True               j < V
+  line 225:
+    t46#1    = 89.61837768554688  x[j]
+    t47#1    = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#2      = 64                 j
+    ?#2      = True               j < V
+  line 225:
+    t46#2    = 90.46372985839844  x[j]
+    t47#2    = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#3      = 96                 j
+    ?#3      = True               j < V
+  line 225:
+    t46#3    = 87.70944213867188  x[j]
+    t47#3    = 1.2351700452527976e+38 expf(x[j])
+  line 224:
+    ?#4      = 128                j
+    ?#4      = True               j < V
+  line 225:
+    t46#4    = 89.66112518310547  x[j]
+    t47#4    = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#5      = 160                j
+    ?#5      = True               j < V
+  line 225:
+    t46#5    = 83.18408203125     x[j]
+    t47#5    = 1.3377895494825323e+36 expf(x[j])
+  line 224:
+    ?#6      = 192                j
+    ?#6      = True               j < V
+  line 225:
+    t46#6    = 94.38584899902344  x[j]
+    t47#6    = inf                expf(x[j])  <-- NaN/Inf
+    … +511 more records (not shown; loop/spin — see the frontier above) …
+
+### thread 33
+  line 219:
+    t34      = 0                  blockIdx.x
+    t35      = 256                blockDim.x
+    t36      = 0                  blockIdx.x * blockDim.x
+    t37      = 33                 threadIdx.x
+    t38      = 33                 blockIdx.x * blockDim.x + threadIdx.x
+    t39      = 1                  (blockIdx.x * blockDim.x + threadIdx.x) >> 5
+  line 220:
+    t40      = 33                 threadIdx.x
+    t41      = 1                  threadIdx.x & 31
+  line 221:
+    t42      = False              r >= rows
+  line 222:
+    t43      = 1                  (size_t)r
+    t44      = 4096               (size_t)r * V
+    t45      = 87978210771200     logits + (size_t)r * V
+  line 224:
+    ?        = 1                  j
+    ?        = True               j < V
+  line 225:
+    t46      = 92.49335479736328  x[j]
+    t47      = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#1      = 33                 j
+    ?#1      = True               j < V
+  line 225:
+    t46#1    = 94.18067169189453  x[j]
+    t47#1    = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#2      = 65                 j
+    ?#2      = True               j < V
+  line 225:
+    t46#2    = 89.9360122680664   x[j]
+    t47#2    = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#3      = 97                 j
+    ?#3      = True               j < V
+  line 225:
+    t46#3    = 88.1665267944336   x[j]
+    t47#3    = 1.9509049438428274e+38 expf(x[j])
+  line 224:
+    ?#4      = 129                j
+    ?#4      = True               j < V
+  line 225:
+    t46#4    = 86.12479400634766  x[j]
+    t47#4    = 2.5323445321964865e+37 expf(x[j])
+  line 224:
+    ?#5      = 161                j
+    ?#5      = True               j < V
+  line 225:
+    t46#5    = 94.26900482177734  x[j]
+    t47#5    = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#6      = 193                j
+    ?#6      = True               j < V
+  line 225:
+    t46#6    = 82.89405822753906  x[j]
+    t47#6    = 1.0009953843241455e+36 expf(x[j])
+    … +509 more records (not shown; loop/spin — see the frontier above) …
+
+### thread 34
+  line 219:
+    t34      = 0                  blockIdx.x
+    t35      = 256                blockDim.x
+    t36      = 0                  blockIdx.x * blockDim.x
+    t37      = 34                 threadIdx.x
+    t38      = 34                 blockIdx.x * blockDim.x + threadIdx.x
+    t39      = 1                  (blockIdx.x * blockDim.x + threadIdx.x) >> 5
+  line 220:
+    t40      = 34                 threadIdx.x
+    t41      = 2                  threadIdx.x & 31
+  line 221:
+    t42      = False              r >= rows
+  line 222:
+    t43      = 1                  (size_t)r
+    t44      = 4096               (size_t)r * V
+    t45      = 87978210771200     logits + (size_t)r * V
+  line 224:
+    ?        = 2                  j
+    ?        = True               j < V
+  line 225:
+    t46      = 93.6767349243164   x[j]
+    t47      = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#1      = 34                 j
+    ?#1      = True               j < V
+  line 225:
+    t46#1    = 86.94764709472656  x[j]
+    t47#1    = 5.766115635716059e+37 expf(x[j])
+  line 224:
+    ?#2      = 66                 j
+    ?#2      = True               j < V
+  line 225:
+    t46#2    = 90.7342300415039   x[j]
+    t47#2    = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#3      = 98                 j
+    ?#3      = True               j < V
+  line 225:
+    t46#3    = 93.72845458984375  x[j]
+    t47#3    = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#4      = 130                j
+    ?#4      = True               j < V
+  line 225:
+    t46#4    = 86.03346252441406  x[j]
+    t47#4    = 2.311309114106971e+37 expf(x[j])
+  line 224:
+    ?#5      = 162                j
+    ?#5      = True               j < V
+  line 225:
+    t46#5    = 92.5644760131836   x[j]
+    t47#5    = inf                expf(x[j])  <-- NaN/Inf
+  line 224:
+    ?#6      = 194                j
+    ?#6      = True               j < V
+  line 225:
+    t46#6    = 89.88485717773438  x[j]
+    t47#6    = inf                expf(x[j])  <-- NaN/Inf
+    … +509 more records (not shown; loop/spin — see the frontier above) …
+
+```
+
+## Caveats (read before trusting a conclusion)
+
+- The split-parts reads graph could NOT be id-aligned with the trace sub-expressions, so the **dependency chain was omitted**. The first-divergence line and values above are still exact.
+- `def` parts and stores of their own split temp (e.g. `float near = t15;`) alias a temp and are not separately captured — the chain walks THROUGH them to the temp that holds the value; a store of anything else (`out[i] = acc`) records the stored value directly on the store part.
+- Each sub-expression records at most its first 256 loop iterations per warp (a device-side cap so loops/livelocks stay bounded); later iterations of a long loop are NOT captured.

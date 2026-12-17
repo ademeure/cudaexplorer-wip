@@ -1,0 +1,917 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Launch plans: the inputs, the launch and the answer a run is judged by",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "TOML launch plan (<function>.toml)",
+    "[dims] and dims expressions",
+    "fills (seq, const, zero, randn, ...)",
+    "[expected] with atol/rtol",
+    "outputs and readback",
+    "plan_generate {comments}",
+    "run {dry_run}",
+    "request input overrides",
+    "plan_broken refusals at the save",
+    "named plans (<function>@<plan>.toml) and plan: \"<name>\"",
+    "plan_eval and launch_preview (launch_from)",
+    "launch_plan's hash8, and project_run {dry_run}: the project's copy",
+    "pre-GPU refusals: block over 1024, smem over 233472, an unknown parameter, dims on a plan launch",
+    "quantized fills (e4m3_randn + scales, e4m3_uniform, ue8m0)",
+    "dtype retyping a pointer, and pair layout checks",
+    "plan_name and copy_from",
+    "h5_stats on a run's output",
+    "plan_convert to python, plan_header and plan_trust"
+  ],
+  "hardware": [
+    "one block per row, the row staged in dynamic shared memory",
+    "1024 threads per block, at most",
+    "FP8 E4M3 and ue8m0 block scales"
+  ],
+  "steps": [
+    {
+      "id": "cumsum_default",
+      "what": "the generated default plan, every key explained: what CUDA Explorer guesses from the signature alone",
+      "tool": "plan_generate",
+      "args": {
+        "function": "row_cumsum",
+        "comments": true
+      },
+      "capture": {
+        "text": "/source"
+      }
+    },
+    {
+      "id": "cumsum_saved",
+      "what": "the saved plan, evaluated: each buffer's count and fill recipe, the dims, what a run will do with it",
+      "tool": "plan",
+      "args": {
+        "function": "row_cumsum"
+      },
+      "expect": [
+        {
+          "at": "/on_run/action",
+          "equals": "use"
+        },
+        {
+          "at": "/resolved/dims/rows",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/resolved/dims",
+          "/resolved/args",
+          "/resolved/grid",
+          "/resolved/block",
+          "/resolved/shmem",
+          "/resolved/outputs",
+          "/resolved/readback",
+          "/summary",
+          "/on_run",
+          "/plans"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_dry_run",
+      "what": "the dry run: the launch the dims expressions become, with no GPU",
+      "tool": "run",
+      "args": {
+        "function": "row_cumsum",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/launch/grid/0",
+          "equals": 2
+        },
+        {
+          "at": "/launch/block/0",
+          "equals": 8
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/launch_from",
+          "/dims",
+          "/params",
+          "/input/resolved",
+          "/expected"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_pass",
+      "what": "the run: x and y read back whole, y judged against [expected] at atol 0",
+      "tool": "run",
+      "args": {
+        "function": "row_cumsum",
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/expected_verdict/outputs/y/n_bad",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/launch",
+          "/launch_plan",
+          "/outputs/0/values",
+          "/outputs/1/values",
+          "/outputs/2/values",
+          "/expected_verdict",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_fail",
+      "what": "the same plan with one input changed by the request: the expected answer fails it, and says where",
+      "tool": "run",
+      "args": {
+        "function": "row_cumsum",
+        "detail": "full",
+        "input": {
+          "per_buffer": {
+            "carry": {
+              "pattern": "constant",
+              "value": 999
+            }
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "fail"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/launch_from",
+          "/outputs/2/values",
+          "/expected_verdict"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_short_expected",
+      "what": "a save whose [expected] holds 15 numbers for 16 outputs: refused, the old plan stays",
+      "tool": "plan",
+      "args": {
+        "function": "row_cumsum",
+        "source": "# Launch plan for row_cumsum (docs/LAUNCH_PLAN.md): y[r, :] = carry[r] + cumsum(x[r, :]).\n# Two rows of eight, small enough to write the whole answer down below.\ngrid = \"rows\"                  # one block per row: a dims expression\nblock = \"cols\"                 # one thread per element of the row\nsmem = \"cols * 4\"              # the scan's shared array, in bytes\natol = 0                       # the answer is exact: judge it bit for bit\nrtol = 0\noutputs = [\"y\"]                # y is judged; x and carry are inputs\nreadback = { x = \"rows * cols\", y = \"rows * cols\" }   # read both back whole\n\n[dims]\nrows = 2\ncols = 8\n\n[args]\nx = { fill = \"seq\", n = \"rows * cols\", wrap = \"cols\" }   # 0 1 2 .. 7, 0 1 2 .. 7\ncarry = { fill = \"const\", n = \"rows\", value = 1000 }     # every row starts at 1000\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n\n[expected]\n# 1000 + the triangular numbers c (c + 1) / 2, on both rows\ny = [1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028,\n     1000, 1001, 1003, 1006, 1010, 1015, 1021]\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_broken"
+        },
+        {
+          "at": "/saved",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/hint",
+          "/saved"
+        ]
+      }
+    },
+    {
+      "id": "cumsum_wrong_key",
+      "what": "a fill given a key it does not take (std on seq): refused by name",
+      "tool": "plan",
+      "args": {
+        "function": "row_cumsum",
+        "source": "# Launch plan for row_cumsum (docs/LAUNCH_PLAN.md): y[r, :] = carry[r] + cumsum(x[r, :]).\n# Two rows of eight, small enough to write the whole answer down below.\ngrid = \"rows\"                  # one block per row: a dims expression\nblock = \"cols\"                 # one thread per element of the row\nsmem = \"cols * 4\"              # the scan's shared array, in bytes\natol = 0                       # the answer is exact: judge it bit for bit\nrtol = 0\noutputs = [\"y\"]                # y is judged; x and carry are inputs\nreadback = { x = \"rows * cols\", y = \"rows * cols\" }   # read both back whole\n\n[dims]\nrows = 2\ncols = 8\n\n[args]\nx = { fill = \"seq\", n = \"rows * cols\", wrap = \"cols\", std = 2.0 }   # 0 1 2 .. 7, 0 1 2 .. 7\ncarry = { fill = \"const\", n = \"rows\", value = 1000 }     # every row starts at 1000\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n\n[expected]\n# 1000 + the triangular numbers c (c + 1) / 2, on both rows\ny = [1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028,\n     1000, 1001, 1003, 1006, 1010, 1015, 1021, 1028]\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_broken"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/saved"
+        ]
+      }
+    },
+    {
+      "id": "softmax_eval",
+      "what": "the main plan evaluated: dims, each buffer's count and fill, the expected answer; grid, block and smem still expressions",
+      "tool": "plan_eval",
+      "args": {
+        "function": "row_softmax"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/resolved/dims/cols",
+          "equals": 8
+        },
+        {
+          "at": "/on_run/action",
+          "equals": "use"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/resolved/dims",
+          "/resolved/grid",
+          "/resolved/block",
+          "/resolved/shmem",
+          "/resolved/args",
+          "/resolved/has_expected",
+          "/summary",
+          "/on_run",
+          "/plan_name"
+        ]
+      }
+    },
+    {
+      "id": "softmax_eval_attn",
+      "what": "the attn plan evaluated: the same expressions over bigger dims",
+      "tool": "plan_eval",
+      "args": {
+        "function": "row_softmax",
+        "plan_name": "attn"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/resolved/dims/cols",
+          "equals": 16384
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/resolved/dims",
+          "/resolved/args",
+          "/summary",
+          "/plan_name"
+        ]
+      }
+    },
+    {
+      "id": "softmax_preview",
+      "what": "what run would launch from the main plan: the numbers, and the layer each came from",
+      "tool": "launch_preview",
+      "args": {
+        "function": "row_softmax",
+        "gpu_type": "L4"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/launch/grid/0",
+          "equals": 2
+        },
+        {
+          "at": "/launch/block/0",
+          "equals": 32
+        },
+        {
+          "at": "/launch/shmem",
+          "equals": 32
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/launch_from",
+          "/launch_plan",
+          "/params",
+          "/nthreads",
+          "/input/resolved",
+          "/where"
+        ]
+      }
+    },
+    {
+      "id": "softmax_preview_attn",
+      "what": "what run would launch from the attn plan: 64 blocks of 1024 threads, 65536 bytes of shared memory each",
+      "tool": "launch_preview",
+      "args": {
+        "function": "row_softmax",
+        "gpu_type": "L4",
+        "plan": "attn"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/launch/grid/0",
+          "equals": 64
+        },
+        {
+          "at": "/launch/block/0",
+          "equals": 1024
+        },
+        {
+          "at": "/launch/shmem",
+          "equals": 65536
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/launch_from",
+          "/launch_plan",
+          "/params",
+          "/nthreads"
+        ]
+      }
+    },
+    {
+      "id": "softmax_project_plan",
+      "what": "the same question asked of the project: project_run's dry run reads the project's copy of the attn plan",
+      "tool": "project_run",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "function": "row_softmax",
+        "plan": "attn",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/dry_run",
+          "equals": true
+        },
+        {
+          "at": "/launch/shmem",
+          "equals": 65536
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/stage",
+          "/launch",
+          "/launch_plan",
+          "/launch_from"
+        ]
+      }
+    },
+    {
+      "id": "softmax_dims_request",
+      "what": "a request may not resize a plan's launch with dims: refused before anything runs",
+      "tool": "launch_preview",
+      "args": {
+        "function": "row_softmax",
+        "gpu_type": "L4",
+        "plan": "attn",
+        "dims": {
+          "cols": 32768
+        }
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "dims_needs_plan"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/hint"
+        ]
+      }
+    },
+    {
+      "id": "softmax_too_many_threads",
+      "what": "the attn plan saved with threads = 2048: refused at the save, the old plan stays",
+      "tool": "plan",
+      "args": {
+        "function": "row_softmax",
+        "plan_name": "attn",
+        "source": "# The attn plan for row_softmax: the size attention meets, 64 rows of\n# scores (heads x queries), each over a 16384-token context. No [expected]:\n# the answer is a million numbers. Preview it before you run it.\ngrid = \"rows\"\nblock = \"threads\"\nsmem = \"cols * 4\"              # the whole row in shared memory\noutputs = [\"y\"]\n\n[dims]\nrows = 64\ncols = 16384\nthreads = 2048                 # 16 elements a thread\n\n[args]\nx = { fill = \"randn\", n = \"rows * cols\", std = 4.0 }   # the scores\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_broken"
+        },
+        {
+          "at": "/saved",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/saved"
+        ]
+      }
+    },
+    {
+      "id": "softmax_too_much_smem",
+      "what": "the attn plan saved with cols = 65536: 262144 bytes of shared memory, refused",
+      "tool": "plan",
+      "args": {
+        "function": "row_softmax",
+        "plan_name": "attn",
+        "source": "# The attn plan for row_softmax: the size attention meets, 64 rows of\n# scores (heads x queries), each over a 16384-token context. No [expected]:\n# the answer is a million numbers. Preview it before you run it.\ngrid = \"rows\"\nblock = \"threads\"\nsmem = \"cols * 4\"              # the whole row in shared memory\noutputs = [\"y\"]\n\n[dims]\nrows = 64\ncols = 65536\nthreads = 1024                 # 16 elements a thread\n\n[args]\nx = { fill = \"randn\", n = \"rows * cols\", std = 4.0 }   # the scores\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_broken"
+        },
+        {
+          "at": "/saved",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/saved"
+        ]
+      }
+    },
+    {
+      "id": "softmax_misnamed_arg",
+      "what": "the attn plan saved with the scalar bound as col, not cols: the kernel has no such parameter",
+      "tool": "plan",
+      "args": {
+        "function": "row_softmax",
+        "plan_name": "attn",
+        "source": "# The attn plan for row_softmax: the size attention meets, 64 rows of\n# scores (heads x queries), each over a 16384-token context. No [expected]:\n# the answer is a million numbers. Preview it before you run it.\ngrid = \"rows\"\nblock = \"threads\"\nsmem = \"cols * 4\"              # the whole row in shared memory\noutputs = [\"y\"]\n\n[dims]\nrows = 64\ncols = 16384\nthreads = 1024                 # 16 elements a thread\n\n[args]\nx = { fill = \"randn\", n = \"rows * cols\", std = 4.0 }   # the scores\ny = { fill = \"zero\", n = \"rows * cols\" }\ncol = \"cols\"\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_broken"
+        },
+        {
+          "at": "/saved",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/saved"
+        ]
+      }
+    },
+    {
+      "id": "softmax_run",
+      "what": "the one GPU run: the launch the preview showed, judged against [expected]",
+      "tool": "run",
+      "args": {
+        "function": "row_softmax",
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/launch/block/0",
+          "equals": 32
+        },
+        {
+          "at": "/launch/shmem",
+          "equals": 32
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/launch",
+          "/launch_from",
+          "/launch_plan",
+          "/outputs/1/values",
+          "/expected_verdict"
+        ]
+      }
+    },
+    {
+      "id": "fp8_plans",
+      "what": "the main plan, evaluated: the plans of the function, the quantized fills as recipes, dtype's note",
+      "tool": "plan",
+      "args": {
+        "function": "fp8_dequant"
+      },
+      "expect": [
+        {
+          "at": "/plan_name",
+          "equals": "main"
+        },
+        {
+          "at": "/resolved/args/0/elem",
+          "equals": "u8"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/plan_name",
+          "/plans",
+          "/resolved/args/0",
+          "/resolved/args/1",
+          "/resolved/notes"
+        ]
+      }
+    },
+    {
+      "id": "fp8_known",
+      "what": "plan: \"known\": sixteen codes from the E4M3 spec, judged exactly",
+      "tool": "run",
+      "args": {
+        "function": "fp8_dequant",
+        "plan": "known",
+        "detail": "full"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/launch_plan/name",
+          "equals": "known"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan",
+          "/launch",
+          "/outcome",
+          "/outputs/0/values",
+          "/outputs/1/values",
+          "/outputs/2/values",
+          "/expected_verdict/outputs/y/exact",
+          "/expected_verdict/outputs/y/n_bad"
+        ]
+      }
+    },
+    {
+      "id": "fp8_main",
+      "what": "the main plan: a random 512 x 4096 FP8 weight; no [expected], so the run only ran",
+      "tool": "run",
+      "args": {
+        "function": "fp8_dequant",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        },
+        {
+          "at": "/launch_plan/name",
+          "equals": "main"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan",
+          "/launch",
+          "/outcome",
+          "/brief/output_head",
+          "/digests",
+          "/h5_path"
+        ]
+      }
+    },
+    {
+      "id": "fp8_stats",
+      "what": "h5_stats of main's stored output: the decoded weight's std is the fill's 0.02",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "fp8_main",
+          "at": "/h5_path"
+        },
+        "dataset": "out_y",
+        "bins": 4
+      },
+      "expect": [
+        {
+          "at": "/numel",
+          "equals": 2097152
+        },
+        {
+          "at": "/nan_count",
+          "equals": 0
+        },
+        {
+          "at": "/std",
+          "min": 0.019,
+          "max": 0.021
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/dataset",
+          "/numel",
+          "/nan_count",
+          "/zero_count",
+          "/min",
+          "/max",
+          "/mean",
+          "/std"
+        ]
+      }
+    },
+    {
+      "id": "fp8_copy",
+      "what": "a third plan, copied from main with two fills replaced: plan_name and copy_from",
+      "tool": "plan",
+      "args": {
+        "function": "fp8_dequant",
+        "plan_name": "uniform",
+        "copy_from": "fp8_dequant",
+        "source": "[args]\nq = { fill = \"e4m3_uniform\", n = \"rows * cols\", dtype = \"uint8\" }\nsexp = { fill = \"ue8m0\", n = \"ceil_div(rows, blk) * ceil_div(cols, blk)\", lo = 120, hi = 134 }\n"
+      },
+      "expect": [
+        {
+          "at": "/plan_name",
+          "equals": "uniform"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/plan_name",
+          "/copied_from",
+          "/source",
+          "/plans",
+          "/resolved/args/0/fill",
+          "/resolved/args/1/fill"
+        ]
+      }
+    },
+    {
+      "id": "fp8_uniform",
+      "what": "plan: \"uniform\": every finite code, scales from 2^-7 to 2^7",
+      "tool": "run",
+      "args": {
+        "function": "fp8_dequant",
+        "plan": "uniform",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/launch_plan/name",
+          "equals": "uniform"
+        },
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan",
+          "/outcome",
+          "/brief/output_head",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "fp8_no_dtype",
+      "what": "the main plan without dtype: a byte fill behind a u32 pointer is refused",
+      "tool": "plan",
+      "args": {
+        "function": "fp8_dequant",
+        "plan_name": "nodtype",
+        "source": "# Launch plan \"main\" for fp8_dequant (docs/LAUNCH_PLAN.md 1.3): DeepSeek-style FP8\n# weights, E4M3 codes with one power-of-two (ue8m0) scale per 128 x 128 block.\n# q and sexp are the two halves of one random quantized weight: the same seed, pair,\n# std, lo/hi and layout, so code * 2^(e - 127) is a draw of N(0, 0.02).\n# q is a const unsigned* (4 codes per load): dtype = \"uint8\" counts it in codes.\ngrid = \"(ceil_div(cols / 4, 256), rows, 1)\"\nblock = 256\nbench = { benchtime = 0.2 }\n\n[dims]\nrows = 512\ncols = 4096\nblk = 128\n\n[args]\nq = { fill = \"e4m3_randn\", n = \"rows * cols\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7 }\nsexp = { fill = \"e4m3_randn_scales\", n = \"ceil_div(rows, blk) * ceil_div(cols, blk)\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7 }\ny = { fill = \"zero\", n = \"rows * cols\" }\nrows = \"rows\"\ncols = \"cols\"\nblk = \"blk\"\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_broken"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/error",
+          "/saved"
+        ]
+      }
+    },
+    {
+      "id": "fp8_bad_pair",
+      "what": "a scales half that does not cover the codes' rows: the pair check refuses it",
+      "tool": "plan",
+      "args": {
+        "function": "fp8_dequant",
+        "plan_name": "badpair",
+        "source": "# Launch plan \"main\" for fp8_dequant (docs/LAUNCH_PLAN.md 1.3): DeepSeek-style FP8\n# weights, E4M3 codes with one power-of-two (ue8m0) scale per 128 x 128 block.\n# q and sexp are the two halves of one random quantized weight: the same seed, pair,\n# std, lo/hi and layout, so code * 2^(e - 127) is a draw of N(0, 0.02).\n# q is a const unsigned* (4 codes per load): dtype = \"uint8\" counts it in codes.\ngrid = \"(ceil_div(cols / 4, 256), rows, 1)\"\nblock = 256\nbench = { benchtime = 0.2 }\n\n[dims]\nrows = 512\ncols = 4096\nblk = 128\n\n[args]\nq = { fill = \"e4m3_randn\", n = \"rows * cols\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7, dtype = \"uint8\" }\nsexp = { fill = \"e4m3_randn_scales\", n = \"ceil_div(cols, blk)\", cols = \"cols\", block = \"blk\", std = 0.02, lo = 114, hi = 116, pair = 1, seed = 7 }\ny = { fill = \"zero\", n = \"rows * cols\" }\nrows = \"rows\"\ncols = \"cols\"\nblk = \"blk\"\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_broken"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/error",
+          "/saved"
+        ]
+      }
+    },
+    {
+      "id": "fp8_no_plan",
+      "what": "a plan name the function does not have: refused before anything runs",
+      "tool": "run",
+      "args": {
+        "function": "fp8_dequant",
+        "plan": "nope"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_not_found"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "python_convert",
+      "what": "the main plan as a python plan: the dict init_once() returns (shown, not saved)",
+      "tool": "plan_convert",
+      "args": {
+        "function": "row_softmax",
+        "to": "python"
+      },
+      "expect": [
+        {
+          "at": "/format",
+          "equals": "python"
+        }
+      ],
+      "capture": {
+        "text": "/source"
+      }
+    },
+    {
+      "id": "python_header_toml",
+      "what": "the header of a toml plan: there is none, a toml plan imports nothing",
+      "tool": "plan_header",
+      "args": {
+        "function": "row_softmax"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "bad_request"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "python_header_read",
+      "what": "the shared header row_shapes, read by name: not there yet",
+      "tool": "plan_header",
+      "args": {
+        "name": null,
+        "header": "row_shapes"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/exists",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/name",
+          "/exists",
+          "/path_kind",
+          "/used_by"
+        ]
+      }
+    },
+    {
+      "id": "python_header_save",
+      "what": "an agent saves the header: refused, nothing written (python runs only for the local human)",
+      "tool": "plan_header",
+      "args": {
+        "name": null,
+        "header": "row_shapes",
+        "scope": "shared",
+        "source": "# row_shapes.py: one rule for every row-softmax plan's launch.\ndef softmax_state(rows, cols):\n    threads = min(1024, 32 * -(-cols // (32 * 16)))   # about 16 elements a thread\n    return {\"grid\": rows, \"block\": threads, \"smem\": cols * 4, \"outputs\": [\"y\"],\n            \"args\": {\"x\": {\"fill\": \"randn\", \"n\": rows * cols, \"std\": 4.0},\n                     \"y\": {\"fill\": \"zero\", \"n\": rows * cols}, \"cols\": cols}}\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_trust"
+        },
+        {
+          "at": "/stage",
+          "equals": "trust"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/saved",
+          "/hint"
+        ]
+      }
+    },
+    {
+      "id": "python_plan",
+      "what": "an agent saves a python plan that imports the header: refused, the plan is not saved",
+      "tool": "plan",
+      "args": {
+        "function": "row_softmax",
+        "plan_name": "py",
+        "format": "python",
+        "source": "HEADER = \"row_shapes\"\nimport row_shapes\n\n\ndef init_once():\n    return row_shapes.softmax_state(rows=64, cols=16384)\n"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "plan_trust"
+        },
+        {
+          "at": "/saved",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/stage",
+          "/error",
+          "/saved",
+          "/fixes"
+        ]
+      }
+    }
+  ]
+}

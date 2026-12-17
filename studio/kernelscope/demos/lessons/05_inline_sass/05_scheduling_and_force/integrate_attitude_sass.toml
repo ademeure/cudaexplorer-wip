@@ -1,0 +1,20 @@
+# Launch plan for integrate_attitude_sass (and integrate_attitude_cuda: the
+# same inputs, so their outputs compare): 65536 rigid bodies, 256 Euler
+# steps each, every step renormalized. One thread per body.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+n = 65536
+
+[args]
+q0 = { fill = "randn", n = "4 * n" }
+omega = { fill = "randn", n = "4 * n" }
+q = { fill = "zero", n = "4 * n" }
+dt = 0.01
+steps = 256
+n = "n"

@@ -10,8 +10,7 @@ touching any file the parse read. Its name covers the request and the tools that
 (libclang's, nvcc's and the host compiler's file identity), and it holds the code that did
 (``code_identity``), so a process with other code misses it. An answer is served for at most
 ``MAX_AGE_S`` after it was computed:
-that bounds a change no stamp sees (four review rounds each found another one in the system
-headers), and still covers the case the tier is for, a worker forked after a reap or a restart.
+that bounds a change no stamp sees (the system headers have held several), and still covers the case the tier is for, a worker forked after a reap or a restart.
 Only a caller that opens a :func:`scope` reads or writes the tier, and a request that keeps
 nothing (``serve_mode.keep_nothing``) does neither. The directory keeps the newest ``DISK_CAP``
 bytes.

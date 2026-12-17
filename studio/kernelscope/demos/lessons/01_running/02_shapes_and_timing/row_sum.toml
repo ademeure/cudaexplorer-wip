@@ -1,0 +1,19 @@
+# Launch plan for row_sum (and row_sum_shfl: the same inputs, so their outputs compare):
+# y[r] = sum(x[r, :]), 16384 rows of 1024 (docs/LAUNCH_PLAN.md).
+# 64 MB of x, read once: more than the L4's L2, so the time is about DRAM bytes.
+# x holds small integers stored as floats: every partial sum is exact, so any
+# summation order gives the same bits and `same_as` can judge every version.
+# No `bench` key: a run is timed only when it asks (run {bench: true}).
+grid = "rows"
+block = 1024
+atol = 1e-3
+rtol = 1e-4
+
+[dims]
+rows = 16384
+cols = 1024
+
+[args]
+x = { fill = "randint", n = "rows * cols", lo = -100, hi = 100, seed = 2 }
+y = { fill = "zero", n = "rows" }
+cols = "cols"

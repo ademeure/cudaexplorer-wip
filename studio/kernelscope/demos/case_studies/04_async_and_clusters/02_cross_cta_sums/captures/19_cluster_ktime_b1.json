@@ -1,0 +1,52 @@
+{
+ "call": {
+  "args": {
+   "function": "rmsnorm_cluster",
+   "gpu_type": "RTX-PRO-6000",
+   "points": {
+    "kinds": [
+     "entry",
+     "exit",
+     "bar"
+    ]
+   },
+   "quick": true,
+   "shape": "b1",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "every warp",
+   "captured": 64,
+   "pct": 100.0,
+   "total": 64
+  },
+  "/brief/top_waits": [
+   "UCGABAR_WAIT (0x1440) <- the CTA's other warps (barrier UCGABAR_WAIT (0x1440)): median 411.5 cy, 5.0% of the median warp",
+   "UCGABAR_WAIT (0xf80) <- the CTA's other warps (barrier UCGABAR_WAIT (0xf80)): median 168.5 cy, 2.0% of the median warp",
+   "BAR.SYNC.DEFER_BLOCKING 0x0 (0x910) <- the CTA's other warps (barrier BAR.SYNC.DEFER_BLOCKING (0x910)): median 116.5 cy, 1.4% of the median warp"
+  ],
+  "/brief/warp_lifetime_median_cy": 8257.5,
+  "/launch": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "grid": [
+    8,
+    1,
+    1
+   ],
+   "shmem": 0
+  }
+ },
+ "step": "cluster_ktime_b1",
+ "what": "the cluster's Warp Timeline at b1, barrier points only: the waits at the two cluster barriers"
+}

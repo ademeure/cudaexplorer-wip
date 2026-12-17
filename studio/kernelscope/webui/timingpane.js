@@ -476,6 +476,124 @@
     return JSON.stringify(["sol-workload@2", name, fn, [launch.grid, launch.block, launch.shmem || 0,
       launch.cluster || null, lps], counts, scalars]);
   }
+  // Why a profile's launch `P` ({grid, block, shmem, args}, outputpane_profile.js profileLaunch) is not the run's, or
+  // null. A part `P` leaves out is not compared.
+  function launchMismatch(run, P) {
+    const L = launchOf(run) || {};
+    const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+    if (P.grid && (!same(L.grid, P.grid) || !same(L.block, P.block) || (L.shmem || 0) !== (P.shmem || 0)))
+      return "the timed launch has another grid, block or shared memory";
+    // The same grid can move other data (a grid-stride or persistent kernel at a larger n), so the buffers and
+    // scalars must agree, read as timing_verdict.launch_key reads them: a live run's params with a tensor map or raw
+    // parameter bytes left out, else the stored launch's own. A run that records neither cannot be matched.
+    const params = run.params || (run.patched || {}).params;
+    const A = Array.isArray(params) ? argsOfParams(params) : launchArgsOf(run);
+    if (P.args && !Array.isArray(A.counts)) return "the timed run records no buffer sizes to match";
+    if (P.args && (!same(A.counts, P.args.counts) || !same(A.scalars, P.args.scalars)))
+      return "the timed launch has other buffer sizes or arguments";
+    return null;
+  }
+  // Whether each timed launch starts from a scrubbed L2 ("cold") or a warm one ("warm"), or null when that is not
+  // known: an untimed launch before each sample, no first scrub, no scrub, or a phased block (the L2 carried over) is
+  // warm. A chain of launches per sample, or steps run before each launch, starts only its first launch where the
+  // scrub left it, so it is neither. A stored Bench ledger row keeps only l2_mode, which a warm start shares with a
+  // scrubbed one, so its scrub proves nothing (`stored`). A dirty scrub (full-dirty, l2_mode memset) writes back lines
+  // NCU's invalidated caches never hold, so it is not NCU's cold frame either (core/rsi_core/l2_policy.py).
+  function l2Frame(b, stored, launch) {
+    if (!b || typeof b !== "object") return null;
+    const lps = b.launches_per_sample ?? (launch || {}).launches_per_sample;
+    // the reply's {steps, when, ...} when a pre-phase ran (bench.pre), a ledger row's count of its steps
+    const pre = b.pre_steps || (launch || {}).pre_steps;
+    if ((lps != null && lps !== 1) || (Array.isArray(pre) ? pre.length : pre)) return null;
+    if (["warm", "none"].includes(b.l2_start) || b.l2_mode === "none" || b.l2_flush === false || phasedOf(b)) return "warm";
+    return !stored && b.l2_start !== "full-dirty" && ["read", "memset_read"].includes(b.l2_mode) ? "cold" : null;
+  }
+  // A value with its objects' keys in order, so two records compare as JSON whatever order their producer wrote, and
+  // -0 kept apart from 0 (JSON writes both as 0; the serve's JSON keeps -0.0, and a kernel can branch on its sign).
+  const canon = (v) => Array.isArray(v) ? v.map(canon) : v && typeof v === "object"
+    ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : Object.is(v, -0) ? "-0" : v;
+  const sameRecord = (a, b) => JSON.stringify(canon(a ?? null)) === JSON.stringify(canon(b ?? null));
+  // Whether a profile provably ran the timed run's arguments on the same data, in order. The run's params and the
+  // profile's argument record (profile_diff.args_signature) give each buffer's element type and size and each scalar's
+  // type and value; the two inputs' resolved fills (input.resolved, one producer) give each buffer's data, pattern,
+  // seed, salt, value and draw, and a run's params never carry them. A kernel can do other work on other data at the
+  // same sizes, so what cannot be told apart is not the same: raw parameter bytes, a tensor map (a scalar with no
+  // type), a seed file, a measured table (its words are measured per chip), a packed buffer (a profile refuses one),
+  // an integer past what a page number holds exactly, in a scalar or a fill, a scalar the worker sets at launch, and
+  // a chosen input set, whose reseeded salts and NaN and Inf values its record leaves out.
+  // lineinfo_split/page_side.py FILLS and plan_eval.py SM_MAP_FILLS: tables the GPU that runs the kernel measures
+  const MEASURED_FILLS = new Set(["page_side", "side_hash", "sm_side", "sm_supplemental"]);
+  const INTS = new Set(["i32", "u32", "i64", "u64"]);       // launch/args.py: the scalars a launch binding takes
+  const exact = (v) => Array.isArray(v) ? v.every(exact) : v && typeof v === "object" ? Object.values(v).every(exact)
+    : typeof v !== "number" || !Number.isInteger(v) || Number.isSafeInteger(v);
+  function sameArgs(run, got) {
+    const params = run.params || (run.patched || {}).params, args = got.args, theirs = got.params;
+    if (!Array.isArray(params) || !Array.isArray(args) || params.length !== args.length) return false;
+    const fills = ((run.run || {}).input || {}).resolved;
+    if (run.input_set || !Array.isArray(fills) || !Array.isArray(got.fills)) return false;
+    if (!exact(fills) || !exact(got.fills) || !sameRecord(fills, got.fills)) return false;
+    if (fills.some((f) => !f || MEASURED_FILLS.has(f.pattern))) return false;
+    // an integer scalar the worker sets at launch (gpu_id, num_gpu) reads 0 in the records, whatever it was: the run's
+    // params name it, and a profile's integer 0 counts only where its own params show it unbound (a live profile's
+    // reply has them, profile_ops.py "params"; a stored one, read through profile_get, does not)
+    const bound = (q) => !q || q.gpu_id || q.num_gpu;
+    return args.every((a, i) => {
+      const p = params[i] || {};
+      if (!a || a.kind !== p.kind) return false;
+      if (a.kind === "buffer")
+        return !a.bytes_sha16 && a.place == null && a.page_side_of == null && p.place == null && p.page_side_of == null
+          && p.pack == null && a.count === p.count && a.elem === p.elem && fills.some((f) => f && f.param === i);
+      return a.kind === "scalar" && !!a.ctype && a.ctype === (p.ctype || p.elem) && !p.gpu_id && !p.num_gpu
+        && !(a.value === 0 && INTS.has(a.ctype) && bound(Array.isArray(theirs) ? theirs[i] : null))
+        && exact(a.value) && exact(p.value) && sameRecord(a.value, p.value);
+    });
+  }
+  // profileSolWork scans every metric of a profile, so each profile object is read once
+  const SOL_WORK_OF = new WeakMap();
+  // A result's SASS patch and cubin bytes' hash, wherever its reply keeps them: a live run's under `run`, a stored
+  // row's and a profile's at the top.
+  function buildOf(o) {
+    const r = o.run || {};
+    return { patch: Number(o.patch_id != null ? o.patch_id : r.patch_id) || 0,
+             cubin: o.cubin_sha256 || r.cubin_sha256 || o.dispatched_cubin_sha256 || null };
+  }
+  // The NCU profile on the page (CUR.profile) when it provably measured this run's launch: the same kernel, function,
+  // build and SASS patch, a GPU both name and share, the grid, block, cluster and shared memory, every argument with
+  // its data (sameArgs), one launch, and a cache frame both know and share. Its counts stand in for the ones not
+  // entered, before the buffer footprint. What is not known is not the same, so a profile or run that leaves any of
+  // it out gives nothing: a figure from another launch's counts reads as measured, which the footprint never does.
+  function profileWorkFor(run) {
+    const OP = typeof window !== "undefined" ? window.OutputPaneProfile : null;
+    const p = CUR && CUR.profile, key = run && (run.key || (run === CUR.run ? CUR.runKey : null));
+    if (!p || !key || CUR.profileKey !== key || !OP || !OP.profileSolWork) return null;
+    // a Compare's median is its patched side, which is not one build to match; a stored side of a Compare or a pair
+    // reloads as a single run (outputpane_traces.js storedTimingRun)
+    if (run.mode === "compare" || (run.original && run.patched) || run.stored_side) return null;
+    // the same build: the same SASS patch and cubin bytes both hash alike (a run's source_cubin_sha256 and a profile's
+    // gated cubin, both before any cluster is injected), whatever version each names (a patch's run names its saved
+    // version, its profile the base's). One version id is not one build: a plan's defines or flags rebuild under it.
+    const mine = buildOf(run), its = buildOf(p);
+    if (mine.patch !== its.patch || !mine.cubin || mine.cubin !== its.cubin) return null;
+    if (!SOL_WORK_OF.has(p)) SOL_WORK_OF.set(p, OP.profileSolWork(p));
+    const got = SOL_WORK_OF.get(p);
+    if (!got || !Object.keys(got.work).length || !got.launch.grid || !got.launch.args) return null;
+    // ncu sums its counters over the launches it profiled, and Timing's median is of one launch
+    if (got.launches !== 1) return null;
+    // flushed caches count a clean scrubbed start's bytes. NCU's other frame (cache_control none) leaves the caches as
+    // its previous replay pass did, and a profile of one pass had none, so it proves no warm start.
+    if (!(got.cache === "all" && l2Frame(run.benchmark, !!run.stored, launchOf(run)) === "cold")) return null;
+    // another GPU has another L2, so other DRAM bytes
+    const gpu = ((run.execution || {}).gpu || {}).device_name;
+    if (!gpu || !got.gpu || deviceKey(gpu) !== deviceKey(got.gpu)) return null;
+    // the rest of the launch as both keep it (prepare.py _launch_view, profile_ops.py _launch_of). A profile runs on
+    // one whole GPU with no launch attributes, so a run on one domain's SMs ([exec]), on several GPUs or with the
+    // plan's cluster and L2 launch attributes is another launch; cluster, cooperative launch and carveout must match.
+    const L = launchOf(run) || {}, P = got.ran || {};
+    if (L.exec || L.multi_gpu || L.gpu_count != null || L.launch_attrs) return null;
+    if (["cluster", "cooperative", "smem_carveout"].some((k) => !sameRecord(L[k], P[k]))) return null;
+    if (!sameArgs(run, got)) return null;
+    return launchMismatch(run, got.launch) ? null : got;
+  }
   // Buffer sizes are a launch footprint, not measured DRAM traffic.
   function bufferFootprint(r) {
     const params = r && (r.params || (r.patched || {}).params || (r.original || {}).params);
@@ -556,7 +674,7 @@
       threads && /^\d+$/.test(String(override)) && Number.isSafeInteger(Number(override)) && Number(override) > 0 ? Number(override) : null;
     c.auto = { displayName: ResultGpu.of(run), name, gpuKey, partitionRun, row: row || null, published: !!published, ceilings, base,
       derivedResources: derivedResources.filter(key => !Object.hasOwn(overrides, key)), overrides, subject, work,
-      threads, effectiveThreads, footprint: bufferFootprint(run) };
+      threads, effectiveThreads, footprint: bufferFootprint(run), profile: profileWorkFor(run) };
     return c;
   }
   function solQuantity(resource, entry, threads) {
@@ -580,7 +698,7 @@
       : { error: "Measure once to identify the execution GPU." };
     if (a.partitionRun) return { error: "Recorded on an MPS partition, which CUDA Explorer no longer runs: whole-GPU ceilings do not apply." };
     if (!a.row && !Object.keys(a.overrides || {}).length) return { error: "GPU ceilings unavailable for " + a.name + "." };
-    const resources = [], missing = [];
+    const resources = [], missing = [], measured = [];
     let estimated = false;
     for (const res of SOL_RESOURCES) {
       let q = solQuantity(res, (a.work || {})[res.key], a.effectiveThreads);
@@ -589,6 +707,8 @@
         if (!q.missing && q.total > 0) return { error: "This GPU does not support BF16 Tensor operations." };
         continue;
       }
+      const counted = a.profile && a.profile.work[res.key];
+      if (q.missing && num(counted) && counted >= 0) { q = { total: counted }; measured.push(res.key); }
       if (q.missing && res.key === "dram" && a.footprint != null) { q = { total: a.footprint }; estimated = true; }
       if (q.missing) { missing.push(res.label); continue; }
       if (q.total === 0) continue; // explicit zero is distinct from unset
@@ -607,10 +727,16 @@
       res.percent = res.idealUs / adjustedUs * 100;
     }
     const limiting = resources.reduce((best, x) => x.idealUs > best.idealUs ? x : best);
+    // tensor work the profile counted that has no ceiling here may be the real limit, so the share is a floor
+    const other = measured.length ? a.profile.other : [];
     const result = { adjustedUs, idealUs: limiting.idealUs, percent: limiting.percent, performance: limiting.rate,
-      unit: limiting.unit, bound: limiting.label, resources, missing, estimated, partial: missing.length > 0 || estimated, achievablePct: pct,
+      unit: limiting.unit, bound: limiting.label, resources, missing, estimated, achievablePct: pct,
+      partial: missing.length > 0 || estimated || other.length > 0,
       // the share shown comes from the buffers' sizes, so a kernel that rereads them is nearer its limit than it says
-      countedOnce: estimated && limiting.key === "dram" };
+      countedOnce: estimated && limiting.key === "dram",
+      // what the page's NCU profile of this launch counted, and whether the limiting count is one of them
+      measured: measured.length ? { keys: measured, runId: a.profile.runId, cache: a.profile.cache, other } : null,
+      ncuBound: measured.includes(limiting.key) };
     if (![result.idealUs, result.percent, result.performance].every(Number.isFinite)) return { error: "Conversion exceeds the numeric range." };
     return result;
   }
@@ -660,6 +786,16 @@
   const sig = (v) => fmtNum(Number(v.toPrecision(3)));
   // the same, ungrouped, for an input's placeholder: a number field takes "1000", never "1,000"
   const sigIn = (v) => String(Number(v.toPrecision(3)));
+  // The note under a share that takes counts from the page's NCU profile of this launch (profileWorkFor).
+  function profileWords(m) {
+    const labels = m.keys.map(k => SOL_RESOURCES.find(r => r.key === k).label);
+    const said = labels.length > 1 ? labels.slice(0, -1).join(", ") + " and " + labels[labels.length - 1] : labels[0];
+    const frame = m.cache === "all" ? ", from flushed caches" : m.cache === "none"
+      ? ", with the caches kept warm, so its DRAM bytes may be below a cold launch's" : "";
+    return `${said} as NCU profile ${m.runId ? String(m.runId).slice(0, 11) + " " : ""}of this launch counted${frame}` +
+      (m.other.length ? `. It also counted tensor work with no ceiling here (${m.other.join(", ")}), whose time the share leaves out` : "") +
+      ". A count you enter replaces it.";
+  }
   // noise (%): a previous run inside it is the same run as far as SOL goes.
   function solHtml(us, prev, config, noise) {
     const now = solMetrics(us, config);
@@ -667,9 +803,11 @@
     if (now.error) return now.quiet ? "" : `<div class="se-note op-sol" role="status">${esc(now.error)}</div>`;
     const unit = esc(now.unit || config.unit || "metric units");
     let html = `<div class="op-sol"><b>${sig(now.percent)}% ${now.partial ? "estimated SOL" : "SOL"}</b> · <b>${sig(now.performance)} ${unit}</b>` +
-      (now.countedOnce ? " · DRAM if each buffer moves once"
+      (now.countedOnce ? " · DRAM if each input is read and each output written once"
+        : now.ncuBound ? ` · ${esc(now.bound)} as its NCU profile counted it`
         : now.bound ? ` · ${esc(now.bound)}${now.partial ? " estimate" : "-bound"}` : "");
-    const before = solMetrics(prev && prev.median_us, config);
+    // the profile's counts are of this run's launch and build, so they set no share for a run before it
+    const before = now.measured ? null : solMetrics(prev && prev.median_us, config);
     const same = prev && num(noise) && prev.median_us > 0 && Math.abs((us / prev.median_us - 1) * 100) < noise;
     if (same) {
       html += `<div class="se-note">previous run: the same, within the noise</div>`;
@@ -678,15 +816,18 @@
       const delta = now.performance - before.performance;
       const gain = (now.performance / before.performance - 1) * 100;
       const signed = v => (v >= 0 ? "+" : "") + sig(v);
-      html += `<div class="se-note">previous: ${sig(before.percent)}% SOL · ${sig(before.performance)} ${unit}` +
+      html += `<div class="se-note">previous: ${sig(before.percent)}% ${before.partial ? "estimated SOL" : "SOL"} · ${sig(before.performance)} ${unit}` +
         `; vs previous: ${signed(pp)} pp SOL · ${signed(delta)} ${unit} (${signed(gain)}%)</div>`;
     } else if (prev && before && before.error) {
       html += `<div class="se-note">previous: ${esc(before.error)}</div>`;
     }
     if (Number(config.overheadUs) > 0) html += `<div class="se-note">after overhead: ${esc(fmtUs(now.adjustedUs))}</div>`;
     if (now.missing && now.missing.length) html += `<div class="se-note">Partial estimate · ${esc(now.missing.join(" / "))} work unset.</div>`;
-    if (now.estimated) html += `<div class="se-note">DRAM counts one read of each input and one write of each output. A kernel that ` +
-      `reads a buffer again moves more; cached or unused parts move less. An NCU profile measures the bytes: press its ` +
+    if (now.measured) html += `<div class="se-note">${esc(profileWords(now.measured))}</div>`;
+    if (now.estimated) html += `<div class="se-note">DRAM counts one read of each input and one write of each output, so ` +
+      `a buffer updated in place counts twice. A kernel that reads a buffer again can move more; parts kept in L2 or never ` +
+      // NCU's default cache_control "all" flushes every cache before each replay pass (profile_request.py)
+      `read move less. An NCU profile counts the bytes, from flushed caches unless it kept them warm: press its ` +
       `“Use for Timing's speed of light”.</div>`;
     return html + `</div>`;
   }
@@ -805,8 +946,13 @@
       const unsupported = res.key === "bf16" && a.row && a.row.published && a.row.published.bf16_supported === false;
       const disabled = unsupported || !a.name || !a.subject;
       const unit = entry.unit || (res.key === "dram" ? "MB" : "GFLOP");
-      const inferred = res.key === "dram" && (entry.value == null || String(entry.value).trim() === "") && a.footprint != null;
-      const placeholder = unsupported ? "Unsupported" : inferred ? sigIn(a.footprint / res.units[unit]) : "unknown";
+      // an empty box shows the count that stands in for it, a whole launch's, so only while it counts the total: the
+      // profile's, else (DRAM) the buffer footprint
+      const empty = entry.value == null || String(entry.value).trim() === "";
+      const counted = a.profile && a.profile.work[res.key];
+      const inferred = !empty || perThread ? null : num(counted) && counted >= 0 ? counted
+        : res.key === "dram" ? a.footprint : null;
+      const placeholder = unsupported ? "Unsupported" : inferred != null ? sigIn(inferred / res.units[unit]) : "unknown";
       const rate = m && !m.error && m.resources.find(x => x.key === res.key);
       const peak = Number((a.ceilings || {})[res.key]);
       const ceiling = rate ? `${esc(sig(rate.rate))} ${res.unit} · ${esc(sig(rate.percent))}%` :
@@ -1472,20 +1618,10 @@
   function setSolWork(work, from) {
     const run = storedShown(CUR) || (CUR.run && CUR.run.ok === true ? CUR.run : null);
     if (!run) return "time this kernel once first";
-    const L = launchOf(run) || {}, P = (from && from.launch) || {};
     const fn = run.function || (CUR.runCtx || {}).fn;
     if (from && from.fn && fn && from.fn !== fn) return "Timing shows another function";
-    const same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
-    if (P.grid && (!same(L.grid, P.grid) || !same(L.block, P.block) || (L.shmem || 0) !== (P.shmem || 0)))
-      return "the timed launch has another grid, block or shared memory";
-    // The same grid can move other data (a grid-stride or persistent kernel at a larger n), so the buffers and
-    // scalars must agree, read as timing_verdict.launch_key reads them: a live run's params with a tensor map or raw
-    // parameter bytes left out, else the stored launch's own. A run that records neither cannot be matched.
-    const params = run.params || (run.patched || {}).params;
-    const A = Array.isArray(params) ? argsOfParams(params) : launchArgsOf(run);
-    if (P.args && !Array.isArray(A.counts)) return "the timed run records no buffer sizes to match";
-    if (P.args && (!same(A.counts, P.args.counts) || !same(A.scalars, P.args.scalars)))
-      return "the timed launch has other buffer sizes or arguments";
+    const why = launchMismatch(run, (from && from.launch) || {});
+    if (why) return why;
     const subject = solSubject(run);
     if (!subject) return "the timed run records no launch";
     const all = Object.assign({}, KSettings.get("output.sol.workloads"));
@@ -1509,7 +1645,7 @@
                 serverPrev, serverCompare, peaksRow, peakButtonsHtml, solMetrics, solMode, solReady,
                 solHtml, solConfig, solResolve, solSubject, launchedThreads, bufferFootprint, solQuantity, autoSolMetrics, solControlsHtml, solCardHtml,
                 planBytes, timingControlsHtml, phasedState, paintTiming, pairCardHtml, pairHeadline, timingHtml,
-                storedLineHtml, runTimed, storedShown };
+                storedLineHtml, runTimed, storedShown, launchMismatch, profileWorkFor, profileWords };
   if (typeof window !== "undefined") window.TimingPane = API;
   // the plan's bench changed (a saved setting, an edit of the plan's text, another kernel): the settings show it
   if (typeof document !== "undefined" && document.addEventListener)

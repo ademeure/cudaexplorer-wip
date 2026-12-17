@@ -1,0 +1,39 @@
+{
+ "call": {
+  "args": {
+   "id": "lessons_10-01_l2norm",
+   "project": {
+    "files": {
+     "helpers.cuh": {
+      "content": "#pragma once\n// Device helpers shared by the project's kernels.\n\n// The sum of v over the 32 lanes of a warp; every lane gets the total.\n__device__ __forceinline__ float warp_sum(float v) {\n    for (int o = 16; o > 0; o >>= 1)\n        v += __shfl_xor_sync(0xffffffffu, v, o);\n    return v;\n}\n\n// Four consecutive floats as one 128-bit access (p 16-byte aligned).\n__device__ __forceinline__ float4 load4(const float* p) {\n    return *reinterpret_cast<const float4*>(p);\n}\n__device__ __forceinline__ void store4(float* p, float4 v) {\n    *reinterpret_cast<float4*>(p) = v;\n}\n\n__device__ __forceinline__ float dot4(float4 a, float4 b) {\n    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;\n}\n"
+     },
+     "l2norm.cu": {
+      "content": "#include \"helpers.cuh\"\n\n// y[r, :] = x[r, :] / |x[r, :]|: one warp per row of d floats (d % 128 == 0).\nextern \"C\" __global__ void l2norm_rows(const float* __restrict__ x, float* __restrict__ y,\n                                       int rows, int d) {\n    const int row = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32;\n    const int lane = threadIdx.x % 32;\n    if (row >= rows) return;\n    const float* xr = x + (size_t)row * d;\n    float ss = 0.f;\n    for (int c = lane * 4; c < d; c += 128) {\n        const float4 v = load4(xr + c);\n        ss += dot4(v, v);\n    }\n    const float inv = rsqrtf(warp_sum(ss) + 1e-12f);\n    float* yr = y + (size_t)row * d;\n    for (int c = lane * 4; c < d; c += 128) {\n        float4 v = load4(xr + c);\n        v.x *= inv; v.y *= inv; v.z *= inv; v.w *= inv;\n        store4(yr + c, v);\n    }\n}\n"
+     }
+    },
+    "name": "lessons_10-01_l2norm",
+    "schema": "lineinfo-split/project@2",
+    "targets": [
+     {
+      "id": "l2norm",
+      "include_dirs": [
+       "."
+      ],
+      "main": "l2norm.cu"
+     }
+    ]
+   }
+  },
+  "tool": "project_save"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/id": "lessons_10-01_l2norm",
+  "/ok": true,
+  "/schema": "lineinfo-split/project@2"
+ },
+ "step": "own_save",
+ "what": "save a project of the lesson's own: two files (l2norm.cu, helpers.cuh) and one target"
+}

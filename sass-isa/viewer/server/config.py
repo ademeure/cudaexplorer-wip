@@ -4,7 +4,7 @@ The KNOBS table below lists the viewer's environment settings.
 Precedence: command line, the environment, then KNOBS defaults. A malformed value refuses startup
 naming the setting; nothing falls back silently. The declared overrides keep their shared names
 (SASS_ISA_SCHEMA, CORPUS_INDEX(ES), SILICON_REVIEW_DIR, WIKI_ISA_DATA, CORPUS_BUILD_DIR, read via
-rsi_core, ruling C1), and every other setting is a KNOBS row with its own name. There is no
+rsi_core), and every other setting is a KNOBS row with its own name. There is no
 configuration file: a leftover --config or VIEWER_CONFIG refuses startup.
 
 Empty values keep each base reader's rule (tests/test_config_fidelity.py): a blank variable
@@ -240,7 +240,7 @@ KNOBS = (
     # viewer starts no nvdisasm run and no Followed-by search, and says so in the page.
     ("shared", "VIEWER_SHARED", _bool01, False),
     # On: a viewer the self-host kit serves under a public preview, whose page shows no corpus-audit headline
-    # and no stale-artifact warning (ruling, 2026-11-28), and which searches only the corpus members it is
+    # and no stale-artifact warning, and which searches only the corpus members it is
     # given by name whose meta.json marks them redistributable (no discovery, no fallback, no source twin).
     ("public", "VIEWER_PUBLIC", _bool01, False),
 )

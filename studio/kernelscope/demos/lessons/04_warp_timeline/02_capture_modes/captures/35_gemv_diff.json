@@ -1,0 +1,254 @@
+{
+ "call": {
+  "args": {
+   "function": "gemv_rows",
+   "ref_run_id": "rn_0125c6fb48117932bfbd0084",
+   "run_id": "rn_911c135c32ac56991b97d264"
+  },
+  "tool": "ktime_diff"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/comparable": true,
+  "/differs": [],
+  "/headline": "kernel cycles 26,558 \u2192 11,034 (-58.5%) \u00b7 biggest move: sb_wait FMUL 0x240 +65 cy",
+  "/kernel_cycles": {
+   "a": 11034.5,
+   "b": 26558,
+   "delta": -15523.5,
+   "pct": -58.5
+  },
+  "/only_a": [
+   {
+    "id": 14,
+    "kind": "region",
+    "pc": "0x160",
+    "text": "LDG.E.128.CONSTANT R4, [R38.64+-0x400]"
+   },
+   {
+    "id": 3,
+    "kind": "sb_wait",
+    "pc": "0x210",
+    "text": "IADD3 R2, P2, R2, 0x800, RZ"
+   },
+   {
+    "id": 5,
+    "kind": "sb_wait",
+    "pc": "0x260",
+    "text": "FMUL R13, R13, R17"
+   },
+   {
+    "id": 6,
+    "kind": "sb_wait",
+    "pc": "0x290",
+    "text": "FMUL R21, R21, R25"
+   },
+   {
+    "id": 7,
+    "kind": "sb_wait",
+    "pc": "0x2d0",
+    "text": "FMUL R29, R29, R33"
+   }
+  ],
+  "/only_b": [
+   {
+    "id": 10,
+    "kind": "region",
+    "pc": "0x140",
+    "text": "MOV R8, R14"
+   }
+  ],
+  "/paired_by": "kind+opcode+order",
+  "/points": [
+   {
+    "a": {
+     "cycles": 738.5,
+     "id": 4,
+     "pc": "0x240",
+     "row": 36,
+     "share": null,
+     "text": "FMUL R5, R5, R9"
+    },
+    "b": {
+     "cycles": 673.5,
+     "id": 3,
+     "pc": "0x1e0",
+     "row": 30,
+     "share": null,
+     "text": "FMUL R5, R5, R9"
+    },
+    "delta": 65.0,
+    "kind": "sb_wait",
+    "metric": "wait",
+    "pct": 9.7,
+    "producer_line": 70
+   },
+   {
+    "a": {
+     "cycles": 23,
+     "id": 12,
+     "pc": "0x450",
+     "row": 69,
+     "share": 0.0021,
+     "text": "FADD R7, R6, R7"
+    },
+    "b": {
+     "cycles": 22,
+     "id": 8,
+     "pc": "0x300",
+     "row": 48,
+     "share": 0.0008,
+     "text": "FADD R9, R7, R8"
+    },
+    "delta": 1,
+    "kind": "sb_wait",
+    "metric": "wait",
+    "pct": 4.5,
+    "producer_line": 448
+   },
+   {
+    "a": {
+     "cycles": 23.5,
+     "id": 8,
+     "pc": "0x3b0",
+     "row": 59,
+     "share": 0.0021,
+     "text": "FADD R0, R37, R0"
+    },
+    "b": {
+     "cycles": 23,
+     "id": 4,
+     "pc": "0x260",
+     "row": 38,
+     "share": 0.0009,
+     "text": "FADD R4, R13, R2"
+    },
+    "delta": 0.5,
+    "kind": "sb_wait",
+    "metric": "wait",
+    "pct": 2.2,
+    "producer_line": 448
+   },
+   {
+    "a": {
+     "cycles": 2,
+     "id": 13,
+     "pc": "0x70",
+     "row": 7,
+     "share": 0.0002,
+     "text": "IMAD R36, R36, c[0x0][0x0], R3"
+    },
+    "b": {
+     "cycles": 2,
+     "id": 9,
+     "pc": "0x70",
+     "row": 7,
+     "share": 0.0001,
+     "text": "IMAD R0, R0, c[0x0][0x0], R3"
+    },
+    "delta": 0,
+    "kind": "sb_wait",
+    "metric": "wait",
+    "pct": 0.0,
+    "producer_line": 57
+   },
+   {
+    "a": {
+     "cycles": 0,
+     "id": 2,
+     "pc": "0x200",
+     "row": 32,
+     "share": null,
+     "text": "IADD3 R38, P1, R38, 0x800, RZ"
+    },
+    "b": {
+     "cycles": 0,
+     "id": 2,
+     "pc": "0x1b0",
+     "row": 27,
+     "share": null,
+     "text": "IADD3 R2, P2, R2, 0x200, RZ"
+    },
+    "delta": 0,
+    "kind": "sb_wait",
+    "metric": "wait",
+    "pct": null,
+    "producer_line": 70
+   },
+   {
+    "a": {
+     "cycles": 23,
+     "id": 9,
+     "pc": "0x3d0",
+     "row": 61,
+     "share": 0.0021,
+     "text": "FADD R4, R0, R3"
+    },
+    "b": {
+     "cycles": 23,
+     "id": 5,
+     "pc": "0x280",
+     "row": 40,
+     "share": 0.0009,
+     "text": "FADD R5, R4, R3"
+    },
+    "delta": 0,
+    "kind": "sb_wait",
+    "metric": "wait",
+    "pct": 0.0,
+    "producer_line": 448
+   },
+   {
+    "a": {
+     "cycles": 23,
+     "id": 10,
+     "pc": "0x3f0",
+     "row": 63,
+     "share": 0.0021,
+     "text": "FADD R5, R4, R3"
+    },
+    "b": {
+     "cycles": 23,
+     "id": 6,
+     "pc": "0x2a0",
+     "row": 42,
+     "share": 0.0009,
+     "text": "FADD R6, R5, R2"
+    },
+    "delta": 0,
+    "kind": "sb_wait",
+    "metric": "wait",
+    "pct": 0.0,
+    "producer_line": 448
+   },
+   {
+    "a": {
+     "cycles": 23,
+     "id": 11,
+     "pc": "0x420",
+     "row": 66,
+     "share": 0.0021,
+     "text": "FADD R6, R5, R2"
+    },
+    "b": {
+     "cycles": 23,
+     "id": 7,
+     "pc": "0x2c0",
+     "row": 44,
+     "share": 0.0009,
+     "text": "FADD R7, R6, R3"
+    },
+    "delta": 0,
+    "kind": "sb_wait",
+    "metric": "wait",
+    "pct": 0.0,
+    "producer_line": 448
+   }
+  ],
+  "/selected_by": "explicit_ref_run_id"
+ },
+ "step": "gemv_diff",
+ "what": "ktime_diff: version 2 against version 1, point by point"
+}

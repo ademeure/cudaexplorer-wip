@@ -1,0 +1,535 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Latency, loads in flight, and two ways to hide it",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "ktime: a wait is a latency",
+    "ktime register_mode lower-occupancy",
+    "plan shapes",
+    "bench l2_start",
+    "two kernels in one file + bench_pair outputs \"same\"",
+    "bench_pair: one dispatch, ABBA rounds, one board",
+    "sass_range opcode counts",
+    "symbolic grid (num_sms)"
+  ],
+  "hardware": [
+    "load-to-use latency of L1, L2 and DRAM",
+    "dependent loads",
+    "memory-level parallelism (Little's law)",
+    "cp.async (LDGSTS.E.BYPASS.128)",
+    "commit and wait groups (LDGDEPBAR, DEPBAR.LE)",
+    "zero-fill copies",
+    "two-stage shared-memory pipeline",
+    "occupancy vs latency hiding"
+  ],
+  "steps": [
+    {
+      "id": "serial_sass",
+      "what": "four loops of one load each (LDG.E.CONSTANT, the read-only path)",
+      "tool": "sass_range",
+      "args": {
+        "function": "chase_serial",
+        "opcodes": true,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 4
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "serial_ktime_l1",
+      "what": "a 16 KB table: the wait on each load is an L1 hit's latency",
+      "tool": "ktime",
+      "args": {
+        "function": "chase_serial",
+        "shape": "l1",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/top_waits",
+          "/brief/warp_lifetime_median_cy",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "serial_ktime_l2",
+      "what": "a 4 MB table from a warm L2: an L2 hit's latency",
+      "tool": "ktime",
+      "args": {
+        "function": "chase_serial",
+        "shape": "l2",
+        "l2_start": "warm",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/top_waits",
+          "/brief/warp_lifetime_median_cy",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "serial_ktime_dram",
+      "what": "a 256 MB table from a full-clean L2: a DRAM access's latency",
+      "tool": "ktime",
+      "args": {
+        "function": "chase_serial",
+        "shape": "dram",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/top_waits",
+          "/brief/warp_lifetime_median_cy",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "inter_sass",
+      "what": "one loop that issues four loads",
+      "tool": "sass_range",
+      "args": {
+        "function": "chase_interleaved",
+        "opcodes": true,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 4
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "l1_pair",
+      "what": "four chains in flight against one at L1 (warm), in one dispatch on one board, the interleaved output held to the serial one",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "chase_serial",
+          "shape": "l1"
+        },
+        "b": {
+          "function": "chase_interleaved",
+          "shape": "l1"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm"
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "l2_pair",
+      "what": "four chains against one at L2 (warm)",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "chase_serial",
+          "shape": "l2"
+        },
+        "b": {
+          "function": "chase_interleaved",
+          "shape": "l2"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm"
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "dram_pair",
+      "what": "four chains against one at DRAM (full-clean)",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "chase_serial",
+          "shape": "dram"
+        },
+        "b": {
+          "function": "chase_interleaved",
+          "shape": "dram"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "inter_ktime_dram",
+      "what": "four loads per round at DRAM: which of them the warp waits for",
+      "tool": "ktime",
+      "args": {
+        "function": "chase_interleaved",
+        "shape": "dram",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/top_waits",
+          "/brief/warp_lifetime_median_cy",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "serial_dram_warm",
+      "what": "the trap: the DRAM chase timed from a warm L2, after an untimed launch replayed the same addresses",
+      "tool": "run",
+      "args": {
+        "function": "chase_serial",
+        "shape": "dram",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/time_us",
+          "/timing/median_us",
+          "/benchmark/l2_start"
+        ]
+      }
+    },
+    {
+      "id": "plain_sass",
+      "what": "the plain loop: 16-byte loads into registers, 16-byte stores to shared memory, two barriers",
+      "tool": "sass_range",
+      "args": {
+        "function": "conv1d_plain",
+        "opcodes": true,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/opcodes/STS.128",
+          "equals": 3
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "async_sass",
+      "what": "cp.async: six LDGSTS, two commits (LDGDEPBAR) and one wait (DEPBAR.LE)",
+      "tool": "sass_range",
+      "args": {
+        "function": "conv1d_cp_async",
+        "opcodes": true,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDGSTS.E.BYPASS.128",
+          "equals": 6
+        },
+        {
+          "at": "/opcodes/LDGDEPBAR",
+          "equals": 2
+        },
+        {
+          "at": "/opcodes/DEPBAR.LE",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "check_pair",
+      "what": "cp.async against the plain loop on the normal grid (192 CTAs), from DRAM, the pipeline's output held to the plain loop's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "conv1d_plain",
+          "shape": "check"
+        },
+        "b": {
+          "function": "conv1d_cp_async",
+          "shape": "check"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "serial_pair",
+      "what": "cp.async against the plain loop on 24 CTAs, one per SM, from a warm L2",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "conv1d_plain",
+          "shape": "serial"
+        },
+        "b": {
+          "function": "conv1d_cp_async",
+          "shape": "serial"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm"
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "plain_ktime",
+      "what": "where a plain warp waits, one CTA per SM",
+      "tool": "ktime",
+      "args": {
+        "function": "conv1d_plain",
+        "shape": "serial",
+        "l2_start": "warm",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300,
+        "register_mode": "lower-occupancy"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/top_waits",
+          "/brief/warp_lifetime_median_cy",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "async_ktime",
+      "what": "where a cp.async warp waits, one CTA per SM",
+      "tool": "ktime",
+      "args": {
+        "function": "conv1d_cp_async",
+        "shape": "serial",
+        "l2_start": "warm",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300,
+        "register_mode": "lower-occupancy"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/top_waits",
+          "/brief/warp_lifetime_median_cy",
+          "/points"
+        ]
+      }
+    }
+  ]
+}

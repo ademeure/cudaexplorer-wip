@@ -144,7 +144,8 @@ export class AtlasHead {
     const left = el('div', { class: 'at-col' }, this.buildFlowCard(),
       this.card('operands', 'Operands', 'every form, one grid'), this.card('encoding', 'Encoding', '128 bits'));
     const right = el('div', { class: 'at-col' }, this.card('ptx', 'PTX bridge', 'what compiles to it'),
-      this.card('dataflow', 'Registers', 'what it reads and writes'), this.card('examples', 'Example lines', 'PTX and SASS'));
+      this.card('dataflow', 'Registers', 'what it reads and writes'), this.card('examples', 'Example lines', 'PTX and SASS'),
+      this.buildEvidence());
     r.append(el('div', { class: 'at-grid' }, left, right));
     this.update();
   }

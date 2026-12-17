@@ -1,0 +1,38 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "nvfp4_gemv_ffma",
+    "shape": "big"
+   },
+   "b": {
+    "function": "nvfp4_gemv_mma",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "RTX-PRO-6000",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 637.8239989280701,
+  "/b/median_us": 447.32800126075745,
+  "/gpu": {
+   "device": "RTX PRO 6000 Blackwell Server Edition",
+   "gpu_type": "RTX-PRO-6000",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -29.87489801848951,
+  "/timing/noise_pct": 0.32125092758723567
+ },
+ "step": "gemv_pair",
+ "what": "the MMA GEMV against the CUDA-core one at the big shape, in one dispatch on one board, its Y held to the CUDA-core one's"
+}

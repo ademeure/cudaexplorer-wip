@@ -1,0 +1,112 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "rmsnorm_bf16_f32w",
+    "shape": "big"
+   },
+   "b": {
+    "function": "rmsnorm_bf16x2",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "same",
+   "vouch": {
+    "a": {
+     "shape": "check"
+    },
+    "b": {
+     "plan": "vouch"
+    }
+   }
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 990.2080297470093,
+  "/b/median_us": 990.4640167951584,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 10,
+   "same_gpu": true
+  },
+  "/outputs/state": "unverified",
+  "/timing/call": "PARITY",
+  "/timing/delta_pct": 0.03359005995920565,
+  "/timing/noise_pct": 0.2591701754561518,
+  "/timing/vouch_caveat": "b's outputs were compared with a's at shape check (y: 1,048,576 elements) on a and plan vouch (y: 1,048,576 elements) on b by the same cubins, untimed, in this dispatch, not at the timed shape big (y: 67,108,864 elements)",
+  "/timing/vouched": [
+   "a",
+   "b"
+  ],
+  "/vouch": {
+   "a": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "ran"
+    },
+    "plan": {
+     "hash8": "10d33178",
+     "name": "main"
+    },
+    "shape": "check",
+    "sizes": [
+     [
+      "y",
+      1048576
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "y",
+      67108864
+     ]
+    ],
+    "vouched": true
+   },
+   "b": {
+    "echoed": true,
+    "echoes": [
+     5,
+     5
+    ],
+    "outcome": {
+     "state": "ran"
+    },
+    "plan": {
+     "hash8": "49c6c7eb",
+     "name": "vouch"
+    },
+    "sizes": [
+     [
+      "y",
+      1048576
+     ]
+    ],
+    "state": "pass",
+    "timed_sizes": [
+     [
+      "y",
+      67108864
+     ]
+    ],
+    "vouched": true
+   },
+   "mode": "same",
+   "same": "pass"
+  }
+ },
+ "step": "rms_pair",
+ "what": "bf16x2 against f32w at 16,384 tokens in one dispatch on one board, with a vouch: each side's own cubin also runs the check shape, all of y read back, b's y held to a's within rtol 0.0079"
+}

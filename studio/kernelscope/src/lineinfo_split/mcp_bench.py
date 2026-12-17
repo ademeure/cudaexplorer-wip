@@ -98,6 +98,16 @@ def _cached_caps() -> dict:
         return {}
 
 
+def task_timeout_s(caps: Optional[dict] = None) -> float:
+    """The boundary's GPU task timeout, KernelBox's own deadline for a whole call: ``config.gpu_task_timeout_s`` of
+    the cached capabilities (``caps``, read here when None), else :data:`GPU_TASK_TIMEOUT_FALLBACK_S`. Never a
+    network call."""
+    from .kbox_shapes import _TASK_TIMEOUT_KEY
+    t = (_cached_caps() if caps is None else caps).get(_TASK_TIMEOUT_KEY)
+    return float(t) if isinstance(t, (int, float)) and not isinstance(t, bool) and t > 0 \
+        else GPU_TASK_TIMEOUT_FALLBACK_S
+
+
 def phased_server_defaults(caps: Optional[dict] = None) -> dict:
     """The phase settings the KernelBox server takes for those a request leaves out: the
     defaults its capability exports in the cached capabilities (``caps``, read here when None),
@@ -153,14 +163,11 @@ def phased_compare_too_long(benchmark: dict, rounds: int) -> Optional[str]:
     if ph is None or ph is False or rounds < 1:
         return None
     from kerneltools.phased import PHASE_KEYS
-    from .kbox_shapes import _TASK_TIMEOUT_KEY
     caps = _cached_caps()
     settings = dict(phased_server_defaults(caps), **(ph if isinstance(ph, dict) else {}))
     per_item_ms = sum(int(settings.get(k) or 0) for k in PHASE_KEYS)
     predicted = 2 * rounds * (per_item_ms / 1000.0 + PHASED_SETUP_ALLOWANCE_S)
-    t = caps.get(_TASK_TIMEOUT_KEY)
-    timeout = float(t) if isinstance(t, (int, float)) and not isinstance(t, bool) and t > 0 \
-        else GPU_TASK_TIMEOUT_FALLBACK_S
+    timeout = task_timeout_s(caps)
     if predicted <= timeout:
         return None
     return (f"a phased Compare of {rounds} rounds runs 2 x {rounds} phased items of up to "

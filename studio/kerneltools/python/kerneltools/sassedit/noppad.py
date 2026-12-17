@@ -92,7 +92,7 @@ def pad_plan(records, *, texts: list[str], origins: list[str],
         # the fill must own every row before the consumer; the consumer may be a pinned row, whose word the pads
         # before it leave as written (a pinned HMMA after an unpinned one). A row whose stall alone is
         # pinned (PIN_STALL, a bare {Sn}) keeps its spacing as a whole pinned word does, so no pad goes after
-        # it either (the maintainer's ruling of 2026-12-14: the scoreboards being pinned or not never decides that)
+        # it either (the scoreboards being pinned or not never decides that)
         if (any(k not in free or k in explicit or _attrs._attrs_have_pin_stall(attrs[k]) for k in range(i, j))
                 or any(origins[k] != "new"
                        or _attrs._attrs_raw_word(attrs[k]) is not None

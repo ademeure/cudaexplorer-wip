@@ -1,0 +1,100 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "fake_bf16_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/atlas": {
+   "arch": "sm_120a",
+   "available": true,
+   "exact": 26,
+   "lines": [
+    {
+     "also": [
+      "IADD3.X"
+     ],
+     "block": 0,
+     "differs": [
+      "missing Pd (predicate); nvdisasm prints PT when unused",
+      "missing Pd2 (predicate); nvdisasm prints PT when unused"
+     ],
+     "head": "IADD3",
+     "info": [
+      "scratch registers read as registers of their file: V_lsb, V_u"
+     ],
+     "line": 91,
+     "text": "IADD3 V_lsb, V_u, 0x7fff, V_lsb",
+     "verdict": "guess"
+    }
+   ],
+   "rows": 27,
+   "schema_sha256": "094e658c76ef6ef6e1e013e64b89ccaa5d8cb3e74c558518360e1c73e3a99c8e"
+  },
+  "/instances/0/mapping": {
+   "$r": "R7",
+   "$scale": "R4",
+   "$v": "R2",
+   "V_lsb": "R3",
+   "V_u": "R0"
+  },
+  "/instances/0/rows": [
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMUL R0, R2, R4",
+    "source_line": 86,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMNMX R0, R0, 3.3895313892515355e38, PT",
+    "source_line": 87,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FMNMX R0, R0, -3.3895313892515355e+38, !PT",
+    "source_line": 88,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "SHF.R.U32.HI R3, RZ, 16, R0",
+    "source_line": 89,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "LOP3.LUT R3, R3, 1, RZ, 0xc0, !PT",
+    "source_line": 90,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "IADD3 R3, PT, PT, R0, 0x7fff, R3",
+    "source_line": 91,
+    "source_sass": "IADD3 R3, R0, 0x7fff, R3"
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "LOP3.LUT R7, R3, 0xffff0000, RZ, 0xc0, !PT",
+    "source_line": 92,
+    "source_sass": "LOP3.LUT R7, R3, -0x10000, RZ, 0xc0, !PT"
+   }
+  ]
+ },
+ "step": "bf16_atlas",
+ "what": "B's dry run: the rows as bound, and the atlas's reading (it lists only the rows it does not read exactly)"
+}

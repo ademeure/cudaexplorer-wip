@@ -370,6 +370,12 @@ def _recompile_steps(cfg: _OpConfig, body: dict, lk: Optional[BuildLockHandle], 
     prep, err = prepare_build(cfg, body, before_write=before_write)
     if err is not None:
         return err
+    return _steps_after_prepare(cfg, body, lk, publish, after_prepare, stop, name, prep, my_supersede_seq, t_prep)
+
+
+def _steps_after_prepare(cfg: _OpConfig, body: dict, lk: Optional[BuildLockHandle], publish, after_prepare,
+                         stop: Optional[op_stop.OpStop], name: str, prep: dict, my_supersede_seq: int,
+                         t_prep: float) -> Tuple[int, dict]:
     if op_stop.asked(stop):
         return stopped_reply(stop, name, prep)
     prep["_publish"] = publish

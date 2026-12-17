@@ -1,0 +1,314 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "fp8_tile_ffma",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "01_ffma_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "ffma_rows",
+   "what": "the reference's SASS by opcode: the decode (F2FP, HADD2.F32) beside the FFMAs"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "fp8_tile_ffma",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "02_ffma_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "ffma_run",
+   "what": "the reference at the check shape: all of C is stored in the run's .h5"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fp8_tile_qmma",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "03_qmma_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "qmma_rows",
+   "what": "the tensor-core kernel's SASS by opcode: QMMA.16832.F32.E4M3.E4M3 and the 32-bit loads that feed it"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "fp8_tile_qmma",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_qmma_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "qmma_run",
+   "what": "the tensor-core kernel at the check shape, on the same A and B"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 1000.0,
+     "dataset_a": "C",
+     "path_a": "case_studies__06-01_fp8_mma_56490708/runs/rn_228c9eb230415deb0d096f53.h5",
+     "path_b": "case_studies__06-01_fp8_mma_56490708/runs/rn_a9862351cddf5cfca025f4b9.h5",
+     "rtol": 0,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "05_qmma_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "qmma_diff",
+   "what": "h5_diff of the QMMA output against the FFMA reference: within atol 1000, and how far in ULPs"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "fp8_tile_ffma",
+     "gpu_type": "L4",
+     "shape": "big",
+     "sol": {
+      "flops": 34359738368
+     },
+     "wait_s": 300
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "06_ffma_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "ffma_big",
+   "what": "the reference at the big shape, timed, with sol in flops"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "fp8_tile_qmma",
+     "gpu_type": "L4",
+     "shape": "big",
+     "sol": {
+      "flops": 34359738368
+     },
+     "wait_s": 300
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_qmma_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "qmma_big",
+   "what": "the tensor-core kernel at the big shape, timed right after it"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "fp8_tile_ffma",
+      "shape": "big"
+     },
+     "b": {
+      "function": "fp8_tile_qmma",
+      "plan": "pair",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same",
+     "vouch": {
+      "a": {
+       "shape": "check"
+      },
+      "b": {
+       "plan": "vouch"
+      }
+     },
+     "wait_s": 300
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_qmma_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "qmma_pair",
+   "what": "QMMA against the FFMA reference at 2048 x 2048 x 4096 in one dispatch on one board: the timed window of C held to a's within the accumulator's bound at K = 4096 (b's named plan \"pair\"), and a vouch that runs each side's own cubin at the check shape, all of C read back, within atol 1000 (b's named plan \"vouch\")"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fp8_tile_qmma",
+     "quick": true,
+     "shape": "big"
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "09_qmma_ktime_check.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "qmma_ktime_check",
+   "what": "ktime_check, CPU only: the default capture finds no register free to the exit at this kernel's 48, and names the fix"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fp8_tile_qmma",
+     "gpu_type": "L4",
+     "quick": true,
+     "register_mode": "lower-occupancy",
+     "shape": "big",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_qmma_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "qmma_ktime",
+   "what": "the Warp Timeline of the big shape, with register_mode lower-occupancy: what the QMMAs wait for"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "fp8_tile_qmma_promote",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "11_promote_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "promote_rows",
+   "what": "the promoting kernel's SASS by opcode: the same QMMAs, plus the FADDs of the promotion"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "fp8_tile_qmma_promote",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "12_promote_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "promote_run",
+   "what": "the promoting kernel at the check shape"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 1000.0,
+     "dataset_a": "C",
+     "path_a": "case_studies__06-01_fp8_mma_56490708/runs/rn_228c9eb230415deb0d096f53.h5",
+     "path_b": "case_studies__06-01_fp8_mma_56490708/runs/rn_c8eb3f7bb31c878a47025d96.h5",
+     "rtol": 0,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "13_promote_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "promote_diff",
+   "what": "h5_diff of the promoted output against the FFMA reference"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "fp8_tile_qmma_promote",
+     "gpu_type": "L4",
+     "shape": "big",
+     "sol": {
+      "flops": 34359738368
+     },
+     "wait_s": 300
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_promote_big.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "promote_big",
+   "what": "the promoting kernel at the big shape, timed"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "fp8_tile_qmma",
+      "shape": "big"
+     },
+     "b": {
+      "function": "fp8_tile_qmma_promote",
+      "plan": "pair",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same",
+     "vouch": {
+      "a": {
+       "shape": "check"
+      },
+      "b": {
+       "plan": "vouch"
+      }
+     },
+     "wait_s": 300
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_promote_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-19",
+   "step": "promote_pair",
+   "what": "the promoting QMMA kernel against the plain one at the big shape in one dispatch, vouched the same way"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "06-01_fp8_mma",
+ "recorded": "2026-10-19",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

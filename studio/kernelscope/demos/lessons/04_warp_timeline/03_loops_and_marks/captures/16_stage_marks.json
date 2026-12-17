@@ -1,0 +1,67 @@
+{
+ "call": {
+  "args": {
+   "function": "staged_gemv"
+  },
+  "tool": "ktime_marks"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/counts": {
+   "placed": 3,
+   "timed": 3,
+   "total": 3
+  },
+  "/marks": [
+   {
+    "at": "0x180",
+    "id": "c1",
+    "kind": "mark",
+    "name": "stage <free",
+    "origin": {
+     "file": "04_warp_timeline/03_loops_and_marks/loops_and_marks.cu",
+     "line": 240,
+     "next_line": 241
+    },
+    "row": 24,
+    "source": "cuda",
+    "status": "placed",
+    "text": "ISETP.NE.U32.AND P0, PT, R9.reuse, RZ, PT"
+   },
+   {
+    "at": "0x2d0",
+    "id": "c2",
+    "kind": "mark",
+    "name": "staged >x",
+    "origin": {
+     "file": "04_warp_timeline/03_loops_and_marks/loops_and_marks.cu",
+     "line": 243,
+     "next_line": 244
+    },
+    "row": 45,
+    "source": "cuda",
+    "status": "placed",
+    "text": "WARPSYNC.ALL"
+   },
+   {
+    "at": "0x420",
+    "id": "c3",
+    "kind": "mark",
+    "name": "next <x >free",
+    "origin": {
+     "file": "04_warp_timeline/03_loops_and_marks/loops_and_marks.cu",
+     "line": 247,
+     "next_line": 248
+    },
+    "row": 66,
+    "source": "cuda",
+    "status": "placed",
+    "text": "WARPSYNC.ALL"
+   }
+  ]
+ },
+ "step": "stage_marks",
+ "what": "where each __mark__ landed: its SASS row, or why it has none"
+}

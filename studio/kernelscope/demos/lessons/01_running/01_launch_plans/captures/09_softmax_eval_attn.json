@@ -1,0 +1,75 @@
+{
+ "call": {
+  "args": {
+   "function": "row_softmax",
+   "plan_name": "attn"
+  },
+  "tool": "plan_eval"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/plan_name": "attn",
+  "/resolved/args": [
+   {
+    "count": 1048576,
+    "elem": "f32",
+    "fill": {
+     "fast": "mix",
+     "pattern": "randn",
+     "seed": 1,
+     "std": 4.0
+    },
+    "fill_digest": "blake3:7d8b96247cd68e519929655566f0d29d8eba48623e1f5dfaa003cba1aa40f487",
+    "kind": "buffer",
+    "name": "x",
+    "param": 0,
+    "role": "input"
+   },
+   {
+    "count": 1048576,
+    "elem": "f32",
+    "fill": {
+     "pattern": "zero"
+    },
+    "kind": "buffer",
+    "name": "y",
+    "param": 1,
+    "role": "output",
+    "tol": {
+     "atol": 1e-05,
+     "rtol": 1e-05
+    }
+   },
+   {
+    "elem": "i32",
+    "kind": "scalar",
+    "name": "cols",
+    "param": 2,
+    "role": null,
+    "value": 16384
+   }
+  ],
+  "/resolved/dims": {
+   "cols": 16384,
+   "rows": 64,
+   "threads": 1024
+  },
+  "/summary": {
+   "bench": false,
+   "block": "threads",
+   "buffers": 2,
+   "cooperative": false,
+   "expected": [],
+   "format": "toml",
+   "gpu_type": null,
+   "grid": "rows",
+   "notes": [],
+   "shmem": "cols * 4",
+   "warp": null
+  }
+ },
+ "step": "softmax_eval_attn",
+ "what": "the attn plan evaluated: the same expressions over bigger dims"
+}

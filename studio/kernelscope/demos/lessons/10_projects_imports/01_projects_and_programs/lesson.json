@@ -1,0 +1,625 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Kernels in several files, and launch chains: projects and program plans",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "the course as a project: a target that includes the shared header",
+    "project_build: a target's artifact, the proof across files",
+    "project_entries, plan {project, target}, project_run",
+    "sass_provenance by line across files",
+    "project_trace and trace_get",
+    "project document (lineinfo-split/project@2): project_save",
+    "write-back of posted files (write_back), conflict refusal",
+    "sass_diff: two projects, the same machine code",
+    "project_delete (dry run, expect_doc_sha256)",
+    "program plan: [buffers], [[steps]] target::function, [expected] sha256",
+    "project_run {program, dry_run: \"submit\"}: one KernelBox item, shared buffers",
+    "project_run {program}: the end state judged byte for byte, timing.chain",
+    "program_no_readback refusal",
+    "one step alone: plan {project, program, step} and inputs_note",
+    "a step's time and a step swapped: programs that differ by one step"
+  ],
+  "hardware": [
+    "warp shuffle (SHFL.BFLY), 128-bit loads and stores (LDG.E.128, STG.E.128)",
+    "the simplest deterministic grid-wide sum is two launches, because blocks of an ordinary launch cannot wait for each other",
+    "integer-valued floats add exactly in any order while every sum fits in 24 significant bits"
+  ],
+  "steps": [
+    {
+      "id": "proj_build",
+      "what": "this target's build: two files (this one and common/lessons.cuh), one artifact, the helpers proved through the header",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/identical",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/target",
+          "/main",
+          "/kernels",
+          "/verified",
+          "/identical",
+          "/notes"
+        ]
+      }
+    },
+    {
+      "id": "proj_entries",
+      "what": "the course project's catalogue entry for this target: its kernel as target::name",
+      "tool": "project_entries",
+      "args": {
+        "id": "$project"
+      },
+      "expect": [
+        {
+          "at": "/targets/10-01_projects_and_programs/status",
+          "equals": "built"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/targets/10-01_projects_and_programs/status",
+          "/targets/10-01_projects_and_programs/entries"
+        ]
+      }
+    },
+    {
+      "id": "proj_plan",
+      "what": "the launch plan the project keeps for this target and function",
+      "tool": "plan",
+      "args": {
+        "project": "$project",
+        "target": "$target",
+        "function": "l2norm_rows"
+      },
+      "capture": {
+        "keep": [
+          "/subject",
+          "/summary"
+        ]
+      }
+    },
+    {
+      "id": "proj_run",
+      "what": "run the project kernel from that plan",
+      "tool": "project_run",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "function": "l2norm_rows"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "in": [
+            "ran",
+            "pass"
+          ]
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/launch_plan",
+          "/launch_from",
+          "/fid"
+        ]
+      }
+    },
+    {
+      "id": "proj_by_line",
+      "what": "the target's SASS by source line: rows owned by common/lessons.cuh lines, and by this file's",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "l2norm_rows",
+        "by": "line",
+        "format": "text",
+        "rows": false,
+        "top": 18
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "proj_trace",
+      "what": "the CUDA trace of the project kernel, warp 0",
+      "tool": "project_trace",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "function": "l2norm_rows"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/kernel",
+          "/kernels/0/source_file",
+          "/kernels/0/records",
+          "/kernels/0/threads",
+          "/kernels/0/warp",
+          "/launch_plan"
+        ]
+      }
+    },
+    {
+      "id": "proj_trace_rows",
+      "what": "the values at the helpers' call sites, from the first loop's load4 to the inv line, lanes 0-3",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "proj_trace",
+          "at": "/kernels/0/id"
+        },
+        "lanes": "0-3",
+        "lines": "45-48",
+        "limit": 40
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "own_save",
+      "what": "save a project of the lesson's own: two files (l2norm.cu, helpers.cuh) and one target",
+      "tool": "project_save",
+      "args": {
+        "id": "lessons_10-01_l2norm",
+        "project": {
+          "schema": "lineinfo-split/project@2",
+          "name": "lessons_10-01_l2norm",
+          "files": {
+            "helpers.cuh": {
+              "content": "#pragma once\n// Device helpers shared by the project's kernels.\n\n// The sum of v over the 32 lanes of a warp; every lane gets the total.\n__device__ __forceinline__ float warp_sum(float v) {\n    for (int o = 16; o > 0; o >>= 1)\n        v += __shfl_xor_sync(0xffffffffu, v, o);\n    return v;\n}\n\n// Four consecutive floats as one 128-bit access (p 16-byte aligned).\n__device__ __forceinline__ float4 load4(const float* p) {\n    return *reinterpret_cast<const float4*>(p);\n}\n__device__ __forceinline__ void store4(float* p, float4 v) {\n    *reinterpret_cast<float4*>(p) = v;\n}\n\n__device__ __forceinline__ float dot4(float4 a, float4 b) {\n    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;\n}\n"
+            },
+            "l2norm.cu": {
+              "content": "#include \"helpers.cuh\"\n\n// y[r, :] = x[r, :] / |x[r, :]|: one warp per row of d floats (d % 128 == 0).\nextern \"C\" __global__ void l2norm_rows(const float* __restrict__ x, float* __restrict__ y,\n                                       int rows, int d) {\n    const int row = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32;\n    const int lane = threadIdx.x % 32;\n    if (row >= rows) return;\n    const float* xr = x + (size_t)row * d;\n    float ss = 0.f;\n    for (int c = lane * 4; c < d; c += 128) {\n        const float4 v = load4(xr + c);\n        ss += dot4(v, v);\n    }\n    const float inv = rsqrtf(warp_sum(ss) + 1e-12f);\n    float* yr = y + (size_t)row * d;\n    for (int c = lane * 4; c < d; c += 128) {\n        float4 v = load4(xr + c);\n        v.x *= inv; v.y *= inv; v.z *= inv; v.w *= inv;\n        store4(yr + c, v);\n    }\n}\n"
+            }
+          },
+          "targets": [
+            {
+              "id": "l2norm",
+              "main": "l2norm.cu",
+              "include_dirs": [
+                "."
+              ]
+            }
+          ]
+        }
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/id",
+          "/schema"
+        ]
+      }
+    },
+    {
+      "id": "own_write_back",
+      "what": "an edit of helpers.cuh posted with the build of that project's target: written into its document first",
+      "tool": "project_build",
+      "args": {
+        "id": "lessons_10-01_l2norm",
+        "target": "l2norm",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "helpers.cuh": "#pragma once\n// Device helpers shared by the project's kernels: one copy, every target.\n\n// The sum of v over the 32 lanes of a warp; every lane gets the total.\n__device__ __forceinline__ float warp_sum(float v) {\n    for (int o = 16; o > 0; o >>= 1)\n        v += __shfl_xor_sync(0xffffffffu, v, o);\n    return v;\n}\n\n// Four consecutive floats as one 128-bit access (p 16-byte aligned).\n__device__ __forceinline__ float4 load4(const float* p) {\n    return *reinterpret_cast<const float4*>(p);\n}\n__device__ __forceinline__ void store4(float* p, float4 v) {\n    *reinterpret_cast<float4*>(p) = v;\n}\n\n__device__ __forceinline__ float dot4(float4 a, float4 b) {\n    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;\n}\n"
+        },
+        "base_sha256": {
+          "helpers.cuh": "d65fcb7e8eaef8642bbfcd6c3b6f61ceccfa5647531f00e678c435a2b5939311"
+        },
+        "gpu_type": "L4"
+      },
+      "expect": [
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "helpers.cuh"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/name",
+          "/write_back",
+          "/verified",
+          "/identical"
+        ]
+      }
+    },
+    {
+      "id": "own_same_code",
+      "what": "l2norm_rows in this target against the lesson's own project target: no row changed, only branch-label names",
+      "tool": "sass_diff",
+      "args": {
+        "a": "$artifact",
+        "b": {
+          "$from": "own_write_back",
+          "at": "/name"
+        },
+        "function": "l2norm_rows"
+      },
+      "expect": [
+        {
+          "at": "/functions/0/stats/changed",
+          "equals": 0
+        },
+        {
+          "at": "/functions/0/stats/added",
+          "equals": 0
+        },
+        {
+          "at": "/functions/0/stats/removed",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/summary",
+          "/functions/0/identical",
+          "/functions/0/a_insns",
+          "/functions/0/b_insns",
+          "/functions/0/stats"
+        ]
+      }
+    },
+    {
+      "id": "own_conflict",
+      "what": "a second edit from the same old base: refused, the document keeps its text",
+      "tool": "project_build",
+      "args": {
+        "id": "lessons_10-01_l2norm",
+        "target": "l2norm",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "helpers.cuh": "#pragma once\n// Device helpers (an edit made from an older copy of this file).\n\n// The sum of v over the 32 lanes of a warp; every lane gets the total.\n__device__ __forceinline__ float warp_sum(float v) {\n    for (int o = 16; o > 0; o >>= 1)\n        v += __shfl_xor_sync(0xffffffffu, v, o);\n    return v;\n}\n\n// Four consecutive floats as one 128-bit access (p 16-byte aligned).\n__device__ __forceinline__ float4 load4(const float* p) {\n    return *reinterpret_cast<const float4*>(p);\n}\n__device__ __forceinline__ void store4(float* p, float4 v) {\n    *reinterpret_cast<float4*>(p) = v;\n}\n\n__device__ __forceinline__ float dot4(float4 a, float4 b) {\n    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;\n}\n"
+        },
+        "base_sha256": {
+          "helpers.cuh": "d65fcb7e8eaef8642bbfcd6c3b6f61ceccfa5647531f00e678c435a2b5939311"
+        }
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/stage",
+          "equals": "conflict"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/hint",
+          "/conflicts",
+          "/base_of"
+        ]
+      }
+    },
+    {
+      "id": "own_delete_dry",
+      "what": "what deleting the lesson's own project would remove (dry run): the document, never the kernels",
+      "tool": "project_delete",
+      "args": {
+        "id": "lessons_10-01_l2norm",
+        "dry_run": true
+      },
+      "capture": {
+        "keep": [
+          "/would_delete/targets",
+          "/would_delete/kept"
+        ]
+      }
+    },
+    {
+      "id": "own_delete",
+      "what": "delete it, naming the document the dry run saw",
+      "tool": "project_delete",
+      "args": {
+        "id": "lessons_10-01_l2norm",
+        "expect_doc_sha256": {
+          "$from": "own_delete_dry",
+          "at": "/would_delete/doc_sha256"
+        }
+      },
+      "expect": [
+        {
+          "at": "/deleted",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/id",
+          "/deleted"
+        ]
+      }
+    },
+    {
+      "id": "prog_save",
+      "what": "save the program: two launches on three shared buffers; the save checks each step against its built kernel",
+      "tool": "plan",
+      "args": {
+        "project": "$project",
+        "program": "sum_chain",
+        "source": "# Sum 16 Mi floats in two launches: per-block partials, then one block adds them.\ngpu_type = \"L4\"\n\n[buffers]                       # one fill each, shared by every step\nx = { fill = \"seq\", wrap = 16, n = 16777216 }\npartial = { fill = \"zero\", n = 256 }\ntotal = { fill = \"zero\", n = 1 }\n\n[[steps]]                       # launch 1\nkernel = \"10-01_projects_and_programs::partial_sums\"\ngrid = 256\nblock = 256\nargs = { x = { buf = \"x\" }, partial = { buf = \"partial\" }, n = 16777216 }\n\n[[steps]]                       # launch 2: reads what launch 1 wrote\nkernel = \"10-01_projects_and_programs::final_sum\"\ngrid = 1\nblock = 256\nargs = { partial = { buf = \"partial\" }, total = { buf = \"total\" }, parts = 256 }\n\n[expected]                      # the end state, byte for byte\npartial = { sha256 = \"046d414010a6fe8410c59a2256eb1671c7ff35a3e3861e98848e61590d04d472\" }    # 256 x 491520.0f\ntotal = { sha256 = \"9ae4d12a1f26f695e62831c8041aaec71c8b03f79424f19436811ef61e6e0293\" }      # 125829120.0f\n"
+      },
+      "expect": [
+        {
+          "at": "/saved",
+          "equals": true
+        },
+        {
+          "at": "/eval/1/checked",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/saved",
+          "/program",
+          "/steps",
+          "/buffers",
+          "/eval"
+        ]
+      }
+    },
+    {
+      "id": "prog_submit",
+      "what": "what the program becomes (a dry run, no GPU): ONE KernelBox item, two kernels, three buffers shared by index",
+      "tool": "project_run",
+      "args": {
+        "id": "$project",
+        "program": "sum_chain",
+        "dry_run": "submit"
+      },
+      "expect": [
+        {
+          "at": "/submit/items/0/func_names/1",
+          "equals": "final_sum"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/buffers",
+          "/steps",
+          "/submit/items/0/func_names",
+          "/submit/items/0/plan/steps",
+          "/submit/items/0/outputs"
+        ]
+      }
+    },
+    {
+      "id": "prog_chain",
+      "what": "run the chain, timed: the end state of every buffer, judged by the program's [expected] sha256s",
+      "tool": "project_run",
+      "args": {
+        "id": "$project",
+        "program": "sum_chain",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/verdict",
+          "equals": "pass"
+        },
+        {
+          "at": "/buffers/2/match",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/verdict",
+          "/note",
+          "/buffers",
+          "/schedule",
+          "/timing/chain/median_us",
+          "/timing/chain/verify/ok",
+          "/timing/note"
+        ]
+      }
+    },
+    {
+      "id": "prog_no_readback",
+      "what": "a program run reads back no values: only each buffer's sha256 after the last step",
+      "tool": "project_run",
+      "args": {
+        "id": "$project",
+        "program": "sum_chain",
+        "readback": "all"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "program_no_readback"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/code",
+          "/error",
+          "/hint"
+        ]
+      }
+    },
+    {
+      "id": "prog_alone",
+      "what": "step 1 (final_sum) alone, from the program's fills: partial is its declared zeros, not stage 1's sums",
+      "tool": "project_run",
+      "args": {
+        "id": "$project",
+        "plan": {
+          "project": "$project",
+          "program": "sum_chain",
+          "step": 1
+        }
+      },
+      "expect": [
+        {
+          "at": "/outputs/1/values/0",
+          "equals": 0.0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/fid",
+          "/inputs_note",
+          "/run/input/resolved",
+          "/outputs/0/values",
+          "/outputs/1/values",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "prog_own_plan",
+      "what": "final_sum on its own plan instead: a constant fill stands in for stage 1, and [expected] knows the total",
+      "tool": "project_run",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "function": "final_sum"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/fid",
+          "/run/input/resolved",
+          "/outputs/1/values",
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "prog_save_s1",
+      "what": "a one-step program: the chain without its last launch, to time what that launch costs",
+      "tool": "plan",
+      "args": {
+        "project": "$project",
+        "program": "stage1_only",
+        "source": "# Stage 1 only, on the chain's real inputs: sum_chain minus its last launch.\ngpu_type = \"L4\"\n\n[buffers]\nx = { fill = \"seq\", wrap = 16, n = 16777216 }\npartial = { fill = \"zero\", n = 256 }\n\n[[steps]]\nkernel = \"10-01_projects_and_programs::partial_sums\"\ngrid = 256\nblock = 256\nargs = { x = { buf = \"x\" }, partial = { buf = \"partial\" }, n = 16777216 }\n\n[expected]\npartial = { sha256 = \"046d414010a6fe8410c59a2256eb1671c7ff35a3e3861e98848e61590d04d472\" }\n"
+      },
+      "expect": [
+        {
+          "at": "/saved",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/saved",
+          "/program",
+          "/steps",
+          "/buffers"
+        ]
+      }
+    },
+    {
+      "id": "prog_s1_chain",
+      "what": "run it, timed: the chain's time minus this one is stage 2's share",
+      "tool": "project_run",
+      "args": {
+        "id": "$project",
+        "program": "stage1_only",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/verdict",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/verdict",
+          "/buffers/1/match",
+          "/timing/chain/median_us"
+        ]
+      }
+    },
+    {
+      "id": "prog_save_vec",
+      "what": "a second program: the same chain with stage 1's B version",
+      "tool": "plan",
+      "args": {
+        "project": "$project",
+        "program": "sum_chain_vec",
+        "source": "# The same chain with stage 1's B version (float4 loads).\ngpu_type = \"L4\"\n\n[buffers]                       # one fill each, shared by every step\nx = { fill = \"seq\", wrap = 16, n = 16777216 }\npartial = { fill = \"zero\", n = 256 }\ntotal = { fill = \"zero\", n = 1 }\n\n[[steps]]                       # launch 1\nkernel = \"10-01_projects_and_programs::partial_sums_vec\"\ngrid = 256\nblock = 256\nargs = { x = { buf = \"x\" }, partial = { buf = \"partial\" }, n = 16777216 }\n\n[[steps]]                       # launch 2: reads what launch 1 wrote\nkernel = \"10-01_projects_and_programs::final_sum\"\ngrid = 1\nblock = 256\nargs = { partial = { buf = \"partial\" }, total = { buf = \"total\" }, parts = 256 }\n\n[expected]                      # the end state, byte for byte\npartial = { sha256 = \"046d414010a6fe8410c59a2256eb1671c7ff35a3e3861e98848e61590d04d472\" }    # 256 x 491520.0f\ntotal = { sha256 = \"9ae4d12a1f26f695e62831c8041aaec71c8b03f79424f19436811ef61e6e0293\" }      # 125829120.0f\n"
+      },
+      "expect": [
+        {
+          "at": "/saved",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/saved",
+          "/program",
+          "/steps"
+        ]
+      }
+    },
+    {
+      "id": "prog_chain_vec",
+      "what": "run it, timed: the same end-state bytes, a different chain time",
+      "tool": "project_run",
+      "args": {
+        "id": "$project",
+        "program": "sum_chain_vec",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/verdict",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/verdict",
+          "/buffers",
+          "/timing/chain/median_us"
+        ]
+      }
+    }
+  ]
+}

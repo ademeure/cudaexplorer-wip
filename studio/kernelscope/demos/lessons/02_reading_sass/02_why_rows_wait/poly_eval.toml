@@ -1,0 +1,16 @@
+# Launch plan for poly_eval: y = p(x) for 4M f32 values (1M float4), p a
+# degree-7 polynomial whose 8 coefficients sit in global memory.
+grid = "ceil_div(n4, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+
+[dims]
+n4 = 1048576
+
+[args]
+x = { fill = "randn", n = "n4 * 4", std = 0.5 }
+coef = { fill = "randn", n = 8, std = 0.5 }
+y = { fill = "zero", n = "n4 * 4" }
+n4 = "n4"

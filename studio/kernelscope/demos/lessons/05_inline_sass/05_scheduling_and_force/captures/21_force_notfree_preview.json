@@ -1,0 +1,41 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "force": true,
+   "function": "fadd_chain2_text"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/ok": true,
+  "/unverified_schedule": {
+   "deps": [],
+   "forced": [
+    {
+     "block": 3,
+     "code": "raw_register_not_free",
+     "line": 370,
+     "message": "line 370: fadd_chain2_text block 3 instance 0: raw register R11 is not free at the region: it is live into the region. The fix: write a scratch V0 instead, or pick a register from the free set"
+    }
+   ],
+   "guaranteed": false,
+   "kind": "forced",
+   "note": "preview: a dry run stops after bind, so the schedule floors are not judged; the build may bypass more",
+   "preview": true,
+   "reason": "forced: 1 check bypassed"
+  },
+  "/warnings": [
+   "this build patches only fadd_chain2_text: fadd_chain2 (block 2); fadd_chain4 (block 1); integrate_attitude_sass (block 0) still hold their __sass__ blocks as the marker loops the pre-pass compiled, whose misaligned shared stores fault the GPU, so a run of those kernels on this cubin refuses. Build without a function to patch every kernel, or run them on an apply that patched them",
+   "block 0 has zero instances in the selected function(s) ['fadd_chain2_text']: it lives in another function (or compiled out), and this build neither patches nor checks it",
+   "block 1 has zero instances in the selected function(s) ['fadd_chain2_text']: it lives in another function (or compiled out), and this build neither patches nor checks it",
+   "block 2 has zero instances in the selected function(s) ['fadd_chain2_text']: it lives in another function (or compiled out), and this build neither patches nor checks it",
+   "forced: raw_register_not_free: line 370: fadd_chain2_text block 3 instance 0: raw register R11 is not free at the region: it is live into the region. The fix: write a scratch V0 instead, or pick a register from the free set"
+  ]
+ },
+ "step": "force_notfree_preview",
+ "what": "force with dry_run: a preview of what the build would bypass"
+}

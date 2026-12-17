@@ -37,8 +37,8 @@ _MODAL_GPU_SM_ARCHES = {
 
 
 # Modal's "H100" pool may hand out an H200, and "H100!" is its strict H100. KernelBox's "H100"
-# always means the H100 board, so it asks Modal for "H100!", and an H200 is asked for as "H200"
-# (ruling). An old "H100!" (a saved setting, a CLI argument) reads as "H100".
+# always means the H100 board, so it asks Modal for "H100!", and an H200 is asked for as "H200".
+# An old "H100!" (a saved setting, a CLI argument) reads as "H100".
 OLD_GPU_LABELS = {"H100!": "H100"}
 _MODAL_REQUEST = {"H100": "H100!"}
 

@@ -1,0 +1,13 @@
+# A's boundary test, iteration by iteration: lanes 0 to 3 each skip the tap that reads x[c][0]
+# trace_get {"id": "tr_c2a1e654d3f52a7f6301", "lanes": "0-7", "lines": "68"}
+# recorded 2026-10-16 (sm_89 build)
+
+# idx line label iter | lanes 0-7 ('.' inactive, '!' NaN/Inf, '=' one value on every active lane)
+   0 L68 t9 [int] it0 | 0 1 2 3 4 5 6 7  `t - k`
+   1 L68 t10 [bool] it0 | False True True True True True True True  `t - k > 0`
+   2 L68 t9 [int] it1 2 waves | -1 0 1 2 3 4 5 6  `t - k`
+   3 L68 t10 [bool] it1 2 waves | False False True True True True True True  `t - k > 0`
+   4 L68 t9 [int] it2 3 waves | -2 -1 0 1 2 3 4 5  `t - k`
+   5 L68 t10 [bool] it2 3 waves | False False False True True True True True  `t - k > 0`
+   6 L68 t9 [int] it3 4 waves | -3 -2 -1 0 1 2 3 4  `t - k`
+   7 L68 t10 [bool] it3 4 waves | False False False False True True True True  `t - k > 0`

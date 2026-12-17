@@ -1,0 +1,349 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "avg3_heap_fixed",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "01_heap_fixed_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "heap_fixed_run",
+   "what": "B, the fixed kernel: its output's digest, the one every other run is held to"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "avg3_heap",
+     "gpu_type": "L4",
+     "same_as": "rn_e9b8f1c062e1e7df732db51a"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "02_heap_plain_a.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "heap_plain_a",
+   "what": "A, with both bugs, held to B's run: identical"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "avg3_heap",
+     "gpu_type": "L4",
+     "sanitize": {
+      "tool": "memcheck"
+     },
+     "wait_s": 150
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "03_heap_memcheck_a.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "heap_memcheck_a",
+   "what": "memcheck on A: thread 127 of each block writes past its workspace; the finding leads the reply"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "avg3_heap_fixed",
+     "gpu_type": "L4",
+     "sanitize": {
+      "tool": "memcheck"
+     },
+     "wait_s": 150
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_heap_memcheck_b.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "heap_memcheck_b",
+   "what": "memcheck on B: clean"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "avg3_heap",
+     "gpu_type": "L4",
+     "same_as": "rn_e9b8f1c062e1e7df732db51a",
+     "sanitize": {
+      "tool": "initcheck"
+     },
+     "wait_s": 150
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_init_a.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "init_a",
+   "what": "initcheck on A: thread 0 of block 0 reads the slot nobody wrote; the output is still B's"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "avg3_heap_fixed",
+     "gpu_type": "L4",
+     "sanitize": {
+      "tool": "initcheck"
+     },
+     "wait_s": 150
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "06_init_b.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "init_b",
+   "what": "initcheck on B: clean"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "avg3_shared",
+     "rows": [
+      17,
+      31
+     ]
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "07_shared_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "shared_rows",
+   "what": "C's SASS: the tile is shared memory (STS, LDS); the halo store lands at byte 0x204, past a 516-byte array"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "avg3_shared",
+     "gpu_type": "L4",
+     "sanitize": {
+      "tool": "memcheck"
+     },
+     "wait_s": 150
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_shared_memcheck_c.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "shared_memcheck_c",
+   "what": "memcheck on C, A's overrun in shared memory: clean"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "avg3_shared",
+     "gpu_type": "L4",
+     "same_as": "rn_e9b8f1c062e1e7df732db51a",
+     "sanitize": {
+      "tool": "initcheck"
+     },
+     "wait_s": 150
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_shared_initcheck_c.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "shared_initcheck_c",
+   "what": "initcheck on C, A's unwritten slot in shared memory: clean, and the output is still B's"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "block_sum_shfl",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_race_shfl_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "race_shfl_run",
+   "what": "C, the shuffle version: its partial sums' digest, the baseline every other run is held to"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "block_sum_racy",
+     "gpu_type": "L4",
+     "same_as": "rn_8823cd91ad9641b1c9246ccf"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_race_racy_1.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "race_racy_1",
+   "what": "A held to C's run: differ"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "block_sum_racy",
+     "gpu_type": "L4",
+     "same_as": "rn_8823cd91ad9641b1c9246ccf"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "12_race_racy_2.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "race_racy_2",
+   "what": "A again, the same inputs: another digest"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "block_sum_synced",
+     "gpu_type": "L4",
+     "same_as": "rn_8823cd91ad9641b1c9246ccf"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "13_race_synced.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "race_synced",
+   "what": "B, A with the barrier added, held to C's run: identical"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "block_sum_racy",
+     "gpu_type": "L4",
+     "shape": "small"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_race_small_racy.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "race_small_racy",
+   "what": "A at the small shape, judged by the host's four sums: about half of each is missing"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "block_sum_racy",
+     "gpu_type": "L4",
+     "sanitize": {
+      "tool": "racecheck"
+     },
+     "shape": "small",
+     "wait_s": 120
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_racecheck_racy.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "racecheck_racy",
+   "what": "racecheck on A: one error and five warnings, each mapped to its SASS row and source line"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "block_sum_racy",
+     "rows": [
+      26,
+      48
+     ]
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "16_racecheck_hoist.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "racecheck_hoist",
+   "what": "A's SASS rows with their source lines: the racing LDS sits among the loads' FADDs, above the STS"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "block_sum_synced",
+     "gpu_type": "L4",
+     "sanitize": {
+      "tool": "racecheck"
+     },
+     "shape": "small",
+     "wait_s": 120
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_racecheck_synced.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "racecheck_synced",
+   "what": "racecheck on B: the error is gone, the tail's five warnings stay"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "block_sum_shfl",
+     "gpu_type": "L4",
+     "sanitize": {
+      "tool": "racecheck"
+     },
+     "shape": "small",
+     "wait_s": 120
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "18_racecheck_shfl.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "racecheck_shfl",
+   "what": "racecheck on C: clean, and the host's sums pass"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "01-04_sanitizers",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

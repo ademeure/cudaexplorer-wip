@@ -1,4 +1,4 @@
-"""Build the Linux x86-64 tools needed by a CUDA Explorer installation."""
+"""Build the native tools of a CUDA Explorer installation, on Linux x86-64 or an Apple silicon Mac."""
 from __future__ import annotations
 
 import argparse
@@ -45,6 +45,19 @@ DOWNLOADS = (
     (f"cargo-{RUST}-{GNU}", f"{RUST_DIST}/cargo-{RUST}-{GNU}.tar.xz",
      "dbf12e8fd2a245a6bdd9f6c8df267cb2c25b0c56866ee91d8321337df0a00ddb"),
 )
+# A Mac builds the same sources for itself with the same Rust release, from the same channel file.
+# Its assembler cannot be the pinned Linux build, so it needs no Zig.
+MAC = "aarch64-apple-darwin"
+MAC_DOWNLOADS = (
+    (f"rustc-{RUST}-{MAC}", f"{RUST_DIST}/rustc-{RUST}-{MAC}.tar.xz",
+     "d103a0ee04c121b30cf061c7ad1456daaebd7ff0a7ea5fdb64acf92d86cb25fd"),
+    (f"rust-std-{RUST}-{MAC}", f"{RUST_DIST}/rust-std-{RUST}-{MAC}.tar.xz",
+     "dd278e6eb993ddffb190442ca11ed1e118c1edaf04114910e3c8c652f6423f65"),
+    (f"cargo-{RUST}-{MAC}", f"{RUST_DIST}/cargo-{RUST}-{MAC}.tar.xz",
+     "ecd50b093656061366c5af1184af10d883f21bddb482a9c2142fe860c0f671b2"),
+)
+MACOS = (platform.system(), platform.machine()) == ("Darwin", "arm64")
+LIBRARY = ".dylib" if MACOS else ".so"
 REPIN = ("If you changed the assembler, run uv run scripts/repin_assembler.py on Linux x86-64 and commit what "
          "it updates. See docs/development.md#pin-a-changed-assembler.")
 # Both deployment modes build KernelBox. Its CPU router also needs libsassrw.
@@ -99,18 +112,19 @@ def toolchain(tmp, run, pool=None):
     # These archives each contain one component. Build a temporary sysroot
     # after all hashes pass. Renames avoid copying the compiler and libraries
     # a second time or installing anything on the host.
-    parts = dict(pool.map(unpack, DOWNLOADS) if pool else map(unpack, DOWNLOADS))
+    downloads, targets = (MAC_DOWNLOADS, (MAC,)) if MACOS else (DOWNLOADS, (GNU, MUSL))
+    parts = dict(pool.map(unpack, downloads) if pool else map(unpack, downloads))
     path = tmp / "rust"
     parts["rustc"].rename(path)
     (parts["cargo"] / "bin/cargo").rename(path / "bin/cargo")
-    for target in (GNU, MUSL):
+    for target in targets:
         folder = path / "lib/rustlib" / target
         folder.mkdir(exist_ok=True)
         (parts["rust-std-" + target] / "lib/rustlib" / target / "lib").rename(folder / "lib")
-    os.environ.update(ZIG=str(parts["zig"] / "zig"),
-                      PATH=str(path / "bin") + os.pathsep + os.environ["PATH"],
-                      CARGO_HOME=str(tmp / "cargo"), RUSTUP_HOME=str(tmp / "rustup"),
-                      ZIG_GLOBAL_CACHE_DIR=str(tmp / "zig-cache"))
+    os.environ.update(PATH=str(path / "bin") + os.pathsep + os.environ["PATH"],
+                      CARGO_HOME=str(tmp / "cargo"), RUSTUP_HOME=str(tmp / "rustup"))
+    if "zig" in parts:
+        os.environ.update(ZIG=str(parts["zig"] / "zig"), ZIG_GLOBAL_CACHE_DIR=str(tmp / "zig-cache"))
 
 
 def install(src, dest):
@@ -121,6 +135,12 @@ def install(src, dest):
 
 def assembler(tmp, target, run):
     print("Building the SASS assembler…", flush=True)
+    if MACOS:
+        # The pinned static build is Linux only. A Mac builds the same sources with Cargo's
+        # release profile, as make sass-native does, so its digest is not the pinned one.
+        run("cargo", "build", "--release", "--locked", "--bin", "sass", "--target-dir", target,
+            cwd=ROOT / "sass-isa/regen-rs")
+        return install(target / "release/sass", TOOLS / "sass")
     run(ROOT / "scripts/build_assembler.sh", ROOT / "scripts/regen_build_static.sh",
         ROOT / "sass-isa/regen-rs", tmp / "sass", target, tmp / "stripped")
     install(tmp / "stripped", TOOLS / "sass")
@@ -148,7 +168,7 @@ def studio_libraries(tmp, *, verbose=False, pool=None):
             # Cargo locks an entire target directory. Group small crates to
             # reuse dependencies and give the scheduler a separate target.
             group = ("scheduler" if package == "sass-sched-ffi" else "studio") if pool else ""
-            groups.setdefault(group, []).append((folder, "lib" + stem + ".so", package))
+            groups.setdefault(group, []).append((folder, "lib" + stem + LIBRARY, package))
 
     def build(group, targets):
         for target in targets:
@@ -161,8 +181,8 @@ def studio_libraries(tmp, *, verbose=False, pool=None):
     return []
 
 
-def source_key(folders, scripts):
-    """Hash the source tree on disk, including uncommitted changes and Cargo inputs."""
+def source_files(folders, scripts):
+    """{path from the repo: sha256} of the source tree on disk, including uncommitted changes and Cargo inputs."""
     inputs = {ROOT / "scripts" / name for name in scripts}
     for folder in folders:
         base = ROOT / folder
@@ -173,46 +193,90 @@ def source_key(folders, scripts):
             # The parser guides share a directory with Cargo.toml. They are
             # never embedded by the native crates, and can change separately.
             inputs.update(Path(parent) / f for f in files if not f.startswith(".") and not f.endswith(".md"))
-    hashes = {str(p.relative_to(ROOT)): sha(p) for p in inputs}
-    return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+    return {str(p.relative_to(ROOT)): sha(p) for p in inputs}
+
+
+def source_key(folders, scripts):
+    """Hash the source tree on disk, including uncommitted changes and Cargo inputs."""
+    return hashlib.sha256(json.dumps(source_files(folders, scripts), sort_keys=True).encode()).hexdigest()
+
+
+def _changes(stored, files, outs):
+    """(outputs, sources) that differ from a stamp ``stored`` of an earlier verified build: each a set of paths from
+    the repo, or None when the stamp cannot say (another set of outputs, or changed sources in a stamp that kept
+    only their key)."""
+    if not isinstance(stored, dict) or not isinstance(stored.get("outputs"), dict) \
+            or set(stored["outputs"]) != set(outs):
+        return None
+    changed_outputs = {p for p, digest in outs.items() if stored["outputs"][p] != digest}
+    before = stored.get("files")
+    if stored.get("inputs") == hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest():
+        return changed_outputs, set()
+    if not isinstance(before, dict):
+        return None
+    return changed_outputs, {p for p in set(files) | set(before) if files.get(p) != before.get(p)}
 
 
 @contextmanager
-def local_build(name, folders, scripts, outputs, tag, force=False):
-    """Serialize first starts. Remember a verified set only if its inputs stayed unchanged."""
+def local_build(name, folders, scripts, outputs, tag, force=False, prove=None):
+    """Serialize first starts. Remember a verified set only if its inputs stayed unchanged.
+    ``tag`` is the pinned assembler's digest, or None on a Mac, whose assembler has no pin.
+
+    A developer's own build (make timing-native, or the test runner's cargo test --release) replaces a library
+    and leaves the stamp behind. ``prove(outputs, sources)``, given the outputs and the sources that differ from the
+    stamp, answers True only when each difference is a library's own, rebuilt from the sources on disk and proven so
+    as its loader proves it (scripts/serve.py prove_libraries). Then nothing is built and the stamp is refreshed,
+    so the stamp is a cache of that proof; any other difference, or a proof that fails, builds as before."""
     import fcntl
 
     folder = ROOT / ".local"
     folder.mkdir(mode=0o700, exist_ok=True)
     stamp = folder / f"{name}.json"
 
-    def generation(key):
-        return {"inputs": key, "outputs": {str(p.relative_to(ROOT)): sha(p) for p in outputs}}
+    def generation(files):
+        return {"inputs": hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest(),
+                "files": files, "outputs": {str(p.relative_to(ROOT)): sha(p) for p in outputs}}
 
     with (folder / "build.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        key = source_key(folders, scripts)
+        files = source_files(folders, scripts)
+        now, valid = None, False
         try:
-            valid = (not force and json.loads(stamp.read_bytes()) == generation(key)
-                     and sha(TOOLS / "sass") == tag)
+            now = generation(files)
+            stored = json.loads(stamp.read_bytes())
+            pinned = tag in (None, sha(TOOLS / "sass"))
+            valid = not force and pinned and stored.get("inputs") == now["inputs"] \
+                and stored.get("outputs") == now["outputs"]
+            if valid and stored.get("files") != files:
+                # a stamp written before the files were kept: keep them now, so a later edit can be proven
+                atomic_write_json(stamp, now, sort_keys=True, newline=True, mode=0o600)
+            if not valid and not force and pinned and prove is not None:
+                changes = _changes(stored, files, now["outputs"])
+                if changes is not None and prove(*changes):
+                    atomic_write_json(stamp, now, sort_keys=True, newline=True, mode=0o600)
+                    valid = True
         except (OSError, ValueError):
             valid = False
         yield not valid
         if not valid:
-            if sha(TOOLS / "sass") != tag:
+            if tag not in (None, sha(TOOLS / "sass")):
                 raise SystemExit("The assembler differs from this release's verified build. " + REPIN)
-            if key != source_key(folders, scripts):
+            if files != source_files(folders, scripts):
                 raise SystemExit("The sources changed during the build. Run the command again.")
-            atomic_write_json(stamp, generation(key), sort_keys=True, newline=True, mode=0o600)
+            atomic_write_json(stamp, generation(files), sort_keys=True, newline=True, mode=0o600)
 
 
 def native(tmp, installed, *, verbose=False, pool=None, studio=False, parallel_studio=False):
     run = partial(command, verbose=verbose)
-    if platform.system() != "Linux" or platform.machine() != "x86_64":
+    if not MACOS and (platform.system(), platform.machine()) != ("Linux", "x86_64"):
         raise SystemExit("Use the Modal installer to build the Linux tools on a remote CPU.")
     if not installed:
         toolchain(tmp, run, pool)
     os.environ.setdefault("CARGO_BUILD_JOBS", "4")
+    if MACOS:
+        # Cargo strips release builds with Apple's strip, which leaves some of these dylibs
+        # unloadable on macOS 27 ("mis-aligned LINKEDIT string pool").
+        os.environ.setdefault("CARGO_PROFILE_RELEASE_STRIP", "none")
     TOOLS.mkdir(parents=True, exist_ok=True)
     target = tmp / "build"
     # The assembler and the worker tools use independent Cargo targets.
@@ -225,7 +289,7 @@ def native(tmp, installed, *, verbose=False, pool=None, studio=False, parallel_s
         if job and job.done():
             job.result()
         cuda = folder == "cudaparsers"
-        label = "cuda-edit" if cuda else f"lib{Path(folder).name}.so"
+        label = "cuda-edit" if cuda else f"lib{Path(folder).name}{LIBRARY}"
         print(f"Building {label}…", flush=True)
         flags = ["--bin", "cuda-edit"] if cuda else []
         dest = tmp / "libs"
@@ -234,7 +298,7 @@ def native(tmp, installed, *, verbose=False, pool=None, studio=False, parallel_s
             install(dest / "release/cuda-edit", TOOLS / "cuda-edit")
             install(ROOT / "cudaparsers/LICENSE", TOOLS / "cuda-edit.LICENSE")
         else:
-            name = f"lib{Path(folder).name}.so"
+            name = f"lib{Path(folder).name}{LIBRARY}"
             lib = ROOT / folder / "target/release"
             lib.mkdir(parents=True, exist_ok=True)
             install(dest / "release" / name, lib / name)

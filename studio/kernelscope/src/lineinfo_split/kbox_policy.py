@@ -1055,7 +1055,7 @@ def keep_warm_s_error(value) -> Optional[str]:
 
 
 # ``whole_step: true``: this dispatch alone lets the caller resume, so a small background
-# call takes the server's short lane (kernelbox docs/MCP_QUEUE.md). Only one-dispatch
+# call takes the server's short lane (studio/kernelbox/docs/MCP_QUEUE.md). Only one-dispatch
 # captures declare it, only when the server lists ``capabilities.whole_step_hint``.
 _WHOLE_STEP = contextvars.ContextVar("kscope_whole_step", default=False)
 

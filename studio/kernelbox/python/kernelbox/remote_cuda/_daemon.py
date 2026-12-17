@@ -33,9 +33,10 @@ _SUN_PATH_MAX = 103 if sys.platform == "darwin" else 107
 
 def socket_path(home: str) -> str:
     """One relay per app and Modal profile/environment: it forwards with the
-    credentials it started with."""
+    credentials it started with. The name is short, as a Unix socket's whole path must fit in
+    about 100 bytes."""
     import hashlib
-    who = "\0".join(os.environ.get(k, "") for k in (
+    who = APP_NAME + "\0" + "\0".join(os.environ.get(k, "") for k in (
         "MODAL_PROFILE", "MODAL_ENVIRONMENT", "MODAL_CONFIG_PATH",
         "MODAL_TOKEN_ID", "MODAL_TOKEN_SECRET"))       # hashed, never stored
     # The config file's identity too: a rotated token or switched profile needs a fresh relay.
@@ -46,7 +47,7 @@ def socket_path(home: str) -> str:
     except OSError:
         pass
     tag = hashlib.sha256(who.encode()).hexdigest()[:8]
-    return os.path.join(home, ".remote-cuda", f"relay-{APP_NAME}-{tag}.sock")
+    return os.path.join(home, ".remote-cuda", f"relay-{tag}.sock")
 
 
 def usable(home: str) -> bool:

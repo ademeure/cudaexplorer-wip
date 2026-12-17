@@ -1,0 +1,39 @@
+# Launch plan for nvfp4_gemv_ffma, the CUDA-core reference.
+# Y[8][N] = gs * X[8][K] W[N][K]^T with W and X NVFP4: packed E2M1 codes plus
+# one E4M3 scale per 16 k, drawn from N(0, 1) by the nvfp4_randn fills (a code
+# fill and its scale fill share a pair). Each warp makes 16 rows of Y for all
+# 8 tokens, 4 warps per CTA. Both GEMV plans fill the same bytes.
+#   check (the default): N = K = 4096, W 8 MB. Y is read back whole.
+#   big: N = 32768, K = 16384, W 256 MB plus 32 MB of scales, past the L2.
+# gs = gs(W) * gs(X) = 2^-9 * 2^-9, the per-tensor scales the fills use for
+# a standard deviation of 1.
+grid = "N / 64"
+block = 128
+readback = { Y = "ny" }
+bench = { benchtime = 0.3 }
+# big's 256 MB W is slow to draw in full on a CPU (the slow_plan check, docs/SLOW_PLANS.md), and
+# allow_slow keeps the bytes the case study's captures were recorded on.
+allow_slow = true
+
+[dims]
+N = 4096
+K = 4096
+ny = 32768
+
+[args]
+W = { fill = "nvfp4_randn", n = "N * K / 2", dtype = "uint8", cols = "K", pair = 1 }
+sW = { fill = "nvfp4_randn_scales", n = "N * K / 16", dtype = "uint8", cols = "K", pair = 1 }
+X = { fill = "nvfp4_randn", n = "8 * K / 2", dtype = "uint8", cols = "K", pair = 2 }
+sX = { fill = "nvfp4_randn_scales", n = "8 * K / 16", dtype = "uint8", cols = "K", pair = 2 }
+Y = { fill = "zero", n = "8 * N" }
+gs = 3.814697265625e-06
+N = "N"
+K = "K"
+
+[shapes.check]
+N = 4096
+
+[shapes.big]
+N = 32768
+K = 16384
+ny = 1024

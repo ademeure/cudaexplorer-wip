@@ -1,0 +1,32 @@
+# Launch plan for pool_chunked: the same means as pool_per_sequence, with every
+# sequence cut into chunks of CHUNK = 64 tokens, one CTA each. The grid is
+# (L / 64, B) = (32, 64): 2048 CTAs, and the ones that start past their
+# sequence's end return at once. The fills are pool_per_sequence.toml's, so
+# h5_diff can hold the two outputs side by side. The partial means meet in y
+# through float atomics, in an order that changes from run to run, so y is
+# compared within a tolerance (h5_diff), never bit for bit.
+#   wide (the default shape): D = 1024, 256 threads a CTA.
+#   narrow: D = 128, one warp a CTA.
+grid = "(ceil_div(L, 64), B, 1)"
+block = "D4"
+readback = { y = "B * D4 * 4" }
+saved = { y = "B * D4 * 4" }  # the .h5 keeps all of y, which h5_diff compares
+bench = { benchtime = 0.3 }
+
+[dims]
+B = 64
+L = 2048
+D4 = 256
+
+[args]
+x = { fill = "randn", n = "B * L * D4 * 4", seed = 3 }
+lengths = { fill = "randint", n = "B", lo = 1, hi = "L", seed = 7 }
+y = { fill = "zero", n = "B * D4 * 4" }
+L = "L"
+D4 = "D4"
+
+[shapes.wide]
+D4 = 256
+
+[shapes.narrow]
+D4 = 32

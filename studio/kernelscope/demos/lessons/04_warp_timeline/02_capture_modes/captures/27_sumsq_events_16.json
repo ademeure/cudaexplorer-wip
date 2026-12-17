@@ -1,0 +1,27 @@
+{
+ "call": {
+  "args": {
+   "capture_mode": "probe",
+   "function": "row_sumsq",
+   "gpu_type": "L4",
+   "probe": {
+    "ctas": 8,
+    "events": 16,
+    "warps_per_cta": 8
+   },
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "ktime_selection",
+  "/error": "every one of the 64 recorded warp(s) filled its 16-event slice before it exited, so none has a complete timeline. Fix: probe.events larger (this capture needs more than 16 per warp; try 64), fewer marks, or a mark outside the inner loop",
+  "/stage": "request"
+ },
+ "step": "sumsq_events_16",
+ "what": "16 events per warp is too few (entry + 16 tiles + exit): every slice fills, and it refuses"
+}

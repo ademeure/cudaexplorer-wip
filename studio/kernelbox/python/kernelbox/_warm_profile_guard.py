@@ -197,7 +197,9 @@ from . import _gpu_cancel
 #: first item (_gpu_cancel.one_per_item).
 #: 5: the module docstring dropped an attribution. The pin covers the whole file, even though
 #: the cleanup and its wiring are unchanged.
-VERSION = 5
+#: 6: the cleanup is version 3's, but TrustedGpu.profile_batch takes ``reply_budget``, which the
+#: router sends with a SYNC call, so a reply within it leaves inline (kernelbox.result_spill).
+VERSION = 6
 #: how long the look after a batch waits for the processes the batch started to end
 SETTLE_S = 5.0
 _SETTLE_POLL_S = 0.1

@@ -27,8 +27,11 @@ function refreshArchOptions() {
   sel.innerHTML = list.map(a => {
     const status = proofKind(a);
     const suffix = status === 'candidate' ? ' — candidate' : !archCapability('schema', a.arch) ? ' — data' : '';
+    // The headline shows in the picker only while an arch falls short.
+    const att = attestHeadline(a.arch);
+    const rate = att && !att.complete ? `  ·  ${att.text}` : '';
     return `<option value="${a.arch}"${a.arch === state.arch ? ' selected' : ''}>` +
-      `${displayArch(a.arch)}${suffix}</option>`;
+      `${displayArch(a.arch)}${suffix}${rate}</option>`;
   }).join('');
   sel.disabled = list.length < 2;
 }
@@ -721,6 +724,39 @@ function renderEmptyState() {
     <span class="landing-note">Use Timing law to compare pipeline and latency values by architecture.</span>`;
 }
 
+// `complete` compares counts, never the percentage (one row short still rounds to 100.0000). Older
+// artifacts carry only the weaker `routed` basis, and the tooltip says so.
+function attestHeadline(arch = state.arch) {
+  if (state.publicInstall) return null;
+  const a = archEntry(arch)?.attestation;
+  if (!a || !Number.isFinite(a.pct)) return null;
+  let text;
+  if (a.complete) {
+    text = '100%';
+  } else {
+    const shown = a.pct.toFixed(4);
+    text = parseFloat(shown) >= 100 ? '99.9999%' : `${shown}%`;
+  }
+  const short = Math.max(0, Number(a.rows_undecoded) || 0);
+  const cls = a.complete ? 'ok' : (a.pct >= 99.9 ? 'warn' : '');
+  const native = a.source_class === 'real-native';
+  // Fail toward the weaker claim.
+  const strict = a.basis === 'identical';
+  const agree = Number(a.rows_agree ?? a.rows_decoded);
+  const refused = Number(a.rows_refused_agreed) || 0;
+  const tip = `${agree.toLocaleString()} of ` + `${Number(a.rows_total).toLocaleString()} rows of ${displayArch(arch)}'s own ` + (native
+        ? 'REAL-COMPILER corpus (source_class real-native — a real compiler ' + 'emitted these on this arch) '
+        : `corpus (source_class ${a.source_class || 'unknown'} — NOT ` + 'real-compiler evidence) ') + (strict
+        ? 'decode identically to nvdisasm (text equality, audit OK class)'
+        : 'route to a variant and render a head (ROUTED count only — this '
+          + 'artifact predates the strict text-identity count; rebuild it)')
+    + (short ? ` · ${short.toLocaleString()} row${short === 1 ? '' : 's'} ` + (strict ? 'differ' : 'short')
+             : ' · zero rows differ') + (strict && refused ? ` · ${refused.toLocaleString()} row${refused === 1 ? '' : 's'} `
+          + 'nvdisasm itself refuses (__UNKNOWN_INSTRUCTION) and the schema '
+          + 'declines too — counted as agreement' : '') + `${a.cache ? ` · ${a.cache}` : ''}`;
+  return { text, cls, tip, complete: !!a.complete, short, strict };
+}
+
 function renderHeaderStats() {
   if (state.schemaDeferred) {
     document.getElementById('headerStats').textContent = '';
@@ -967,7 +1003,7 @@ function selectOp(name, push = true) {
   else replaceNav();
 }
 
-export { archBody, archQuery, archSwitchFailedNotice, viewUnavailableNotice, bindSearch, bindTabs, fetchArchSchema, withSchema,
+export { archBody, archQuery, archSwitchFailedNotice, attestHeadline, viewUnavailableNotice, bindSearch, bindTabs, fetchArchSchema, withSchema,
   defaultVariantKey, displayArch, indexSchema, initArchSwitcher, installArchManifest, isSynthKey,
   noteDegradedSearch, pollArchs, pollArchsHandOff, proofDetail, proofLabel, refreshArchUi,
   renderCategoryChips, renderEmptyState, renderHeaderStats, renderSidebar, selectOp, shortArch, switchArch,

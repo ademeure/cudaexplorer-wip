@@ -1643,3 +1643,7 @@ def call_policy(flags=None):
             module.REASON_LOG.yld = log.yld
             module.REASON_LOG.bar = log.bar
 
+
+if __name__ == "__main__":
+    from kernel_predict import main
+    main()

@@ -190,7 +190,7 @@ def word_control(ic: int) -> Dict[str, int]:
 
 def control_why(ic: int, root: Optional[str]) -> Optional[str]:
     """Why the word's control field cannot ship, or None: a scoreboard index of 6, or stall 0 or 12-15
-    without yield (owner ruling 2026-09-29). ``root`` is kept for callers."""
+    without yield. ``root`` is kept for callers."""
     c = word_control(ic)
     if c["wr_barrier"] == 6 or c["rd_barrier"] == 6:
         return (f"a scoreboard index of 6 (W{c['wr_barrier']} R{c['rd_barrier']}); "
@@ -204,7 +204,7 @@ def control_why(ic: int, root: Optional[str]) -> Optional[str]:
 
 
 # Roots a raw word may not have: control transfer, barriers, fences, and the state no operand names (a test
-# holds this to sass_sched's CONTROL set). EXIT and BMOV ship as opaque words instead (owner rulings).
+# holds this to sass_sched's CONTROL set). EXIT and BMOV ship as opaque words instead.
 RAW_REFUSED_ROOTS = frozenset({
     "BRA", "BRX", "BRXU", "JMP", "JMX", "JMXU", "CAL", "CALL", "CALLU",
     "CALLA", "RET", "RETU", "BSSY", "BSYNC", "BREAK", "BPT", "KILL",
@@ -219,7 +219,7 @@ RAW_REFUSED_ROOTS = frozenset({
     "CCTLL", "CCTLT", "UCCTL", "UGETNEXTWORKID", "UTRACEEVENT", "SETCTAID",
     "CREDUX", "BARWARP",
 })
-# modelled as nothing but an EXIT's table entry (owner ruling 2026-11-19): no CFG terminator, no drain; the word is
+# modelled as nothing but an EXIT's table entry: no CFG terminator, no drain; the word is
 # the author's responsibility
 RAW_OPAQUE_ROOTS = frozenset({"EXIT", "BMOV"})
 _RAW_LINE_RE = re.compile(r"^\s*/\*([0-9a-fA-F]+)\*/\s+(.*?)\s*;?\s*$")

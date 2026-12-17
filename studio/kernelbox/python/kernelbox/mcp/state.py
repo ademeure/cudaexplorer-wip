@@ -387,7 +387,7 @@ class ServerState:
                          "(KBOX_MODAL_GPU_MAX_CONTAINERS)", per_type)
             self.gpu_queue = queue
             # one line orders a person's place in the GPU line for all people and in the job table, so a call
-            # that one of them refuses keeps its place in the other (review round 6)
+            # that one of them refuses keeps its place in the other
             queue._people_line = self.batch_jobs._line
             self.tracker = tracker.result() if tracker is not None else restore_tracker()
             self.person_tracker = limits._SubmissionTracker(

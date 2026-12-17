@@ -42,11 +42,11 @@ from typing import Dict, List, Optional
 
 #: How long the reference item (the dither alone) measures, once per batch of two or more timed
 #: items, out of their windows. kbox climb's rounds of 0.05 s agreed with rounds of 0.2 s
-#: (analysis/agent_audit/timing_sm120/README.md section 6), and its error cancels between two
+#: (an audit of sm_120a timing), and its error cancels between two
 #: items of one batch, which subtract the same reference.
 REFERENCE_BENCHTIME_S = 0.05
 #: The reference beside one timed item, on top of its window: a lone time is absolute, so the
-#: reference's error stays in it (the maintainer's ruling 11-02 keeps a single run at 0.25-0.35 s).
+#: reference's error stays in it (a single run stays at 0.25-0.35 s).
 SINGLE_REFERENCE_BENCHTIME_S = 0.1
 #: The KernelBox capability for per-launch samples (``benchmark.samples``), which let the
 #: estimator fence every far sample rather than only the largest.
@@ -74,7 +74,7 @@ REASONS = {
     "lone": ("no remembered reference served this batch, and the reference measured on its own "
              "failed"),
     "follow": ("no remembered reference was measured on this GPU, and a run collected after its GPU "
-               "wait sends no second batch to measure one (#3618)"),
+               "wait sends no second batch to measure one"),
     "guard": "the dithered samples did not spread across timer ticks, so the phase stayed locked",
     "old": "timed before CUDA Explorer phase-dithered its timings",
 }

@@ -1,0 +1,15 @@
+# Launch plan for softplus: 65536 activations, x ~ N(0, 8), beta 2,
+# threshold 20 (linear for x > 10: about one lane in ten).
+grid = "ceil_div(n, 256)"
+block = 256
+trace = { warp = 0 }
+
+[dims]
+n = 65536
+
+[args]
+x = { fill = "randn", n = "n", std = 8.0, seed = 5 }
+y = { fill = "zero", n = "n" }
+beta = 2.0
+threshold = 20.0
+n = "n"

@@ -1,0 +1,425 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-03_builds_and_proofs"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "01_diff_v1.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "diff_v1",
+   "what": "version 1, this file as the project holds it: each kernel's build row, and the version id for the diffs"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu": {
+       "$source": [
+        {
+         "new": "const signed char* __restrict__ q, const float* __restrict__ scale,\n                                   const float* __restrict__ zero, float* __restrict__ out, int n)",
+         "old": "const signed char* q, const float* scale, const float* zero,\n                                   float* out, int n)"
+        }
+       ]
+      }
+     },
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-03_builds_and_proofs"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "02_diff_v2.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "diff_v2",
+   "what": "version 2: this file with __restrict__ on every pointer, posted to the build; vs_previous says what moved"
+  },
+  {
+   "call": {
+    "args": {
+     "a": "v_05c3fefcf661da81e72f3c59",
+     "b": "v_486b4ada4b351e3b6074ab51",
+     "function": "dequant"
+    },
+    "tool": "sass_diff"
+   },
+   "device": null,
+   "file": "03_diff_restrict.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "diff_restrict",
+   "what": "sass_diff version 1 -> version 2: the scale and zero loads leave the loop"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu": {
+       "$source": [
+        {
+         "new": "const signed char* __restrict__ q, const float* __restrict__ scale,\n                                   const float* __restrict__ zero, float* __restrict__ out, int n)",
+         "old": "const signed char* q, const float* scale, const float* zero,\n                                   float* out, int n)"
+        },
+        {
+         "new": "#pragma unroll 4\n    for (int i = blockIdx.x",
+         "old": "    for (int i = blockIdx.x"
+        }
+       ]
+      }
+     },
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-03_builds_and_proofs"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "04_diff_v3.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "diff_v3",
+   "what": "version 3: version 2 with #pragma unroll 4 on the loop"
+  },
+  {
+   "call": {
+    "args": {
+     "a": "v_486b4ada4b351e3b6074ab51",
+     "b": "v_01d6680195a8f10287e47801",
+     "function": "dequant"
+    },
+    "tool": "sass_diff"
+   },
+   "device": null,
+   "file": "05_diff_unroll.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "diff_unroll",
+   "what": "sass_diff version 2 -> version 3: the loop body four times, and what it did not do"
+  },
+  {
+   "call": {
+    "args": {
+     "a": "v_01d6680195a8f10287e47801",
+     "b": "lessons__02-03_builds_and_proofs_329cfa7b",
+     "function": "dequant"
+    },
+    "tool": "sass_diff"
+   },
+   "device": null,
+   "file": "06_diff_same.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "diff_same",
+   "what": "a name side is its current build: version 3 against the name is one version, and sass_diff refuses"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu": {
+       "$source": []
+      }
+     },
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-03_builds_and_proofs"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "07_diff_restore.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "diff_restore",
+   "what": "this file's text posted back: the project holds the lesson as written, and the same source builds to version 1's id"
+  },
+  {
+   "call": {
+    "args": {},
+    "tool": "defines_list"
+   },
+   "device": null,
+   "file": "08_defines_own.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "defines_own",
+   "what": "the target's own define set: none, from the default"
+  },
+  {
+   "call": {
+    "args": {
+     "defines": {
+      "USE_VEC4": 1
+     },
+     "gpu_type": "L4",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ]
+    },
+    "tool": "propose_version"
+   },
+   "device": null,
+   "file": "09_defines_no_d.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "defines_no_d",
+   "what": "a version of a project target with defines: refused, it builds only through its project"
+  },
+  {
+   "call": {
+    "args": {
+     "defines": {
+      "CHECK_FINITE": null,
+      "TILE": 128,
+      "USE_VEC4": 1
+     }
+    },
+    "tool": "defines_list"
+   },
+   "device": null,
+   "file": "10_defines_described.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "defines_described",
+   "what": "one define set described without a build: each define's uses and the #if regions it turns on and off"
+  },
+  {
+   "call": {
+    "args": {
+     "defines": {
+      "USE_VEC4": 1
+     }
+    },
+    "tool": "source_preprocessed"
+   },
+   "device": null,
+   "file": "11_defines_preprocessed.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "defines_preprocessed",
+   "what": "the same USE_VEC4 1 through the real preprocessor: the line ranges it drops"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu": {
+       "$source": [
+        {
+         "new": "#define USE_VEC4 1 ",
+         "old": "#define USE_VEC4 0 "
+        }
+       ]
+      }
+     },
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-03_builds_and_proofs"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "12_defines_v2.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "defines_v2",
+   "what": "version 2: the default of USE_VEC4 edited to 1, built"
+  },
+  {
+   "call": {
+    "args": {
+     "a": "v_05c3fefcf661da81e72f3c59",
+     "b": "v_e3c9c4c36f804dfe13b3fd54",
+     "function": "row_inv_rms"
+    },
+    "tool": "sass_diff"
+   },
+   "device": null,
+   "file": "13_defines_diff_vec4.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "defines_diff_vec4",
+   "what": "sass_diff version 1 -> the USE_VEC4 build: the 4-byte load becomes a 16-byte one"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_inv_rms",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "14_defines_run_v2.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "defines_run_v2",
+   "what": "run version 2 on the L4: each define set is its own kernel, so the build you ship gets its own check"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu": {
+       "$source": []
+      }
+     },
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-03_builds_and_proofs"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "15_defines_restore.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "defines_restore",
+   "what": "this file's text posted back, built for the L4: version 1's id again, and the cubin section 3 checks"
+  },
+  {
+   "call": {
+    "args": {
+     "trace": false
+    },
+    "tool": "compile_advisor"
+   },
+   "device": null,
+   "file": "16_defines_advisor.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "defines_advisor",
+   "what": "compile_advisor on this file: nvcc's phases and ctadvisor's report"
+  },
+  {
+   "call": {
+    "args": {},
+    "tool": "crossval_rw"
+   },
+   "device": null,
+   "file": "17_proof_rw_l4.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "proof_rw_l4",
+   "what": "crossval_rw on the L4 build (section 2's last build): every compared row agrees; the hidden descriptor is advisory"
+  },
+  {
+   "call": {
+    "args": {},
+    "tool": "crossval_asm"
+   },
+   "device": null,
+   "file": "18_proof_asm_l4.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "proof_asm_l4",
+   "what": "crossval_asm on the L4 build: 28 global loads and stores the assembler cannot rebuild from their text"
+  },
+  {
+   "call": {
+    "args": {
+     "dump_only": true,
+     "function": "fir",
+     "read_only": true
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "19_proof_sass_l4.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "proof_sass_l4",
+   "what": "fir's SASS on the L4: the descriptor row, the predicated loads, the loop"
+  },
+  {
+   "call": {
+    "args": {
+     "gpu_type": "RTX-PRO-6000",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-03_builds_and_proofs"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "20_proof_build_pro6000.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "proof_build_pro6000",
+   "what": "the same file built for the RTX PRO 6000 (sm_120a), where the text names the descriptor"
+  },
+  {
+   "call": {
+    "args": {
+     "dump_only": true,
+     "function": "fir",
+     "read_only": true
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "21_proof_sass_pro6000.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "proof_sass_pro6000",
+   "what": "fir's SASS on sm_120a: every global load says desc[UR10]"
+  },
+  {
+   "call": {
+    "args": {},
+    "tool": "crossval_asm"
+   },
+   "device": null,
+   "file": "22_proof_asm_pro6000.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "proof_asm_pro6000",
+   "what": "crossval_asm on the sm_120a build: every checked row is ptxas's word"
+  },
+  {
+   "call": {
+    "args": {},
+    "tool": "crossval_rw"
+   },
+   "device": null,
+   "file": "23_proof_rw_pro6000.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "proof_rw_pro6000",
+   "what": "crossval_rw on the sm_120a build: no advisory rows left"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "02-03_builds_and_proofs",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

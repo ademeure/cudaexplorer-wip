@@ -1,0 +1,17 @@
+# Launch plan for dequant_i8_all (and dequant_i8_cuda: the same inputs, so
+# their outputs compare): 1M int8 weights (262144 words), f32 out.
+grid = "ceil_div(words, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+words = 262144
+
+[args]
+q = { fill = "randbytes", n = "words * 4", dtype = "uint8" }
+scale = { fill = "randn", n = "words / 32", mean = 0.02, std = 0.005 }
+y = { fill = "zero", n = "words * 4" }
+words = "words"

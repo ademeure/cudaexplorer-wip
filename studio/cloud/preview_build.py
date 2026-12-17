@@ -1843,8 +1843,8 @@ def _environment_values():
 
 
 #: shapes that are nobody's page code: checked in every blob but the page's own files, which carry their own (the
-#: local viewer's address in isa_links.js, a library's author). Each finds a match in a text just when the shape of
-#: f6ee38c075 did, and each match is bounded by what the shape allows, so a search takes time in proportion to the
+#: local viewer's address in isa_links.js, a library's author). Each finds a match in a text just when the first scan's
+#: shape did, and each match is bounded by what the shape allows, so a search takes time in proportion to the
 #: text (with no bound, a megabyte of letters before an @ took minutes): a URL's scheme to 32 characters, an email
 #: address's part before the @ to 64, its domain read to the first label that starts with two letters, each label
 #: taken whole (++) and one more at a time (*?), and a guest- id to 64 characters past its dash
@@ -1886,7 +1886,7 @@ def page_files(root: Path) -> "dict[str, str]":
         raise Refused(f"{root} has no .git and no list of its page files ({PAGE_LIST}), which a release's tree holds "
                       f"once build_bundle.py writes one, and a reply counts as a page file only when it is the bytes "
                       f"of that file at the build's commit. Build the snapshot from a git checkout of the release's "
-                      f"commit (the code_commit `kernelgod status` prints): git -C CHECKOUT checkout --detach COMMIT, "
+                      f"commit (the code_commit `cudaexplorer status` prints): git -C CHECKOUT checkout --detach COMMIT, "
                       f"then CHECKOUT/studio/.venv/bin/python CHECKOUT/studio/cloud/preview_build.py build --repo "
                       f"CHECKOUT --out KG_HOME/preview --timeout 300") from None
     except (OSError, ValueError):
@@ -2042,7 +2042,7 @@ def plain_faults(data: bytes) -> "list[str]":
     """What makes ``data`` no plain text, none when it is: plain text is UTF-8, with no control byte but tab, LF and
     CR, no gzip or zlib header that starts a stream (_compressed), no run of more than 64 characters of base64's
     alphabets (A-Z, a-z, 0-9, +, /, - and _), no C octal escape of a byte past ASCII and no initialised PTX byte array,
-    and at most PLAIN_MOST bytes. The octal escape and the PTX array are looked for as the scan of f6ee38c075 reads a
+    and at most PLAIN_MOST bytes. The octal escape and the PTX array are looked for as the first scan reads a
     reply: as it is, and with each layer of its escapes undone (_undone), so a JSON string that writes the backslash
     as \\u005c or a space as \\u0020 hides neither. Each takes time in proportion to the length of ``data``."""
     faults = []
@@ -2085,7 +2085,7 @@ def _compressed(data: bytes) -> bool:
     return False
 
 
-# --- the scan of f6ee38c075 -------------------------------------------------------------------------------------------
+# --- the first scan ---------------------------------------------------------------------------------------------------
 
 def _views(data: bytes, depth: int = 0, binary: bool = False):
     """(text, binary) for each text a blob holds: its bytes as UTF-8, as Latin-1, and as UTF-16 when it has a NUL byte;
@@ -2143,7 +2143,7 @@ def _encoded_once_found(data: bytes, box) -> dict:
     text or more, and in one of SHAPE_END_STRETCH or more at its start or end, beside SHAPE_GLUE bytes or fewer in
     what a hex run decodes to (the base64 of "ada@ex.co" after a path's "authentication", its hex after "feed"), as
     fewer bytes of text hold one by chance (the hex "00006d40682e756b" decodes to "m@h.uk" after NUL bytes). Scan reads
-    no page file of the build's commit so, which it reads as the scan of f6ee38c075 read it."""
+    no page file of the build's commit so, which it reads as the first scan read it."""
     undone = list(_undone(data.decode("utf-8", errors="replace")))
     decodes = [(raw, False) for raw in _base64_once(undone)] + [(raw, True) for raw in _hex_once(undone)]
     raws = [raw for raw, _from_hex in decodes]
@@ -2244,7 +2244,7 @@ STREAM_PIECE = 1 << 12
 
 def _inflated(whole: memoryview, start: int, wbits: int) -> bytes:
     """What the stream at ``start`` of ``whole`` holds, up to door_preview.MAX_BYTES of it, or b"" when zlib finds it
-    is none: what the scan of f6ee38c075 got from one call of zlib with the whole rest of ``whole``. Here zlib gets
+    is none: what the first scan got from one call of zlib with the whole rest of ``whole``. Here zlib gets
     STREAM_PIECE bytes at a time until the stream ends, fails or gives that much, because at each call's end it copies
     what it was given and did not read, so a reply of many small streams took time in the square of its length."""
     inflater, out, at, left = zlib.decompressobj(wbits), [], start, door_preview.MAX_BYTES
@@ -2377,7 +2377,7 @@ _JSON_START = re.compile("[ \t\n\r]*[\\[{]")
 
 def _too_short_for_binary(value: str) -> bool:
     """Whether a value of the box is shorter than BINARY_SHORTEST, so not looked for in a binary view: measured as the
-    scan of f6ee38c075 measured it, in lower case, or as written when that is longer. Lower case can be longer, as
+    first scan measured it, in lower case, or as written when that is longer. Lower case can be longer, as
     a dotted capital I (U+0130) lowers to two characters."""
     return max(len(value), len(value.lower())) < BINARY_SHORTEST
 
@@ -2406,7 +2406,7 @@ def scan(entries: "list[Exchange]", manifest: dict, pages: "dict[str, str]", box
          emptied: "dict[str, str] | None" = None) -> None:
     """Refused, naming each entry and what it holds or how it is no plain text, when the snapshot would hold something
     of the box or of a person. A GET reply that is byte for byte its page file of the build's commit, the repo's own
-    bytes, is read by the scan of f6ee38c075 as it is, whatever its size: one whose path names a file of ``pages``
+    bytes, is read by the first scan as it is, whatever its size: one whose path names a file of ``pages``
     (page_files) by the page-file rule (_page_name), and whose git blob id is that file's, and so is a pack of such
     files in the serve's form, a script there as it is or with its comment lines emptied as ``emptied`` names it
     (pack_of_page_files, emptied_pages). Any other reply must be plain text (plain_faults), and is read by

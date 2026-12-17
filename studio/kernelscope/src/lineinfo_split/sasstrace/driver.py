@@ -269,12 +269,15 @@ _USTGR_COST = ("its USTGR stores are slower and each waits for the warp's earlie
 
 def _pick_kit(facts, *, arch: str, requested: str, classify, syscalls: bool,
               grid, block, cooperative: bool = False, num_sms: Optional[int] = None,
-              entry_live: Optional[Sequence[str]] = None
+              entry_live: Optional[Sequence[str]] = None,
+              ways: Sequence[str] = (PROFILE_USTGR, PROFILE_DEAD)
               ) -> Tuple[Kit, Optional[str], Optional[str]]:
     """``(kit, note, warning)``. ``auto`` takes the vector kit whenever its declaration fits 255 and the
     launch runs; otherwise, where the ISA and R/W tier have USTGR, the ustgr kit (4 fresh registers
     instead of 7), and ``note`` says why. A cooperative grid on an unknown SM count takes ustgr only when
-    vector costs blocks per SM and ustgr does not."""
+    vector costs blocks per SM and ustgr does not. ``ways``: the profiles the capture may take instead of an
+    explicit one (an address map takes vector alone, an address log no dead), which its register refusal
+    may offer."""
     def attempt(profile: str):
         try:
             kit = _regs.choose_kit(facts.texts, arch=arch, regcount=int(facts.regcount),
@@ -294,12 +297,33 @@ def _pick_kit(facts, *, arch: str, requested: str, classify, syscalls: bool,
         reason = (f"its fresh registers raise the declared count "
                   f"{kit.base_regcount} -> {kit.declared_regcount}, and then {why}")
         return None, SasstraceError(
-            "sasstrace_regcount",
-            f"the {profile} profile: {reason}. Fix: {_regs.regcount_fix(profile)}",
+            "sasstrace_regcount", f"the {profile} profile: {reason}",
             detail={"profile": profile, "base": kit.base_regcount,
                     "declared": kit.declared_regcount}), reason, None
+
+    def ways_out(failed: str) -> List[str]:
+        """The profiles with fewer fresh registers than ``failed`` that build this launch: ustgr where the
+        ISA and the R/W tier have it, dead where it is built, each only once its own kit fits and the launch
+        runs, among the capture's ``ways``."""
+        offered = []
+        for p in (PROFILE_USTGR, PROFILE_DEAD):
+            if p == failed or p not in ways:
+                continue
+            if p == PROFILE_USTGR and not (_schema_has(arch, "USTGR") and _ustgr_rule(classify)):
+                continue
+            if p == PROFILE_DEAD and dead_arch_refusal(arch) is not None:
+                continue
+            try:
+                fits = attempt(p)[0] is not None
+            except SasstraceError:                       # refused on other grounds: no way out either
+                fits = False
+            if fits:
+                offered.append(p)
+        return offered
+
     unknown_sms = "the GPU's SM count is unknown here, so the plan cannot tell"
-    kit, err, why_v, maybe_v = attempt(pick_profile(arch, requested))
+    first = pick_profile(arch, requested)
+    kit, err, why_v, maybe_v = attempt(first)
     # Reading the whole schema only pays when a fallback could change the launch.
     if kit is not None and not maybe_v:
         return kit, None, None
@@ -321,7 +345,12 @@ def _pick_kit(facts, *, arch: str, requested: str, classify, syscalls: bool,
                        f"{kit_u.base_regcount} -> {kit_u.declared_regcount}) keep the "
                        f"kernel's own blocks per SM. But {_USTGR_COST}"), None
     if requested != PROFILE_AUTO:
-        raise err
+        if (err.detail or {}).get("held"):
+            # choose_kit's own words for a held kit past 255 name the one fix that works there: leave the full
+            # set its uniform registers (the other profiles need more still)
+            raise err
+        raise SasstraceError(err.code, f"the {first} profile cannot get its registers: {why_v}. "
+                                       f"Fix: {_regs.regcount_fix(ways_out(first))}", detail=err.detail)
     lead = f"the vector profile cannot get its registers: {why_v}"
     fix = "Fix: a kernel with fewer live registers"
     # ustgr takes 4 fresh registers, the vector kit 7, or 8 where it fell back to the held kit
@@ -771,7 +800,8 @@ def plan_instrumentation(cubin: bytes, function: str, *, arch: str, grid, block,
             facts, arch=arch, requested=requested, classify=classify,
             syscalls=bool(syscalls), grid=grid, block=block, cooperative=cooperative,
             # Address map probes keep both setup temporaries through the copy.
-            num_sms=num_sms, entry_live=cp.live if addrmap is None else None)
+            num_sms=num_sms, entry_live=cp.live if addrmap is None else None,
+            ways=() if addrmap is not None else (PROFILE_USTGR,) if address_log else (PROFILE_USTGR, PROFILE_DEAD))
         scratch = cp.prologue_scratch(kit)
         if kit.held:
             warnings.append(_held_note(kit))

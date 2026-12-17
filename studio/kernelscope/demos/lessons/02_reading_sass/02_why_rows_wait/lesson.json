@@ -1,0 +1,402 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Why does this row wait? Control words, the latency pane, pipelines and banks",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "control words: stall, yield, scoreboards set and waited on",
+    "sass_deps: setters, readers, scoreboard waits, in-order queues",
+    "latency pane: the class table and its provenance",
+    "sass_pipe mem_cycles: the global load at L1, L2, DRAM and almost free",
+    "sass_pipe format tsv: each row's issue cycle, why and setter as columns",
+    "model vs measurement: ktime quick, l2_start",
+    "sass_pipe: the one-warp pipeline walk (t, unit, why, stall, bank)",
+    "sass_pipe mem_cycles and warps",
+    "sass_pipes: each form's pipe",
+    "sass_banks: bank reads and reuse hits",
+    "sass_range bank cycles and bank_stall_hides"
+  ],
+  "hardware": [
+    "scoreboards on variable-latency loads",
+    "constant loads (LDC) on sm_120a",
+    "FMA heavy and lite pipes",
+    "register-file banks (two, by parity) and the reuse cache (.reuse)"
+  ],
+  "steps": [
+    {
+      "id": "exp_ctrl",
+      "what": "the model's input: each row's control word (stall, the scoreboard the load sets, the one the first FFMA waits on)",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "exp2_poly",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "expect": [
+        {
+          "at": "/opcodes/FFMA",
+          "equals": 6
+        },
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "exp_deps",
+      "what": "the first FFMA: the load it reads, and the scoreboard it waits on",
+      "tool": "sass_deps",
+      "args": {
+        "function": "exp2_poly",
+        "idx": 15
+      },
+      "capture": {
+        "text": "/text"
+      },
+      "expect": [
+        {
+          "at": "/sass",
+          "equals": "FFMA R9, R2, R9, 0.0013333557872101664543"
+        }
+      ]
+    },
+    {
+      "id": "exp_stored",
+      "what": "the latency section the build stored: its class table (with provenance), the cache levels it offers, what it cannot say",
+      "tool": "artifact_slice",
+      "args": {
+        "function": "exp2_poly",
+        "fields": [
+          "latency.model",
+          "latency.block_model",
+          "latency.classes.memory_global",
+          "latency.classes.fma",
+          "latency.classes_source",
+          "latency.cache_levels",
+          "latency.cannot_say",
+          "latency.disclaimer"
+        ]
+      },
+      "capture": {
+        "keep": [
+          "/functions/exp2_poly/latency"
+        ]
+      }
+    },
+    {
+      "id": "exp_l1",
+      "what": "the SM Latency Model's one-warp walk at the arch's default global load, its measured L1 hit",
+      "tool": "sass_pipe",
+      "args": {
+        "function": "exp2_poly"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "exp_l1_rows",
+      "what": "the same walk as TSV columns, rows 8 to 22: each row's issue cycle, what set it and the row behind it",
+      "tool": "sass_pipe",
+      "args": {
+        "function": "exp2_poly",
+        "format": "tsv",
+        "rows": [
+          8,
+          23
+        ]
+      },
+      "capture": {
+        "keep": [
+          "/mem_cycles",
+          "/tsv"
+        ]
+      }
+    },
+    {
+      "id": "exp_l2",
+      "what": "every global load as an L2 hit (300 cycles)",
+      "tool": "sass_pipe",
+      "args": {
+        "function": "exp2_poly",
+        "mem_cycles": 300
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "exp_dram",
+      "what": "every global load from DRAM (700 cycles)",
+      "tool": "sass_pipe",
+      "args": {
+        "function": "exp2_poly",
+        "mem_cycles": 700
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "exp_ideal",
+      "what": "the global load almost free (1 cycle): what is left is the stall chain and the constant loads",
+      "tool": "sass_pipe",
+      "args": {
+        "function": "exp2_poly",
+        "mem_cycles": 1
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "exp_ktime_cold",
+      "what": "what the wait was on the GPU: ktime, every launch starting with x in DRAM (l2_start full-clean, the default)",
+      "tool": "ktime",
+      "args": {
+        "function": "exp2_poly",
+        "quick": true,
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/summary/evidence/0/waiter/row",
+          "equals": 15
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/summary/headline",
+          "/summary/evidence",
+          "/summary/key_metrics/kernel_cycles_median",
+          "/summary/key_metrics/warps"
+        ]
+      }
+    },
+    {
+      "id": "exp_ktime_warm",
+      "what": "the same capture with x left in L2 by a previous run (l2_start warm)",
+      "tool": "ktime",
+      "args": {
+        "function": "exp2_poly",
+        "quick": true,
+        "summary_only": true,
+        "l2_start": "warm"
+      },
+      "expect": [
+        {
+          "at": "/summary/evidence/0/waiter/row",
+          "equals": 15
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/summary/headline",
+          "/summary/evidence",
+          "/summary/key_metrics/kernel_cycles_median",
+          "/summary/key_metrics/warps"
+        ]
+      }
+    },
+    {
+      "id": "poly_dump",
+      "what": "the function with its control words: stall, yield, the scoreboards each row sets and waits on",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "poly_eval",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "expect": [
+        {
+          "at": "/opcodes/FFMA",
+          "equals": 28
+        },
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 8
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "poly_deps_first",
+      "what": "the first FFMA: what feeds it, and the scoreboard it waits on (an in-order queue covers a fourth load)",
+      "tool": "sass_deps",
+      "args": {
+        "function": "poly_eval",
+        "idx": 21
+      },
+      "expect": [
+        {
+          "at": "/sass",
+          "equals": "FFMA R16, R3.reuse, R4, R2.reuse"
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "poly_deps_sb5",
+      "what": "FFMA [34]: the first row that needs c3, behind scoreboard 5 and four loads",
+      "tool": "sass_deps",
+      "args": {
+        "function": "poly_eval",
+        "idx": 34
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "poly_deps_chain",
+      "what": "FFMA [38]: fed by FFMA [34] four rows earlier, no scoreboard: a fixed latency the stalls cover",
+      "tool": "sass_deps",
+      "args": {
+        "function": "poly_eval",
+        "idx": 38
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "poly_pipe",
+      "what": "the pipeline model, one line a row: issue cycle, unit, why it issued then, stall, bank cycles",
+      "tool": "sass_pipe",
+      "args": {
+        "function": "poly_eval"
+      },
+      "expect": [
+        {
+          "at": "/calibration",
+          "equals": "measured"
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "poly_pipe_mem",
+      "what": "the same walk if every global load took 500 cycles (mem_cycles)",
+      "tool": "sass_pipe",
+      "args": {
+        "function": "poly_eval",
+        "mem_cycles": 500,
+        "rows": [
+          19,
+          36
+        ]
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "poly_pipe_warps",
+      "what": "four warps per SMSP (warps): the block's span from the multi-warp model",
+      "tool": "sass_pipe",
+      "args": {
+        "function": "poly_eval",
+        "warps": 4,
+        "rows": [
+          21,
+          23
+        ]
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "poly_pipes",
+      "what": "each form's pipe, from the pipe catalog, with where the fact comes from (the first four: the forms asked for)",
+      "tool": "sass_pipes",
+      "args": {
+        "arch": "sm_120a",
+        "ops": [
+          "FFMA",
+          "IMAD.WIDE",
+          "LDG.E.128.CONSTANT",
+          "STG.E.128"
+        ]
+      },
+      "capture": {
+        "keep": [
+          "/arch",
+          "/catalog",
+          "/ops",
+          "/pipes/0",
+          "/pipes/1",
+          "/pipes/2",
+          "/pipes/3"
+        ]
+      }
+    },
+    {
+      "id": "poly_banks",
+      "what": "the register-file reads of the 28 FFMAs per bank, and the reads the reuse cache serves",
+      "tool": "sass_banks",
+      "args": {
+        "function": "poly_eval",
+        "format": "text",
+        "rows": [
+          21,
+          50
+        ]
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "poly_range",
+      "what": "the footer's sums over the FFMA rows: stall, scoreboard waits, bank cycles",
+      "tool": "sass_range",
+      "args": {
+        "function": "poly_eval",
+        "rows": [
+          21,
+          50
+        ]
+      },
+      "expect": [
+        {
+          "at": "/insns",
+          "equals": 29
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "poly_range_hides",
+      "what": "the same sums with bank_stall_hides: a stall may hide a bank read",
+      "tool": "sass_range",
+      "args": {
+        "function": "poly_eval",
+        "rows": [
+          21,
+          50
+        ],
+        "bank_stall_hides": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    }
+  ]
+}

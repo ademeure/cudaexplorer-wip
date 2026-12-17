@@ -316,7 +316,7 @@ def compare(raw: bytes, elem: str, want: np.ndarray, *, atol: float,
     return out
 
 
-# The comparator kinds of ``[task.check.compare]`` (docs/PLAN_TASKS.md).
+# The comparator kinds of ``[task.check.compare]`` (studio/kernelscope/docs/PLAN_TASKS.md).
 COMPARE_KINDS = ("allclose", "topk_gather", "cosine")
 
 

@@ -19,10 +19,11 @@ DEMOS = ROOT / "studio/kernelscope/demos"
 FP32_ROW = re.compile(r"^\s*(?:\{[^}]*\}\s*)?(?:@!?\w+\s+)?U?(?:FADD|FMUL|FFMA|FMNMX|FSETP|FSET)\d?\b(\S*)")
 
 
-def test_new_workspace_gets_a_small_set_with_one_default():
+def test_new_workspace_gets_the_gallery_with_one_default_and_one_guest_kernel():
     rows = [r for r in starting_kernels.rows() if not r.retired]
-    assert len(rows) <= 12
     assert [r.name for r in rows if r.default] == ["demo_saxpy_fma"]
+    # The door's preview shows a guest this kernel. Its comment says guests can only compile.
+    assert [r.name for r in rows if r.guest] == ["guest_kernel"]
     # Turing's first kernel (scripts/install_examples.py) must stay in the set.
     assert "demo_plans_timing" in {r.name for r in rows}
 
@@ -60,7 +61,8 @@ def test_new_kernel_offers_every_example_directory():
     offered = {t["text"] for t in kt.TEMPLATES.values()}
     for d in sorted(p for p in (DEMOS / "tutorial").iterdir() if p.is_dir()):
         assert (d / f"{d.name}.cu").read_text(encoding="utf-8") in offered, d.name
-    for d in sorted(p for p in (DEMOS / "starting").iterdir() if p.is_dir()):
+    guest = {r.source for r in starting_kernels.rows() if r.guest}
+    for d in sorted(p for p in (DEMOS / "starting").iterdir() if p.is_dir() and p not in guest):
         source = d / f"{d.name}.cu"
         if source.is_file():                    # triton_dsl ships builds, not a source
             assert source.read_text(encoding="utf-8") in offered, d.name

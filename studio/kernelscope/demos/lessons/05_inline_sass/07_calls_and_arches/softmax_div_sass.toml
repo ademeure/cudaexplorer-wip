@@ -1,0 +1,19 @@
+# Launch plan for softmax_div_sass (and softmax_div_cuda: the same inputs, so
+# their outputs compare): 4096 rows x 256 columns, f32; one CTA of 256
+# threads per row (grid y is the row: rows = 4096).
+grid = [1, 4096]
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+rows = 4096
+cols = 256
+
+[args]
+e = { fill = "rand", n = "rows * cols" }
+sum = { fill = "randn", n = "rows", mean = 128.0, std = 16.0 }
+p = { fill = "zero", n = "rows * cols" }
+cols = "cols"

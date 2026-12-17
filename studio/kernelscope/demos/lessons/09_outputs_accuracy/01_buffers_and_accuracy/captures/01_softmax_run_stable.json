@@ -1,0 +1,73 @@
+{
+ "call": {
+  "args": {
+   "capture": "both",
+   "detail": "standard",
+   "function": "softmax_stable",
+   "gpu_type": "L4"
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-17",
+ "reply": {
+  "/digests": {
+   "x": "5bf45712d8d70a8f",
+   "y": "8f29a9e360dbf8ee"
+  },
+  "/h5_path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_25323f2fb7e05d17439c0d3b.h5",
+  "/params": [
+   {
+    "count": 1048576,
+    "elem": "f32",
+    "kind": "buffer",
+    "lanes": 1,
+    "name": "x",
+    "read_back": 10,
+    "read_back_head": true,
+    "role": "input",
+    "shape": [
+     4096,
+     256
+    ],
+    "type": "const float *"
+   },
+   {
+    "count": 1048576,
+    "elem": "f32",
+    "kind": "buffer",
+    "lanes": 1,
+    "name": "y",
+    "read_back": 10,
+    "read_back_head": true,
+    "role": "output",
+    "shape": [
+     4096,
+     256
+    ],
+    "tol": {
+     "atol": 1e-05,
+     "rtol": 1e-05
+    },
+    "type": "float *"
+   },
+   {
+    "elem": "i32",
+    "kind": "scalar",
+    "name": "rows",
+    "type": "int",
+    "value": 4096
+   },
+   {
+    "elem": "i32",
+    "kind": "scalar",
+    "name": "cols",
+    "type": "int",
+    "value": 256
+   }
+  ]
+ },
+ "step": "softmax_run_stable",
+ "what": "a run of A, the stable softmax, inputs read back too (capture: both): its reply names the .h5"
+}

@@ -1,0 +1,412 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "capture": "both",
+     "detail": "standard",
+     "function": "softmax_stable",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "01_softmax_run_stable.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "softmax_run_stable",
+   "what": "a run of A, the stable softmax, inputs read back too (capture: both): its reply names the .h5"
+  },
+  {
+   "call": {
+    "args": {
+     "path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_25323f2fb7e05d17439c0d3b.h5"
+    },
+    "tool": "h5_meta"
+   },
+   "device": null,
+   "file": "02_softmax_meta_stable.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_meta_stable",
+   "what": "h5_meta: the file's datasets (x is the input, out_y the output) and its attributes"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "y",
+     "path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_25323f2fb7e05d17439c0d3b.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "03_softmax_stats_y.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_stats_y",
+   "what": "h5_stats of the output (asked as y, read as out_y): the mean is 1/256, every row sums to 1"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "x",
+     "path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_25323f2fb7e05d17439c0d3b.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "04_softmax_stats_x.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_stats_x",
+   "what": "h5_stats of the input x: std 20, and a largest logit past 88.72"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "softmax_nomax",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_softmax_run_nomax.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "softmax_run_nomax",
+   "what": "a run of B, the softmax with no max pass, default capture: the input keeps a 10-value glimpse"
+  },
+  {
+   "call": {
+    "args": {
+     "fetch": false,
+     "path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_878f61da4f3d98d7555f969c.h5"
+    },
+    "tool": "h5_meta"
+   },
+   "device": null,
+   "file": "06_softmax_meta_glimpse.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_meta_glimpse",
+   "what": "h5_meta {fetch: false} on the new file: what the run wrote, before anything pages home"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_y",
+     "path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_878f61da4f3d98d7555f969c.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "07_softmax_stats_nomax.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_stats_nomax",
+   "what": "h5_stats of B's output: no NaN, but the mean is short of 1/256"
+  },
+  {
+   "call": {
+    "args": {
+     "dataset_a": "out_y",
+     "path_a": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_25323f2fb7e05d17439c0d3b.h5",
+     "path_b": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_878f61da4f3d98d7555f969c.h5",
+     "worst_k": 5
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "08_softmax_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_diff",
+   "what": "h5_diff of A's and B's outputs: 3 elements fail, and the worst list names their rows and columns"
+  },
+  {
+   "call": {
+    "args": {
+     "count": 8,
+     "dataset": "x",
+     "offset": 144572,
+     "path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_25323f2fb7e05d17439c0d3b.h5"
+    },
+    "tool": "h5_slice"
+   },
+   "device": null,
+   "file": "09_softmax_slice_x.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_slice_x",
+   "what": "h5_slice of x around [564, 192]: the logit 100.15"
+  },
+  {
+   "call": {
+    "args": {
+     "count": 8,
+     "dataset": "y",
+     "offset": 144572,
+     "path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_25323f2fb7e05d17439c0d3b.h5"
+    },
+    "tool": "h5_slice"
+   },
+   "device": null,
+   "file": "10_softmax_slice_y.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_slice_y",
+   "what": "h5_slice of A's y at the same place: 1.0 at column 192"
+  },
+  {
+   "call": {
+    "args": {
+     "count": 1,
+     "dataset": "y",
+     "offset": 144384,
+     "path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_878f61da4f3d98d7555f969c.h5",
+     "shape": [
+      4096,
+      256
+     ]
+    },
+    "tool": "h5_slice"
+   },
+   "device": null,
+   "file": "11_softmax_row_nomax.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_row_nomax",
+   "what": "h5_slice with shape [4096, 256]: B's whole row 564, every value 0"
+  },
+  {
+   "call": {
+    "args": {
+     "root": "lessons__09-01_buffers_and_accuracy_d580eee6"
+    },
+    "tool": "h5_list"
+   },
+   "device": null,
+   "file": "13_softmax_list.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_list",
+   "what": "h5_list scoped to the lesson's artifact: every run file with its run summary, then the saved copies",
+   "unverified": "recorded on 2026-10-17 with a saved copy, which 2026-10-29 removed; record again to drop it"
+  },
+  {
+   "call": {
+    "args": {
+     "dataset": "logits",
+     "path": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_25323f2fb7e05d17439c0d3b.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "14_softmax_no_such.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "softmax_no_such",
+   "what": "a dataset name that is not in the file: refused, with the names that are"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "row_cumsum_f64",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_cumsum_run_f64.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "cumsum_run_f64",
+   "what": "A, the f64 reference: its run writes the whole y to an .h5"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "row_cumsum",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_cumsum_run_plain.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "cumsum_run_plain",
+   "what": "B, the plain f32 running total, on the same inputs"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0,
+     "dataset_a": "out_y",
+     "path_a": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_8f52e77e9ddee2ed925b3d9a.h5",
+     "path_b": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_4492bada0146a9206bef10b5.h5",
+     "rtol": 1e-06,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "17_cumsum_diff_plain.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "cumsum_diff_plain",
+   "what": "h5_diff of B's output against A's: allclose at rtol 1e-6, and the distance in ULPs"
+  },
+  {
+   "call": {
+    "args": {
+     "dataset_a": "out_y",
+     "dataset_b": "out_y",
+     "heat_cols": 8,
+     "heat_rows": 8,
+     "max_points": 16,
+     "path_a": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_8f52e77e9ddee2ed925b3d9a.h5",
+     "path_b": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_4492bada0146a9206bef10b5.h5"
+    },
+    "tool": "h5_accuracy"
+   },
+   "device": null,
+   "file": "18_cumsum_accuracy_plain.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "cumsum_accuracy_plain",
+   "what": "h5_accuracy of B against A: an 8 x 8 heat map of the largest error, the worst points"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "row_cumsum_kahan",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "19_cumsum_run_kahan.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "cumsum_run_kahan",
+   "what": "C, the Kahan running total, on the same inputs"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 0,
+     "dataset_a": "out_y",
+     "path_a": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_8f52e77e9ddee2ed925b3d9a.h5",
+     "path_b": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_7eaeec8314d34f0f3f8525ea.h5",
+     "rtol": 1e-06,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "20_cumsum_diff_kahan.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "cumsum_diff_kahan",
+   "what": "h5_diff of C's output against A's: within 1 ULP everywhere"
+  },
+  {
+   "call": {
+    "args": {
+     "dataset_a": "out_y",
+     "dataset_b": "out_y",
+     "heat_cols": 8,
+     "heat_rows": 8,
+     "max_points": 16,
+     "path_a": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_8f52e77e9ddee2ed925b3d9a.h5",
+     "path_b": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_7eaeec8314d34f0f3f8525ea.h5"
+    },
+    "tool": "h5_accuracy"
+   },
+   "device": null,
+   "file": "21_cumsum_accuracy_kahan.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "cumsum_accuracy_kahan",
+   "what": "h5_accuracy of C against A: the same heat map, one ULP at most"
+  },
+  {
+   "call": {
+    "args": {
+     "diff_h5": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_4492bada0146a9206bef10b5.h5"
+    },
+    "tool": "numscope_diff"
+   },
+   "device": null,
+   "file": "22_cumsum_numscope_one.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "cumsum_numscope_one",
+   "what": "numscope_diff {diff_h5} on B's run: one kernel's file has no ref_y beside out_y"
+  },
+  {
+   "call": {
+    "args": {
+     "candidate": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_4492bada0146a9206bef10b5.h5",
+     "reference": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_8f52e77e9ddee2ed925b3d9a.h5"
+    },
+    "tool": "numscope_diff"
+   },
+   "device": null,
+   "file": "23_cumsum_numscope_two.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "cumsum_numscope_two",
+   "what": "numscope_diff's two-file form refuses run files: it takes output bundles"
+  },
+  {
+   "call": {
+    "args": {
+     "compare": true,
+     "detail": "standard",
+     "function": "row_cumsum",
+     "gpu_type": "L4",
+     "ref": "v_c49da4d6a5e619ac3ebc1730"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "24_cumsum_compare.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-17",
+   "step": "cumsum_compare",
+   "what": "a compare run of row_cumsum against the double version: one .h5 with B's out_y beside the reference's ref_y"
+  },
+  {
+   "call": {
+    "args": {
+     "diff_h5": "lessons__09-01_buffers_and_accuracy_d580eee6/runs/rn_483d874b154b1c8adc88b0c1.h5"
+    },
+    "tool": "numscope_diff"
+   },
+   "device": null,
+   "file": "25_cumsum_numscope.json",
+   "gpu_type": null,
+   "recorded": "2026-10-17",
+   "step": "cumsum_numscope",
+   "what": "numscope_diff {diff_h5} on the compare run's file: bits correct, the fraction within N ULPs, the mean signed error, a diagnosis and an HTML report"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "09-01_buffers_and_accuracy",
+ "recorded": "2026-10-17",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

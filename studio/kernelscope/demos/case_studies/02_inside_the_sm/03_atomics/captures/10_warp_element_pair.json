@@ -1,0 +1,46 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "compact_per_element",
+    "shape": "big"
+   },
+   "b": {
+    "function": "compact_per_warp",
+    "shape": "big"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "each",
+   "vouch": {
+    "shape": "check"
+   }
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 5598.207950592041,
+  "/b/median_us": 403.4560024738312,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 10,
+   "same_gpu": true
+  },
+  "/outputs/state": "ran",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -92.76706350399695,
+  "/timing/noise_pct": 0.02604559532306355,
+  "/timing/vouch_caveat": "a's and b's outputs were checked at shape check (out_idx: 1,048,576 elements, count: 1 elements) by the same cubins, untimed, in this dispatch, not at the timed shape big (out_idx: 16,777,216 elements, count: 1 elements)",
+  "/timing/vouched": [
+   "a",
+   "b"
+  ]
+ },
+ "step": "warp_element_pair",
+ "what": "one atomic per warp against one per element at the big shape (16M scores, half kept), in one dispatch on one board, each side's own cubin checked at shape check in the same dispatch"
+}

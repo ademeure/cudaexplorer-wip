@@ -1,0 +1,15 @@
+# Each thread streams both 512 MiB buffers, one physically on each side.
+grid = [4096, 1, 1]
+block = [256, 1, 1]
+bench = { benchtime = 0.25, warmup = 5 }
+readback = 0
+[dims]
+n = 134217728
+[args]
+a0 = { fill = "randn", n = "n", fast = true, seed = 42 }
+a1 = { fill = "randn", n = "n", fast = true, seed = 43 }
+out = "float32;n=2097152"
+n = "n"
+[places]
+a0 = "side0"
+a1 = "side1"

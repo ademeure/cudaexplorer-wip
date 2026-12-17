@@ -1,0 +1,6 @@
+# the same sums with bank_stall_hides: a stall may hide a bank read
+# sass_range {"bank_stall_hides": true, "function": "poly_eval", "rows": [21, 50]}
+# recorded 2026-12-14 (sm_120a build)
+
+idx 21 -> 49, both included (the UI's #22 -> #50) · 29 insns · 30 stall cy · SB waits 4 global load · 0 other · bank +3 cy on 3 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).

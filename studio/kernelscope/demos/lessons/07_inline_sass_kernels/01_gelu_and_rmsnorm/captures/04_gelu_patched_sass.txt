@@ -1,0 +1,59 @@
+# the patched function: nvcc's index and bounds check, then the block's rows, then EXIT
+# sass_textedit {"ctrl": {"spans": true}, "dump_only": true, "function": "gelu_sass"}
+# recorded 2026-11-28 (sm_120a build)
+
+[0x0] {S1 W- R- B-} LDC R1, c[0x0][0x37c];
+[0x10] {S7 W0 R- B-} S2R R3, SR_TID.X;
+[0x20] {S1 W0 R- B-} S2UR UR4, SR_CTAID.X;
+[0x30] {S7 W1 R- B-} LDCU UR5, c[0x0][0x390];
+[0x40] {S2 W0 R- B-} LDC R0, c[0x0][0x360];
+[0x50] {S5 Y W- R- B0} IMAD R0, R0, UR4, R3;
+[0x60] {S13 Y W- R- B1} ISETP.GE.AND P0, PT, R0, UR5, PT;
+[0x70] {S1 W- R- B-} @P0 EXIT;
+[0x80] {S8 W1 R- B-} LDC.64 R2, c[0x0][0x380];
+[0x90] {S2 W2 R- B-} LDC.64 R4, c[0x0][0x388];
+[0xa0] {S1 W0 R- B1,2} LDCU.64 UR56, c[0x0][0x358];
+[0xb0] {S5 Y W- R- B-} IMAD.WIDE R6, R0, 0x10, R2;
+[0xc0] {S1 W1 R- B0} LDG.E.128.CONSTANT R12, desc[UR56][R6.64];
+[0xd0] {S1 W- R- B-} MOV R2, 0x3f4c422a;
+[0xe0] {S1 W- R- B-} MOV R3, 0x3d122279;
+[0xf0] {S1 W- R- B1} FMUL R16, R12, R12;
+[0x100] {S1 W- R- B-} FMUL R17, R13, R13;
+[0x110] {S1 W- R- B-} FMUL R18, R14, R14;
+[0x120] {S1 W- R- B-} FMUL R19, R15, R15;
+[0x130] {S1 W- R- B-} FFMA R16, R16, R3, R2;
+[0x140] {S1 W- R- B-} FFMA R17, R17, R3, R2;
+[0x150] {S1 W- R- B-} FFMA R18, R18, R3, R2;
+[0x160] {S1 W- R- B-} FFMA R19, R19, R3, R2;
+[0x170] {S1 W- R- B-} FMUL R16, R16, R12;
+[0x180] {S1 W- R- B-} FMUL R17, R17, R13;
+[0x190] {S1 W- R- B-} FMUL R18, R18, R14;
+[0x1a0] {S3 Y W- R- B-} FMUL R19, R19, R15;
+[0x1b0] {S1 W0 R- B-} MUFU.TANH R16, R16;
+[0x1c0] {S1 W1 R- B-} MUFU.TANH R17, R17;
+[0x1d0] {S1 W3 R- B-} MUFU.TANH R18, R18;
+[0x1e0] {S1 W4 R- B-} MUFU.TANH R19, R19;
+[0x1f0] {S1 W- R- B-} FMUL R12, R12, 0.5;
+[0x200] {S1 W- R- B-} FMUL R13, R13, 0.5;
+[0x210] {S1 W- R- B-} FMUL R14, R14, 0.5;
+[0x220] {S1 W- R- B-} FMUL R15, R15, 0.5;
+[0x230] {S1 W- R- B0} FFMA R8, R12, R16, R12;
+[0x240] {S1 W- R- B1} FFMA R9, R13, R17, R13;
+[0x250] {S1 W- R- B3} FFMA R10, R14, R18, R14;
+[0x260] {S1 W- R- B4} FFMA R11, R15, R19, R15;
+[0x270] {S5 Y W- R- B-} IMAD.WIDE R2, R0, 0x10, R4;
+[0x280] {S1 W- R0 B-} STG.E.128 desc[UR56][R2.64], R8;
+[0x290] {S5 W- R- B-} EXIT;
+L_02a0:
+[0x2a0] {S0 Y W- R- B-} BRA L_02a0;
+[0x2b0] {S0 Y W- R- B-} NOP;
+[0x2c0] {S0 Y W- R- B-} NOP;
+[0x2d0] {S0 Y W- R- B-} NOP;
+[0x2e0] {S0 Y W- R- B-} NOP;
+[0x2f0] {S0 Y W- R- B-} NOP;
+[0x300] {S0 Y W- R- B-} NOP;
+[0x310] {S0 Y W- R- B-} NOP;
+[0x320] {S0 Y W- R- B-} NOP;
+[0x330] {S0 Y W- R- B-} NOP;
+[0x340] {S0 Y W- R- B-} NOP;
+[0x350] {S0 Y W- R- B-} NOP;

@@ -1,0 +1,30 @@
+# Launch plan for rmsnorm_bf16x2 (and its partner in this lesson: the same inputs, so
+# their outputs compare): one CTA per token, 4096 bf16 features a token. The
+# pointers are uint4 (8 bf16 per 16-byte load), so each buffer is retyped
+# with dtype = "bfloat16", and n counts bf16 values.
+#   check (the default shape): 256 tokens, 2 MB in and 2 MB out, y read
+#     back whole, so h5_diff can compare every output.
+#   big: 16384 tokens, 128 MB each way, past the L4's 48 MB L2: the timing.
+grid = "rows"
+block = 256
+readback = { y = "judged" }
+saved = { y = "judged" }      # the .h5 keeps every judged y, which h5_diff compares
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+rows = 256
+judged = 1048576                               # every element of y at the check shape
+
+[args]
+x = { fill = "randn", n = "rows * 4096", dtype = "bfloat16" }
+w = { fill = "randn", n = 4096, dtype = "bfloat16", mean = 1.0, std = 0.1 }
+y = { fill = "zero", n = "rows * 4096", dtype = "bfloat16" }
+eps = 1e-5
+
+[shapes.check]
+rows = 256
+
+[shapes.big]
+rows = 16384
+judged = 0

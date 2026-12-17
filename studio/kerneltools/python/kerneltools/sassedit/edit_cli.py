@@ -117,8 +117,9 @@ def _step(name):
 
 class GateNotRun(str):
     """The oracle gate's refusal when nvdisasm judged nothing: it was missing or its slots broken,
-    it never started, a signal killed it (the "signal" tag, or any negative return code), it timed
-    out or was cancelled, or its binary was replaced during the pass. It
+    it never started, a signal killed it (the "signal" tag, or any negative return code), it ran out of
+    memory (its own allocation-failure words, rsi_core.nvdisasm ALLOC_FAILED_RE), it timed out or was
+    cancelled, or its binary was replaced during the pass. It
     refuses as any refusal's words do; a caller that records verdicts tells it from a rejection of
     the bytes by its type, and records none (kernelscope's deferred check: interrupted)."""
 
@@ -134,7 +135,13 @@ def oracle_gate(out_path, strict_identity=False):
     error text, a GateNotRun when nvdisasm judged nothing, or None. ``out_path`` may also be the
     bytes themselves. Inside gate_listing, the
     caller's ``lists_clean`` is asked first, and only its True accepts; a refusal always comes from
-    this gate's own pass, even inside gate_listing, so its words never depend on the caller. Bytes
+    this gate's own pass, even inside gate_listing, so its words never depend on the caller. When the
+    caller's whole pass does not accept the bytes (it refused them, could not run, or raised), the own
+    pass is nvdisasm's own -g -hex run over the whole cubin, with no word-mode acceptance, no rendering and
+    no listing the door already holds:
+    a whole pass that ran and refused, or could not run, is never overridden in the same call. So
+    inside gate_listing every instruction variant is accepted only by a whole-cubin listing, and the
+    word-mode acceptance below (ctrl_delta.accepts) is KernelBox's own gate's, with no caller. Bytes
     that caller's listing accepts are kept for their variants as below, from that listing as the
     door holds it (ctrl_delta.keep_listed), so its one run serves the gate, the version snapshot
     and the variants' renderings. Bytes
@@ -181,12 +188,14 @@ def oracle_gate(out_path, strict_identity=False):
                     _ctrl_delta.keep_listed(out_path)
             return None
     with _step("own-pass"):
-        return _own_pass(out_path, strict_identity=True) if strict_identity else _own_pass(out_path)
+        return _own_pass(out_path, strict_identity=strict_identity, by_words=lists_clean is None)
 
 
-def _own_pass(out_path, strict_identity=False):
+def _own_pass(out_path, strict_identity=False, by_words=True):
     """oracle_gate's own pass over ``out_path``, when no caller's listing accepted it. ``strict_identity`` is
-    oracle_gate's."""
+    oracle_gate's. ``by_words`` False, after a caller's whole pass failed, runs nvdisasm itself: no word-mode
+    acceptance, no stall-only rendering and no listing the door already holds, which may be one a producer made
+    (cache=False). That run keeps nothing, and its verdict stands only if the binary was the same throughout."""
     from kerneltools.sassedit import ctrl_delta as _ctrl_delta
     make = keep = binary = None
     try:
@@ -197,9 +206,11 @@ def _own_pass(out_path, strict_identity=False):
                 raise                       # so its failure refuses alike
         if binary is not None and isinstance(out_path, (bytes, bytearray, memoryview)):
             make, keep = _ctrl_delta.judge(out_path, binary[0])
-            if make is not None and _ctrl_delta.accepts(out_path, binary):
+            if not by_words:
+                make = None
+            elif make is not None and _ctrl_delta.accepts(out_path, binary):
                 return None
-        listing = nvd.disasm(out_path, "-g", "-hex", timeout=_gate_budget(out_path), make=make)
+        listing = nvd.disasm(out_path, "-g", "-hex", timeout=_gate_budget(out_path), make=make, cache=by_words)
     except nvd.Unavailable as exc:
         if exc.tag != "binary":         # no identity, or a broken slot dir: no verdict either
             return GateNotRun(f"nvdisasm oracle gate failed: {exc}")
@@ -207,15 +218,17 @@ def _own_pass(out_path, strict_identity=False):
                           "Fix: %s (or set $CUDA_HOME)" % (exc, nvd.FIX))
     except nvd.Error as exc:            # a failure is final: never a second, unadmitted run
         words = f"nvdisasm oracle gate failed: {exc.stderr or exc}"
-        not_run = exc.tag in _NOT_RUN_TAGS or (exc.returncode is not None and exc.returncode < 0)
+        not_run = (exc.tag in _NOT_RUN_TAGS or (exc.returncode is not None and exc.returncode < 0)
+                   or bool(nvd.process.ALLOC_FAILED_RE.search(str(exc.stderr or exc))))
         return GateNotRun(words) if not_run else words
-    if keep is None or not nvd.kept_listing():
+    kept = keep is not None and nvd.kept_listing()
+    if binary is None or (by_words and not kept):
         return None                     # nothing to keep: main's gate, which reads no more
     now = _ctrl_delta.fence()           # read last, once the gate's answer is in
     if now is not None and _ctrl_delta.replaced(binary, now):
         return GateNotRun("nvdisasm oracle gate failed: the nvdisasm binary was replaced while the "
                           "gate ran its pass, so its verdict does not stand")
-    if now == binary:
+    if kept and now == binary:
         keep(listing)
     return None
 
@@ -237,6 +250,13 @@ def oracle_gate_bytes(data, dir=None, strict_identity=False):
     finally:
         with contextlib.suppress(OSError):
             os.unlink(tmp)
+
+
+def gate_refusal_words(bad, what: str = "patched") -> str:
+    """How a refusal of the oracle gate begins, for the ``what`` (patched, resized, edited) encoding: a GateNotRun
+    judged nothing, so it never says nvdisasm rejected."""
+    return (f"the oracle gate could not judge the {what} encoding" if isinstance(bad, GateNotRun)
+            else f"nvdisasm rejects the {what} encoding")
 
 
 def gated_write(out_path, data, src=None, judged=None, kinds=()):
@@ -261,8 +281,8 @@ def gated_write(out_path, data, src=None, judged=None, kinds=()):
     def gate(tmp):
         bad = oracle_gate(tmp)
         if bad:
-            _session.refuse("error: nvdisasm rejects the patched encoding (nothing written to %s):\n%s"
-                  % (out_path, bad), rc=2, kind="oracle", file=sys.stderr)
+            _session.refuse("error: %s (nothing written to %s):\n%s" % (gate_refusal_words(bad), out_path, bad),
+                            rc=2, kind="oracle", file=sys.stderr)
         return bad
     # apply-project's verdict on exactly these bytes stands for the oracle gate: no second run
     return _verdict.write_cubin(out_path, data, gate=None if gated_by(judged, data) else gate,
@@ -1460,7 +1480,7 @@ def add_commands(sub) -> None:
     s.add_argument("--function", default=None,
                    help="one function inside a linked kernel (a persistent megakernel's component, by its "
                         "symbol): --dump-only prints its rows, and an edit of them applies in place, every "
-                        "other byte kept (linked_edit.py, #5097)")
+                        "other byte kept (linked_edit.py)")
     src = s.add_mutually_exclusive_group()
     src.add_argument("--from-file", dest="from_file", default=None,
                      help="read the edited SASS text from this file (skip $EDITOR)")

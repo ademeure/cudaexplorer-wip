@@ -1,0 +1,26 @@
+{
+ "call": {
+  "args": {
+   "format": "python",
+   "function": "row_softmax",
+   "plan_name": "py",
+   "source": "HEADER = \"row_shapes\"\nimport row_shapes\n\n\ndef init_once():\n    return row_shapes.softmax_state(rows=64, cols=16384)\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "plan_trust",
+  "/error": "the python plan: local python execution is reserved for the local-human principal on a loopback connection \u2014 this request's principal is 'unknown'; write the plan as toml instead: a declarative plan is data and needs no trust \u2014 the plan was not saved; the existing plan is untouched",
+  "/fixes": [
+   "write the plan as toml (the launch pane's format select converts it; a toml plan is data and needs no trust)",
+   "raise trust.local_python to 'ask' (and grant this plan) or 'always' \u2014 the serve's settings, or KSCOPE_TRUST_LOCAL_PYTHON"
+  ],
+  "/saved": false,
+  "/stage": "trust"
+ },
+ "step": "python_plan",
+ "what": "an agent saves a python plan that imports the header: refused, the plan is not saved"
+}

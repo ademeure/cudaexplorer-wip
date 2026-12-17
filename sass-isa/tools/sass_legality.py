@@ -53,7 +53,23 @@ STALE_BYTES = "-bytes-differ"
 # What this table's oracle cannot see, as data a caller can print next to a green light.
 DOMAIN = "text-keyed (opcode + modifiers + operand kinds)"
 
-KNOWN_GAPS = ({"id": "Q-CTRLWORD-LEGALITY", "class": "control words require a separate check"},)
+KNOWN_GAPS = ({
+    "id": "Q-CTRLWORD-LEGALITY",
+    "arch": "sm_120a",
+    "measured": "launched on an RTX PRO 6000",
+    "class": "control-word-dependent legality (bits 105-121)",
+    "example_text": "STS [R17], R16 ;",
+    "illegal_when": {"wr_barrier": 4},
+    "legal_when": {"rd_barrier": 5},
+    "symptom": "nvdisasm rejects the redump: \"Unrecognized operation for functional unit 'uC'\"",
+    "why_invisible": "the verdict is keyed on instruction TEXT, and both spellings ARE the same text — "
+                     "a store writes no register, so it may carry only a read barrier",
+    "consequence": "the table under-counts illegality by whatever this class contains; a refusal "
+                   "that does not fire is NOT a legality proof",
+    "nvdisasm_part_closed_by": "sass_assemble's control-word vocabulary check: the control values each "
+                               "variant accepts, in sass-isa/control_vocab/<arch>.json",
+    "still_open": "control words nvdisasm accepts but the SM refuses",
+},)
 QUIET_STATUSES = frozenset((STATUS_LEGAL, STATUS_UNTESTED, STATUS_UNKNOWN))
 
 # Instruction-body bits; 105-121 control, 122-125 reuse.
@@ -154,32 +170,60 @@ _SILICON_BY_SM = {89: "L4", 90: "H100", 100: "B200", 103: "B300",
 _FLEET_NAME_BY_SM = {89: "sm_89", 90: "sm_90a", 100: "sm_100a",
                      103: "sm_103a", 120: "sm_120a"}
 
-_HADD2_F32_MEASURED = dict.fromkeys((120, 89, 90, 100, 103), "applies")
+_HADD2_F32_MEASURED = {
+    120: "R16, -R16 and a plain RZ in operand A each faulted at launch, as did -RZ moved to operand B, "
+         "and only -RZ in operand A ran; a compiled kernel holding HADD2.F32 R24, -R40, R56.H0_H0 "
+         "faulted on every launch",
+    **dict.fromkeys((89, 90, 100, 103), "every setting launched with R16 in operand A faulted"),
+}
 # Arches whose own ptxas writes a real register in operand A (sm_75), so a refusal would reject
 # compiler output.
-_HADD2_F32_EXCLUDED = {75: 'other operand forms allowed'}
-_HADD2_F32_UNMEASURED = "conservative operand constraint"
+_HADD2_F32_EXCLUDED = {75: "sm_75's ptxas writes a real register in operand A (208,020 of the 209,468 "
+                           "HADD2.F32 instructions in the sm_75 kernels examined)"}
+_HADD2_F32_UNMEASURED = ("every arch measured faults (sm_89, sm_90a, sm_100a, sm_103a, sm_120a), and ptxas "
+                         "writes operand A as -RZ in every HADD2.F32 of the sm_80, sm_86, sm_89, sm_90a, "
+                         "sm_100a, sm_103a and sm_120a kernels examined (2,641,612 instructions)")
 
-_CLMAD_MEASURED = dict.fromkeys((120,), "applies")
-_CLMAD_UNMEASURED = "conservative operand constraint"
+_CLMAD_MEASURED = {120: "odd destinations faulted at launch (CLMAD.LO/.HI R17 and R19, R28, R28, R28), and so "
+                        "did a source on the destination's odd half (CLMAD.LO R20, R21, R12, R14); every "
+                        "even form ran, R28, R28, R28, R28 included"}
+_CLMAD_UNMEASURED = ("nvdisasm's life ranges read and write every CLMAD register operand as a 64-bit pair "
+                     "on this arch too, and a misaligned pair faulted every time it was measured (sm_120a)")
 
-_IMAD_HI_MEASURED = dict.fromkeys((120,), "applies")
-_UIMAD_HI_MEASURED = dict.fromkeys((120,), "applies")
-_HI_PAIR_UNMEASURED = "conservative operand constraint"
+_IMAD_HI_MEASURED = {120: "odd c registers faulted in every form, each read 4,000 times by one warp, at 10 "
+                          "warps per SMSP and beside competing warps, while the same form with an even c "
+                          "ran clean: IMAD.HI.U32 R24, R29, 0x5, R33 / R24, R29, R31, R33 / R24, P4, R29, "
+                          "R31, R33, IMAD.HI.U32.X R24, P4, R29, R31, R33, P5 and IMAD.HI R24, R29, R31, R33"}
+_UIMAD_HI_MEASURED = {120: "UIMAD.HI.U32 UR22, UR16, UR17, UR21 and UIMAD.HI.U32 UR22, UP1, UR16, UR17, UR21 "
+                           "faulted in every launch configuration tried, while UR20 in the c operand ran clean"}
+_HI_PAIR_UNMEASURED = ("the high half of a multiply-add takes a 64-bit addend, which the SM reads as an "
+                       "aligned register pair; every odd c measured faulted (sm_120a), and ptxas writes an "
+                       "even c in every IMAD.HI and UIMAD.HI of the kernels examined")
 
-_HMNMX2_BF16_FTZ_MEASURED = dict.fromkeys((89, 90, 100, 103, 120), "applies")
-_HMNMX2_BF16_FTZ_UNMEASURED = "conservative operand constraint"
+_HMNMX2_BF16_FTZ_MEASURED = {
+    sm: f"all {n} .BF16_V2.FTZ settings launched faulted (register, |register| and immediate sources, "
+        f"with and without .NAN, .XORSIGN and .IS_A), and every .BF16_V2 setting without .FTZ ran"
+    for sm, n in ((89, 8), (90, 20), (100, 20), (103, 16), (120, 20))}
+_HMNMX2_BF16_FTZ_UNMEASURED = ("every .BF16_V2.FTZ setting faulted on every arch measured (sm_89, sm_90a, "
+                               "sm_100a, sm_103a and sm_120a), whatever its registers")
 
-_CS2R_LANEID_MEASURED = dict.fromkeys((100, 120), "applies")
-_CS2R_LANEID_UNMEASURED = "conservative operand constraint"
+_CS2R_LANEID_MEASURED = dict.fromkeys(
+    (100, 120), "a warp read 0 in every lane from CS2R.32 Rx, SR_LANEID, and 0..31 from S2R beside it")
+_CS2R_LANEID_UNMEASURED = ("it read 0 in every lane on both arches measured (sm_100a and sm_120a), and "
+                           "inline SASS refuses it on every arch")
 
 # The uniform register file holds UR0..UR79 on the 8-bit-field arches; UR80..UR254 encode and
 # nvdisasm renders them, but the SM raises 715 when the kernel runs.
 UR_FILE_SIZE = 80
-_UR_FILE_MEASURED = dict.fromkeys((100, 103, 120), "applies")
-_UR_FILE_UNMEASURED = "conservative operand constraint"
-_UR_GROUP_UNMEASURED = "conservative operand constraint"
-_HI_UR_C_UNMEASURED = "conservative operand constraint"
+_UR_FILE_MEASURED = {
+    **dict.fromkeys((100, 103), "a kernel using UR80 or above faulted at launch"),
+    120: "the uniform register file is exactly 80 registers: UR79 ran and UR80 faulted at launch"}
+_UR_FILE_UNMEASURED = ("sm_100a, sm_103a and sm_120a each fault from UR80, and wherever this arch's UR "
+                       "field encodes UR80 it is taken to fault the same way (a 6-bit field cannot encode it)")
+_UR_GROUP_UNMEASURED = ("no uniform group based at UR{last} was measured, but it reaches UR{nxt}, and a "
+                        "register from UR80 up faults wherever one was measured")
+_HI_UR_C_UNMEASURED = ("the measurements put R registers in IMAD.HI's c operand, not uniform ones; IMAD.HI "
+                       "reads c as a 64-bit pair, and every odd c measured faulted")
 
 _REG_TOKEN_RE = re.compile(r"^(U?R)(\d+|Z)(?![A-Za-z0-9_])")
 # A uniform register operand starts the operand or follows an address's `[` or `+`, a sign or `|`;
@@ -561,8 +605,12 @@ def _operand_rule_advisory(rule, hit, arch, sm, vk):
     fix = hit.get("fix") or rule["fix"]
     effect = rule.get("effect") or ("The assembler and nvdisasm accept this word, but the SM "
                                     "raises CUDA_ERROR_ILLEGAL_INSTRUCTION (715) at launch.")
+    if measured:
+        evidence = f"measured on {name} ({_SILICON_BY_SM.get(sm, 'silicon')}): {measured}"
+    else:
+        evidence = f"not measured on {name}; refused because {hit.get('unmeasured') or rule['unmeasured']}"
     advice = (f"{rule.get('label', 'SM-ILLEGAL')} on {name}: {rule['constraint']}; {hit['detail']}. {effect} "
-              f"Fix: {fix}.")
+              f"Fix: {fix}. Evidence: {evidence}")
     adv = {
         "status": STATUS_SM_ILLEGAL,
         "fatal": True,

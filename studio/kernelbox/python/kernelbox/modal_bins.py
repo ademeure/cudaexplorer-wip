@@ -14,7 +14,7 @@ from pathlib import Path
 
 IMAGE_BASES = {
     "python:3.12.14-slim-trixie": (2, 41),              # the MCP image (Debian 13)
-    "nvidia/cuda:13.3.0-devel-ubuntu24.04": (2, 39),    # the GPU and CPU-NVRTC images
+    "nvidia/cuda:13.5.0-devel-ubuntu24.04": (2, 39),    # the devel GPU and CPU-NVRTC images
 }
 
 IMAGE_GLIBC = min(IMAGE_BASES.values())

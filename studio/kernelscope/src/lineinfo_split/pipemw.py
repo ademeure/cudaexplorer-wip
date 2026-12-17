@@ -2,8 +2,8 @@
 
 ``analyze`` answers ``warps`` > 1 with :func:`multiwarp_sm` (``mw``, ``model: "v2"``); v1 (one
 SMSP with a 1/4 slice of each per-SM unit) stays as ``pipemodel.multiwarp``. Ported from
-``analysis/multiwarp/mwsim.py`` at 6a2a7e7b86 (identical spans at its DEFAULTS, switched-off
-knobs left out); docs/PIPELINE_VIEW.md "Several warps" gives each mechanism's basis.
+an earlier stand-alone simulator (identical spans at its defaults, switched-off knobs left
+out); docs/PIPELINE_VIEW.md "Several warps" gives each mechanism's basis.
 
 The 4 x p warps of one CTA leave a barrier (warp g on SMSP g % 4), each keeping the one-warp
 walk's own cost of every row. Shared: each SMSP's issue port (one row a cycle; the last issuer
@@ -28,7 +28,7 @@ from typing import Dict, List, Optional, Sequence
 from .pipemodel import F_GUARD_OFF, F_INSN, F_UNREACHABLE, MW_SMSPS, steer_order, steer_pick, timing
 
 MODEL = "v2"
-#: the knobs at their shipped values (mwsim.py DEFAULTS at 6a2a7e7b86, switched-off ones absent)
+#: the knobs at their shipped values (the simulator's defaults, switched-off ones absent)
 DEFAULTS: Dict[str, object] = dict(
     skew_a=3.0, skew_b=0.1,                      # barrier-exit skew (the e2e harness's BAR.SYNC, stall 6)
     q_xu=3, q_fp64=3, q_adu=3, q_lsu_g=6, q_lsu_s=1, q_port=1,   # per-SMSP queue depths (0: none)
@@ -66,7 +66,7 @@ ARCH_KNOBS_SOURCE: Dict[str, Dict[str, str]] = {
     "sm_89": {"l2_lat": "the probe's L2 chase, 282 cycles a hop (probes_sm_89.json; set M m1_strong_* "
                         "reads it within 3%): " + _M,
               "_same": "port_bw 32, st_bw 32 (the probes: one SM's L1-miss read and store port), l1_bytes "
-                       "(128 KB of L1 + shared, as gb202) are sm_120a's values"},
+                       "(128 KB of L1 + shared, as GB202) are sm_120a's values"},
     "sm_90a": dict(_FAST_SRC),
     "sm_100a": dict(_FAST_SRC, bcast_share=_BCAST_SRC % "B200"),
     "sm_103a": dict(_FAST_SRC, bcast_share=_BCAST_SRC % "B300"),

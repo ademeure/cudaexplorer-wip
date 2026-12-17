@@ -4,7 +4,7 @@ KernelScope from Python").
     from lineinfo_split.client import KernelScope
     ks = KernelScope("http://127.0.0.1:8321")             # a serve of your own, on loopback
     ks = KernelScope.through_door(door_url,                 # a studio behind its front door
-                                  token_file="~/.config/kernelgod/agent-token")
+                                  token_file="~/.config/cudaexplorer/agent-token")
     ks.build("topk", source=open("topk.cu").read(), gpu_type="B200")
     ks.plan("topk", "topk_rows", source=open("topk.toml").read())
     r = ks.run("topk", "topk_rows", shape="case7", repeat=2, gpu_type="B200")
@@ -55,7 +55,7 @@ _OUTAGE_S = 180.0
 _TRANSIENT = (502, 503, 504)
 # where a front door (studio/cloud/frontdoor.py KSCOPE_BASE) serves KernelScope's /api/<op>
 DOOR_PREFIX = "/lineinfo"
-# the variable a self-hosted install has an agent export its token in (`kernelgod mcp codex` prints the line;
+# the variable a self-hosted install has an agent export its token in (`cudaexplorer mcp codex` prints the line;
 # studio/cloud/selfhost/installer.py TOKEN_ENV["kscope"])
 DOOR_TOKEN_ENV = "KERNELGOD_AGENT_TOKEN"
 # the owner's agent token on a box whose serve keeps personal workspaces, which a
@@ -65,7 +65,7 @@ AGENT_TOKEN_FILE = "~/.config/kscope-agents/agent.token"
 # computer (a worktree's, a --port 0 smoke, a tunnel) lists no such token, and an unlisted token makes its caller
 # unknown there where no token at all leaves it human:local (serve/principal.py resolve_actor).
 _OWN_SERVE = frozenset({("127.0.0.1", 8321), ("localhost", 8321)})
-# what a token file's first line must be (ops/release/offer_tutorials.py and the release's kscope_curl check the same)
+# what a token file's first line must be (the release's own checks read the same)
 _TOKEN_SHAPE = re.compile(r"[A-Za-z0-9._~+/=-]{16,512}")
 # the most of a token file's first line that is read; a longer line is refused, never cut
 _LINE_MAX = 1024
@@ -222,11 +222,11 @@ class KernelScope:
                      token_file: Optional[str] = None, wait_s: float = 45.0) -> "KernelScope":
         """A studio behind its front door. ``door_url`` is the door's own URL: on a self-hosted
         install the ``kscope`` MCP server's URL without its ``/mcp`` (``http://127.0.0.1:<port>``,
-        ``~/.config/kernelgod/mcp/claude-code.json``), or a hosted studio's address; the driver adds
+        ``~/.config/cudaexplorer/mcp/claude-code.json``), or a hosted studio's address; the driver adds
         the door's ``/lineinfo`` prefix. The token is the one the door gives an agent, the
-        ``Authorization: Bearer`` that ``kernelgod mcp-headers kscope`` prints: ``token``, else
-        ``token_file`` (an install's ``$XDG_CONFIG_HOME/kernelgod/agent-token``, by default
-        ``~/.config/kernelgod/agent-token``), else the
+        ``Authorization: Bearer`` that ``cudaexplorer mcp-headers kscope`` prints: ``token``, else
+        ``token_file`` (an install's ``$XDG_CONFIG_HOME/cudaexplorer/agent-token``, by default
+        ``~/.config/cudaexplorer/agent-token``), else the
         ``KERNELGOD_AGENT_TOKEN`` variable an install has agents export. With none, nothing is
         sent and :class:`KernelScopeError` says where to find one."""
         if token is None and token_file is None:
@@ -234,8 +234,8 @@ class KernelScope:
         if token is None and token_file is None:
             raise KernelScopeError(
                 f"a front door answers only a signed-in person or an agent's token: pass token= or "
-                f"token_file= (a self-hosted install keeps it in ~/.config/kernelgod/agent-token, the "
-                f"token `kernelgod mcp-headers kscope` sends), or export {DOOR_TOKEN_ENV}")
+                f"token_file= (a self-hosted install keeps it in ~/.config/cudaexplorer/agent-token, the "
+                f"token `cudaexplorer mcp-headers kscope` sends), or export {DOOR_TOKEN_ENV}")
         base = door_url.rstrip("/")
         if not base.endswith(DOOR_PREFIX):
             base += DOOR_PREFIX

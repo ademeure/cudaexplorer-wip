@@ -1,0 +1,7 @@
+# the E5M2 writer by opcode: the same rows with the other format's converts
+# sass_range {"function": "kv_quant_e5m2", "opcodes": true}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 0 -> 63, both included (the UI's #1 -> #64) · 64 insns · 170 stall cy · SB waits 1 global load · 8 other · bank +3 cy on 3 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FMNMX 9 · FMUL 9 · SHFL.BFLY 5 · HADD2.F32 4 · LEA 4 · LEA.HI.X 4 · LOP3.LUT 4 · EXIT 2 · F2FP.F16.E5M2.UNPACK_B 2 · F2FP.SATFINITE.E5M2.F32.PACK_AB_MERGE_C 2 · IMAD.U32 2 · PRMT 2 · S2R 2 · STG.E 2 · IMAD 1 · IMAD.MOV.U32 1 · IMAD.WIDE 1 · ISETP.GE.AND 1 · ISETP.NE.AND 1 · LDG.E.64.CONSTANT 1 · MUFU.RCP 1 · SHF.R.S32.HI 1 · SHF.R.U32.HI 1 · STG.E.128 1 · ULDC.64 1

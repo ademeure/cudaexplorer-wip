@@ -1,6 +1,5 @@
 """The serve's global scheduling preset: ``sched_default`` in settings.json, the global level of this
-serve's ``inline_sass``, ``sass_textedit`` and ``kbox_reschedule`` (rsi_core.sched_presets,
-docs/sched/SCHED_MODES.md "Configuration levels and precedence").
+serve's ``inline_sass``, ``sass_textedit`` and ``kbox_reschedule`` (rsi_core.sched_presets).
 
 The most specific level that is set wins: one edit's ``sched`` (or an inline block's ``sched(...)``), then
 the request's ``mode``, then this setting, then the serve's own ``KG_SCHED_DEFAULT``, then the built-in

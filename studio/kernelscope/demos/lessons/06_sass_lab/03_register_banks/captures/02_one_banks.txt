@@ -1,0 +1,25 @@
+# A's register-file reads per bank: 3 from one bank on every FFMA
+# sass_banks {"format": "text", "function": "banks_one", "rows": [10, 28]}
+# recorded 2026-10-19 (sm_120a build)
+
+sass_banks sm_120a: 63 rows, 2 banks, rows idx 10..27
+legend: [idx] is 0-based (the UI's # is idx + 1). reads: register-file reads per bank (bank = register parity), reuse as encoded; hits: registers the reuse cache serves (port); conf/stall: conflict cycles and the stall they cost, with reuse.
+conf/stall '-': sass_banks gives sm_120a's reads and reuse hits; their conflict cycles are the pipeline model's: sass_pipe (its conf column)
+[10] 0/1 - - -  IADD3 R3, PT, PT, R3, -0x1, RZ
+[11] 0/1 - - -  ISETP.NE.AND P0, PT, R3, RZ, PT
+[12] 3/0 - - -  FFMA R6, R0, R2, R6
+[13] 3/0 - - -  FFMA R10, R0, R2, R10
+[14] 3/0 - - -  FFMA R12, R0, R2, R12
+[15] 3/0 - - -  FFMA R14, R0, R2, R14
+[16] 3/0 - - -  FFMA R6, R0, R2, R6
+[17] 3/0 - - -  FFMA R10, R0, R2, R10
+[18] 3/0 - - -  FFMA R12, R0, R2, R12
+[19] 3/0 - - -  FFMA R14, R0, R2, R14
+[20] 3/0 - - -  FFMA R6, R0, R2, R6
+[21] 3/0 - - -  FFMA R10, R0, R2, R10
+[22] 3/0 - - -  FFMA R12, R0, R2, R12
+[23] 3/0 - - -  FFMA R14, R0, R2, R14
+[24] 3/0 - - -  FFMA R6, R0, R2, R6
+[25] 3/0 - - -  FFMA R10, R0, R2, R10
+[26] 3/0 - - -  FFMA R12, R0, R2, R12
+[27] 3/0 - - -  FFMA R14, R0, R2, R14

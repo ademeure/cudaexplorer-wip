@@ -532,9 +532,18 @@ def _selection_notes(s: dict, km: dict, caveats: list, evidence: list) -> None:
     if secs:
         skipped = [r for r in (sel_out.get("skipped") or [])
                    if "outside every section" in str(r.get("why", ""))]
+        # a section counts the points discovery found in it, so the points the plan then left
+        # out (the budget, or leaving points out to keep every warp) are not timed
+        omitted = [r.get("row") for r in (sel_out.get("left_out") or [])
+                   if isinstance(r, dict) and r.get("kind") not in ("entry", "exit")
+                   and isinstance(r.get("row"), int)]
+        timed = sum(int(x.get('points') or 0) for x in secs) - sum(
+            1 for row in omitted
+            if any(isinstance(x.get("first_row"), int) and isinstance(x.get("last_row"), int)
+                   and x["first_row"] <= row <= x["last_row"] for x in secs))
         caveats.append(
             f"profiled sections only: {', '.join(x.get('rows', '?') for x in secs)}"
-            f" ({sum(int(x.get('points') or 0) for x in secs)} point(s) timed); "
+            f" ({timed} point(s) timed); "
             f"{len(skipped)} point(s) outside them not timed; rows outside "
             f"every section: {sel_out.get('sections_outside') or 'none'}")
     wf = sel_out.get("warps") or {}

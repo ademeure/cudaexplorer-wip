@@ -1,0 +1,142 @@
+{
+ "call": {
+  "args": {
+   "function": "dequant_i8_all",
+   "spans": true,
+   "verify": "inline"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/regcount": {
+   "dequant_i8_all": {
+    "after": 14,
+    "before": 10
+   }
+  },
+  "/sched/hidden_desc_min_gap": 3,
+  "/sched/hidden_desc_words": 3,
+  "/spans": {
+   "dequant_i8_all block 2 instance 0": [
+    {
+     "pinned": true,
+     "row": 0,
+     "sass": "ULDC.64 UR56, c[0x0][0x118]",
+     "span": "{S3 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 1,
+     "sass": "LDG.E.CONSTANT R0, [R2.64]",
+     "span": "{S4 W0 R1 B-}"
+    },
+    {
+     "pinned": false,
+     "row": 2,
+     "sass": "LDG.E.CONSTANT R2, [R4.64]",
+     "span": "{S1 W1 R- B1}"
+    },
+    {
+     "pinned": false,
+     "row": 3,
+     "sass": "LOP3.LUT R0, R0, 0x80808080, RZ, 0x3c, !PT",
+     "span": "{S2 W- R- B0}"
+    },
+    {
+     "pinned": false,
+     "row": 4,
+     "sass": "MOV R3, 0x4b000000",
+     "span": "{S6 Y W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 5,
+     "sass": "PRMT R8, R0, 0x7650, R3",
+     "span": "{S2 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 6,
+     "sass": "PRMT R9, R0, 0x7651, R3",
+     "span": "{S2 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 7,
+     "sass": "PRMT R10, R0, 0x7652, R3",
+     "span": "{S2 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 8,
+     "sass": "PRMT R11, R0, 0x7653, R3",
+     "span": "{S1 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 9,
+     "sass": "FADD R8, R8, -8388736",
+     "span": "{S1 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 10,
+     "sass": "FADD R9, R9, -8388736",
+     "span": "{S1 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 11,
+     "sass": "FADD R10, R10, -8388736",
+     "span": "{S2 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 12,
+     "sass": "FADD R11, R11, -8388736",
+     "span": "{S1 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 13,
+     "sass": "FMUL R8, R8, R2",
+     "span": "{S1 W- R- B1}"
+    },
+    {
+     "pinned": false,
+     "row": 14,
+     "sass": "FMUL R9, R9, R2",
+     "span": "{S1 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 15,
+     "sass": "FMUL R10, R10, R2",
+     "span": "{S1 W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 16,
+     "sass": "FMUL R11, R11, R2",
+     "span": "{S6 Y W- R- B-}"
+    },
+    {
+     "pinned": false,
+     "row": 17,
+     "sass": "STG.E.128 [R6.64], R8",
+     "span": "{S1 W- R0 B-}"
+    }
+   ]
+  },
+  "/verification": {
+   "bytes": "verified",
+   "schedule": "floor-checked",
+   "status": "passed"
+  }
+ },
+ "step": "l4_patch_all",
+ "what": "dequant_i8_all patched: the descriptor load it adds is pinned, and every gap from a write of the pair to a read of it is checked"
+}

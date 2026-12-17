@@ -434,7 +434,7 @@ def record_from_op(data_dir: str, op_name: str, body: dict, payload: dict,
         ev["patch_id"] = pid
     if isinstance(payload.get("pinned"), bool):
         ev["pinned"] = payload["pinned"]
-    # A focus build can never become the pinned cubin (rsi-records:studio/kernelscope/docs/FOCUS_STUDY.md), so
+    # A focus build can never become the pinned cubin, so
     # the node says so durably.
     foc = payload.get("focus")
     if isinstance(foc, dict) and foc.get("applied") is True:

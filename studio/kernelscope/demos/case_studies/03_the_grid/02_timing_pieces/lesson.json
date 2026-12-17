@@ -1,0 +1,916 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Timing one stage and one barrier inside a kernel",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "__mark__ stage marks",
+    "ktime_marks (where each mark landed)",
+    "ktime default capture with register_mode",
+    "ktime capture_mode probe",
+    "ktime_query SQL (mark_ticks, mark_intervals, points)",
+    "run {bench, sol} and same_as across kernels",
+    "bench_pair: one dispatch, outputs \"same\", and the no-call when the work differs",
+    "plan cooperative = true and grid = \"num_sms\"",
+    "sass_range opcode counts",
+    "h5_diff within atol",
+    "launch refusals: a plain launch, too many CTAs"
+  ],
+  "hardware": [
+    "int8 weight streaming (LDG.E.128) and I2F dequantization",
+    "bandwidth-bound GEMV: per-warp shares are not a bill",
+    "cooperative launch (co-resident CTAs) and grid.sync()",
+    "global atomics and fences (ATOM.E.ADD.STRONG.GPU, MEMBAR.ALL.GPU, CCTL.IVALL)",
+    "COOPERATIVE_LAUNCH_TOO_LARGE",
+    "one-pass variance and the shift that keeps it accurate"
+  ],
+  "steps": [
+    {
+      "id": "gemv_check",
+      "what": "the fused GEMV at the check shape against float64 on the host",
+      "tool": "run",
+      "args": {
+        "function": "swiglu_gemv",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "gemv_marks",
+      "what": "where each __mark__ landed in the SASS, and why one did not",
+      "tool": "ktime_marks",
+      "args": {
+        "function": "swiglu_gemv"
+      },
+      "expect": [
+        {
+          "at": "/marks/0/name",
+          "equals": "stage_x"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/counts",
+          "/marks"
+        ]
+      }
+    },
+    {
+      "id": "gemv_detailed",
+      "what": "the default capture at decode: every warp of the real kernel stamped at the placed marks, with leave to add registers",
+      "tool": "ktime",
+      "args": {
+        "function": "swiglu_gemv",
+        "shape": "decode",
+        "points": {
+          "marks": true,
+          "kinds": [
+            "entry",
+            "exit"
+          ]
+        },
+        "register_mode": "lower-occupancy",
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/warps",
+          "equals": 11008
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/overhead",
+          "/brief/warp_lifetime_median_cy",
+          "/summary/key_metrics/marks_timed",
+          "/summary/key_metrics/marks"
+        ]
+      }
+    },
+    {
+      "id": "gemv_detailed_stages",
+      "what": "each stage's median cycles and share of all warps' lives, from the default capture",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "gemv_detailed",
+          "at": "/run_id"
+        },
+        "sql": "WITH t AS (SELECT warp, name, at FROM mark_ticks WHERE kind = 'mark' AND home = 1 UNION ALL SELECT warp, '(entry)', 0 FROM warps UNION ALL SELECT warp, '(exit)', cy FROM warps), s AS (SELECT warp, name, at, lead(at) OVER (PARTITION BY warp ORDER BY at, name = '(exit)') AS nxt FROM t) SELECT name AS stage_from, count(*) AS warps, median(nxt - at) AS med_cy, round(100.0 * sum(nxt - at) / (SELECT sum(cy) FROM warps), 1) AS pct_of_life FROM s WHERE nxt IS NOT NULL GROUP BY name ORDER BY median(at)"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gemv_probe",
+      "what": "the probe capture at decode: the source rebuilt with every __mark__ as a stamp, all 11008 warps",
+      "tool": "ktime",
+      "args": {
+        "function": "swiglu_gemv",
+        "shape": "decode",
+        "capture_mode": "probe",
+        "probe": {
+          "ctas": 1376,
+          "warps_per_cta": 8,
+          "events": 8
+        },
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/marks_timed",
+          "equals": 4
+        },
+        {
+          "at": "/ktime/probe/capped_warps",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/overhead",
+          "/summary/key_metrics/marks_timed",
+          "/ktime/probe/events",
+          "/ktime/probe/warps_per_cta",
+          "/ktime/probe/ctas",
+          "/ktime/probe/capped_warps"
+        ]
+      }
+    },
+    {
+      "id": "gemv_probe_stages",
+      "what": "each stage's median cycles and share of all warps' lives, from the probe capture",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "gemv_probe",
+          "at": "/run_id"
+        },
+        "sql": "WITH t AS (SELECT warp, name, at FROM mark_ticks WHERE kind = 'mark' AND home = 1 UNION ALL SELECT warp, '(entry)', 0 FROM warps UNION ALL SELECT warp, '(exit)', cy FROM warps), s AS (SELECT warp, name, at, lead(at) OVER (PARTITION BY warp ORDER BY at, name = '(exit)') AS nxt FROM t) SELECT name AS stage_from, count(*) AS warps, median(nxt - at) AS med_cy, round(100.0 * sum(nxt - at) / (SELECT sum(cy) FROM warps), 1) AS pct_of_life FROM s WHERE nxt IS NOT NULL GROUP BY name ORDER BY median(at)"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gemv_decode",
+      "what": "the kernel at decode, timed, with sol over its 90 MB",
+      "tool": "run",
+      "args": {
+        "function": "swiglu_gemv",
+        "shape": "decode",
+        "bench": true,
+        "sol": {
+          "bytes": 90177536
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "early_decode",
+      "what": "the scales loaded first, at decode: the same outputs bit for bit, timed",
+      "tool": "run",
+      "args": {
+        "function": "swiglu_gemv_early",
+        "shape": "decode",
+        "bench": true,
+        "sol": {
+          "bytes": 90177536
+        },
+        "detail": "standard",
+        "same_as": {
+          "$from": "gemv_decode",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as/state",
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "early_pair",
+      "what": "the early scale loads against the original at decode in one dispatch on one board, the early kernel's h held to the original's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "swiglu_gemv",
+          "shape": "decode"
+        },
+        "b": {
+          "function": "swiglu_gemv_early",
+          "shape": "decode"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "early_probe",
+      "what": "the probe capture of the early-scales kernel, all 11008 warps",
+      "tool": "ktime",
+      "args": {
+        "function": "swiglu_gemv_early",
+        "shape": "decode",
+        "capture_mode": "probe",
+        "probe": {
+          "ctas": 1376,
+          "warps_per_cta": 8,
+          "events": 8
+        },
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/marks_timed",
+          "equals": 4
+        },
+        {
+          "at": "/ktime/probe/capped_warps",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/overhead",
+          "/summary/key_metrics/marks_timed",
+          "/ktime/probe/events",
+          "/ktime/probe/warps_per_cta",
+          "/ktime/probe/ctas",
+          "/ktime/probe/capped_warps"
+        ]
+      }
+    },
+    {
+      "id": "early_probe_stages",
+      "what": "its stages: the epilogue shrinks, the dot stage grows",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "early_probe",
+          "at": "/run_id"
+        },
+        "sql": "WITH t AS (SELECT warp, name, at FROM mark_ticks WHERE kind = 'mark' AND home = 1 UNION ALL SELECT warp, '(entry)', 0 FROM warps UNION ALL SELECT warp, '(exit)', cy FROM warps), s AS (SELECT warp, name, at, lead(at) OVER (PARTITION BY warp ORDER BY at, name = '(exit)') AS nxt FROM t) SELECT name AS stage_from, count(*) AS warps, median(nxt - at) AS med_cy, round(100.0 * sum(nxt - at) / (SELECT sum(cy) FROM warps), 1) AS pct_of_life FROM s WHERE nxt IS NOT NULL GROUP BY name ORDER BY median(at)"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bnc_opcodes",
+      "what": "bn_per_channel by opcode: CTA reductions (shuffles, BAR.SYNC), no grid barrier",
+      "tool": "sass_range",
+      "args": {
+        "function": "bn_per_channel",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/SHFL.BFLY",
+          "min": 10
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bnc_check",
+      "what": "bn_per_channel at the check shape (0.5 MB), timed; its outputs are the reference for bn_grid_sync",
+      "tool": "run",
+      "args": {
+        "function": "bn_per_channel",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters"
+        ]
+      }
+    },
+    {
+      "id": "bnc_big",
+      "what": "bn_per_channel at the big shape (25.7 MB), timed",
+      "tool": "run",
+      "args": {
+        "function": "bn_per_channel",
+        "shape": "big",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters"
+        ]
+      }
+    },
+    {
+      "id": "bns_opcodes",
+      "what": "bn_grid_sync by opcode: grid.sync() is one atomic, one strong load in a poll loop, one fence, one L1 invalidate and a trap",
+      "tool": "sass_range",
+      "args": {
+        "function": "bn_grid_sync",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/ATOM.E.ADD.STRONG.GPU",
+          "equals": 1
+        },
+        {
+          "at": "/opcodes/LD.E.STRONG.GPU",
+          "equals": 1
+        },
+        {
+          "at": "/opcodes/MEMBAR.ALL.GPU",
+          "equals": 1
+        },
+        {
+          "at": "/opcodes/BPT.TRAP",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bns_marks",
+      "what": "where the two marks around grid.sync() landed",
+      "tool": "ktime_marks",
+      "args": {
+        "function": "bn_grid_sync"
+      },
+      "expect": [
+        {
+          "at": "/marks/0/name",
+          "equals": "grid_sync"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/counts",
+          "/marks"
+        ]
+      }
+    },
+    {
+      "id": "bns_check",
+      "what": "bn_grid_sync at the check shape, a cooperative launch, timed",
+      "tool": "run",
+      "args": {
+        "function": "bn_grid_sync",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters",
+          "/launch/grid"
+        ]
+      }
+    },
+    {
+      "id": "bns_diff",
+      "what": "h5_diff at the check shape: the one-pass, shifted statistics against the two-pass ones, within 1e-4",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "bns_check",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "bnc_check",
+          "at": "/h5_path"
+        },
+        "atol": 0.0001,
+        "rtol": 0,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        },
+        {
+          "at": "/n",
+          "equals": 131072
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/exact",
+          "/max_abs",
+          "/max_rel",
+          "/worst"
+        ]
+      }
+    },
+    {
+      "id": "bn_check_pair",
+      "what": "the grid barrier against one CTA per channel at the check shape in one dispatch, 32 chained launches a sample from a warm L2; no call (INCONCLUSIVE), because bn_grid_sync's scratch buffer part makes the work differ and neither plan has [expected]",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "bn_per_channel"
+        },
+        "b": {
+          "function": "bn_grid_sync"
+        },
+        "outputs": "each",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 32
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/why_codes",
+          "equals": [
+            "pair_outputs_unchecked",
+            "pair_work_differs"
+          ]
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/why_code",
+          "/timing/why_codes",
+          "/timing/why",
+          "/timing/launch_differs"
+        ]
+      }
+    },
+    {
+      "id": "bns_big",
+      "what": "bn_grid_sync at the big shape, timed",
+      "tool": "run",
+      "args": {
+        "function": "bn_grid_sync",
+        "shape": "big",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/iters"
+        ]
+      }
+    },
+    {
+      "id": "bns_big_diff",
+      "what": "h5_diff at the big shape, over the first 131,072 outputs",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "bns_big",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "bnc_big",
+          "at": "/h5_path"
+        },
+        "atol": 0.0001,
+        "rtol": 0,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/exact",
+          "/max_abs",
+          "/max_rel",
+          "/worst"
+        ]
+      }
+    },
+    {
+      "id": "bn_big_pair",
+      "what": "the same pair at the big shape (P 100,352), timed as the plans time it; no call, for the same reasons",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "bn_per_channel",
+          "shape": "big"
+        },
+        "b": {
+          "function": "bn_grid_sync",
+          "shape": "big"
+        },
+        "outputs": "each",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/why_codes",
+          "equals": [
+            "pair_outputs_unchecked",
+            "pair_work_differs"
+          ]
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/why_code",
+          "/timing/why_codes",
+          "/timing/why",
+          "/timing/launch_differs"
+        ]
+      }
+    },
+    {
+      "id": "bns_ktime",
+      "what": "the default capture at the check shape: every warp, its waits, and the two marks",
+      "tool": "ktime",
+      "args": {
+        "function": "bn_grid_sync",
+        "points": {
+          "marks": true
+        },
+        "register_mode": "lower-occupancy",
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/marks_timed",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/overhead",
+          "/brief/warp_lifetime_median_cy",
+          "/summary/key_metrics/marks_timed",
+          "/summary/key_metrics/marks"
+        ]
+      }
+    },
+    {
+      "id": "bns_barrier",
+      "what": "the cycles from the grid_sync mark to the phase2 mark: each warp's time in grid.sync()",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "bns_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT i.from_mark, i.to_mark, i.n, i.min, i.med, i.max, (SELECT median(cy) FROM warps) AS warp_life_med, (SELECT round(us(max(t_entry)), 2) FROM warps) AS last_entry_us FROM mark_intervals i"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bns_barrier_points",
+      "what": "the measured waits between the two marks: the barrier's parts",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "bns_ktime",
+          "at": "/run_id"
+        },
+        "sql": "SELECT p.row, p.kind, p.text, p.n, p.med, p.max FROM points p WHERE p.row >= (SELECT row FROM marks WHERE name = 'grid_sync') AND p.row < (SELECT row FROM marks WHERE name = 'phase2') AND p.med IS NOT NULL ORDER BY p.row"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bns_ktime_big",
+      "what": "the same capture at the big shape",
+      "tool": "ktime",
+      "args": {
+        "function": "bn_grid_sync",
+        "shape": "big",
+        "points": {
+          "marks": true
+        },
+        "register_mode": "lower-occupancy",
+        "summary_only": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/marks_timed",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/coverage",
+          "/brief/overhead",
+          "/brief/warp_lifetime_median_cy",
+          "/summary/key_metrics/marks_timed",
+          "/summary/key_metrics/marks"
+        ]
+      }
+    },
+    {
+      "id": "bns_barrier_big",
+      "what": "the time in grid.sync() at the big shape",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "bns_ktime_big",
+          "at": "/run_id"
+        },
+        "sql": "SELECT i.from_mark, i.to_mark, i.n, i.min, i.med, i.max, (SELECT median(cy) FROM warps) AS warp_life_med, (SELECT round(us(max(t_entry)), 2) FROM warps) AS last_entry_us FROM mark_intervals i"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bns_plain",
+      "what": "an ordinary launch (cooperative false): the kernel reaches its trap",
+      "tool": "run",
+      "args": {
+        "function": "bn_grid_sync",
+        "cooperative": false,
+        "detail": "standard"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "bns_too_many",
+      "what": "7 CTAs per SM cannot all be resident at once: the driver refuses the cooperative launch",
+      "tool": "run",
+      "args": {
+        "function": "bn_grid_sync",
+        "grid": "7*num_sms",
+        "detail": "standard"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "bns_shift_ref",
+      "what": "bn_per_channel with a large mean (shape shifted)",
+      "tool": "run",
+      "args": {
+        "function": "bn_per_channel",
+        "shape": "shifted",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "bns_shift",
+      "what": "bn_grid_sync with a large mean (shape shifted)",
+      "tool": "run",
+      "args": {
+        "function": "bn_grid_sync",
+        "shape": "shifted",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch_plan/shape",
+          "/outcome/state"
+        ]
+      }
+    },
+    {
+      "id": "bns_shift_diff",
+      "what": "h5_diff at the shifted shape: the shift keeps the one-pass variance within 1e-4",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "bns_shift",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "bns_shift_ref",
+          "at": "/h5_path"
+        },
+        "atol": 0.0001,
+        "rtol": 0,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/exact",
+          "/max_abs",
+          "/max_rel",
+          "/worst"
+        ]
+      }
+    }
+  ]
+}

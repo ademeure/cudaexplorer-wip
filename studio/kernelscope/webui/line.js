@@ -32,7 +32,7 @@
   // ------------------------------------------------------------------ a seat lost under an open page
   // Only a 503's body is read, from a clone made before its caller has the reply (a caller may read the body at once),
   // and the caller gets the reply as it came. A demo's reply would otherwise turn the open page into the preview with no
-  // line (round two). On the line's own page a 503 in_line is a read the demo does not hold, and stays
+  // line. On the line's own page a 503 in_line is a read the demo does not hold, and stays
   // its caller's.
   let reloading = false;
   const reload = () => { if (!reloading) { reloading = true; location.reload(); } };
@@ -103,7 +103,7 @@
   // One ask of the door, around the preview's net (KSession.raw), which stops every POST: the answer, or null when the
   // session ended. A session that ended is the door's 401, or behind a gateway with its own login the
   // gateway's 403 that names it (X-Gw-Backend-Status), and a suspended account is the door's 403 that says so, which
-  // comes back as the state "suspended" with the door's sentence (round two). Anything else but a good
+  // comes back as the state "suspended" with the door's sentence. Anything else but a good
   // answer throws.
   async function askDoor(press) {
     const send = window.KSession && KSession.raw ? KSession.raw : window.fetch.bind(window);
@@ -158,7 +158,7 @@
     lost = false;
     keepPresence(j);
     // seated: the page loads the workspace, but a hidden tab only once it is shown, because its load would count as
-    // the person's doing and keep a seat they took by a poll from whoever comes next (round two)
+    // the person's doing and keep a seat they took by a poll from whoever comes next
     if (j.state === "seated") { if (document.hidden) next(HIDDEN_S); else reload(); return; }
     const changed = !last || kind(last) !== kind(j);
     last = j;
@@ -252,8 +252,7 @@
     }
     if (!dlg) build();
     paint();
-    // A Welcome that opened after the box lies over it: the line's news comes first, so the box goes on top again
-    // (round two).
+    // A Welcome that opened after the box lies over it: the line's news comes first, so the box goes on top again.
     if (dlg.open && !(W && W.isOpen && W.isOpen())) return;
     if (dlg.open) dlg.close();
     if (window.KChrome && KChrome.closeAll) KChrome.closeAll(true);

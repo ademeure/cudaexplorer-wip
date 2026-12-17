@@ -67,7 +67,7 @@ from .names import path_size_error
 
 CODE = "include_escapes"
 _ESCAPES = "is absolute or escapes the posted source tree"
-# The fix that worked for a kernel agent (kernel-lab 002-prims) whose source said
+# The fix that worked for a kernel agent in a study whose source said
 # #include "../src/mk/tma.cuh": post the header inside the build and name it from a search dir.
 # Every caller (propose_version, project saves, a project's side compiles) searches the tree root
 # when it records no include dirs, so the root-relative spelling holds for all of them; only a

@@ -131,3 +131,56 @@ def test_a_second_launcher_keeps_the_first_ones_client_files(tmp_path, monkeypat
             worker_access.session_folder(8764, tmp_path / "data", second)
         assert (folder / "cudaexplorer.json").exists()
     assert not folder.exists()
+
+
+def test_a_macs_launch_key_reaches_the_studio_in_its_own_header(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import worker_access
+    from scripts.clients import LaunchKey, session
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    folder = tmp_path / "session"
+    folder.mkdir(mode=0o700)
+    record = worker_access.studio_session(8764, folder, worker=None, provider=None, launch_key="K" * 43)
+    clients, provider = session(record, allow_local=True, allow_agent=True)
+    url, token = clients["studio"]
+    assert (url, provider) == ("http://127.0.0.1:8764/mcp", None) and isinstance(token, LaunchKey)
+    assert cx.auth_headers(token) == {"X-KScope-Launch-Key": "K" * 43} and cx.own_studio(token)
+    # a Linux studio's record carries no key, and its client sends nothing
+    plain = worker_access.studio_session(8765, folder, worker=None, provider=None)
+    assert session(plain, allow_local=True)[0]["studio"][1] is None and cx.auth_headers(None) == {}
+
+
+@pytest.mark.parametrize("key", [None, "K" * 43])
+def test_a_keyed_local_studio_on_a_mac_is_still_told_it_is_a_local_studio(tmp_path, monkeypatch, key):
+    """A Mac's launch key made the token a LaunchKey, which the check for a local studio (token None)
+    missed, so a local CPU studio asked for GPU work was sent to deploy.py instead of told to restart with --gpu or
+    --modal, and a KernelBox call got the hosted wording."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import worker_access
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    folder = tmp_path / "session"
+    folder.mkdir(mode=0o700)
+    record = worker_access.studio_session(8764, folder, worker=None, provider=None, launch_key=key)
+    args = SimpleNamespace(config=record, env=None, kernelbox_only=False, role=None, boundary="modal")
+    with pytest.raises(SystemExit, match="This studio runs on CPUs. Start it with --gpu or --modal"):
+        cx.installation(args)
+    args.boundary, args.role = None, "kbox"
+    with pytest.raises(SystemExit, match="This local studio has no KernelBox server"):
+        cx.installation(args)
+
+
+def test_a_studio_with_a_local_worker_gets_its_own_key_not_the_workers_token(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import worker_access
+    from scripts.clients import session
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    folder = tmp_path / "session"
+    folder.mkdir(mode=0o700)
+    for key in (None, "K" * 43):
+        _, worker, _ = worker_access.local_clients(8766, folder, gpu=True)
+        record = worker_access.studio_session(8764, folder, worker=worker, provider="local", launch_key=key)
+        clients, provider = session(record, allow_local=True)
+        assert provider == "local" and clients["studio"][1] == key and clients["kbox"][1] != key

@@ -1,0 +1,459 @@
+{
+ "arch": "sm_103a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "mxfp8_shfl",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "01_shfl_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "shfl_rows",
+   "what": "the shuffle-tree quantizer by opcode: 5 SHFL.BFLY and 5 FMNMX"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "mxfp8_shfl",
+     "gpu_type": "B300"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "02_shfl_run.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "shfl_run",
+   "what": "a run at the check shape: the digests of q, scale and amax that the other kernels are held to"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "mxfp8_redux",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "03_redux_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "redux_rows",
+   "what": "the redux quantizer by opcode: one CREDUX.MAXABS.F32, no shuffles"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "mxfp8_redux",
+     "gpu_type": "B300",
+     "same_as": "rn_af5ae87cea9e0192b65aceaa"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "04_redux_same_as.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "redux_same_as",
+   "what": "the redux quantizer on the same inputs, held to the shuffle tree's bytes"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "mxfp8_shfl",
+     "gpu_type": "B300",
+     "shape": "big",
+     "sol": {
+      "bytes": 1384120320
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "05_shfl_big.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "shfl_big",
+   "what": "the shuffle tree at shape big (256M values, 1.38 GB moved), timed against the DRAM roof"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "mxfp8_shfl",
+      "plan": "pair"
+     },
+     "b": {
+      "function": "mxfp8_redux",
+      "plan": "pair"
+     },
+     "bench": true,
+     "gpu_type": "B300",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "06_amax_pair.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "amax_pair",
+   "what": "the shuffle tree (a) against redux (b) on the named plan pair (128M values, half of shape big), timed in one dispatch on one B300, b's outputs judged against a's"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "mxfp8_shfl",
+     "gpu_type": "B300",
+     "quick": true,
+     "shape": "big",
+     "summary_only": true,
+     "wait_s": 300,
+     "warps": {
+      "ctas": [
+       400000,
+       404095
+      ]
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "07_shfl_ktime.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "shfl_ktime",
+   "what": "ktime of the shuffle tree at shape big, 4096 CTAs in the middle of the grid"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_a4544972c886d02fe5d8439a",
+     "sql": "SELECT row, text, producer, n, med, p95 FROM points WHERE kind = 'sb_wait' ORDER BY row"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "08_shfl_waits.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "shfl_waits",
+   "what": "every wait the shuffle tree's warps made: the load, then each shuffle round"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "mxfp8_redux",
+     "gpu_type": "B300",
+     "quick": true,
+     "shape": "big",
+     "summary_only": true,
+     "wait_s": 300,
+     "warps": {
+      "ctas": [
+       400000,
+       404095
+      ]
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "09_redux_ktime.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "redux_ktime",
+   "what": "ktime of the redux quantizer, the same CTAs"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_24943442dbd062607e46fc7f",
+     "sql": "SELECT row, text, producer, n, med, p95 FROM points WHERE kind = 'sb_wait' ORDER BY row"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "10_redux_waits.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "redux_waits",
+   "what": "every wait the redux quantizer's warps made"
+  },
+  {
+   "call": {
+    "args": {
+     "block": [
+      32,
+      1,
+      1
+     ],
+     "function": "mxfp8_shfl",
+     "gpu_type": "B300",
+     "grid": [
+      1,
+      1,
+      1
+     ],
+     "quick": true,
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "11_shfl_alone.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "shfl_alone",
+   "what": "ktime of the shuffle tree as one warp alone on the GPU (grid 1, block 32)"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_d0bfa66abf2346fb92958067",
+     "sql": "SELECT row, text, producer, n, med, p95 FROM points WHERE kind = 'sb_wait' ORDER BY row"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "12_shfl_alone_waits.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "shfl_alone_waits",
+   "what": "the same waits with no other warp queueing for the shuffle unit"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "mxfp8_shfl",
+      "plan": "pair"
+     },
+     "b": {
+      "function": "mxfp8_shfl4",
+      "plan": "pair"
+     },
+     "bench": true,
+     "gpu_type": "B300",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "13_four_pair.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "four_pair",
+   "what": "one value a thread (a) against four (b), both shuffle trees on the named plan pair (128M values), in one dispatch"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "mxfp8_shfl4",
+      "plan": "pair"
+     },
+     "b": {
+      "function": "mxfp8_redux4",
+      "plan": "pair"
+     },
+     "bench": true,
+     "gpu_type": "B300",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "14_amax4_pair.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "amax4_pair",
+   "what": "four values a thread: the shuffle tree (a) against redux (b) on the named plan pair (128M values), in one dispatch"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sr_integer",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "15_sri_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "sri_rows",
+   "what": "integer stochastic rounding by opcode: 4 round-to-nearest packs and no .RS convert"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "sr_integer",
+     "gpu_type": "B300"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "16_sri_run.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "sri_run",
+   "what": "the integer version, timed: its errors are the reference bytes"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sr_hw",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "17_srhw_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "srhw_rows",
+   "what": "the hardware version by opcode: 4 F2FP.SATFINITE.BF16.F32.PACK_AB.RS in the unrolled loop"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "sr_hw",
+     "gpu_type": "B300",
+     "same_as": "rn_7db068b3f72677ce549837c9"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "18_srhw_run.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "srhw_run",
+   "what": "the hardware version, timed and held to the integer version's bytes"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "sr_integer"
+     },
+     "b": {
+      "function": "sr_hw"
+     },
+     "bench": true,
+     "gpu_type": "B300",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "19_sr_pair.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "sr_pair",
+   "what": "integer SR (a) against the cvt.rs instruction (b) at lr = 1e-3, in one dispatch, b's errors judged against a's"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_err_rn",
+     "path": "case_studies__05-02_blackwell_numerics_a5d43cf7/runs/rn_0235b9644323b59bee520bed.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "20_rn_stats.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "rn_stats",
+   "what": "h5_stats of err_rn: round-to-nearest's error, lr = 1e-3"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_err_sr",
+     "path": "case_studies__05-02_blackwell_numerics_a5d43cf7/runs/rn_0235b9644323b59bee520bed.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "21_sr_stats.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "sr_stats",
+   "what": "h5_stats of err_sr: stochastic rounding's error, lr = 1e-3"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "sr_hw",
+     "gpu_type": "B300",
+     "plan": "large"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA B300 SXM6 AC",
+   "file": "22_srhw_large.json",
+   "gpu_type": "B300",
+   "recorded": "2026-10-18",
+   "step": "srhw_large",
+   "what": "the named plan large: lr = 1e-2, updates above an ulp"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_err_rn",
+     "path": "case_studies__05-02_blackwell_numerics_a5d43cf7/runs/rn_d46344647c215649e44f0e73.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "23_rn_large_stats.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "rn_large_stats",
+   "what": "h5_stats of err_rn at lr = 1e-2"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_err_sr",
+     "path": "case_studies__05-02_blackwell_numerics_a5d43cf7/runs/rn_d46344647c215649e44f0e73.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "24_sr_large_stats.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "sr_large_stats",
+   "what": "h5_stats of err_sr at lr = 1e-2"
+  }
+ ],
+ "gpu_type": "B300",
+ "lesson": "05-02_blackwell_numerics",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

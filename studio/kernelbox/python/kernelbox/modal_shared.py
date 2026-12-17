@@ -73,7 +73,7 @@ LABEL_SUFFIX_COPY = "KG_INSTALL_KBOX_LABEL_SUFFIX"
 PAGE_RECORD_DICT = "kbox-page-link"
 PAGE_RECORD_KEY = "deployed"
 #: the kernelbox modules that define an App of their own, which a `modal deploy` of them publishes instead of
-#: the router's (remote_cuda's kernelgod-cudatools)
+#: the router's (remote_cuda's cudaexplorer-cudatools)
 OWN_APP_MODULES = ("kernelbox.remote_cuda.app",)
 _ROUTER_FIX = ("set KBOX_ROUTER_LABEL_SUFFIX to the suffix it was deployed with (a hosted install keeps it in "
                "its record and in the kbox-mcp-tokens Secret as KG_INSTALL_KBOX_LABEL_SUFFIX), or unset it for a "
@@ -200,8 +200,7 @@ def _router_host_refusal(env: str, host: str, label: str, source) -> "str | None
     """Why deploying mcp_server under ``label`` would move the live router at ``host``, or None: the host's
     first label compared exactly with the one ``label`` gives (rsi_core.deploy_guard.host_keeps_label, Modal's
     shortened form included, with ``source`` for a host too long to read it from). The region is not compared:
-    no record keeps the router's, and the region a host names need not be the deploy's pin (docs/modal/STUDIO.md,
-    "Web addresses")."""
+    no record keeps the router's, and the region a host names need not be the deploy's pin."""
     from rsi_core import deploy_guard
     if not host:
         return f"Modal names no address for the live router in {env}, so this deploy cannot tell whether it would move it"
@@ -378,7 +377,7 @@ CPU_MAX_CONTAINERS = env_int(
 #: How many Modal GPUs of one type KernelBox runs at once: each GPU class's max_containers, and the
 #: router queue's per-type limit (mcp/gpu_queue, per_type). 1 by default, so a B200 and an H100 may run
 #: side by side but never two B200s, which saves billed GPU time. Change it with
-#: KBOX_MODAL_GPU_MAX_CONTAINERS in ops/mcp/kernelbox.deploy.env.
+#: KBOX_MODAL_GPU_MAX_CONTAINERS in the deploy's environment.
 GPU_MAX_CONTAINERS_DEFAULT = 1
 
 
@@ -1053,6 +1052,8 @@ _REMOTE_SASS_ASM_ROOT = f"{_REMOTE_SOURCE_ROOT}/sass_isa_asm"
 # The ISA oracle (nvdisasm) is pinned apart from the compilers (rsi_core.toolkit.ORACLE_VERSION).
 # cuda_toolchain owns pins and hashes; verify bytes, not banners.
 from kerneltools.cuda_toolchain import (          # noqa: E402
+    CCCL_PIN as _CUDA_CCCL_PIN,
+    CCCL_VERSION as _CUDA_CCCL_VERSION,
     REPLACED_SONAMES as _CUDA_REPLACED_SONAMES,
     package_version as _cuda_package_version,
     TOOLKIT_VERSION as _CUDA_TOOLKIT_VERSION,
@@ -1063,9 +1064,9 @@ from kerneltools.cuda_toolchain import (          # noqa: E402
 
 
 def _oracle_env() -> dict:
-    """KG_ORACLE_BUILD for an image that installs nvdisasm at the deploying process's ORACLE_VERSION,
-    when that process selected one: its containers then name the binary the image holds as the
-    oracle of record. A deploy with no selection gives no key, so its images stay as they were."""
+    """KG_ORACLE_BUILD for an image whose nvdisasm is the deploying process's ORACLE_VERSION, when
+    that process selected one: its containers then name the binary the image holds as the oracle of
+    record. A deploy with no selection gives no key, so its images stay as they were."""
     from rsi_core import toolkit
     return {"KG_ORACLE_BUILD": toolkit.ORACLE_SELECTED} if toolkit.ORACLE_SELECTED else {}
 
@@ -1104,49 +1105,39 @@ def _nvrtc_chroot_env() -> dict[str, str]:
     }
 
 
-def add_cuda_toolkit(image: modal.Image, cuda_home: str = "/usr/local/cuda"
-                      ) -> modal.Image:
-    """Overlay the pinned toolkit onto a CUDA devel base (wheels lack its libcuda stub).
-    --remove-destination: following old soname links would leave new bytes under old names. Only
-    wheel-replaced sonames are removed, and cuda.bindings' own NVRTC wheel is pinned after."""
-    pkgs = " ".join(_cuda_pin_requirements())
-    lib = f"{cuda_home}/lib64"
-    sonames = " ".join(_CUDA_REPLACED_SONAMES)
-    # Keep exactly the versioned files the wheels shipped, drop other
-    # siblings, relink the bare name.
-    relink = (
-        f'cd {lib}/ && for s in {sonames}; do '
-        f'keep=$(cd {_CUDA_WHEEL_ROOT}/lib && ls -1 | grep "^${{s}}\\." || true); '
-        'for f in ${s}.*; do [ -e "$f" ] || continue; '
-        'case " $keep " in *" $f "*) ;; *) rm -f "$f" ;; esac; done; '
-        'first=$(echo "$keep" | head -n1); '
-        '[ -n "$first" ] && ln -sfn "$first" "$s"; done'
-    )
+# The base of the devel GPU and CPU-NVRTC images (KBOX_GPU_BASE=devel, KBOX_CPU_NVRTC_BASE=devel) and of the
+# remote CUDA tools: NVIDIA's CUDA 13.5.0 devel image, which ships the pinned toolkit itself. Its nvcc, ptxas,
+# nvdisasm, cuobjdump and NVRTC are build 13.5.37 (rsi_core.toolkit.VERSION and ORACLE_VERSION), and every file
+# of the pinned wheels is in it byte for byte, except nvcc.profile and libnvrtc.so, the apt build with the same
+# NVRTC codegen fingerprint (measured on Modal, 2026-12-17). A new toolkit is a new tag here. The published
+# images use none of it: they start from SLIM_BASE_REGISTRY and install the wheels.
+CUDA_BASE = "nvidia/cuda:13.5.0-devel-ubuntu24.04"
+
+
+def finish_cuda_base(image: modal.Image, cuda_home: str = "/usr/local/cuda") -> modal.Image:
+    """CUDA_BASE ready for KernelBox: the build fails unless the base's tools are the pins (a deploy
+    under another KBOX_CUDA_TOOLKIT_VERSION or KG_ORACLE_BUILD needs another base), then the NVRTC
+    jail and the environment the base lacks (it sets PATH and LD_LIBRARY_PATH, not CUDA_HOME). A
+    KBOX_CUDA_CCCL_VERSION override is refused, because the base's own CCCL is the one it runs."""
+    from rsi_core import toolkit
+    if _CUDA_CCCL_VERSION != _CUDA_CCCL_PIN:
+        raise ValueError(f"KBOX_CUDA_CCCL_VERSION={_CUDA_CCCL_VERSION}: an image on {CUDA_BASE} runs the base's "
+                         f"own CCCL, the pin {_CUDA_CCCL_PIN}; unset it, or deploy the slim images")
+    pins = {"nvcc": _CUDA_TOOLKIT_VERSION, "ptxas": _CUDA_TOOLKIT_VERSION,
+            "cuobjdump": _CUDA_TOOLKIT_VERSION, "nvdisasm": toolkit.ORACLE_VERSION}
+    checks = []
+    for tool, version in pins.items():
+        banner = ", V" + version.replace(".", r"\.") + "$"     # the banner's last word, exactly
+        checks.append(f"v=$({cuda_home}/bin/{tool} --version) && printf '%s\\n' \"$v\" | grep -qE '{banner}' || "
+                      f"{{ echo '{CUDA_BASE} has no {tool} {version}, the pin' >&2; exit 1; }}")
     return _one_layer(
         image,
-            f"pip install --no-cache-dir --target={_CUDA_WHEEL_TARGET} "
-            f"--extra-index-url {_CUDA_WHEEL_INDEX} {pkgs}",
-            f"cp -a --remove-destination {_CUDA_WHEEL_ROOT}/bin/. {cuda_home}/bin/",
-            f"cp -a --remove-destination {_CUDA_WHEEL_ROOT}/include/. {cuda_home}/include/",
-            f"cp -a --remove-destination {_CUDA_WHEEL_ROOT}/nvvm/. {cuda_home}/nvvm/",
-            f"cp -a --remove-destination {_CUDA_WHEEL_ROOT}/lib/. {lib}/",
-            f"[ -e {_CUDA_WHEEL_ROOT}/lib/libnvvm.so.4 ] && "
-            f"cp -a --remove-destination {_CUDA_WHEEL_ROOT}/lib/libnvvm.so.4 "
-            f"{cuda_home}/nvvm/lib64/ || true",
-            relink,
-            # The wheel's nvcc.profile links from $(TOP)/lib: without this link a plain
-            # nvcc build finds no -lcudadevrt.
-            f"[ -e {cuda_home}/lib ] || ln -s lib64 {cuda_home}/lib",
-            "ldconfig",
-            f"rm -rf {_CUDA_WHEEL_TARGET}",
+            *checks,
             *_nvrtc_chroot_commands(cuda_home),
         {"CUDA_HOME": cuda_home,
               "NVDISASM": f"{cuda_home}/bin/nvdisasm", **_oracle_env(),
               **_nvrtc_chroot_env()})
 
-
-# The default GPU and CPU-NVRTC images' base (``KBOX_CUDA_BASE_IMAGE`` overrides).
-CUDA_BASE_DEFAULT = "nvidia/cuda:13.3.0-devel-ubuntu24.04"
 
 # Per image, the switches that choose its base, with defaults. A release record carries the values
 # it was built with; a pull with other values builds instead.
@@ -1206,7 +1197,7 @@ def image_bases(label: str, environ=None) -> dict:
     elif switches.get(BASE_SELECTOR.get(label, "")) == "slim":
         base = SLIM_BASE_REGISTRY
     else:
-        base = (env.get("KBOX_CUDA_BASE_IMAGE") or "").strip() or CUDA_BASE_DEFAULT
+        base = CUDA_BASE
     return {"base": base, "switches": switches}
 
 
@@ -1568,7 +1559,7 @@ def identity_bake_command(out: str) -> str:
     the same identity. Without it each container hashed ~400-500 MB (~3-4 s of its first verdict).
 
     Loud, not fatal: an unbaked image computes the identity at run time. The failure line starts
-    ``identity_bake: FAILED`` (ops/mcp/MODAL_DEPLOY.md greps it)."""
+    ``identity_bake: FAILED``, which a deploy can look for."""
     return ('d=$(mktemp -d) && XDG_CACHE_HOME="$d" python -B -m kernelbox.sassedit.identity_bake '
             f'{out}; rc=$?; rm -rf "$d"; [ $rc -eq 0 ] || echo "identity_bake: FAILED (rc $rc; '
             "paid at run time instead: each container's first verdict hashes the trees, ~3-4 s)\"; "
@@ -2052,7 +2043,7 @@ def _add_cuda_compat(image: modal.Image) -> modal.Image:
     imports a localized handle, and the compatibility package brings it to the Modal fleet's older
     kernel drivers. The 13.5 one (620.70.06) also fills the locality table that PTX 9.5's
     %locality_domain_id reads, over Modal's 610 kernel driver, where 13.4's (615.71.10) left it
-    all zero (t10.md at tag archive-tier1-20261129); the entrypoint, staged with the KernelBox sources (_add_kernelbox_gpu_runtime), picks
+    all zero; the entrypoint, staged with the KernelBox sources (_add_kernelbox_gpu_runtime), picks
     it per container. The bypass keeps every process out of a host MPS server, which would change
     SM allocation and fault isolation."""
     return _one_layer(

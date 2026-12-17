@@ -1,0 +1,53 @@
+# B patched: the block's rows with their registers (R8 is the grown one) and control spans
+# sass_textedit {"ctrl": {"spans": true}, "dump_only": true, "function": "sigmoid_sass"}
+# recorded 2026-11-28 (sm_120a build)
+
+[0x0] {S1 W- R- B-} LDC R1, c[0x0][0x37c];
+[0x10] {S7 W0 R- B-} S2R R0, SR_TID.X;
+[0x20] {S1 W0 R- B-} S2UR UR4, SR_CTAID.X;
+[0x30] {S7 W1 R- B-} LDCU UR5, c[0x0][0x390];
+[0x40] {S2 W0 R- B-} LDC R5, c[0x0][0x360];
+[0x50] {S5 Y W- R- B0} IMAD R5, R5, UR4, R0;
+[0x60] {S13 Y W- R- B1} ISETP.GE.AND P0, PT, R5, UR5, PT;
+[0x70] {S5 W- R- B-} @P0 EXIT;
+[0x80] {S1 W0 R- B-} LDC.64 R2, c[0x0][0x380];
+[0x90] {S1 W1 R- B-} LDCU.64 UR6, c[0x0][0x358];
+[0xa0] {S6 Y W- R- B0} IMAD.WIDE R2, R5, 0x4, R2;
+[0xb0] {S2 W5 R0 B1} LDG.E.CONSTANT R2, desc[UR6][R2.64];
+[0xc0] {S5 Y W- R- B5} FMUL R0, R2, -1.4426950216293334961;
+[0xd0] {S5 Y W- R- B-} FMNMX R0, R0, -126, !PT;
+[0xe0] {S5 Y W- R- B-} FMNMX R0, R0, 126, PT;
+[0xf0] {S2 W0 R- B0} FRND R3, R0;
+[0x100] {S4 Y W- R- B0} FADD R0, R0, -R3;
+[0x110] {S1 W- R- B-} FMUL R2, R0, R0;
+[0x120] {S5 Y W- R- B-} MOV R4, 0x3f317214;
+[0x130] {S1 W- R- B-} FFMA R4, R0, R4, 1.0000001192092895508;
+[0x140] {S5 Y W- R- B-} MOV R6, 0x3d635bc1;
+[0x150] {S1 W- R- B-} FFMA R6, R0, R6, 0.24022121727466583252;
+[0x160] {S5 Y W- R- B-} MOV R8, 0x3aade491;
+[0x170] {S4 Y W- R- B-} FFMA R8, R0, R8, 0.009675459936261177063;
+[0x180] {S4 Y W- R- B-} FFMA R8, R8, R2, R6;
+[0x190] {S3 Y W- R- B-} FFMA R4, R8, R2, R4;
+[0x1a0] {S2 W0 R- B-} F2I.TRUNC.NTZ R3, R3;
+[0x1b0] {S4 Y W- R- B0} SHF.L.U32 R3, R3, 0x17, RZ;
+[0x1c0] {S5 Y W- R- B-} IADD3 R4, PT, PT, R4, R3, RZ;
+[0x1d0] {S4 Y W- R- B-} FADD R4, R4, 1;
+[0x1e0] {S1 W0 R- B-} MUFU.RCP R7, R4;
+[0x1f0] {S2 W1 R- B-} LDC.64 R2, c[0x0][0x388];
+[0x200] {S5 Y W- R- B1} IMAD.WIDE R2, R5, 0x4, R2;
+[0x210] {S1 W- R- B0} STG.E desc[UR6][R2.64], R7;
+[0x220] {S5 W- R- B-} EXIT;
+L_0230:
+[0x230] {S0 Y W- R- B-} BRA L_0230;
+[0x240] {S0 Y W- R- B-} NOP;
+[0x250] {S0 Y W- R- B-} NOP;
+[0x260] {S0 Y W- R- B-} NOP;
+[0x270] {S0 Y W- R- B-} NOP;
+[0x280] {S0 Y W- R- B-} NOP;
+[0x290] {S0 Y W- R- B-} NOP;
+[0x2a0] {S0 Y W- R- B-} NOP;
+[0x2b0] {S0 Y W- R- B-} NOP;
+[0x2c0] {S0 Y W- R- B-} NOP;
+[0x2d0] {S0 Y W- R- B-} NOP;
+[0x2e0] {S0 Y W- R- B-} NOP;
+[0x2f0] {S0 Y W- R- B-} NOP;

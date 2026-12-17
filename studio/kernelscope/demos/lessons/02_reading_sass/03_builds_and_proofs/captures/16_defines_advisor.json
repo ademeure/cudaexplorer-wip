@@ -1,0 +1,52 @@
+{
+ "call": {
+  "args": {
+   "trace": false
+  },
+  "tool": "compile_advisor"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/advisor": "Trace file loading is complete\n***********************************************\nStart expensive template advisor\nNo advice.\n***********************************************\nStart expensive headers advisor\nTop header files by include processing time:\n [0.21s]: (1 times in 1 files) /usr/local/cuda/bin/../targets/x86_64-linux/include/cuda_runtime.h\n    Processing this header itself takes 0.00s (1.34%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/crt/common_functions.h (1x) taking 0.11s (55.22%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/crt/device_functions.h (1x) taking 0.05s (25.01%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/channel_descriptor.h (1x) taking 0.02s (10.82%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/builtin_types.h (1x) taking 0.01s (4.83%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/vector_functions.h (1x) taking 0.00s (2.28%)\n    includes /usr/include/c++/15/utility (1x) taking 0.00s (0.25%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/driver_functions.h (1x) taking 0.00s (0.14%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/library_types.h (1x) taking 0.00s (0.06%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/crt/host_config.h (1x) taking 0.00s (0.03%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/device_launch_parameters.h (1x) taking 0.00s (0.01%)\n    includes /usr/local/cuda/bin/../targets/x86_64-linux/include/crt/host_defines.h (1x) taking 0.00s (0.00%)\n***********************************************\nStart compile time breakdown advisor\n1 source files analyzed:\n  Gross total compile time: 0.52s\n    Gross total host compile time: 0.00s\n    Gross total device compile time: 0.52s (frontend: 0.44s, NVVM: 0.03s, ptxas: 0.04s, linker: 0.00s)\nTop source files by compile time:\n<path>\n    compiled with target architectures: compute_89, threads: 1, split compile: disabled\n    Total compile time: net 0.52s, gross 0.52s\n    Host compile time: 0.00s    Device compile time: 0.52s (frontend: 0.44s, NVVM: 0.03s, ptxas: 0.04s, linker: 0.00s)\n***********************************************\nStart parallelizable compilation advisor\n***********************************************\nStart split compile advisor\nNo advice.\n",
+  "/nvcc_argv": [
+   "-arch=sm_89",
+   "-O3",
+   "-I",
+   "<path>",
+   "-Xptxas",
+   "-O3",
+   "-lineinfo",
+   "-cubin",
+   "<path>",
+   "-o",
+   "<path>",
+   "--fdevice-time-trace",
+   "<path>",
+   "--time",
+   "<path>"
+  ],
+  "/phases": [
+   {
+    "ms": 147.8,
+    "tool": "gcc (preprocessing 1)"
+   },
+   {
+    "ms": 380.2,
+    "tool": "cicc"
+   },
+   {
+    "ms": 91.7,
+    "tool": "ptxas"
+   },
+   {
+    "ms": 0.8,
+    "tool": "nvcc (driver)"
+   }
+  ],
+  "/trace_bytes": 255557
+ },
+ "step": "defines_advisor",
+ "what": "compile_advisor on this file: nvcc's phases and ctadvisor's report"
+}

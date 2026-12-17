@@ -1,0 +1,48 @@
+{
+ "call": {
+  "args": {
+   "bench": true,
+   "gpu_type": "L4",
+   "id": "lessons",
+   "program": "sum_chain"
+  },
+  "tool": "project_run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/buffers": [
+   {
+    "digest": "75225e6b7ac70555",
+    "name": "x",
+    "nbytes": 67108864,
+    "sha256": "75225e6b7ac70555db7318a760ddd4f2617a768b217d5074c8673cfa93eaee22"
+   },
+   {
+    "digest": "046d414010a6fe84",
+    "expected": "046d414010a6fe8410c59a2256eb1671c7ff35a3e3861e98848e61590d04d472",
+    "match": true,
+    "name": "partial",
+    "nbytes": 1024,
+    "sha256": "046d414010a6fe8410c59a2256eb1671c7ff35a3e3861e98848e61590d04d472"
+   },
+   {
+    "digest": "9ae4d12a1f26f695",
+    "expected": "9ae4d12a1f26f695e62831c8041aaec71c8b03f79424f19436811ef61e6e0293",
+    "match": true,
+    "name": "total",
+    "nbytes": 4,
+    "sha256": "9ae4d12a1f26f695e62831c8041aaec71c8b03f79424f19436811ef61e6e0293"
+   }
+  ],
+  "/note": "judged on the end state only: each buffer's sha256 after the last step",
+  "/schedule": "verified",
+  "/timing/chain/median_us": 271.36000990867615,
+  "/timing/chain/verify/ok": true,
+  "/timing/note": "the whole chain per launch: KernelBox times the chain as one launch and gives no per-step time. One step's time on the chain's real inputs: the difference of two programs that end one step apart. project_run {id, plan: {project, program, step}, bench: true} times one step alone, but it starts from each buffer's declared fill, not from what earlier steps write, so a step that reads an earlier step's output sees that fill (often zeros)",
+  "/verdict": "pass"
+ },
+ "step": "prog_chain",
+ "what": "run the chain, timed: the end state of every buffer, judged by the program's [expected] sha256s"
+}

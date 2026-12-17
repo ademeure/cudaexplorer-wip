@@ -42,6 +42,17 @@ def test_a_sealed_image_looks_once(monkeypatch, looked):
     assert looked == {"identity": 2, "stale": 2}
 
 
+def test_a_capture_after_a_lookup_still_asks_whether_the_process_may_vouch(monkeypatch, looked):
+    """A lookup held the identity without the process check, and every later capture returned it,
+    so a refusal (here an undeclared knob, as once cost a release its starters) never stopped a record."""
+    why = "a loaded module reads knobs env.tsv does not declare: X"
+    monkeypatch.setenv("KBOX_IDENTITY_WATCH", "sealed")
+    monkeypatch.setattr(identity, "_stale_process_now", lambda: why)
+    assert identity.identity() is not None                  # a lookup holds it
+    assert identity.identity(capture=True) is None and identity.last_refusal() == why
+    assert identity.identity() is not None                  # a lookup still reads it
+
+
 def test_elsewhere_every_use_looks_again(monkeypatch, looked):
     monkeypatch.delenv("KBOX_IDENTITY_WATCH", raising=False)
     identity.identity(), identity.identity(), identity._stale_process(), identity._stale_process()

@@ -1,0 +1,64 @@
+# ffma_chain's patched loop with its control words
+# sass_textedit {"ctrl": {"spans": true}, "dump_only": true, "function": "ffma_chain"}
+# recorded 2026-10-16 (sm_89 build)
+
+[0x0] {S2 W- R- B-} IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28];
+[0x10] {S5 Y W- R- B-} ULDC.64 UR4, c[0x0][0x118];
+[0x20] {S2 W- R- B-} MOV R3, 0x3f800000;
+[0x30] {S2 W- R- B-} MOV R2, RZ;
+[0x40] {S1 W- R- B-} MOV R4, 0x400;
+[0x50] {S3 Y W- R- B-} CS2R R6, SR_CLOCKLO;
+L_0060:
+[0x60] {S4 Y W- R- B-} IADD3 R4, R4, -0x1, RZ;
+[0x70] {S1 W- R- B-} ISETP.NE.AND P0, PT, R4, RZ, PT;
+[0x80] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0x90] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0xa0] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0xb0] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0xc0] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0xd0] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0xe0] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0xf0] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0x100] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0x110] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0x120] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0x130] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0x140] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0x150] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0x160] {S4 Y W- R- B-} FFMA R2, R2, R3, R3;
+[0x170] {S1 W- R- B-} FFMA R2, R2, R3, R3;
+[0x180] {S6 W- R- B-} @P0 BRA L_0060;
+[0x190] {S6 Y W- R- B-} CS2R R10, SR_CLOCKLO;
+[0x1a0] {S2 W- R- B-} IADD3 R5, R10, -R6, RZ;
+[0x1b0] {S3 Y W- R- B-} MOV R0, R2;
+[0x1c0] {S1 W1 R- B-} S2R R2, SR_CTAID.X;
+[0x1d0] {S1 W- R- B-} FSETP.NEU.AND P0, PT, R0, 16384, PT;
+[0x1e0] {S2 W- R- B-} IMAD.MOV.U32 R7, RZ, RZ, 0x4;
+[0x1f0] {S2 W1 R- B-} S2R R3, SR_TID.X;
+[0x200] {S4 Y W- R- B1} IMAD R2, R2, c[0x0][0x0], R3;
+[0x210] {S5 Y W- R- B-} IMAD.WIDE.U32 R2, R2, R7, c[0x0][0x160];
+[0x220] {S1 W- R1 B-} STG.E [R2.64], R5;
+[0x230] {S5 W- R- B-} @!P0 EXIT;
+[0x240] {S1 W0 R- B0} S2R R0, SR_LANEID;
+[0x250] {S1 W- R- B-} VOTEU.ANY UR6, UPT, PT;
+[0x260] {S1 W- R- B1} MOV R2, c[0x0][0x168];
+[0x270] {S1 W- R- B-} UFLO.U32 UR7, UR6;
+[0x280] {S1 W1 R- B-} POPC R5, UR6;
+[0x290] {S4 Y W- R- B-} IMAD.MOV.U32 R3, RZ, RZ, c[0x0][0x16c];
+[0x2a0] {S13 Y W- R- B0} ISETP.EQ.U32.AND P0, PT, R0, UR7, PT;
+[0x2b0] {S1 W- R- B1} @P0 RED.E.ADD.STRONG.GPU [R2.64], R5;
+[0x2c0] {S5 W- R- B-} EXIT;
+L_02d0:
+[0x2d0] {S0 Y W- R- B-} BRA L_02d0;
+[0x2e0] {S0 Y W- R- B-} NOP;
+[0x2f0] {S0 Y W- R- B-} NOP;
+[0x300] {S0 Y W- R- B-} NOP;
+[0x310] {S0 Y W- R- B-} NOP;
+[0x320] {S0 Y W- R- B-} NOP;
+[0x330] {S0 Y W- R- B-} NOP;
+[0x340] {S0 Y W- R- B-} NOP;
+[0x350] {S0 Y W- R- B-} NOP;
+[0x360] {S0 Y W- R- B-} NOP;
+[0x370] {S0 Y W- R- B-} NOP;
+[0x380] {S0 Y W- R- B-} NOP;
+[0x390] {S0 Y W- R- B-} NOP;

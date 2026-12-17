@@ -218,11 +218,10 @@ def sol_block(sol: dict, median_us, gpu: Optional[dict], gpu_type: Optional[str]
             out["spec"]["clock"] = "the max SM clock measured on the board"
     # a measurement belongs to its board; another board of the model says so
     meas = row.get("measured") or {}
-    mine = _uuid((gpu or {}).get("uuid"))
-    theirs = _uuid((meas.get("sol_json") or {}).get("board_uuid"))
+    mine = _board((gpu or {}).get("uuid"))
+    theirs = _board((meas.get("sol_json") or {}).get("board_uuid"))
     if "measured" in out and mine and theirs and mine != theirs:
-        out["measured"]["other_board"] = (f"measured on board {theirs[:8]}; this run "
-                                          f"ran on {mine[:8]} (the same model)")
+        out["measured"]["other_board"] = f"measured on {theirs}; this run ran on {mine} (the same model)"
     if nbytes and "roof" not in out:
         # the board's measured read roof, else the spec; a missing compute peak cannot move it
         for basis, key in (("measured", "dram_read_gbps"), ("spec", "dram_gbps")):
@@ -239,6 +238,7 @@ def sol_block(sol: dict, median_us, gpu: Optional[dict], gpu_type: Optional[str]
     return out
 
 
-def _uuid(u) -> str:
-    u = str(u or "").lower()
-    return u[len("gpu-"):] if u.startswith("gpu-") else u
+def _board(u) -> str:
+    """A board's label (roofs.board_label), whether ``u`` is its NVML UUID or the label a sol.json holds."""
+    from kerneltools.climb.roofs import board_label
+    return board_label(str(u or "").strip()) or ""

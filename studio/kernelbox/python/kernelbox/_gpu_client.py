@@ -1,8 +1,9 @@
 """Client-side Modal RPC helpers for GPU execution: the caller side (backends.py, the MCP server,
 tests) of the classes in modal_sandbox.py, which re-exports the dispatchers.
 
-Each dispatcher wraps one ``.spawn()``, JSON at the boundary, with timing probes that split
-control-plane RTT from container work. Its ``*_async`` twin runs the sync body through
+Each dispatcher starts one call (``_start_call``: a SYNC call that keeps its id, else ``.spawn()``),
+JSON at the boundary, with timing probes that split control-plane RTT from container work. Its
+``*_async`` twin runs the sync body through
 :func:`to_thread_cancellable`: cancelling the awaiting task aborts the poll/retry loop at its
 next boundary and cancels the in-flight FunctionCall best effort."""
 from __future__ import annotations
@@ -19,7 +20,9 @@ import time
 import uuid
 
 import modal
+from modal import Function as _ModalFunction
 from modal.exception import InternalFailure as _ModalInternalFailure
+from modal.exception import OutputExpiredError as _ModalOutputExpired
 from modal.exception import RemoteError as _ModalRemoteError
 
 from . import _gpu_cancel, _kernel_time, _warm_profile_guard
@@ -479,6 +482,98 @@ def _cpu_nvrtc_cls(dynamic_batch: bool = True):
     return modal.Cls.from_name(_APP_NAME, name)
 
 
+_SYNC_STARTER: list = []            # [the starter or None], once looked up (sync_call_starter)
+#: seconds this router spawns every GPU call after a GPU app refused reply_budget or accept_zlib (a
+#: rollback while it drains), as before SYNC calls: long enough that a drain does not pay a failed SYNC
+#: send per call, short enough that one refusal does not slow every later call until the router
+#: restarts once the new build serves again. Another refusal starts the window again.
+_SPAWN_ONLY_S = 600.0
+_SPAWN_ONLY_UNTIL = [0.0]           # [the monotonic time the window ends]
+
+
+def _spawn_only() -> bool:
+    """Whether this router spawns its GPU calls now (_SPAWN_ONLY_S)."""
+    return time.monotonic() < _SPAWN_ONLY_UNTIL[0]
+
+
+def _spawn_only_for_a_while() -> None:
+    _SPAWN_ONLY_UNTIL[0] = time.monotonic() + _SPAWN_ONLY_S
+
+
+def sync_call_starter():
+    """A blocking ``start(fn, args, kwargs) -> function call id`` that makes a SYNC call of
+    ``fn`` without waiting for it, or None when this Modal client lacks the one private method it
+    uses, ``_Function._call_function_nowait(args, kwargs, invocation_type)`` (modal 1.5.4 and
+    1.5.5). Function.spawn is the same method with the ASYNC type, which caps the reply inline at
+    8 KiB; a SYNC call's cap is 2 MiB, and both keep their id, so a SYNC call is polled, fetched
+    again and cancelled through modal.FunctionCall.from_id like a spawned one. The deploy checks
+    it is there (kernelbox.deploy), and the router falls back to spawn when it is not."""
+    if not _SYNC_STARTER:
+        _SYNC_STARTER.append(_look_up_sync_starter())
+    return _SYNC_STARTER[0]
+
+
+def _look_up_sync_starter():
+    try:
+        import inspect
+        from modal._functions import _Function
+        from modal._utils.async_utils import synchronizer
+        from modal_proto import api_pb2
+        names = list(inspect.signature(_Function._call_function_nowait).parameters)
+        sync_type = api_pb2.FUNCTION_CALL_INVOCATION_TYPE_SYNC
+    except Exception as exc:  # noqa: BLE001 - any change of the client means spawn
+        print(f"[modal_gpu] SYNC calls are off ({type(exc).__name__}: {str(exc)[:160]}); GPU "
+              "calls are spawned, and replies past 8 KiB go through the task store",
+              file=sys.stderr, flush=True)
+        return None
+    if names[:4] != ["self", "args", "kwargs", "function_call_invocation_type"]:
+        print(f"[modal_gpu] SYNC calls are off (modal {modal.__version__}'s "
+              f"_call_function_nowait takes {names}); GPU calls are spawned",
+              file=sys.stderr, flush=True)
+        return None
+
+    def start(fn, args: tuple, kwargs: dict) -> str:
+        # Only the Function is translated to Modal's own object. spawn translates no input
+        # (synchronizer.no_input_translation), so the arguments go as given, and a modal.Volume
+        # among them reaches the container as the blocking Volume, whose commit() the harness
+        # calls without awaiting it.
+        @synchronizer.create_blocking
+        async def go(function) -> str:
+            await function.hydrate()        # spawn's live_method does the same
+            invocation = await function._call_function_nowait(args, kwargs, sync_type)
+            return invocation.function_call_id
+        return go(fn)
+    return start
+
+
+def _start_call(fn, args: tuple, keywords: dict, *, sync: bool):
+    """Start one GPU call -> its FunctionCall. With ``sync`` (a GPU app of this router's own
+    build, whose methods take ``reply_budget``) and the starter there (``sync_call_starter``), a
+    SYNC call with ``reply_budget=SYNC_SPILL_BUDGET_BYTES``: a reply within it comes inline and
+    needs no task-store commit or read (kernelbox.result_spill). Else Function.spawn with no
+    budget, whose container keeps its own (7,600 bytes) and spills past it. The budget goes only
+    with a SYNC call, so a container never returns past the cap of the call it serves. Only a
+    Modal Function has the private method (a test's stand-in spawns). A starter that fails as a
+    changed client would, with an AttributeError or TypeError, spawns this call and every later
+    one, since this process keeps its client (the starter is then None); a GPU app that refused the
+    budget spawns them for _SPAWN_ONLY_S (``_spawn_only``)."""
+    usable = sync and not _spawn_only() and isinstance(fn, _ModalFunction)
+    start = sync_call_starter() if usable else None
+    if start is None:
+        return fn.spawn(*args, **keywords)
+    from .result_spill import SYNC_SPILL_BUDGET_BYTES
+    try:
+        call_id = start(fn, args, {**keywords, "reply_budget": SYNC_SPILL_BUDGET_BYTES})
+    except (AttributeError, TypeError) as exc:
+        _SYNC_STARTER[:] = [None]
+        print(f"[modal_gpu] the SYNC starter failed ({type(exc).__name__}: {str(exc)[:200]}); "
+              "this router spawns its GPU calls from now on", file=sys.stderr, flush=True)
+        return fn.spawn(*args, **keywords)
+    # from_id's loader makes no RPC; hydrating it gives the handle its object_id at once, as
+    # spawn's has (the logs, the call ids and the placement probe read it)
+    return modal.FunctionCall.from_id(call_id).hydrate()
+
+
 #: The longest one wait for a spawned call's result blocks while an MCP caller can cancel it
 #: (a cancel scope is set). Modal's FunctionCall.get does not return when its call is cancelled:
 #: on 2026-11-12 a get blocked in another thread ran out its whole 30 s timeout after
@@ -542,6 +637,14 @@ def _get_modal_call_with_progress(fc, *, context: str,
             )
             _note_progress("collecting", call_id=object_id)
             return result
+        except (_ModalInternalFailure, _ModalOutputExpired) as exc:
+            # "Server has lost track of input", or an output that expired (Modal's own
+            # TimeoutError, not the built-in one above): a lost reply fails in words, never as an
+            # empty success
+            raise RuntimeError(
+                f"{context}: Modal lost GPU call {object_id or '<unknown>'} or its reply "
+                f"({type(exc).__name__}: {exc or 'no detail'}); no result came back, run it "
+                "again") from exc
         except TimeoutError:
             elapsed = time.monotonic() - start
             if elapsed - last_note >= interval:
@@ -943,6 +1046,22 @@ def _wait_gpu_app(context: str) -> None:
                         note=lambda **info: _note_progress("gpu_app", **info))
 
 
+#: the keywords a GPU method of this router's own build takes beyond an older build's
+_NEW_KEYWORDS = ("start_by", "spawned_at", "accept_zlib", "reply_budget")
+
+
+def _refused_keyword(exc: BaseException) -> "str | None":
+    """The one of _NEW_KEYWORDS that an older GPU app refused when Modal bound the call's
+    arguments, or None. Under Modal's pickle format the client raises that TypeError itself; under
+    cbor, a RemoteError whose message is its repr (as _older_build_error reads it)."""
+    text = str(exc)
+    if not (isinstance(exc, TypeError)
+            or (isinstance(exc, _ModalRemoteError) and text.startswith("TypeError("))):
+        return None
+    return next((name for name in _NEW_KEYWORDS
+                 if f"unexpected keyword argument '{name}'" in text), None)
+
+
 def _dispatch_batch(items: list, *, func_name: str, context_name: str,
                     validate_item, cls_factory, gpu_type: str,
                     timeout: "float | None",
@@ -987,27 +1106,30 @@ def _dispatch_batch(items: list, *, func_name: str, context_name: str,
         # TrustedGpu call that starts late looks for a cancel mark (_gpu_cancel.refusal). Only a
         # GPU app of this router's own deploy takes the two arguments.
         given_up = {}
-        if gpu_app_state.own_build_ready() and not sent["refused"]:
+        own_build = gpu_app_state.own_build_ready() and not sent["refused"]
+        if own_build:
             now = time.time()
             ends = [t for t in (_GIVE_UP_AT.get(), None if timeout is None else
                                 now + float(timeout) - (time.monotonic() - t_dispatch))
                     if t is not None]
             given_up = {"start_by": min(ends) if ends else None, "spawned_at": now}
-            # Only a matched TrustedGpu.run_batch can send compressed inline
-            # replies. Other classes and old callers keep the original wire.
+            # Only a matched TrustedGpu.run_batch can send compressed inline replies, which only
+            # a spawned call's reply needs. Other classes and old callers keep the original wire.
+            # It goes before the SYNC call's reply_budget, so an app older than both names it.
             if (not single_use and resend_retired and method_name == "run_batch"
                     and not sent["legacy_reply"]):
                 given_up["accept_zlib"] = True
         sent["given_up"] = bool(given_up)
         sent["zlib"] = "accept_zlib" in given_up
         keywords = given_up if warm_guard is None else {**given_up, "warm_guard": warm_guard}
-        fc = (fn.spawn(payloads_json, **keywords) if spill_volume is None
-              else fn.spawn(payloads_json, spill_volume, **keywords))
+        args = (payloads_json,) if spill_volume is None else (payloads_json, spill_volume)
+        fc = _start_call(fn, args, keywords, sync=own_build and not sent["spawn_only"])
         _note_progress("spawned", call_id=getattr(fc, "object_id", None),
                        fc=fc, fn=fn)
         return fc
     t_dispatch = time.monotonic()           # the deadline below runs from here
-    sent = {"given_up": False, "refused": False, "zlib": False, "legacy_reply": False}
+    sent = {"given_up": False, "refused": False, "zlib": False, "legacy_reply": False,
+            "spawn_only": False}
     context = f"{context_name} n={len(items)} gpu={gpu_type}"
     meta = {} if meta is None else meta     # both sends' record, when there are two (below)
     try:
@@ -1017,26 +1139,31 @@ def _dispatch_batch(items: list, *, func_name: str, context_name: str,
     except (TypeError, _ModalRemoteError) as exc:
         # A GPU app older than its ready record (a rollback while this router drains) refuses the
         # arguments before its body runs, so the call goes once more without them. It goes again
-        # only on an error that names one of them, never on a TypeError the body raised.
-        binding = "TrustedGpu.run_batch() got an unexpected keyword argument 'accept_zlib'"
-        if sent["zlib"] and str(exc) == (binding if isinstance(exc, TypeError)
-                                         else repr(TypeError(binding))):
-            sent["legacy_reply"] = True   # preserve start_by and spawned_at on the retry
-        elif (isinstance(exc, TypeError) and sent["given_up"]
-              and any(f"unexpected keyword argument '{name}'" in str(exc)
-                      for name in ("start_by", "spawned_at"))):
-            sent["refused"] = True
-            print(f"[modal_gpu] {context}: the GPU app takes no start_by ({exc}); sent again "
-                  "without it", file=sys.stderr, flush=True)
-        else:
+        # only on an error that names one of them, never on a TypeError the body raised. An app
+        # that takes start_by but not reply_budget keeps its deadline and is spawned; one that
+        # takes no accept_zlib is older than reply_budget too, so it is spawned without either.
+        refused = _refused_keyword(exc) if sent["given_up"] else None
+        if refused is None or (refused == "accept_zlib" and not sent["zlib"]):
             raise
+        if refused in ("accept_zlib", "reply_budget"):
+            sent["spawn_only"] = True
+            _spawn_only_for_a_while()      # the later calls too: no failed SYNC send each time
+            sent["legacy_reply"] = sent["legacy_reply"] or refused == "accept_zlib"
+            what = (f"no {refused}; sent again as a spawned call, with its deadline, and this "
+                    f"router spawns its GPU calls for the next {_SPAWN_ONLY_S:.0f} s")
+        else:
+            sent["refused"] = True
+            what = f"no {refused}; sent again as a spawned call without the new arguments"
+        print(f"[modal_gpu] {context}: the GPU app takes {what} ({exc})",
+              file=sys.stderr, flush=True)
         left = None if timeout is None else float(timeout) - (time.monotonic() - t_dispatch)
         result_strings, modal_call_meta = _spawn_get_modal_call_with_retries(
             _spawn, aggregate_payload, context=context, timeout=left, single_use=single_use,
             resend_retired=resend_retired, meta=meta)
-    # Returns over 8 KiB come as task-store references, from every GPU class (no GPU container can
-    # upload to Modal's blob storage, TrustedGpu included, kernelbox.result_spill): preflight every
-    # size, read and parse the whole batch, then delete the evidence.
+    # Returns past their call's inline budget come as task-store references, from every GPU class
+    # (no GPU container can upload to Modal's blob storage, TrustedGpu included,
+    # kernelbox.result_spill): preflight every size, read and parse the whole batch, then delete
+    # the evidence. An inline reply, small or up to a SYNC call's budget, passes the same checks.
     from kernelbox.result_spill import (INLINE_KIND, resolve_results, spill_end_epoch, spill_split,
                                         unpack_inline_zlib)
     compressed_bytes = None
@@ -1380,7 +1507,7 @@ def trusted_profile_batch_on_modal_gpu(
     of this router single-use (``_WARM_LATCH``): the binding failure (``_older_build_error``,
     which takes its exact words only), or replies without a
     verdict of this version (``security.warm_cleanup.version`` on every result), which covers a
-    version refusal and a0437b3ae5's versionless verdict. The profile then runs single-use. A warm
+    version refusal and an older worker's versionless verdict. The profile then runs single-use. A warm
     profile that retires its container, or ends in any other error without a verdict after its
     warm call was spawned (a cancel, a timeout, a reply the checks here reject, or an error the
     container raised; the error goes on), or that had a warm call stall and be cancelled (it may

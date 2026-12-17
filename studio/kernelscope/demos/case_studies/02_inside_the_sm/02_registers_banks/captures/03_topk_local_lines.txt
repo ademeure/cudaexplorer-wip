@@ -1,0 +1,31 @@
+# topk_local's rows per source line: which lines own the LDL and STL
+# sass_provenance {"by": "line", "format": "text", "function": "topk_local", "opcodes": true, "rows": false}
+# recorded 2026-10-18 (sm_89 build)
+
+SASS provenance of topk_local: 101 instructions, grouped by source line (by line)
+[idx] is the instruction's 0-based index (the UI's # is idx + 1). Stacks run outermost › innermost. file:line[k/N]: this instruction is the k-th of the N whose stack holds that frame's source line; * marks the frame the instruction is attributed to; (raw) marks a SASS-reported line no loaded source maps.
+11 dead instructions at the end are left out, as in the SASS pane: the branch that jumps to itself and the NOP pad, which nothing reaches. --tail (tail: true) keeps them.
+
+groups: 10, the 10 largest:
+      36  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:67  registers_banks.cu:67  direct 36, via inlining 0  | while (j > 0 && best[j - 1] < v) { best[j] = best[j - 1]; --j; } // j m…
+          own rows: FSETP.GEU.AND 7 · STL 7 · BRA 6 · IMAD.MOV.U32 6 · LDL 6 · MOV 2 · BSSY 1 · BSYNC 1
+      19  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:63  registers_banks.cu:63  direct 19, via inlining 0  | for (int i = 0; i < chunk; ++i) {
+          own rows: IMAD.MOV.U32 7 · MOV 4 · BRA 2 · IMAD.WIDE 2 · ISETP.GE.AND 2 · BSSY 1 · IADD3 1
+      14  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:72  registers_banks.cu:72  direct 14, via inlining 0  | for (int j = 0; j < K; ++j) top[t * K + j] = best[j];
+          own rows: STG.E 8 · LDL.64 4 · IMAD.WIDE 1 · MOV 1
+      10  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:58  registers_banks.cu:58  direct 10, via inlining 0  | const int t = blockIdx.x * blockDim.x + threadIdx.x, T = gridDim.x * bl…
+          own rows: S2R 4 · IMAD 3 · IADD3 1 · IMAD.MOV.U32 1 · IMAD.SHL.U32 1
+       8  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:57  registers_banks.cu:57  direct 8, via inlining 0  | topk_local(const float* __restrict__ x, float* __restrict__ top, int ch…
+          own rows: IADD3 7 · IMAD.MOV.U32 1
+       7  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:61  registers_banks.cu:61  direct 7, via inlining 0  | for (int j = 0; j < K; ++j) best[j] = -INFINITY;
+          own rows: STL.64 4 · IMAD.MOV.U32 2 · ULDC.64 1
+       3  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:65  registers_banks.cu:65  direct 3, via inlining 0  | if (v > best[K - 1]) { // it makes the top 8: insert it
+          own rows: BRA 1 · FSETP.GT.AND 1 · LDL.64 1
+       2  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:68  registers_banks.cu:68  direct 2, via inlining 0  | best[j] = v;
+          own rows: BSYNC 1 · STL 1
+       1  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:64  registers_banks.cu:64  direct 1, via inlining 0  | const float v = x[(size_t)i * T + t];
+          own rows: LDG.E.CONSTANT 1
+       1  l:02_inside_the_sm/02_registers_banks/registers_banks.cu:73  registers_banks.cu:73  direct 1, via inlining 0  | }
+          own rows: EXIT 1
+
+own rows: each row counted once, by mnemonic, under the group of the line or sub-expression it is attributed to; a group that owns none is not listed

@@ -1356,7 +1356,7 @@ class SassAssembler:
 
     @staticmethod
     def _nvdisasm_version_note():
-        """A refusal line when the nvdisasm in use is not CUDA 13.4's, else None (its banner is
+        """A refusal line when the nvdisasm in use is not ORACLE_CUDA_RELEASE's, else None (its banner is
         read once per process, with its identity)."""
         try:
             from rsi_core import nvdisasm as _nvd

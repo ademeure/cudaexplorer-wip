@@ -1,0 +1,331 @@
+{
+ "call": {
+  "args": {
+   "function": "chase_serial",
+   "gpu_type": "L4",
+   "l2_start": "warm",
+   "quick": true,
+   "shape": "l2",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief/headline": "wait at IMAD.IADD (0x170) for LDG.E.CONSTANT (0x160) \u2014 median 249 cy exposed, last firing; 251 cy total from the producer's issue, 2 cy hidden under other work (5 of 5 wait points measured) \u2014 loops \"last\": 99.9% of warp life is in loop iterations this capture did not record (each loop point kept it\u2026",
+  "/brief/top_waits": [
+   "IMAD.IADD R7, R5, 0x1, R0 (0x170) <- LDG.E.CONSTANT R5, [R4.64] (line 43 of latency.cu): median 249 cy",
+   "IMAD.IADD R11, R5, 0x1, R0 (0x2b0) <- LDG.E.CONSTANT R5, [R4.64] (line 43 of latency.cu): median 247.5 cy",
+   "IADD3 R9, R5, R0, RZ (0x210) <- LDG.E.CONSTANT R5, [R4.64] (line 43 of latency.cu): median 246 cy"
+  ],
+  "/brief/warp_lifetime_median_cy": 2641720.5,
+  "/points": [
+   {
+    "fired": 58,
+    "id": 0,
+    "kind": "entry",
+    "pc": "0x0",
+    "row": 0,
+    "text": "IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28]",
+    "warps": 58
+   },
+   {
+    "fired": 58,
+    "id": 1,
+    "kind": "exit",
+    "pc": "0x3e0",
+    "row": 62,
+    "text": "EXIT",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 58,
+    "hidden": 2,
+    "id": 2,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 775,
+    "med": 249,
+    "n": 58,
+    "p95": 669,
+    "pc": "0x170",
+    "producer": "LDG.E.CONSTANT R5, [R4.64]",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 43,
+    "producer_pc": "0x160",
+    "row": 23,
+    "scope": "last_firing",
+    "text": "IMAD.IADD R7, R5, 0x1, R0",
+    "total": 251,
+    "warps": 58
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 58,
+    "hidden": 3,
+    "id": 3,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 666,
+    "med": 246,
+    "n": 58,
+    "p95": 637,
+    "pc": "0x210",
+    "producer": "LDG.E.CONSTANT R5, [R4.64]",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 43,
+    "producer_pc": "0x200",
+    "row": 33,
+    "scope": "last_firing",
+    "text": "IADD3 R9, R5, R0, RZ",
+    "total": 249,
+    "warps": 58
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 58,
+    "hidden": 2,
+    "id": 4,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 273,
+    "med": 247.5,
+    "n": 58,
+    "p95": 267,
+    "pc": "0x2b0",
+    "producer": "LDG.E.CONSTANT R5, [R4.64]",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 43,
+    "producer_pc": "0x2a0",
+    "row": 43,
+    "scope": "last_firing",
+    "text": "IMAD.IADD R11, R5, 0x1, R0",
+    "total": 249.5,
+    "warps": 58
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 58,
+    "hidden": 2,
+    "id": 5,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 629,
+    "med": 240.5,
+    "n": 58,
+    "p95": 273,
+    "pc": "0x350",
+    "producer": "LDG.E.CONSTANT R5, [R4.64]",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 43,
+    "producer_pc": "0x340",
+    "row": 53,
+    "scope": "last_firing",
+    "text": "IMAD.IADD R13, R5, 0x1, R0",
+    "total": 242.5,
+    "warps": 58
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 58,
+    "id": 6,
+    "kind": "sb_wait",
+    "max": 18,
+    "med": 18,
+    "n": 58,
+    "p95": 18,
+    "pc": "0x60",
+    "producer": "S2R R0, SR_CTAID.X",
+    "producer_class": "sreg",
+    "producer_file": "latency.cu",
+    "producer_line": 91,
+    "producer_pc": "0x10",
+    "producer_texts": [
+     "S2R R0, SR_CTAID.X",
+     "S2R R3, SR_TID.X"
+    ],
+    "producers": 2,
+    "row": 6,
+    "share": 0.0,
+    "text": "IMAD R0, R0, c[0x0][0x0], R3",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 7,
+    "kind": "region",
+    "loop": "last",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x140",
+    "row": 20,
+    "text": "MOV R4, 0x4",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 8,
+    "kind": "region",
+    "loop": "last",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x1e0",
+    "row": 30,
+    "text": "IMAD.MOV.U32 R4, RZ, RZ, 0x4",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 9,
+    "kind": "region",
+    "loop": "last",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x280",
+    "row": 40,
+    "text": "IMAD.MOV.U32 R4, RZ, RZ, 0x4",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 10,
+    "kind": "region",
+    "loop": "last",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x320",
+    "row": 50,
+    "text": "IMAD.MOV.U32 R4, RZ, RZ, 0x4",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 11,
+    "kind": "region",
+    "pc": "0x130",
+    "row": 19,
+    "text": "IMAD.MOV.U32 R0, RZ, RZ, RZ",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 12,
+    "kind": "region",
+    "note": "partial coverage: row is control flow AND a branch target, so taken entries skip the stamp",
+    "pc": "0x1c0",
+    "row": 28,
+    "text": "@!P0 BRA 0x260",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 13,
+    "kind": "region",
+    "pc": "0x1d0",
+    "row": 29,
+    "text": "IMAD.MOV.U32 R0, RZ, RZ, RZ",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 14,
+    "kind": "region",
+    "note": "partial coverage: row is control flow AND a branch target, so taken entries skip the stamp",
+    "pc": "0x260",
+    "row": 38,
+    "text": "@!P0 BRA 0x300",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 15,
+    "kind": "region",
+    "pc": "0x270",
+    "row": 39,
+    "text": "IMAD.MOV.U32 R0, RZ, RZ, RZ",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 16,
+    "kind": "region",
+    "note": "partial coverage: row is control flow AND a branch target, so taken entries skip the stamp",
+    "pc": "0x300",
+    "row": 48,
+    "text": "@!P0 BRA 0x3a0",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 17,
+    "kind": "region",
+    "pc": "0x310",
+    "row": 49,
+    "text": "MOV R0, RZ",
+    "warps": 58
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 58,
+    "id": 18,
+    "kind": "region",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x3a0",
+    "row": 58,
+    "text": "STG.E [R2.64], R7",
+    "warps": 58
+   }
+  ]
+ },
+ "step": "serial_ktime_l2",
+ "what": "a 4 MB table from a warm L2: an L2 hit's latency"
+}

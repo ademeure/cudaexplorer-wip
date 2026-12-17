@@ -1,0 +1,21 @@
+# Named plan "vouch" for fp8_tile_qmma: the check shape of fp8_tile_qmma.toml
+# (512 x 512 x 512, the same fills, all of C read back) with atol 1000 on C, the
+# bound this lesson's own h5_diff holds each tensor-core kernel to against the
+# reference at this shape, so that qmma_pair's vouch can hold this kernel's C to
+# fp8_tile_ffma's. The main plan keeps the tolerance the lesson teaches.
+grid = "(N / 64, M / 64, 1)"
+block = 256
+readback = { C = "judged" }
+tol = { C = { atol = 1000, rtol = 0 } }
+
+[dims]
+M = 512
+N = 512
+K = 512
+judged = 262144
+
+[args]
+A = { fill = "e4m3_randn", n = "M * K", dtype = "uint8", cols = "K", seed = 41 }
+B = { fill = "e4m3_randn", n = "N * K", dtype = "uint8", cols = "K", seed = 42 }
+C = { fill = "zero", n = "M * N" }
+K = "K"

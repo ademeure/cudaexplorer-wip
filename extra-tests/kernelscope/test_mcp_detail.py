@@ -329,7 +329,7 @@ def test_a_sweep_s_rows_ride_standard_whole():
 
 
 def test_a_sweep_brief_says_where_its_rows_are():
-    """task 002 (tail stream): sweep_get at detail "brief" hid the rows, and the
+    """In an agent study, sweep_get at detail "brief" hid the rows, and the
     agent found them only through get_page path /rows."""
     p = _sweep_reply()
     for tool in ("sweep", "sweep_get"):

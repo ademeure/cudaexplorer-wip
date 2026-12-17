@@ -124,7 +124,7 @@ def _listing_or_refuse(data: bytes, kernel, missing: str) -> str:
         raise ValueError(missing)
     raise ValueError(
         f"nvdisasm could not disassemble this cubin on this server ({nv}): "
-        f"{why or 'it printed nothing'}. If `nvdisasm -c` from CUDA 13.4 reads "
+        f"{why or 'it printed nothing'}. If `nvdisasm -c` from CUDA 13.5 reads "
         "the same cubin on your machine, the server's nvdisasm is at fault: "
         "tell its operator (server_status names the deploy)")
 
@@ -469,9 +469,7 @@ def resize(data: bytes, kernel, insert_at, sass, delete_at, expect, stall,
     if not _edit_cli.gated_by(info.get("oracle_gate"), new_bytes):
         bad = _edit_cli.oracle_gate_bytes(new_bytes)
     if bad:
-        raise ValueError(
-            "nvdisasm rejects the resized encoding — refusing to return the "
-            "cubin: " + bad)
+        raise ValueError(_edit_cli.gate_refusal_words(bad, "resized") + " — refusing to return the cubin: " + bad)
     warning = ("resized cubin — A/B-validate outputs on hardware "
                "(run_cubin, or `sass_edit_cli ab` locally) before trusting it")
     raised = info.get("regcount_raised") or []
@@ -647,7 +645,7 @@ def textedit(data: bytes, text, *, kernel=None, dump_only=False, ctrl=False, ctr
         bad = _edit_cli.oracle_gate_bytes(new_bytes)
     if bad:
         return {"ok": False, "stage": "oracle", "kernel": info["kernel"],
-                "error": "nvdisasm rejects the edited encoding, so no cubin is returned: " + bad,
+                "error": _edit_cli.gate_refusal_words(bad, "edited") + ", so no cubin is returned: " + bad,
                 **vs, **_trial_hint(info.get("fixed_layout"), want)}
     raised = info.get("regcount_raised") or []
     warning = "A/B-validate outputs on hardware (run_cubin) before trusting this cubin."

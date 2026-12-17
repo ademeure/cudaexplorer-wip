@@ -61,7 +61,7 @@ from ._isolated_serde import (  # noqa: F401  (re-export)
 
 from ._isolated_env import (  # noqa: F401  (re-export)
     _planner_env,
-    _planner_script_path,
+    _planner_command,
 )
 
 
@@ -227,8 +227,7 @@ class _PlannerDaemon:
         self._sock_dir = tempfile.mkdtemp(prefix="kbox_planner_")
         self._sock_path = os.path.join(self._sock_dir, "planner.sock")
         cmd = [
-            sys.executable,
-            str(_planner_script_path()),
+            *_planner_command(),
             "--sock", self._sock_path,
             "--daemon",
         ]
@@ -507,7 +506,7 @@ def isolated_planner_main(sock_path, kernel_mode_path):
 
 
 def main(argv=None):
-    """CLI for ``kbox_isolated_kernel_mode.py``: one-shot (``--kernel-mode <file>``) or the
+    """CLI for ``python -m kernelbox.isolated_kernel_mode``: one-shot (``--kernel-mode <file>``) or the
     pre-fork daemon (``--daemon``); exits with the subprocess return code."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--sock", required=True)

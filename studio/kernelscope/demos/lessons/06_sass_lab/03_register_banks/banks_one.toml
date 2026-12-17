@@ -1,0 +1,23 @@
+# Launch plan for banks_one (banks_one, banks_two and banks_reuse share it): one block
+# per SM (the RTX PRO 6000 has 188 SMs), `warps` warps a block. The default, 4,
+# is one warp per scheduler; [sweep] runs 1 to 32. Every thread ends at 16384.0.
+grid = "sms"
+block = "warps * 32"
+outputs = ["cycles", "wrong"]
+saved = { cycles = "n" }    # the .h5 keeps every thread's cycles, whose h5_stats the lesson reads
+
+[dims]
+sms = 188
+warps = 4
+n = "sms * warps * 32"
+
+[args]
+cycles = { fill = "zero", n = "n" }     # each thread's t1 - t0
+wrong = { fill = "zero", n = 1 }        # threads whose result is not 16384.0
+
+[expected]
+wrong = [0]
+
+[sweep]
+points = []
+product = { warps = [1, 2, 4, 8, 16, 32] }

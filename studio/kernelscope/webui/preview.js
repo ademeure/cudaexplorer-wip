@@ -276,8 +276,9 @@
   // wire (studio/cloud/door_preview.py MAX_BUILD_BODY, 96 KiB) goes gzipped from the door's own page
   // (data-kg-preview="1"), and the door unpacks it to at most its MAX_UNPACKED_BUILD (PACKED_PATHS), so the box's front
   // and gateway let it through (2026-12-16: a 244 KiB Llama megakernel link could not be built, and its 206 KB listing
-  // left its SASS columns empty). A smaller one, another page's, or a browser without CompressionStream sends it as
-  // it is, and the door says one too big for it is "Too big to build here."
+  // left its SASS columns empty). The gzip may be up to the door's MAX_PACKED_BODY (960 KiB) on the wire, which any link
+  // the store keeps fits. A smaller one, another page's, or a browser without CompressionStream sends it as it is, and
+  // the door says one too big for it is "Too big to build here."
   const DOOR_BUILD_MAX = 96 << 10;
   async function packBody(init) {
     const text = init && init.body;

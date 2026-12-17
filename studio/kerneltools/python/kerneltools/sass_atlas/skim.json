@@ -680,8 +680,8 @@
   {
    "id": "KW05",
    "myth": "__sass__ outputs can feed downstream CUDA __shfl_sync",
-   "reality": "Marker LDS looks uniform to ptxas, which folds downstream SHFL into FADD r,r,r (32x wrong)! Keep SHFL inside __sass__ [dsv4-experts-study].",
-   "tag": "dsv4_experts"
+   "reality": "Marker LDS looks uniform to ptxas, which folds downstream SHFL into FADD r,r,r (32x wrong)! Keep SHFL inside __sass__ [an MoE expert kernel study].",
+   "tag": "moe_experts"
   },
   {
    "id": "KW06",
@@ -3866,7 +3866,7 @@
       "R, CONST",
       "CONST, R",
       "CONST, I",
-      "CONST",
+      "CONST, CONST, CONST",
       "CONST, CONST"
      ],
      "mods": [
@@ -3897,7 +3897,7 @@
       "CONST, R",
       "CONST, I",
       "CONST, c[I][I]",
-      "CONST, CONST"
+      "CONST, CONST, CONST"
      ],
      "mods": [
       "32",
@@ -3927,7 +3927,7 @@
       "CONST, R",
       "CONST, I",
       "CONST, c[I][I]",
-      "CONST"
+      "CONST, CONST, CONST"
      ],
      "mods": [
       "32",
@@ -3957,7 +3957,7 @@
       "CONST, R",
       "CONST, I",
       "CONST, c[I][I]",
-      "CONST"
+      "CONST, CONST, CONST"
      ],
      "mods": [
       "32",
@@ -3987,7 +3987,7 @@
       "CONST, R",
       "CONST, I",
       "CONST, c[I][I]",
-      "CONST"
+      "CONST, CONST, CONST"
      ],
      "mods": [
       "32",
@@ -10172,7 +10172,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -10243,7 +10243,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -10314,7 +10314,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -12557,7 +12557,6 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
       "R, FI, FI",
       "R, UR"
      ],
@@ -12648,7 +12647,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -12739,7 +12738,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -12830,7 +12829,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -12921,7 +12920,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -30638,11 +30637,7 @@
    "family": "05_tensor_tma_tcgen05",
    "formula": "D = tmem[addr]",
    "ptx_ops": [
-    "tcgen05.ld.sync.aligned.32x32b.x1.b32{%r1914},[%r1915]",
-    "tcgen05.ld.sync.aligned.32x32b.x1.b32{%r2074},[%r2075]",
-    "tcgen05.ld.sync.aligned.32x32b.x1.b32{%r1487},[%r1488]",
-    "tcgen05.ld.sync.aligned.32x32b.x1.b32{%r1562},[%r1563]",
-    "tcgen05.ld.sync.aligned.32x32b.x1.b32{%r1572},[%r1573]"
+    "tcgen05.ld.sync.aligned.32x32b.x1.b32"
    ]
   },
   "LDTRAM": {
@@ -32543,8 +32538,9 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
-      "R, UR"
+      "R, FI, FI",
+      "R, UR",
+      "R, FI"
      ],
      "mods": [
       "BF16",
@@ -32656,7 +32652,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, UR"
      ],
      "mods": [
@@ -32711,7 +32707,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -32767,7 +32763,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -32823,7 +32819,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -32879,7 +32875,7 @@
      "exec_class": "xu",
      "forms": [
       "R, R",
-      "R, FI",
+      "R, FI, FI",
       "R, c[I][I]",
       "R, cx[UR][I]",
       "R, UR"
@@ -54603,6 +54599,32 @@
    "protection": "write_scoreboard"
   }
  ],
+ "provenance": {
+  "sm_100a": {
+   "measured_boards": [
+    "GB100 (B200, 148 SMs, 1.965 GHz NVML / 1.843 GHz tensor, HBM3e 7.35 TB/s)"
+   ],
+   "note": "Dual-die chiplet (2x 59.00 MiB L2 halves, 70/78..78/70 SM split); tcgen05 + 512-col TMEM + cta_group::2.",
+   "unmeasured_boards": []
+  },
+  "sm_103a": {
+   "measured_boards": [
+    "GB110 (B300, 148 SMs, 2.032 GHz NVML / 1.905 GHz tensor / 1.9725 GHz L2 PLL, HBM3e 7.2 TB/s)"
+   ],
+   "note": "Same tcgen05 core law as B200 plus K=96 FP4 (idesc[31]), 96-B swizzle (w2[22]), 4-cy MUFU.EX2, MUFU.EX2.F16x2, slow SM-wide FP64 (16/19 cy), and crippled 65-cy warp IMMA / removed UTCIMMA.",
+   "unmeasured_boards": []
+  },
+  "sm_120a": {
+   "measured_boards": [
+    "GB202 (RTX PRO 6000 Blackwell SE, 188 SMs, 2.43 GHz, GDDR7 1597.6 GB/s)"
+   ],
+   "note": "GB205 and RTX 5090 share the sm_120a ISA, SMSP pipes, warp MMA (HMMA/QMMA/OMMA.SF), 48 warps/SM, and ~100 KB SMEM; SM count, L2 capacity/slices, GDDR7 bus, and boost clocks differ per board and were not measured for this atlas.",
+   "unmeasured_boards": [
+    "GB205 (RTX 5070, 48 SMs)",
+    "GB202-GeForce (RTX 5090)"
+   ]
+  }
+ },
  "ptx_synonyms": {
   "bf16x2": [
    "HFMA2",

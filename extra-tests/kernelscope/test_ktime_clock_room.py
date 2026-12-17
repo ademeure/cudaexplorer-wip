@@ -1,21 +1,35 @@
 """Where one dispatch may bring back more than the read-back budget (32 MiB against the 8 MiB default behind Modal's web
-front), a capture's clock buffers share what that ceiling holds past the outputs, so a record over the budget keeps
-every warp instead of the first CTAs. A hang record is one buffer, as a direct capture's is, so it is planned under
-the ceiling too, and one that is still too big keeps every warp with fewer points."""
+front), a capture's clock buffers share what that ceiling holds past the outputs, each by its bytes a warp, so a record
+over the budget keeps every warp instead of the first CTAs. A hang record is one buffer, as a direct capture's is, so it
+is planned under the ceiling too, and one that is still too big keeps every warp with fewer points."""
 from lineinfo_split import abi
 from lineinfo_split.ktime import check, preflight, warning_codes
 
 MiB = 1 << 20
 
 
-def test_each_clock_buffer_takes_an_even_share_of_the_ceiling_past_the_outputs():
-    assert preflight.clock_room(8 * MiB, 32 * MiB, 1) == 24 * MiB
-    assert preflight.clock_room(8 * MiB, 32 * MiB, 2, 4 * MiB) == 12 * MiB
-    # outputs read whole take their bytes first, so a larger record never turns their whole read into a cut one
-    assert preflight.clock_room(8 * MiB, 32 * MiB, 1, 12 * MiB) == 20 * MiB
+def test_the_clock_buffers_share_the_ceiling_past_the_outputs_by_their_bytes_a_warp():
+    # the spare is what the ceiling holds past the outputs read whole, so a larger record never turns the gate's whole
+    # reads lean
+    assert preflight.clock_spare(8 * MiB, 32 * MiB) == 24 * MiB
+    assert preflight.clock_spare(8 * MiB, 32 * MiB, 12 * MiB) == 20 * MiB
+    assert preflight.clock_spare(8 * MiB, 8 * MiB) == 0
+    # the largest buffer holds its part of the spare by its bytes a warp, past every buffer's head, so a small
+    # duration shard leaves the measurement shard most of it, where an even share halved it
+    assert preflight.clock_share(8 * MiB, 32 * MiB, [96]) == 24 * MiB
+    assert preflight.clock_share(8 * MiB, 32 * MiB, [96, 96], 4 * MiB) == 12 * MiB
+    assert preflight.clock_share(8 * MiB, 32 * MiB, [96, 8]) == 24 * MiB * 96 // 104
+    assert preflight.clock_share(8 * MiB, 32 * MiB, [96, 8], head=1024) == 1024 + (24 * MiB - 2048) * 96 // 104
     # a share no larger than the budget is the budget, as without a ceiling
-    assert preflight.clock_room(8 * MiB, 32 * MiB, 2, 20 * MiB) == 8 * MiB
-    assert preflight.clock_room(8 * MiB, 8 * MiB, 1) == 8 * MiB
+    assert preflight.clock_share(8 * MiB, 32 * MiB, [96, 96], 20 * MiB) == 8 * MiB
+    assert preflight.clock_share(8 * MiB, 8 * MiB, [96]) == 8 * MiB
+
+
+def test_clock_buffers_fit_each_within_the_budget_or_all_together_within_the_spare():
+    assert preflight.clocks_fit(8 * MiB, 8 * MiB, [8 * MiB, 8 * MiB])
+    assert preflight.clocks_fit(8 * MiB, 32 * MiB, [22 * MiB, 2 * MiB])
+    assert not preflight.clocks_fit(8 * MiB, 32 * MiB, [20 * MiB, 5 * MiB])
+    assert not preflight.clocks_fit(8 * MiB, 8 * MiB, [9 * MiB])
 
 
 def test_a_hang_capture_that_names_no_budget_is_planned_under_the_ceiling(monkeypatch):

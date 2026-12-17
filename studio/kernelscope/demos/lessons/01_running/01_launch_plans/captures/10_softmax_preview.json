@@ -1,0 +1,100 @@
+{
+ "call": {
+  "args": {
+   "function": "row_softmax",
+   "gpu_type": "L4"
+  },
+  "tool": "launch_preview"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/input/resolved": [
+   {
+    "name": "x",
+    "param": 0,
+    "pattern": "seq",
+    "wrap": 8
+   },
+   {
+    "name": "y",
+    "param": 1,
+    "pattern": "zero"
+   }
+  ],
+  "/launch": {
+   "block": [
+    32,
+    1,
+    1
+   ],
+   "grid": [
+    2,
+    1,
+    1
+   ],
+   "shmem": 32
+  },
+  "/launch_from": {
+   "args": "plan",
+   "block": "plan",
+   "dims": "plan",
+   "gpu_type": "request",
+   "grid": "plan",
+   "input": "plan",
+   "shmem": "plan"
+  },
+  "/launch_plan": {
+   "hash8": "9ae66229",
+   "name": "main",
+   "shape": null
+  },
+  "/nthreads": 64,
+  "/params": [
+   {
+    "count": 16,
+    "elem": "f32",
+    "kind": "buffer",
+    "lanes": 1,
+    "name": "x",
+    "read_back": 16,
+    "role": "input",
+    "type": "const float *"
+   },
+   {
+    "count": 16,
+    "elem": "f32",
+    "kind": "buffer",
+    "lanes": 1,
+    "name": "y",
+    "read_back": 16,
+    "role": "output",
+    "tol": {
+     "atol": 1e-06,
+     "rtol": 0.0001
+    },
+    "type": "float *"
+   },
+   {
+    "elem": "i32",
+    "kind": "scalar",
+    "name": "cols",
+    "type": "int",
+    "value": 8
+   }
+  ],
+  "/where": {
+   "accepts": true,
+   "alternatives": [
+    "L4"
+   ],
+   "catalog": "cached",
+   "cubin_arch": "sm_89",
+   "gpu_arch": "sm_89",
+   "gpu_type": "L4"
+  }
+ },
+ "step": "softmax_preview",
+ "what": "what run would launch from the main plan: the numbers, and the layer each came from"
+}

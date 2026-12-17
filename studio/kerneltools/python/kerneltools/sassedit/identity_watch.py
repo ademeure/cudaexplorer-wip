@@ -1,6 +1,6 @@
 """The verifier identity's file watch (Linux inotify), which lets identity.py walk the verifier's trees once
-per process instead of on every identity read and record (the owner's ruling of 11-03 on the identity
-checks, option D). identity.py arms the watch just before its first walk, so a change made during or after
+per process instead of on every identity read and record. identity.py arms the watch just before its first
+walk, so a change made during or after
 that walk raises an event, and then drains it at every identity in place of walking the trees again.
 
 The watch covers every directory the identity's walk reaches (identity._walk: symlinked directories

@@ -1,0 +1,110 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "row_cumsum",
+   "gpu_type": "L4"
+  },
+  "tool": "run"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/dims": {
+   "cols": 8,
+   "rows": 2
+  },
+  "/expected": [
+   "y"
+  ],
+  "/input/resolved": [
+   {
+    "name": "x",
+    "param": 0,
+    "pattern": "seq",
+    "wrap": 8
+   },
+   {
+    "name": "carry",
+    "param": 1,
+    "pattern": "constant",
+    "value": 1000
+   },
+   {
+    "name": "y",
+    "param": 2,
+    "pattern": "zero"
+   }
+  ],
+  "/launch": {
+   "block": [
+    8,
+    1,
+    1
+   ],
+   "grid": [
+    2,
+    1,
+    1
+   ],
+   "shmem": 32
+  },
+  "/launch_from": {
+   "args": "plan",
+   "block": "plan",
+   "dims": "plan",
+   "gpu_type": "request",
+   "grid": "plan",
+   "input": "plan",
+   "shmem": "plan"
+  },
+  "/params": [
+   {
+    "count": 16,
+    "elem": "f32",
+    "kind": "buffer",
+    "lanes": 1,
+    "name": "x",
+    "read_back": 16,
+    "read_back_explicit": true,
+    "role": "input",
+    "type": "const float *"
+   },
+   {
+    "count": 2,
+    "elem": "f32",
+    "kind": "buffer",
+    "lanes": 1,
+    "name": "carry",
+    "read_back": 2,
+    "role": "input",
+    "type": "const float *"
+   },
+   {
+    "count": 16,
+    "elem": "f32",
+    "kind": "buffer",
+    "lanes": 1,
+    "name": "y",
+    "read_back": 16,
+    "read_back_explicit": true,
+    "role": "output",
+    "tol": {
+     "atol": 0.0,
+     "rtol": 0.0
+    },
+    "type": "float *"
+   },
+   {
+    "elem": "i32",
+    "kind": "scalar",
+    "name": "cols",
+    "type": "int",
+    "value": 8
+   }
+  ]
+ },
+ "step": "cumsum_dry_run",
+ "what": "the dry run: the launch the dims expressions become, with no GPU"
+}

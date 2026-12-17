@@ -1,0 +1,19 @@
+# Launch plan for masked_avg4_cuda (the three masked_avg4 kernels take the same
+# inputs, so their outputs compare): 1M outputs over 1M + 3 samples, f32;
+# about a quarter of the samples are padding (mask 0); tap weights 0.4 .. 0.1.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+n = 1048576
+
+[args]
+x = { fill = "randn", n = "n + 3" }
+m = { fill = "randint", n = "n + 3", lo = 0, hi = 3, seed = 5 }
+w = [0.4, 0.3, 0.2, 0.1]
+y = { fill = "zero", n = "n" }
+n = "n"

@@ -1,0 +1,48 @@
+{
+ "call": {
+  "args": {
+   "function": "topk_local",
+   "gpu_type": "L4",
+   "l2_start": "warm",
+   "quick": true,
+   "shape": "l2",
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief": {
+   "caveats": 16,
+   "counts": "13 of 13 points fired; 10 of 11 wait points measured; 17 selected point(s) left out of the build",
+   "coverage": {
+    "by": "every warp",
+    "captured": 2048,
+    "pct": 100.0,
+    "total": 2048
+   },
+   "headline": "scoreboard join at 0x280 (2 candidate producers) \u2014 median 456.5 cy, last firing (10 of 11 wait points measured) \u2014 loops \"last\": 99.4% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediat\u2026",
+   "loops_warning": "loops \"last\": 99.4% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\" or \"ring\" every firing",
+   "median_is": "one warp's entry-to-exit lifetime, not the kernel's time; compare the versions' run {bench: true} times",
+   "next": "ktime_report {run_id}: the digest; ktime_query {run_id, sql}: any per-warp question",
+   "overhead": "not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+   "plan": {
+    "hash8": "1df64bb1",
+    "name": "main",
+    "shape": "l2"
+   },
+   "run_id": "rn_64bbb2a83b6a215d583698a9",
+   "top_waits": [
+    "FSETP.GT.AND P1, PT, R17, R5, PT (0x280) <- join of 2 producers: LDG.E.CONSTANT 0x230, LDL.64 0x240 (lines 64, 65 of registers_banks.cu): median 456.5 cy",
+    "FSETP.GEU.AND P1, PT, R4, R17, PT (0x400) <- LDL R4, [R1+0x8] (line 67 of registers_banks.cu): median 102 cy",
+    "FSETP.GEU.AND P1, PT, R2, R17, PT (0x3b0) <- LDL R2, [R1+0xc] (line 67 of registers_banks.cu): median 92.5 cy"
+   ],
+   "unmeasured": "unmeasured: 9 of 20 selected wait points got no measurement (no room in quick mode); the largest unmeasured regions: rows #67\u2013#86 (0x420\u20130x550, 6 wait points); rows #30\u2013#34 (0x1d0\u20130x210, 2 wait points); rows #89 (0x580, 1 wait point). No number of this capture says what the warps waited on there (ktime_report prints n/c). Fix: put `__mark__(\"name\");` statements around that code and run with points: {marks: true, kinds: [entry, exit]}, ask for the kinds you need with points.kinds, or time those rows alone with points.sections: [\"0x420-0x550\"]; sass_provenance {rows: [66, 86]} gives their source lines",
+   "warp_lifetime_median_cy": 251994.5
+  }
+ },
+ "step": "topk_local_ktime",
+ "what": "the Warp Timeline of topk_local at the l2 shape, warm: its waits sit on LDL rows"
+}

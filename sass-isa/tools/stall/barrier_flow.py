@@ -592,15 +592,23 @@ class ReturnProof:
     names, so only local accesses through R1 are read as touching it.  ``jumps`` (row ->
     the rows it may land on: jump tables, taken branches) and ``anywhere`` (the rows that may
     land on any row) are the pairing walk's, so a landing that no branch text names counts as
-    another way into the callee.  A CALL whose callee never returns (``call_never_returns``)
-    ends its path, in the proof and in what a CALL writes."""
+    another way into the callee, and a jump table in the callee lands on its rows in ``jumps``
+    alone.  ``noreturn`` (the traps the caller's walk ends) end a path in the proof and in
+    what a CALL writes, as in that walk, but not in ``may_return``.  A CALL whose callee never
+    returns (``call_never_returns``) ends its path, in the proof and in what a CALL writes."""
 
-    def __init__(self, roots, texts, row_of, jumps=None, anywhere=()):
+    def __init__(self, roots, texts, row_of, jumps=None, anywhere=(), noreturn=(), own_syncs=None):
         self.roots, self.texts, self.row_of = roots, [t or "" for t in texts], row_of
         self.jumps = {k: tuple(ts) for k, ts in (jumps or {}).items()}
         self.anywhere = frozenset(anywhere)
+        self.noreturn = frozenset(noreturn)
+        # the callee entries whose BSYNCs may be read as resuming at their own labels though their
+        # registers are named outside them (_syncs_its_own), which the pairing checks; None: none
+        self.own_syncs = None if own_syncs is None else frozenset(own_syncs)
+        self.used_own = {}                  # entry -> its rows, for each callee read so
         self._ready = False
         self._memo, self._cw, self._regions, self._never = {}, {}, {}, {}
+        self._own_bregs, self._entered, self._syncs = {}, {}, {}
 
     def _prepare(self):
         from analyze_deps import classify_cached
@@ -635,6 +643,9 @@ class ReturnProof:
         self.bssy_tgts = [(p, g) for p, g in tgt_of.items() if roots[p] == "BSSY"]
         self.coll_rows = [p for p in range(n) if self.coll[p]]
         self.coll_tgts = [(p, g) for p, g in tgt_of.items() if self.coll[p]]
+        # the B-registers each barrier row names (None: it names none, so it may be any)
+        self.bregs = {k: frozenset(BREG_RE.findall(texts[k])) or None for k in range(n)
+                      if roots[k] in ("BSSY", "BSYNC", "BREAK", "BMOV")}
         # a CALL through a register may enter any row (as the pairing walk reads it)
         self.anywhere = self.anywhere | {k for k, r in enumerate(roots) if r == "CALL"
                                          and k not in tgt_of and ".ABS" not in opcode_tok(texts[k])}
@@ -702,6 +713,10 @@ class ReturnProof:
         elif r == "ENDCOLLECTIVE":
             out = [q + 1] + [p for p in range(f, i + 1) if self.coll[p]] + \
                 [g for p, g in self.tgt_of.items() if self.coll[p] and f <= g <= i]
+        elif r.startswith(("BRX", "JMX")) and self.jumps.get(q):
+            # a jump table whose landings the caller proved (the compiler's own list, ``jumps``)
+            # lands on them alone, as the pairing walk and sass_sched.retaddr read it
+            out = list(self.jumps[q]) + ([q + 1] if self.cond[q] else [])
         elif r.startswith(("BRX", "JMX")) or (
                 r in ("BRA", "JMP") and q not in self.tgt_of):
             return None
@@ -713,12 +728,15 @@ class ReturnProof:
             out = [q + 1]
         return out if all(f <= x <= i for x in out) else None
 
-    def _region_succ(self, q, region):
+    def _region_succ(self, q, region, ended=False):
         """Successor rows of q in a callee whose rows found so far are ``region``, or None
         when a path leaves for a row no walk names.  A BSYNC or BREAK resumes at the targets
         of the region's BSSYs, and an ENDCOLLECTIVE goes back to the region's collective
-        rows or on to their labels (as _succ does within a range)."""
+        rows or on to their labels (as _succ does within a range).  With ``ended`` a trap
+        in ``noreturn`` ends its path."""
         r = self.roots[q]
+        if ended and q in self.noreturn:
+            return []
         if r in ("BREAK", "BSYNC"):
             return [q + 1] + [g for p, g in self.bssy_tgts if p in region]
         if r == "ENDCOLLECTIVE":
@@ -726,11 +744,13 @@ class ReturnProof:
                 [g for p, g in self.coll_tgts if p in region]
         return self._succ(q, 0, len(self.roots) - 1)
 
-    def _region(self, f):
+    def _region(self, f, ended=False):
         """The rows a path from the callee entry ``f`` reaches until it returns, or None when
-        a path leaves for a row no walk names.  A CALL in it returns below itself."""
-        if f in self._regions:
-            return self._regions[f]
+        a path leaves for a row no walk names.  A CALL in it returns below itself.  With
+        ``ended`` a trap in ``noreturn`` ends its path."""
+        key = (f, ended and bool(self.noreturn))
+        if key in self._regions:
+            return self._regions[key]
         n = len(self.roots)
         region, work = set(), [f]
         while work:
@@ -738,16 +758,17 @@ class ReturnProof:
                 q = work.pop()
                 if q in region:
                     continue
-                nx = self._region_succ(q, region) if 0 <= q < n else None
+                nx = self._region_succ(q, region, ended) if 0 <= q < n else None
                 if nx is None:
-                    self._regions[f] = None
+                    self._regions[key] = None
                     return None
                 region.add(q)
                 work.extend(nx)
             # a BSSY found later adds a resume target to a BSYNC found earlier
-            work = [x for q in region for x in self._region_succ(q, region) if x not in region]
-        self._regions[f] = frozenset(region)
-        return self._regions[f]
+            work = [x for q in region for x in self._region_succ(q, region, ended)
+                    if x not in region]
+        self._regions[key] = frozenset(region)
+        return self._regions[key]
 
     def region(self, f):
         """The rows of the callee entered at row ``f`` (``_region``), or None when a path leaves
@@ -765,18 +786,23 @@ class ReturnProof:
         follows it only to labels armed inside the callee, and it may resume at one its caller
         armed.  None when its region is unknown, and when its region
         holds a collective or a BSSY whose label names no row: the region reads such a row as
-        falling through, though its label may lead anywhere."""
+        falling through, though its label may lead anywhere.
+        None too when it holds a jump table, which may land on a row of the caller.
+        The rows are read as they lie: a trap in ``noreturn`` falls through here, since the
+        Rust twin's ``may_never_return`` must name every CALL this one does."""
         region = self.region(f)
         if region is None:
             return None
-        # a BRA or JMP whose target names no row leaves the region unknown already
-        if any((self.coll[q] or self.roots[q] == "BSSY") and q not in self.tgt_of for q in region):
+        # a BRA or JMP whose target names no row leaves the region unknown already, and a
+        # jump table may land on a row of the caller, below its CALL
+        if any((self.coll[q] or self.roots[q] == "BSSY") and q not in self.tgt_of
+               or self.roots[q].startswith(("BRX", "JMX")) for q in region):
             return None
         return any(self.roots[q].startswith(_LEAVING_ROOTS) for q in region)
 
     def call_never_returns(self, c):
-        """Is row ``c`` a CALL whose callee never returns, so that nothing comes back below it
-       ?  The CALL must run on every path that reaches it (no guard but @PT, no
+        """Is row ``c`` a CALL whose callee never returns, so that nothing comes back below
+        it?  The CALL must run on every path that reaches it (no guard but @PT, no
         predicate operand) and name its target, another CALL must enter the same callee, and
         the callee's region must hold no row that may leave it (``may_return``)."""
         if c not in self._never:
@@ -790,44 +816,234 @@ class ReturnProof:
 
     def _call_writes(self, c):
         """The registers a CALL at row ``c`` may write before it returns, or None when
-        that cannot be named.  A worklist: a 1,050-deep chain overflowed recursion."""
+        that cannot be named.  Each callee it enters is walked by its own region's edges
+        (``_region_succ``), as the proof walks a callee: a BSYNC or BREAK resumes at its
+        callee's BSSY labels, not at every label of the function (a division helper's own
+        BSSY / BSYNC pair in an attention kernel sent the walk across all 6,480 rows,
+        so every register read as written).  That reading holds only for
+        a callee that keeps its barriers to itself (``_keeps_its_barriers``), or whose every
+        BSYNC resumes at a label of its own though its registers are named outside it
+        (``_syncs_its_own``), and that nothing but CALLs of its entry enter
+        (``_entered_by_calls``), as the proof asks of the callee it proves: a path that leaves it
+        comes back to its RET only through another CALL.
+        Otherwise every BSYNC resumes at every label of the function, as before.  A trap in
+        ``noreturn`` ends its path."""
+        if not self._ready:
+            self._prepare()
         g = self.tgt_of.get(c)
         if g is None:
             return None
-        if g in self._cw:
-            return self._cw[g]
-        roots, n = self.roots, len(self.roots)
-        seen, work, out, ok = set(), [g], set(), True
-        while work and ok:
+        if g not in self._cw:
+            got = self._walk_writes(g, by_region=True)
+            self._cw[g] = got if got is not None else self._walk_writes(g, by_region=False)
+        return self._cw[g]
+
+    def _keeps_its_barriers(self, region):
+        """Does a BSYNC in the callee rows ``region`` resume only at their own labels, and
+        does no BSYNC outside resume at one?  So it is when the B-registers its barrier rows
+        name appear in no barrier row outside it, since a BSYNC resumes at the last arming of
+        its register by any thread of the warp, and when it holds no collective row,
+        whose ENDCOLLECTIVE may close a collective its caller opened (a caller's re-arm of
+        the register, and its collective's label, each took the walk out of the callee and
+        back)."""
+        if region not in self._own_bregs:
+            inside, known = set(), True
+            for k in region:
+                b = self.bregs.get(k, frozenset())
+                if b is None:
+                    known = False
+                    break
+                inside |= b
+            self._own_bregs[region] = (
+                known and not any(self.coll[k] or self.roots[k] == "ENDCOLLECTIVE" for k in region)
+                and not any(k not in region and (b is None or b & inside)
+                            for k, b in self.bregs.items()))
+        return self._own_bregs[region]
+
+    def _syncs_its_own(self, f, region):
+        """Does each BSYNC in the callee rows ``region`` (entry ``f``) resume only at labels those
+        rows arm, though barrier rows outside them name its register too?  Asked only of a callee
+        the caller lets it ask (``own_syncs``), because half of the answer is the pairing's
+        (``_pair_walk``).  Under its model (a BSYNC resumes at the last arming of its register
+        by any thread of the warp) the rows close their barriers when, for each register they name:
+
+        1. every path from the entry runs a BSSY of it in the rows before each BSYNC of it, so each
+           BSYNC holds an arming the rows made.  A thread that skips the region returns unarmed and
+           may re-arm the register in the caller while the others wait, but silicon resumes those
+           waiters below their own BSYNC, not at the caller's label: a silicon probe re-armed the
+           register from the other threads of the warp, right below a CALL too, on an RTX PRO 6000,
+           a B200 and an H100, one run each, and every waiter went on below its own BSYNC.  So a
+           RET needs no arming here;
+        2. no path from a BSSY of it in the rows reaches a RET or a BSSY of it (itself again
+           included) before a BSYNC of it: a thread that left unsynced might re-arm it elsewhere
+           while the others wait, and one that re-armed it on the way might pass another BSYNC
+           of it, return and re-arm it in the caller while the others still wait;
+        3. every BSSY and BSYNC of it in the rows runs on every path that reaches it (no guard and
+           no predicate operand, ``may_skip``), every BSSY's label is read, and no BREAK or BMOV
+           names it: the threads that skip a BSSY keep an arming made elsewhere and those that skip
+           a BSYNC go on unsynced, a BREAK lets a thread leave the barrier, and a BMOV loads a
+           label nothing here names.
+
+        So a BSYNC in the rows resumes below itself or at the label of a BSSY of its own register
+        in the rows whose arming reaches it, never at every label of that register: a BSYNC that
+        closes one region would otherwise resume at the label of a later region of its register,
+        past another register's BSSY, and reach that register's BSYNC unarmed (the callees of an
+        attention kernel).  These edges follow each thread's own arming, not the warp's as the
+        pairing's model reads it, and rules 1 and 2 both walk them, so both lean on the silicon
+        probe: it saw every released waiter go on below its own BSYNC, even when its own label was
+        moved, so a label edge is only a margin.  Under the pairing's model a sibling that diverged
+        before the region was armed could re-arm the register and send a BSYNC to its label; the
+        probe never saw that happen.  The pairing still reads the warp's (``_own_syncs_broken``).
+        The rows hold no collective row and no barrier row that names no register.
+
+        The pairing checks what the rows cannot show (``_own_syncs_broken``): that no BSYNC
+        outside them resumes at one of their labels, that theirs resume at no other, and that no
+        row which may land anywhere carries their arming.  Then the callee leaves no arming a
+        caller's BSYNC could resume at, and a nested callee that re-arms the register shows there
+        too.  ``used_own`` names each callee answered yes, for that check.  So a helper with its
+        own BSSY B2 / BSYNC B2 pair beside its caller's B2 regions (the fp64 division helper in an
+        attention kernel) has its writes read from its own rows."""
+        if self.own_syncs is None or f not in self.own_syncs:
+            return False
+        key = (f, region)
+        if key not in self._syncs:
+            self._syncs[key] = self._closed_barriers(f, region)
+        if self._syncs[key]:
+            self.used_own[f] = region
+        return self._syncs[key]
+
+    def _closed_barriers(self, f, region):
+        """Rules 1 to 3 of ``_syncs_its_own``."""
+        roots, bregs, texts = self.roots, self.bregs, self.texts
+        if any(self.coll[k] or roots[k] == "ENDCOLLECTIVE" or (k in bregs and bregs[k] is None)
+               for k in region):
+            return False
+        # 3. BSSYs and BSYNCs that run on every path, every BSSY's label read, no BREAK, no BMOV
+        if any(k in bregs and (roots[k] in ("BREAK", "BMOV") or may_skip(texts[k])
+                               or (roots[k] == "BSSY" and k not in self.tgt_of))
+               for k in region):
+            return False
+        reach = {f: {}}     # row -> {register: the rows' BSSYs whose arming of it may reach the row}
+
+        def succ(q):
+            """Row q's successors in the rows: a BSYNC resumes below itself or at the label of a
+            BSSY of its own register whose arming reaches it."""
+            if roots[q] == "BSYNC":
+                got = reach.get(q, {})
+                return [q + 1] + sorted({self.tgt_of[k] for b in bregs[q] for k in got.get(b, ())})
+            return self._region_succ(q, region, True)
+
+        # the arming each row may see, a may-dataflow from the entry: a BSSY replaces its registers'
+        # arming, and the edges a BSYNC gains as its arming grows are walked until nothing changes
+        work = [f]
+        while work:
             q = work.pop()
-            if q in seen:
+            out = dict(reach[q])
+            if roots[q] == "BSSY":
+                out.update((b, frozenset((q,))) for b in bregs[q])
+            nx = succ(q)
+            if nx is None:
+                return False
+            for x in nx:
+                old = reach.get(x)
+                new = out if old is None else {b: old.get(b, frozenset()) | out.get(b, frozenset())
+                                               for b in old.keys() | out.keys()}
+                if new != old:
+                    reach[x] = new
+                    work.append(x)
+
+        # 1. a must-dataflow of "armed by the rows' own BSSY" from the entry
+        state, work = {f: frozenset()}, [f]
+        while work:
+            q = work.pop()
+            cur = state[q]
+            if roots[q] == "BSYNC" and not bregs[q] <= cur:
+                return False
+            out = cur | bregs[q] if roots[q] == "BSSY" else cur
+            nx = succ(q)
+            if nx is None:
+                return False
+            for x in nx:
+                if x not in state:
+                    state[x] = out
+                    work.append(x)
+                elif not state[x] <= out:
+                    state[x] = state[x] & out
+                    work.append(x)
+        # 2. no thread leaves a region of the rows' own unsynced
+        for p in region:
+            if roots[p] != "BSSY":
+                continue
+            first = succ(p)
+            if first is None:
+                return False
+            for b in bregs[p]:
+                # a path back to this BSSY itself before a BSYNC re-arms the register too
+                seen, stack = set(), list(first)
+                while stack:
+                    q = stack.pop()
+                    if q in seen:
+                        continue
+                    seen.add(q)
+                    r = roots[q]
+                    if r == "BSYNC" and b in bregs[q]:
+                        continue                    # this path synced
+                    if r.startswith(("RET", "PRET", "RTT", "LONGJMP", "__")) \
+                            or (r == "BSSY" and b in bregs[q]):
+                        return False
+                    nx = succ(q)
+                    if nx is None:
+                        return False
+                    stack.extend(nx)
+        return True
+
+    def _walk_writes(self, g, by_region):
+        """The registers the rows a path from the callee entry ``g`` runs before it returns
+        may write, with the callees it calls, or None when they cannot be named.
+        ``by_region``: each callee by its own region's edges, or None when one is not read so
+        (``_call_writes``); else every row by the function's.  A worklist: a 1,050-deep chain
+        overflowed recursion."""
+        roots, n = self.roots, len(self.roots)
+        regions = {}
+        # (row, the entry of the callee it runs in, None when the function's edges are read)
+        seen, work, out = set(), [(g, g if by_region else None)], set()
+        while work:
+            q, f = work.pop()
+            if (q, f) in seen:
                 continue
             if not 0 <= q < n or self.writes[q] is None:
-                ok = False
-                break
-            seen.add(q)
+                return None
+            if f is not None and f not in regions:
+                region = self._region(f, ended=True)
+                if region is None or not self._entered_by_calls(f, region) or not (
+                        self._keeps_its_barriers(region) or self._syncs_its_own(f, region)):
+                    return None
+                regions[f] = region
+            seen.add((q, f))
             out |= self.writes[q]
-            if self.call_never_returns(q):
+            if self.call_never_returns(q) or q in self.noreturn:
                 continue                    # nothing it writes comes back
             if roots[q] == "CALL":
                 t = self.tgt_of.get(q)
                 if t is None:
-                    ok = False
-                    break
-                work += [t, q + 1]          # its callee, then its return
+                    return None
+                work += [(t, t if by_region else None), (q + 1, f)]   # its callee, then its return
                 continue
-            nx = self._succ(q, 0, n - 1)
+            nx = self._region_succ(q, regions[f], True) if f is not None else self._succ(q, 0, n - 1)
             if nx is None:
-                ok = False
-                break
-            work.extend(nx)
-        self._cw[g] = frozenset(out) if ok else None
-        return self._cw[g]
+                return None
+            work.extend((x, f) for x in nx)
+        return frozenset(out)
 
     def _entered_by_calls(self, f, region):
         """True when control enters the callee's rows ``region`` only through a CALL of its
         entry ``f``: no branch from outside lands in it, no CALL outside it returns into it,
         and no row outside it falls into it."""
+        if (f, region) not in self._entered:
+            self._entered[f, region] = self._enters_only_by_calls(f, region)
+        return self._entered[f, region]
+
+    def _enters_only_by_calls(self, f, region):
         for q, g in self.tgt_of.items():
             if g in region and q not in region \
                     and not (self.roots[q] == "CALL" and g == f):
@@ -879,7 +1095,7 @@ class ReturnProof:
         does, for a one-call-site callee).  A copy passes the value on, any other write
         drops it.  The RET's register must hold "RA" or the row below every CALL."""
         m = _RET_RE.search(self.texts[i])
-        region = self._region(f) if m and callers else None
+        region = self._region(f, ended=True) if m and callers else None
         if region is None or i not in region or not self._entered_by_calls(f, region):
             return False
         ret_reg = m.group(1)
@@ -926,7 +1142,7 @@ class ReturnProof:
             if q == i and not self.cond[i]:
                 continue        # the address is needed here, and no path goes past an unguarded RET
             # past a guarded RET, the lanes that skip it may come back to it: the walk goes on
-            nx = self._region_succ(q, region)
+            nx = self._region_succ(q, region, True)
             if nx is None:
                 return False
             for x in nx:
@@ -972,12 +1188,8 @@ def _bits(m):
 
 
 def bsync_pairs(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=None):
-    """``bsync_pairs_traps``' pairing alone; with ``noreturn``, the pairing with those trap rows
-    ending their path, proven elsewhere (an instrumented copy's traps, proven on its original)."""
-    if noreturn is not None:
-        return _pairs(roots, texts, row_of, jumps, anywhere, fragment,
-                      noreturn=frozenset(noreturn))[0]
-    return bsync_pairs_traps(roots, texts, row_of, jumps, anywhere, fragment)[0]
+    """``bsync_pairs_traps``' pairing alone."""
+    return bsync_pairs_traps(roots, texts, row_of, jumps, anywhere, fragment, noreturn)[0]
 
 
 
@@ -990,9 +1202,13 @@ def bsync_pairs(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=
 PROBE_WALK_BUDGETS = 64
 
 
-def bsync_pairs_traps(roots, texts, row_of, jumps, anywhere, fragment=False):
-    """``(pairing, noreturn)``: ``_pairs`` with the unguarded BPT.TRAP rows whose
+def bsync_pairs_traps(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=None):
+    """``(pairing, noreturn, own)``: ``_pairs`` with the unguarded BPT.TRAP rows whose
     fall-through ptxas's own layout proves is never taken ending their path (``noreturn``).
+    ``own``: the callee entries whose own BSSY / BSYNC regions this pairing confirmed
+    (``_pair_walk``), for a ReturnProof of the same rows to read so (``own_syncs``).  Given
+    ``noreturn``, the pairing with those trap rows ending their path, proven elsewhere (an
+    instrumented copy's traps, proven on its original).
 
     A BSYNC ptxas emits is reached armed on every path it expects to run.  So when a trap's
     fall-through is the only way the pairing would reach some BSYNC with its register never
@@ -1010,18 +1226,24 @@ def bsync_pairs_traps(roots, texts, row_of, jumps, anywhere, fragment=False):
     whose continuation is also a join of other paths, and reaches such a BSYNC only on a
     path its predicates rule out, still proves; outside a debugger every trap ends the
     launch."""
-    res = _pairs(roots, texts, row_of, jumps, anywhere, fragment)[0]
+    if noreturn is not None:
+        noreturn = frozenset(noreturn)
+        res, _proven, own = _pairs(roots, texts, row_of, jumps, anywhere, fragment,
+                                   noreturn=noreturn)
+        return res, noreturn, own
+    res, _proven, own = _pairs(roots, texts, row_of, jumps, anywhere, fragment)
     traps = trap_rows(roots, texts)
     if not traps or fragment or not any(un for _t, un in res.values()):
-        return res, frozenset()
+        return res, frozenset(), own
     every = frozenset(traps)
-    ended, proven = _pairs(roots, texts, row_of, jumps, anywhere, fragment,
-                           noreturn=every, probe=traps)
+    ended, proven, own_ended = _pairs(roots, texts, row_of, jumps, anywhere, fragment,
+                                      noreturn=every, probe=traps)
     if not proven:
-        return res, frozenset()
+        return res, frozenset(), own
     if proven != every:
-        ended = _pairs(roots, texts, row_of, jumps, anywhere, fragment, noreturn=proven)[0]
-    return ended, proven
+        ended, _proven, own_ended = _pairs(roots, texts, row_of, jumps, anywhere, fragment,
+                                           noreturn=proven)
+    return ended, proven, own_ended
 
 
 def _pairs(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=frozenset(),
@@ -1037,20 +1259,77 @@ def _pairs(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=froze
                 _seq(noreturn), _seq(probe))
     return _memo(key, lambda: _pair_walk(roots, texts, row_of, jumps, anywhere, fragment,
                                          noreturn, probe),
-                 lambda got: (dict(got[0]), got[1]))
+                 lambda got: (dict(got[0]), got[1], got[2]))
 
 
 def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=frozenset(),
                probe=()):
+    """``_pair_walk_once``, again until each callee its ReturnProof read by the callee's own
+    BSSY / BSYNC regions (``ReturnProof._syncs_its_own``) holds up in the pairing that reading
+    gave (``_own_syncs_broken``).  A callee that breaks is read over the function in the next
+    walk, so each walk trusts fewer, and the last trusts only callees its own pairing confirms.
+    In a fragment, whose code above and below the walk cannot see, none is trusted.
+
+    Returns ``(pairing, proven, own)``, ``own`` the callee entries read by their own rows."""
+    txt = [t or "" for t in texts]
+    # read once each: the walk may run again
+    jumps = {k: tuple(ts) for k, ts in jumps.items()}
+    anywhere, probe = set(anywhere), tuple(probe)
+    trust = frozenset() if fragment else frozenset(
+        g for r, t in zip(roots, txt) if r == "CALL"
+        for g in (call_target(t, row_of),) if g is not None)
+    while True:
+        res, proven, used, lost = _pair_walk_once(roots, texts, row_of, jumps, anywhere,
+                                                  fragment, noreturn, probe, trust)
+        broken = {f for f, region in used.items()
+                  if _own_syncs_broken(roots, txt, row_of, region, res, lost)}
+        if not broken:
+            return res, proven, frozenset(used)
+        trust -= broken
+
+
+def _own_syncs_broken(roots, texts, row_of, region, pairing, lost):
+    """Does the pairing break the reading of a callee's rows ``region`` by their own BSSY /
+    BSYNC regions (``ReturnProof._syncs_its_own``)?  It does when a BSYNC outside the rows that
+    may name a register of theirs resumes at one of their labels or where no arming names, when
+    one of theirs resumes at another label, or when a row that may land anywhere carries one of
+    their armings (``lost``, the labels of what lands): code the walk cannot see, a caller's
+    BSYNC among it, may resume there."""
+    regs, labels = set(), set()
+    for k in region:
+        if roots[k] in ("BSSY", "BSYNC"):
+            regs.update(BREG_RE.findall(texts[k]))
+        m = BSSY_RE.search(texts[k]) if roots[k] == "BSSY" else None
+        if m:
+            labels.add(row_of(int(m.group(2), 16)))
+    if labels & lost:
+        return True
+    for s, (targets, un) in pairing.items():
+        named = set(BREG_RE.findall(texts[s]))
+        if named and not named & regs:
+            continue
+        if s in region:
+            if un or not labels.issuperset(targets):
+                return True
+        elif un or labels.intersection(targets):
+            return True
+    return False
+
+
+def _pair_walk_once(roots, texts, row_of, jumps, anywhere, fragment, noreturn, probe,
+                    own_syncs):
     """Pair each BSYNC with every BSSY of its register whose arming reaches it: reaching
     definitions of the B-registers.  A branch that skips a BSSY leaves an earlier
     one's target armed.
 
-    Returns ``({BSYNC row: (targets, unresolved)}, proven)``, unresolved True when anything
-    else reaches (no BSSY, a BMOV, an unparsed row).  The rows in ``noreturn`` end their
+    Returns ``({BSYNC row: (targets, unresolved)}, proven, used, lost)``, unresolved True when
+    anything else reaches (no BSSY, a BMOV, an unparsed row).  The rows in ``noreturn`` end their
     path.  ``proven``: the rows of ``probe`` (each in ``noreturn``) whose fall-through
     would carry a never-armed register to a BSYNC of it, asked only of a closed function
-    (bsync_pairs_traps); empty otherwise.  Callers fail closed their own way.  A
+    (bsync_pairs_traps); empty otherwise.  ``own_syncs``: the callees its ReturnProof may read
+    by their own BSSY / BSYNC regions; ``used``, ``{entry: rows}`` of those it read so; ``lost``,
+    the labels of the armings a row that may land anywhere carries.  Callers fail closed their
+    own way.  A
     CALL enters its callee with the caller's barriers; a register-target CALL may run
     any code; a CALL.ABS callee keeps the caller's barriers, as NVIDIA's code relies on.
     A CALL whose callee never returns (ReturnProof.call_never_returns) ends its path.
@@ -1069,7 +1348,7 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
             m = BREG_RE.search(txt[k])
             sreg[k] = m.group(1) if m else None
     if not sreg:
-        return {}, frozenset()
+        return {}, frozenset(), {}, frozenset()
     regs = sorted({b for b in sreg.values() if b is not None})
     regmask = dict.fromkeys(regs, 0)
     tgt_of = []                        # per definition bit: target or None
@@ -1103,7 +1382,15 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
             land.add(k)
         else:
             extra.setdefault(k, []).extend(wl)
-    proof = ReturnProof(roots, txt, row_of, jumps=extra, anywhere=land)
+    # the traps this walk ends end the proof's paths too, but a helper that only traps
+    # (trap_helpers) is asked of its rows as they lie, its own trap falling into its RET.  A probe
+    # asks which traps end, so its proof reads every trap as it lies: ending them there would
+    # make the proof, and so the probe, assume what the probe sets out to show
+    ends = frozenset() if probe else noreturn
+    proof = ReturnProof(roots, txt, row_of, jumps=extra, anywhere=land, noreturn=ends,
+                        own_syncs=own_syncs)
+    helper_proof = ReturnProof(roots, txt, row_of, jumps=extra, anywhere=land,
+                               own_syncs=own_syncs) if ends else proof
     for k in range(n):
         r, t = roots[k], txt[k]
         if not _falls_through(r, t) or k in noreturn:
@@ -1173,6 +1460,7 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
     work = collections.deque()
     queued = [False] * nb
     rsucc = {}                         # RET block -> {return block: bits}
+    ret_of = {}                        # callee entry -> the RETs its ReturnProof ties to its CALLs
     inrows = set()                     # rows some resolvable callee reaches
 
     def rows_from(k0, into_calls):
@@ -1203,7 +1491,7 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
 
     def baked_straight_above(c):
         """Does the row straight above CALL ``c`` bake its return, with no jump landing on
-        ``c``?  ReturnProof reads no jump table."""
+        ``c``?  Then no path reaches the CALL past its bake."""
         m = _MOVLIT_RE.match(txt[c - 1]) if c else None
         return m is not None and row_of(int(m.group(2), 16)) == c + 1 and c not in landings
 
@@ -1267,10 +1555,12 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
                 for k in rows:
                     bits |= gen.get(k, 0)
                 # a RET no ReturnProof ties to the callee's CALLs may go anywhere
-                memo[f] = ([k for k in rets if (k in rows or k == helpers.get(f))
-                            and proof.proven(f, k, callers[f])], bits)
+                memo[f] = ([k for k in rets if k in rows and proof.proven(f, k, callers[f])
+                            or k == helpers.get(f) and helper_proof.proven(f, k, callers[f])],
+                           bits)
             rr, bits = memo[f]
             inside.update(rr)
+            ret_of[f] = frozenset(rr)
             if bits and c + 1 < n and c not in ends:
                 out_e.extend((ended[k], blk[c + 1], bits) for k in rr)
         return out_e, inside
@@ -1317,6 +1607,43 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
             return None
         return s + list(rsucc.get(i, ())) if rets_too else s
 
+    def leaver_succ(i, ctx, rets_too):
+        """``bsucc`` as ``(block, ctx)`` pairs for the leaver walk of ``warp_rearm``.  ``ctx`` is
+        the entry of the callee the walk entered by a CALL, or None.  A RET that the callee's
+        ReturnProof ties to its CALLs returns below the CALL that entered it, since it reads the
+        address that CALL loaded, and that CALL's own fall-through is already among the CALL's
+        successors.  So the walk takes no return edge there: it would join the callee entered from
+        one CALL to every other CALL of it (an attention kernel's synchronisation helper,
+        entered inside a B2 region, came back below a CALL in another function and met that
+        function's own BSSY B2).  The walk keeps ``ctx`` only while it stays in the callee's rows
+        as its ReturnProof reads them: a path that leaves them, by a BSYNC that resumes at a label
+        outside, may come back to the RET with another return address, which the proof does not
+        see."""
+        s = bsucc(i, False)
+        if s is None:
+            return None
+        k = lastrow[i]
+        f = calls.get(k)
+        into = blk[f] if f is not None else None   # a CALL's target starts a block
+
+        def kept(x):
+            return ctx if ctx is not None and in_callee(ctx, x) else None
+        out = [(x, f if x == into else kept(x)) for x in s]
+        if into is not None and into == i + 1 and k not in stop:
+            out.append((into, kept(into)))     # the callee lies straight below its CALL
+        if rets_too and not (ctx is not None and k in ret_of.get(ctx, ())):
+            out.extend((x, None) for x in rsucc.get(i, ()))
+        return out
+
+    own_rows = {}                      # callee entry -> its rows, as its ReturnProof reads them
+
+    def in_callee(f, x):
+        """Does block ``x`` start in the rows of the callee entered at row ``f``, the rows over
+        which its ReturnProof showed that its RETs read the entering CALL's address?"""
+        if f not in own_rows:
+            own_rows[f] = proof._region(f, ended=True) or frozenset()
+        return starts[x] in own_rows[f]
+
     brk = collections.defaultdict(set)  # block -> registers a BREAK names
     for x in range(n):
         if roots[x] == "BREAK":
@@ -1331,7 +1658,8 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
     def warp_rearm():
         """A BSYNC resumes at the target of the last
         arming of its register by any thread of the warp.  Every BSSY or BMOV a path from a
-        pairing definition reaches without passing k joins k's pairing.  Threads that
+        pairing definition reaches without passing k joins k's pairing.  A path that enters a
+        callee by a CALL comes back below that CALL alone (``leaver_succ``).  Threads that
         diverged before the region was armed are not modeled: ptxas gives regions that may
         be live at once distinct registers.  Pushes the BSYNCs whose pairing grew."""
         preds, memo = [], {}
@@ -1394,10 +1722,10 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
                 # a BSYNC k2 armed by the same BSSYs as k holds a leaver until k's
                 # waiters are released, when they are surely in its mask and the
                 # leaver neither BREAKs nor re-arms b2 first
-                front, vis, found, broke = list(start), {kb}, 0, set(brk[kb])
+                front, vis, found, broke = [(i, None) for i in start], set(), 0, set(brk[kb])
                 held, met = set(), set()
                 while front:
-                    i = front.pop()
+                    i, ctx = front.pop()
                     broke |= brk.get(i, set())
                     k2 = lastrow[i]
                     b2 = sreg.get(k2)
@@ -1408,18 +1736,18 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
                                 and holdable(k, kb, b2)):
                             held.add(b2)
                             continue
-                    ss = bsucc(i, rets_too)
+                    ss = leaver_succ(i, ctx, rets_too)
                     if ss is None:
                         found = anyarm if k2 in callland else defbits[b]
                         break
-                    for s in ss:
-                        if s not in vis:
-                            vis.add(s)
+                    for s, sctx in ss:
+                        if s != kb and (s, sctx) not in vis:
+                            vis.add((s, sctx))
                             g = gen.get(lastrow[s], 0)
                             found |= g & defbits[b]
                             if g:
                                 met.update(bb for bb in regs if g & regmask[bb])
-                            front.append(s)
+                            front.append((s, sctx))
                 if not held & (broke | met):
                     break
                 nostop |= held & (broke | met)
@@ -1502,8 +1830,10 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
         if k in linear:
             ts.add(linear[k])
         res[k] = (tuple(sorted(ts)), un or not ts)
+    used = {**helper_proof.used_own, **proof.used_own}
+    lost = frozenset(tgt_of[x] for x in _bits(anyw) if tgt_of[x] is not None)
     if not probe or land or callland or landed:
-        return res, frozenset()
+        return res, frozenset(), used, lost
 
 
 
@@ -1565,7 +1895,7 @@ def _pair_walk(roots, texts, row_of, jumps, anywhere, fragment=False, noreturn=f
             break                      # past the walk's ceiling: the traps left stay unproven
         if unarmed_from(t):            # None, past its own visits or the ceiling, proves nothing
             proven.add(t)
-    return res, frozenset(proven)
+    return res, frozenset(proven), used, lost
 
 
 def branch_target(text, row_of):

@@ -487,6 +487,32 @@
         if (!open.size && sends === seen) return;
       }
     }
+    // A read off the SASS listing's path waits for the page's first listing (app_sass.js SassFirst): on a cold
+    // serve these reads waited over 10 s for the lane worker, each holding one of the six connections a browser opens
+    // to the serve, so the listing's columns queued behind them until the listing's hold gave up. A press, a write,
+    // a page with no listing, and a read after the first listing go at once. SassFirst opens by itself 12 s after its
+    // first wait at the latest.
+    const AFTER_SASS = new Set(["launch_spec", "sass_textedit", "power_get", "profile_get", "readback_preview"]);
+    function waitsForSass(op, body) {
+      const first = win.SassFirst;
+      if (!AFTER_SASS.has(op) || !first || first.done() || typeof body !== "string") return false;
+      let b = null;
+      try { b = JSON.parse(body); } catch (e) { return false; }
+      if (!b || typeof b !== "object" || b.cancel_id) return false;
+      if (op === "sass_textedit")       // a dump, or a check of an edit that changes nothing (sasseditchecks.js's vsass)
+        return b.dump_only === true || b.dry_run === true || !!(b.vsass && b.vsass.dry_run === true);
+      if (op === "launch_spec") return !["launch", "build", "clear", "seed"].some((k) => k in b);   // a read
+      return true;
+    }
+    // the first listing, or the caller's abort, whichever comes first
+    function afterSass(signal) {
+      return new Promise((go) => {
+        if (signal && signal.aborted) return go();
+        const abort = () => go();
+        if (signal) signal.addEventListener("abort", abort, { once: true });
+        win.SassFirst.wait().then(() => { if (signal) signal.removeEventListener("abort", abort); go(); });
+      });
+    }
     win.fetch = function (input, init) {
       const url = typeof input === "string" ? input : input && (input.url || input.href || String(input));
       const rest = apiPath(url, win.location.href);
@@ -497,8 +523,10 @@
       const pair = win.PairLoop;
       if (op && AGENT_WORK.has(op) && pair && typeof pair.actorNow === "function" && pair.actorNow() === "agent")
         sent.headers.set(AGENT_HEADER, "pair");
-      const p = (op && !isRequest(input) ? throughDrain(() => opRequest(input, sent, op), sent.signal, sent.body, url)
-                 : op ? opRequest(input, sent, op) : raw(input, sent)).then(watch);
+      const send = () => (op && !isRequest(input) ? throughDrain(() => opRequest(input, sent, op), sent.signal, sent.body, url)
+                          : op ? opRequest(input, sent, op) : raw(input, sent));
+      const p = (op && !isRequest(input) && waitsForSass(op, sent.body) ? afterSass(sent.signal).then(send) : send())
+        .then(watch);
       return LONG_POLL.test(rest) ? p : counted(url, p);
     };
     // hold(what) counts a wait that is no request, such as a press polling its pending run between reads

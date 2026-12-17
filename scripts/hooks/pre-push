@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# pre-push: the repository lints and the quick CPU suite must pass before a push leaves this clone.
+#
+# Install with `make install-hooks`. It runs `make lint` (about a minute, most of it the secret lint
+# reading the ISA schemas) and `make test` (seconds) on the working tree, not on the pushed commit. A push
+# that only deletes remote branches runs nothing. Skip it once with `git push --no-verify`.
+set -uo pipefail
+ROOT=$(git rev-parse --show-toplevel)
+# git exports GIT_DIR and the other repository variables to a hook; a test that makes its own scratch
+# repository would otherwise run git on this one.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
+pushing=0
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  case "$local_sha" in
+    *[!0]*) pushing=1 ;;
+  esac
+done
+[ "$pushing" -eq 1 ] || exit 0
+
+for target in lint test; do
+  echo "pre-push: make $target (git push --no-verify skips it)"
+  if ! make -C "$ROOT" --no-print-directory "$target"; then
+    echo "pre-push: make $target failed; push refused." >&2
+    exit 1
+  fi
+done

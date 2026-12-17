@@ -1,0 +1,17 @@
+# Launch plan for quantize_i8: 65536 activations, N(0, 1), scale 1/80 (a
+# value of 1.59 maps to 127), int8 out. One warp is traced (warp 0).
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+outputs = ["q"]
+trace = { warp = 0 }
+
+[dims]
+n = 65536
+
+[args]
+x = { fill = "randn", n = "n", seed = 5 }
+q = { fill = "zero", n = "n" }
+inv_scale = 80.0
+n = "n"

@@ -4,11 +4,11 @@
 
 //! Ports of two reads that CUDA Explorer makes through pyelftools (0.33) on a whole cubin:
 //!
-//! - `device_text` ports `_has_callable_device_text_py` in `sassforge/sassforge/materialize/extract.py`:
+//! - `device_text` ports `_has_callable_device_text_py` of a cubin extractor:
 //!   is any section named `.text.*` of nonzero size.
 //! - `line_inputs` ports the reads of `.nv_debug_line_sass`, `.nv_debug_ptx_txt` and the symbol
 //!   names of `.rela.nv_debug_line_sass` that `sass-isa/tools/build_ptx_correlation_from_cubins.py`,
-//!   `sass-isa/tools/corpus_disasm.py` and `sassforge/sassforge/project/viewer.py` each make
+//!   `sass-isa/tools/corpus_disasm.py` and a project viewer's `viewer.py` each make
 //!   (`_read_line_inputs_py`, with `_read_line_rela`).
 //!
 //! pyelftools reads a file lazily and seldom checks it, so where a file is malformed what it gives

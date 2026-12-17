@@ -1,0 +1,33 @@
+{
+ "call": {
+  "args": {
+   "arch": "sm_120a",
+   "detail": "brief",
+   "name": "lesson_0506_lowercase",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "source": {
+    "$source": [
+     {
+      "new": "\n        fmul V_u, $v, $scale",
+      "old": "\n        FMUL V_u, $v, $scale"
+     }
+    ]
+   }
+  },
+  "tool": "propose_version"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/code": "syntax",
+  "/error": "Inline SASS in lesson_0506_lowercase.cu on line 86: The inline SASS block has invalid syntax. 'fmul' is not an opcode (want an upper-case mnemonic like FADD, STG.E, LDS.128). Check the block and build again.",
+  "/line": 86,
+  "/ok": false,
+  "/stage": "inline-sass"
+ },
+ "step": "mistake_lowercase",
+ "what": "a lower-case opcode never reaches the compiler: the build refuses it (a throwaway build under a fresh name: refused, so nothing is saved)"
+}

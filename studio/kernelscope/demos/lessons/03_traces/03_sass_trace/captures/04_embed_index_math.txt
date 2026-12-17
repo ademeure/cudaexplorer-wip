@@ -1,0 +1,16 @@
+# rows 9 to 16 as i32 with collapse_uniform: the index arithmetic, one number where all lanes agree
+# sass_trace_get {"as": "i32", "collapse_uniform": true, "detail": "full", "format": "table", "lanes": [0, 1, 2, 3], "rows": [9, 17], "run_id": "rn_0bd72978efc87c5a986cb071"}
+# recorded 2026-10-16 (sm_89 build)
+
+warp 0: 10 of 10 matching record(s) (27 held) from offset 0
+  seq  row     pc dest      exec          l0         l1         l2         l3  sass
+    9    9   0x90 R0    0xffffffff           0          1          2          3  LEA.HI R0, R3, R6, RZ, 0x6
+   10   10   0xa0 R2    0xffffffff  = 0 (4 lanes)                                SHF.R.S32.HI R2, RZ, 0x6, R0
+   11   11   0xb0 R2    0xffffffff  = 0 (4 lanes)                                IMAD.WIDE R2, R2, R7, c[0x0][0x160]
+   12   11   0xb0 R3    0xffffffff  = 20484 (4 lanes)                            IMAD.WIDE R2, R2, R7, c[0x0][0x160]
+   13   12   0xc0 R2    0xffffffff  = 3680 (4 lanes)                             LDG.E.CONSTANT R2, [R2.64]
+   14   13   0xd0 R5    0xffffffff  = 0 (4 lanes)                                LOP3.LUT R5, R0, 0xffffffc0, RZ, 0xc0, !PT
+   15   14   0xe0 R5    0xffffffff           0          1          2          3  IADD3 R5, R6, -R5, RZ
+   16   15   0xf0 R5    0xffffffff      235520     235521     235522     235523  IMAD R5, R2, 0x40, R5
+   17   16  0x100 R4    0xffffffff      944128     944132     944136     944140  IMAD.WIDE R4, R5, R7, c[0x0][0x168]
+   18   16  0x100 R5    0xffffffff  = 20484 (4 lanes)                            IMAD.WIDE R4, R5, R7, c[0x0][0x168]

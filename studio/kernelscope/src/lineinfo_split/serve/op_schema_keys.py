@@ -55,16 +55,18 @@ _KTIME_WARPS_NOTE = (
 
 # run's ``readback_storage`` beyond its one-line doc (mcp_exec._selects, AUTO_WHOLE_BYTES)
 _READBACK_STORAGE_NOTE = (
-    "Absent, it is \"auto\" (a same_as run's is \"full\"). \"auto\" keeps every buffer whole while "
+    "Absent, it is \"auto\" (a named same_as run's is \"full\"). \"auto\" keeps every buffer whole while "
     "the run's buffers total under 1 MiB, and from 1 MiB reads back only the selected elements, "
-    "sliced on the GPU and unhashed, so digests may be null. \"selected\" reads as \"auto\" does, "
+    "sliced on the GPU (a single run's outputs up to 64 MiB still hashed whole), so other digests may "
+    "be null. \"selected\" reads as \"auto\" does, "
     "but its .h5 keeps only what comes back, with no rest staged for a later fetch. "
     "\"auto\" reads whole on a KernelBox that does not slice returns on the GPU "
     "(run_cubin_return_bounded) or did not answer its capability probe, and a compare on one that "
     "cannot compare whole buffers on the GPU (run_cubin_reference_compare). "
     "\"full\" copies and hashes every buffer whole: it gives whole-buffer digests, a same_as "
-    "baseline and an .h5 that grows past the selection, and costs seconds for GiB buffers. A "
-    "same_as run with storage that selects is refused before the GPU. A plan's [expected], a "
+    "baseline and an .h5 that grows past the selection, and costs seconds for GiB buffers. A named "
+    "same_as run with storage that selects is refused before the GPU (same_as \"auto\" reads the "
+    "default's output digests). A plan's [expected], a "
     "compare and the bench check judge whole buffers whatever the storage (a packed buffer's "
     "compare only as far as it is read back). The reply's readback_storage says what was asked "
     "and used.")

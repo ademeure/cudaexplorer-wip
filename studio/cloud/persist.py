@@ -37,6 +37,9 @@ HISTORY_KINDS = ("capture", "compare", "failed")
 STAMP = "data/format.json"
 HISTORY_SUFFIXES = (".trace.json",)
 SKIP_SUFFIXES = (".lock", ".buildlock", ".tmp", "-shm", "-wal", "-journal")
+# NVRTC's cubin of one build's preview (lineinfo_split/nvrtc_preview.py CUBIN_PREFIX), which nothing reads after
+# that build: never saved, at any depth, even when a crash left it behind
+PREVIEW_CUBIN = re.compile(r"^split\.preview\.[0-9a-f]+\.cubin$")
 WORK_ESSENTIAL_NAMES = ("patches.json", "launch_spec.json", "launch.json", "settings.json",
                         "bench_ledger.json", "import.json",
                         # KernelScope's agent ownership and per-state plans (serve/agent_copy.py,
@@ -249,7 +252,7 @@ def _classify(parts, directory, walked):
     if _authored(parts):
         return 'skip' if not directory and _authored_scratch(parts, False) else 'essential'
     name = parts[-1]
-    if name.endswith(SKIP_SUFFIXES) or '.tmp.' in name or name.startswith('.#'):
+    if name.endswith(SKIP_SUFFIXES) or '.tmp.' in name or name.startswith('.#') or PREVIEW_CUBIN.match(name):
         return 'skip'
     if parts[0] == 'data':
         if (parts[1].startswith('.') or parts[1] in ('store', 'heads', 'store.sqlite', 'store.sqlite-wal', 'store.sqlite-shm')

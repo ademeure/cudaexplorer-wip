@@ -1,0 +1,24 @@
+# Launch plan for bias_act_sass (and bias_act_cuda: the same inputs, so their
+# outputs compare): 6 groups of 65536 values, one scale and one activation each.
+grid = "(ceil_div(n, 256), groups, 1)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+
+[dims]
+groups = 6
+cols = 1024
+n = 65536
+
+[args]
+# wide on purpose: where h < -88.7, expf(-h) overflows and silu's divide
+# takes its slow path (the CALL)
+x = { fill = "randn", n = "groups * n", std = 60.0 }
+bias = { fill = "randn", n = "cols" }
+scale = { fill = "randn", n = "groups", mean = 1.0, std = 0.1 }
+# group g gets activation g: relu, gelu, silu, hardswish, leaky relu, identity
+acts = { fill = "seq", n = "groups" }
+y = { fill = "zero", n = "groups * n" }
+cols = "cols"
+n = "n"

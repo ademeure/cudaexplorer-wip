@@ -240,7 +240,7 @@ function wholeLineByGutterOnly(off, line) {
 // A build that was not split has no sub-expression on any line: it shows statement lines, as a visitor's Build of a
 // kernel with a __sass__ block does, and the visitor's example kernel tells a visitor to click a line there. A
 // build with any sub-expression keeps the rule on every line. An imported file has none either and keeps the
-// rule too, because its number also lights the IR ladder (tests/test_import_ui.py, the review of 2026-10-19).
+// rule too, because its number also lights the IR ladder (tests/test_import_ui.py).
 function unsplitBuild() {
   return !!DATA && !(DATA.parts && DATA.parts.length) && !isImportedArtifact(DATA);
 }

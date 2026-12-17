@@ -1412,18 +1412,24 @@
       // landed now, so a list asked before the capture cannot drop it, and no earlier paint's mark may swallow the
       // next tab switch's list read, which brings the serve's own row.
       const cur = VIEW.kruns.selected, list = VIEW.kruns, fn = c.fn || (K && K.function) || null;
+      const name = c.name || (payload && payload.name) || null, same = list.name === name;
+      const listed = same && list.rows.some((x) => x && x.run_id === cur);
       list.fresh = null;
-      const row = !c.stored && cur && payload.persisted !== false && fn === ($("func") || {}).value
-          && !list.rows.some((x) => x && x.run_id === cur)
+      const row = !c.stored && cur && payload.persisted !== false && fn === ($("func") || {}).value && !listed
         ? lookFilter("ktime", [{ run_id: cur, function: fn, gpu_type: (payload && payload.gpu_type) || null,
             gpu: (payload && payload.execution && payload.execution.gpu) || null, schedule: (K && K.schedule) || null,
-            created_at: (payload && payload.created_at) || new Date().toISOString().slice(0, 19) }])[0] : null;
+            created_at: (payload && payload.created_at) || new Date().toISOString() }])[0] : null;
       if (row) {
-        list.rows.unshift(row);
+        // A list of no subject yet, or of another artifact's (one whose list stayed empty is not replaced on a switch),
+        // is not this capture's: the capture starts its own, or the next list read would unpick it.
+        list.rows = same ? [row, ...list.rows] : [row];
+        // another artifact's failed listing is not this list's, as setKtimeRuns drops it on a name change
+        if (list.failedName !== name) list.failed = null;
+        list.name = name;
         list.landed = ++list.clock;
-        // a first capture's list has no subject yet: without one, the next list read would unpick it
-        if (list.name == null) list.name = c.name || payload.name || null;
       }
+      // a list that landed holding it already: one asked before the capture may still land, older, and must not drop it
+      else if (!c.stored && listed) list.landed = ++list.clock;
     }
     paintKtimeRuns();
     paintKtime();

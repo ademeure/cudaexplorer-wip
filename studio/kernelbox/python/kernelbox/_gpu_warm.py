@@ -4,7 +4,7 @@ Imports no Modal."""
 from __future__ import annotations
 
 #: The keep-warm window a request may ask for (gpu_warm set, a run's keep_warm_s): a client may ask
-#: for 0..GPU_WARM_MAX_S seconds (ruling, 2026-10-22: 10 min at most, and no 30 s floor), and anything
+#: for 0..GPU_WARM_MAX_S seconds (10 min at most, and no 30 s floor), and anything
 #: else is refused by name, never clamped. Here rather than in modal_sandbox, which re-exports them,
 #: so a local server without Modal can check a run's keep_warm_s.
 GPU_WARM_MAX_S = 600

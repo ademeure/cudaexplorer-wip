@@ -45,7 +45,7 @@ class VsassError(ValueError):
         super().__init__(msg if line is None else f"line {line}: {msg}")
 
 
-# The virtual register classes (docs/INLINE_SASS_GROUPS.md §3): one table of (name, file,
+# The virtual register classes (studio/kernelscope/docs/INLINE_SASS_GROUPS.md §3): one table of (name, file,
 # group size) every Python class list derives from; tests/test_vsass_classes.py holds the
 # JavaScript copies to it. A group class names an aligned run of ``size`` registers.
 VREG_CLASSES: Tuple[Tuple[str, str, int], ...] = (
@@ -81,7 +81,7 @@ def fitting_class(file: str, width: int) -> Optional[str]:
     return min(fits)[1] if fits else None
 
 
-# Named registers (docs/VSASS.md "Names"): a class, then a name whose first character is a lowercase letter, '_'
+# Named registers (studio/kernelscope/docs/VSASS.md "Names"): a class, then a name whose first character is a lowercase letter, '_'
 # or '-' and whose others are letters, digits, '_' or '-': `D_address`, `V-tmp`, `Qe4m3`. A first character that is an
 # uppercase letter or a digit makes no name, so `VP0` stays a predicate and `QNAN` an immediate, and a '-' before a digit
 # ends a name, so `[D_addr-0x10]` keeps its offset. scratch_to_flat gives each name the number NAMED_BASE + the name
@@ -337,7 +337,7 @@ def _part_name(base: str, n: int, size: int, k: int) -> str:
 
 
 def part_names(base: str, n: int, size: int, ks: List[int], *, choice: bool = True) -> str:
-    """How a message names parts ``ks`` of ``base`` (ruling 11-02): a 32-bit part of a value of up to four parts by
+    """How a message names parts ``ks`` of ``base``: a 32-bit part of a value of up to four parts by
     its letter with its digit beside it (``D0.x or D0.0``), of a wider value by its digit (``$w.0 to $w.7``).
     ``choice`` words them as things to write ("one of .. to .."), else as a list ("and", "to"). The two parts
     of a two-part value are its halves."""
@@ -525,7 +525,7 @@ _PHYS_P_RE = re.compile(r"\bP(\d+)\b")
 _PHYS_UP_RE = re.compile(r"\bUP(\d+)\b")
 
 
-# Widths are per operand role (docs/VSASS.md "Widths"), because ``LDG.E.128 Q0, [D2]``
+# Widths are per operand role (studio/kernelscope/docs/VSASS.md "Widths"), because ``LDG.E.128 Q0, [D2]``
 # writes a quad through a pair. ``.256`` lists two quad tokens.
 _WIDTH_BY_NUM = {8: 1, 16: 1, 32: 1, 64: 2, 96: 3, 128: 4, 256: 4}
 # a bare-number modifier (".U8", ".64", ".16816"); an unknown one fails the row closed
@@ -850,7 +850,7 @@ _FILE_WORD = {"R": "an R", "UR": "a uniform (UR)"}
 
 def _check_width(tok: str, cls: str, vn: int, width: int,
                  want_file: Optional[str], li: int) -> None:
-    """Rules 1-3 of docs/INLINE_SASS_GROUPS.md §4 for one token."""
+    """Rules 1-3 of studio/kernelscope/docs/INLINE_SASS_GROUPS.md §4 for one token."""
     file, size = CLASS_FILE[cls], CLASS_SIZE[cls]
     where = f" (line {li + 1} of the expanded text)"
     if want_file is not None and want_file != file:
@@ -889,7 +889,7 @@ def _fmt_ur_runs(units) -> str:
 
 @dataclass
 class ScratchPool:
-    """Caller-proven register availability for a region edit (docs/INLINE_SASS_CONTRACT.md
+    """Caller-proven register availability for a region edit (studio/kernelscope/docs/INLINE_SASS_CONTRACT.md
     §5), replacing ``allocate()``'s "every unnamed register is free".
 
     * ``r`` / ``ur`` / ``p`` / ``up``: units free at region entry, from row 0.
@@ -1268,7 +1268,7 @@ def allocate(lines: List[str], *,
     groups the caller wrote into ``lines`` itself (bind's desc[AUTO] pair): a dry refusal's
     ``detail`` counts what they hold apart (``_Placer._dry``).
 
-    ``widths`` (docs/INLINE_SASS_GROUPS.md §4) is the caller's arch-bound operand model:
+    ``widths`` (studio/kernelscope/docs/INLINE_SASS_GROUPS.md §4) is the caller's arch-bound operand model:
     ``widths(line) -> {vreg token: OperandWidth}``, raising
     ``VsassError(code="unknown_operand_width")``; a token's width is the larger of the
     suffix's and the model's, and the model's register file is checked. Width refusals

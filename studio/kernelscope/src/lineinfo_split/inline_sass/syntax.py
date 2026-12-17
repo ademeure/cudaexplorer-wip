@@ -65,7 +65,7 @@ def mark_name_why(name: str) -> Optional[str]:
 
 ROLES = ("in", "out", "inout")
 WIDTH_SUFFIX: Dict[str, int] = {"_32": 32, "_64": 64, "_128": 128, "_2x32": 64, "_4x32": 128, "_2x128": 256}
-# Scheduling presets (rsi_core.sched_presets, docs/sched/SCHED_MODES.md), canonical spellings only: an old
+# Scheduling presets (rsi_core.sched_presets), canonical spellings only: an old
 # name (exact_safe, unsafe_measured) resolves to its new spelling where it is read (sched_spelling).
 # nvidia_mimicry (the default): NVIDIA's predicted spacing plus sass_sched's raise-only evidence floors;
 # exact: the bare prediction with no floor layer (a pair ptxas never emitted can under-stall);
@@ -1327,9 +1327,9 @@ def parse_body(rows: Iterable[Any], *, binders: Optional[BinderList] = None,
         if base == "MEMBAR":
             raise _row_error("membar", f"{opcode} is not allowed inside a __sass__ block: ptxas often writes "
                              "four `@!PT LDS RZ, [RZ]` rows directly in front of a MEMBAR (every run of "
-                             "those rows in an sm_120a corpus grep was followed by one, #4549), what they "
-                             "protect is not measured, and a block's own MEMBAR would ship without them "
-                             "(#2415), so use the fence option (__sass__(fence, ...)), whose membar.cta "
+                             "those rows in an sm_120a corpus grep was followed by one), what they "
+                             "protect is not measured, and a block's own MEMBAR would ship without them, "
+                             "so use the fence option (__sass__(fence, ...)), whose membar.cta "
                              "ptxas compiles itself, to fence the block",
                              line, opcode=opcode)
         # it assembles, and read 0 in every lane on B200 and a GB202; S2R is right on every arch

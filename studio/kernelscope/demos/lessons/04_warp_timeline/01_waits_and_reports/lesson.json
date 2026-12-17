@@ -1,0 +1,463 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Where each warp waits, and how to ask a capture questions",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "ktime, the default (detailed) capture",
+    "points: entry, exit, sb_wait, bar, region",
+    "waits named by producer row",
+    "summary_only and quick",
+    "latency: exposed, total, total-global",
+    "points: classes, kinds, opcodes, force, skip",
+    "sass_provenance",
+    "ktime_report: sections, by, buckets, top",
+    "ktime_report by_sm",
+    "ktime_report warp_table and warp_cols",
+    "ktime_query: .schema and SQL (median, pctl)",
+    "$from run_id",
+    "loop points under loops last (n/c)"
+  ],
+  "hardware": [
+    "scoreboards (SASS wait masks)",
+    "BAR.SYNC and the slowest warp",
+    "LDG and LDS latency, hidden and exposed",
+    "warp shuffle reduction (SHFL.BFLY)",
+    "CTA waves per SM"
+  ],
+  "steps": [
+    {
+      "id": "gather_detailed",
+      "what": "the default capture: every wait of every warp, summary and per-point table only",
+      "tool": "ktime",
+      "args": {
+        "function": "embed_gather",
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/waits_planned",
+          "min": 8
+        },
+        {
+          "at": "/summary/key_metrics/points_measured",
+          "min": 8
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/counts",
+          "/brief/top_waits",
+          "/brief/overhead",
+          "/summary/key_metrics/points_planned",
+          "/summary/key_metrics/points_fired",
+          "/summary/key_metrics/waits_planned",
+          "/summary/key_metrics/points_measured",
+          "/summary/key_metrics/shards",
+          "/summary/key_metrics/inserted_rows",
+          "/summary/key_metrics/kernel_cycles_median",
+          "/summary/key_metrics/overhead_ratio",
+          "/summary/evidence_note",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "gather_report",
+      "what": "the same run as text: the per-point table, the median warp's timeline, the warps over time",
+      "tool": "ktime_report",
+      "args": {
+        "function": "embed_gather",
+        "run_id": {
+          "$from": "gather_detailed",
+          "at": "/run_id"
+        },
+        "buckets": 12
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gather_provenance",
+      "what": "the waiting rows and their producers, mapped to the lines of this file",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "embed_gather",
+        "format": "text",
+        "rows": [
+          9,
+          31
+        ],
+        "top": 8
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "gather_quick",
+      "what": "quick: one shard, no overhead control",
+      "tool": "ktime",
+      "args": {
+        "function": "embed_gather",
+        "summary_only": true,
+        "quick": true
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/quick",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/counts",
+          "/brief/overhead",
+          "/brief/median_is",
+          "/summary/key_metrics/shards",
+          "/summary/key_metrics/quick",
+          "/summary/key_metrics/overhead_ratio",
+          "/summary/key_metrics/previous_ktime"
+        ]
+      }
+    },
+    {
+      "id": "gather_exposed",
+      "what": "latency exposed: only the cycles the warp stood still at each wait",
+      "tool": "ktime",
+      "args": {
+        "function": "embed_gather",
+        "summary_only": true,
+        "quick": true,
+        "latency": "exposed"
+      },
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "gather_total",
+      "what": "latency total: a producer stamp on every scoreboard wait, so total and hidden for each",
+      "tool": "ktime",
+      "args": {
+        "function": "embed_gather",
+        "summary_only": true,
+        "quick": true,
+        "latency": "total"
+      },
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/points",
+          "/summary/caveats"
+        ]
+      }
+    },
+    {
+      "id": "gather_classes",
+      "what": "points.classes [global-load]: only the waits on global loads (plus entry and exit)",
+      "tool": "ktime",
+      "args": {
+        "function": "embed_gather",
+        "summary_only": true,
+        "quick": true,
+        "points": {
+          "classes": [
+            "global-load"
+          ]
+        }
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/waits_planned",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/top_waits",
+          "/summary/key_metrics/waits_planned",
+          "/summary/key_metrics/inserted_rows",
+          "/summary/selection",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "gather_kinds_force",
+      "what": "points.kinds [bar] plus force 0x260: the barrier, and one wait asked for by its pc",
+      "tool": "ktime",
+      "args": {
+        "function": "embed_gather",
+        "summary_only": true,
+        "quick": true,
+        "points": {
+          "kinds": [
+            "bar"
+          ],
+          "force": [
+            "0x260"
+          ]
+        }
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/waits_planned",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/summary/key_metrics/waits_planned",
+          "/summary/selection",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "gather_opcodes",
+      "what": "points.opcodes [LDS*]: only the waits whose producer is a shared-memory load",
+      "tool": "ktime",
+      "args": {
+        "function": "embed_gather",
+        "summary_only": true,
+        "quick": true,
+        "points": {
+          "opcodes": [
+            "LDS*"
+          ]
+        }
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/waits_planned",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/summary/key_metrics/waits_planned",
+          "/summary/selection",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "gather_force_refused",
+      "what": "force on a row that has no point: refused, with the nearest wait rows",
+      "tool": "ktime",
+      "args": {
+        "function": "embed_gather",
+        "plan_only": true,
+        "points": {
+          "force": [
+            "0x270"
+          ]
+        }
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "ktime_selection"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error",
+          "/detail"
+        ]
+      }
+    },
+    {
+      "id": "mean_capture",
+      "what": "one detailed capture of every warp: the run_id the other steps read",
+      "tool": "ktime",
+      "args": {
+        "function": "masked_mean",
+        "summary_only": true
+      },
+      "expect": [
+        {
+          "at": "/summary/key_metrics/warps",
+          "equals": 4096
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/run_id",
+          "/brief/headline",
+          "/brief/loops_warning",
+          "/brief/counts",
+          "/brief/warp_lifetime_median_cy",
+          "/points"
+        ]
+      }
+    },
+    {
+      "id": "mean_report",
+      "what": "ktime_report's text: lens, per-point table, median timeline, warps over time, load returns, occupancy",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "mean_report_by_point",
+      "what": "by point: one series per wait instead of per class, 8 buckets, the top 3",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        },
+        "by": "point",
+        "buckets": 8,
+        "top": 3
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "mean_by_sm",
+      "what": "one row per SM, the latest end first",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        },
+        "by_sm": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "mean_warp_table",
+      "what": "the 8 slowest and 4 median warps as TSV; each cell the gap since the previous point",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        },
+        "warp_table": "slowest:8,median:4"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "mean_warp_table_wait",
+      "what": "the same warps; each cell the point's own wait",
+      "tool": "ktime_report",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        },
+        "warp_table": "slowest:8,median:4",
+        "warp_cols": "wait"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "mean_schema",
+      "what": "the database behind ktime_query: every table and view, a line per column",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        },
+        "sql": ".schema"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "mean_q_lifetimes",
+      "what": "question 1: how are the warp lifetimes spread? (20000-cycle bins)",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        },
+        "sql": "SELECT CAST(cy / 20000 AS INT) * 20000 AS cy_from, count(*) AS warps FROM warps GROUP BY 1 ORDER BY 1"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "mean_q_slowest_sms",
+      "what": "question 2: the slowest warps, and the SMs they ran on",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        },
+        "sql": "SELECT w.warp, w.cta, w.sm, w.t_entry, w.cy, s.ctas AS sm_ctas, s.t_exit AS sm_end, s.busy AS sm_busy FROM warps w JOIN sms s USING (sm) ORDER BY w.cy DESC LIMIT 8"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "mean_q_wait_spread",
+      "what": "question 3: the length load's wait, warp by warp, by CTA wave",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        },
+        "sql": "SELECT w.wave, count(*) AS warps, min(s.wait) AS min, median(s.wait) AS med, pctl(s.wait, 95) AS p95, max(s.wait) AS max FROM stamps s JOIN warps w USING (warp) WHERE s.home = 1 AND s.point = (SELECT id FROM points WHERE pc = '0xc0') GROUP BY w.wave ORDER BY w.wave"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "mean_q_loop_share",
+      "what": "question 4: how much of each warp's life is the loop (loop entry to the shuffle after it)",
+      "tool": "ktime_query",
+      "args": {
+        "run_id": {
+          "$from": "mean_capture",
+          "at": "/run_id"
+        },
+        "sql": "WITH a AS (SELECT warp, c1 FROM stamps WHERE home = 1 AND point = (SELECT id FROM points WHERE pc = '0xe0')), b AS (SELECT warp, c1 FROM stamps WHERE home = 1 AND point = (SELECT id FROM points WHERE pc = '0x200')) SELECT count(*) AS warps, min(b.c1 - a.c1) AS loop_min, median(b.c1 - a.c1) AS loop_med, max(b.c1 - a.c1) AS loop_max, median(w.cy) AS life_med, round(median((b.c1 - a.c1) * 1.0 / w.cy), 3) AS loop_share FROM a JOIN b USING (warp) JOIN warps w USING (warp)"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    }
+  ]
+}

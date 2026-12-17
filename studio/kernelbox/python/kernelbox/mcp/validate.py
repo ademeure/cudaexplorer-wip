@@ -627,7 +627,7 @@ def validate_run_cubin_item(st, item: dict, *, label: str) -> dict:
     from kernelbox.one_off_run import _normalize_outputs, short_elem_outputs
     outputs_norm = _normalize_outputs(outputs, label=label)
     # The worker's per-output count rail and its output-total refusal, here so a run that must fail
-    # starts no GPU container (ruling). Only literal counts are read; a count the worker
+    # starts no GPU container. Only literal counts are read; a count the worker
     # resolves from its context is left to it.
     from kernelbox._run_buffers import total_output_refusal
     from kernelbox._run_returns import _spec_static_size

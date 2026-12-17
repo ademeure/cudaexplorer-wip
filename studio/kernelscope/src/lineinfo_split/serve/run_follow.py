@@ -8,7 +8,7 @@ answers ``submitted`` (:func:`submitted`). The dispatch then lets the write lane
 the pending run's own serve thread: it polls KernelBox as the client the batch went as, and does nothing else in the
 serve. Once the batch is back it takes the kernel's write lane and a capacity slot again, and a short finish op in
 the kernel's lane worker (:func:`op_sassrun_finish`) judges and files the result from the snapshot alone
-(run/execute.py:finish_dispatched), so the serve's own threads never hold the GIL to decode a run (ruling A),
+(run/execute.py:finish_dispatched), so the serve's own threads never hold the GIL to decode a run,
 and a rebuild, a plan change or a new launch made during the wait never mixes into the run's result. A plan change
 stands, and the reply says so.
 
@@ -30,7 +30,7 @@ from . import run_snapshots
 SUBMITTED = "submitted"
 #: the reply key that carries what the follow job needs: the snapshot, its sha256 and the run's result id
 FOLLOW_KEY = "_follow"
-# a follow run's words for a plan that changed while it waited (ruling 5)
+# a follow run's words for a plan that changed while it waited
 PLAN_MOVED = "this run used the plan as submitted (plan {was}); the kernel's plan is now {now}"
 
 
@@ -162,7 +162,7 @@ def _expected_kept(prepared, keep, path: str) -> dict:
     snapshot ``path``, with the sha256 of the array it holds now (:func:`_array_sha256`), which the finish checks when
     it reads the array (:func:`_expected_from_snapshot`), or, where it is not linked, the array as the file holds it
     now, which the follow job reads in its place (run_h5._expected_array). This runs in the kernel's worker, as the
-    finish's check does, so the serve pays for neither read (fifth review, ruling U)."""
+    finish's check does, so the serve pays for neither read."""
     from ..launch.roots import confined
     out = {}
     for pi, a in enumerate(prepared.args or ()):
@@ -288,7 +288,7 @@ def follow(srv, op_name: str, body: dict, desc: dict, run, lane: Optional[dict],
     is its last step, unless a release's restart hands the run over. So a follow job a restart resumes finishes again
     whenever the snapshot is there, though an earlier serve filed the row and stopped before the rest: each step is
     idempotent (the row by its run id, the .h5 by its file, the launch by compare-and-write, the ledger by run id).
-    With the snapshot gone and the row filed, the earlier serve finished it whole (ruling 7)."""
+    With the snapshot gone and the row filed, the earlier serve finished it whole."""
     keep_snapshot = shut_down = False
     live = _live(srv)
     try:
@@ -396,7 +396,7 @@ def _collect_and_finish(srv, op_name, body, desc, record, run, lane, admit, cfg,
     def stop_if_cancelled(state) -> None:
         # each poll's state: a cancel of the run ends the wait, and its batch with it. Not at the batch's end, whose
         # results are in hand: the follow job learns the names of their volume returns, and drops them, as a cancel
-        # after the poll does (fourth review, ruling Q)
+        # after the poll does
         if srv._run_state(run) == "cancelled" and not (state.get("terminal") and state.get("path") == "batch_result"):
             raise kbox_client.KboxMcpError("mcp-tool", _mcp.STOPPED_WORDS)
 
@@ -444,8 +444,8 @@ def _collect_and_finish(srv, op_name, body, desc, record, run, lane, admit, cfg,
             kbox_client.drop_returns_behind(drop, in_context=True)
         from . import run_h5
         returns = _Returns(desc["path"], page, lambda: run_h5.pending_files(cfg, name, desc.get("run_id")))
-        # a resumed run's: the last serve's helper may have kept one and stopped before it deleted it at KernelBox
-        # (fourth review, ruling Q). A second delete is harmless.
+        # a resumed run's: the last serve's helper may have kept one and stopped before it deleted it at KernelBox.
+        # A second delete is harmless.
         again = [(blob, n) for blob, _sha, n in page if returns.kept(blob)]
         if again:
             kbox_client.drop_returns_behind(again, in_context=True)
@@ -465,7 +465,7 @@ def _collect_and_finish(srv, op_name, body, desc, record, run, lane, admit, cfg,
                 kbox_client.drop_returns_behind(left, in_context=True)
             if not handed_over and returns.fetch_waits():
                 # a reply may name no run .h5 to the serve's fetch thread, which pages these (eighth review, CA): an
-                # error reply of a finish that raised once it published the .h5 names none (round 10, DA)
+                # error reply of a finish that raised once it published the .h5 names none
                 from . import h5_fetch
                 h5_fetch.look(cfg.workdir)
 
@@ -513,10 +513,10 @@ class _Returns:
     became of them: ``deleted``, those the helper that kept them in snapshot ``path`` (:func:`_page_aside`) or the
     finish op deleted at KernelBox, and ``published``, the head outputs' full buffers a run .h5 the finish published
     names, which the serve's fetch thread pages after the run (serve/h5_fetch.py). Every end of the run but a
-    hand-over drops the rest (:meth:`left`), and nothing twice (fifth review, ruling Z). ``h5_pending()``: the full
+    hand-over drops the rest (:meth:`left`), and nothing twice. ``h5_pending()``: the full
     buffers the run's .h5 names now (run_h5.pending_files), which :meth:`left` reads when the finish op gave no
     report of its own; ``left_to_fetch``: those it found; ``unsure``: whether that lookup could not finish, so
-    :meth:`left` drops nothing (round 10, DB). The follow job asks the fetch thread to page whatever
+    :meth:`left` drops nothing. The follow job asks the fetch thread to page whatever
     :meth:`fetch_waits` says stays at KernelBox, since no reply of the finish may name the .h5 to it (eighth review,
     CA)."""
 
@@ -550,8 +550,8 @@ class _Returns:
         """``[(name, bytes)]`` of each return neither deleted nor published, which may still be at KernelBox. With no
         report from the finish op (it raised, its worker died after it published the run's .h5, or it never ran,
         though a serve before this one published it), the full buffers the run's published .h5 names stay for the
-        fetch that pages them (sixth review, ruling AD), and when the lookup of the .h5 could not finish, every return
-        does (round 10, DB)."""
+        fetch that pages them, and when the lookup of the .h5 could not finish, every return
+        does."""
         if not self.reported:
             found = self.h5_pending()
             self.unsure = found is None
@@ -565,8 +565,8 @@ class _Returns:
         """Whether buffers stay at KernelBox for the serve's fetch thread: the full buffers a published .h5 names,
         as the finish op reported them (``published``) or as :meth:`left` found them. A finish op that raised after
         it published the run's .h5 still reports them, and its error reply names no .h5 to the fetch thread, which
-        looks after a reply only when it names one (round 10, DA). When the lookup could not finish, any of them
-        may (round 10, DB)."""
+        looks after a reply only when it names one. When the lookup could not finish, any of them
+        may."""
         return bool(self.published or self.left_to_fetch or self.unsure)
 
 
@@ -575,9 +575,9 @@ def _page_aside(srv, run, admit, returns: _Returns, take_both) -> bool:
     own (serve/returns_pager.py), which deletes each at KernelBox once its copy is whole. The serve's thread only
     waits: paging decodes and hashes every byte, about 1.65 ms of CPU a MiB holding the GIL (fourth review, ruling
     J), which the serve's reads would wait behind. It writes the helper its spec once and blocks until the helper
-    ends, with nothing polled (fifth review, ruling S): a cancel of the run kills the helper by its PID from the
+    ends, with nothing polled: a cancel of the run kills the helper by its PID from the
     cancel's own thread (:func:`_on_cancel`), and the helper ends itself after :data:`PAGE_ASIDE_S`. A serve runs
-    at most :data:`HELPERS` helpers at once, and a run waits for its turn, which a cancel ends (ruling Y), or which
+    at most :data:`HELPERS` helpers at once, and a run waits for its turn, which a cancel ends, or which
     ``take_both()`` ends by taking the run's lane and a capacity slot (:func:`_take_helper_turn`) -> True then, and
     the finish starts at once and pages the returns itself. A return the helper did not keep stays at KernelBox,
     where the finish pages it, and so does every return when no helper could start."""
@@ -624,8 +624,8 @@ def _take_helper_turn(srv, run, admit, take_both) -> Optional[str]:
     """Wait for one of the serve's HELPERS turns, first come first served, since notify_all wakes the waiters in no
     order -> TURN with one taken. Every TURN_TRY_S meanwhile it tries ``take_both()``, the run's lane and a capacity
     slot without waiting: HELD when it took both, so the finish starts now, within KernelBox's TTL for the returns,
-    rather than after a queue of helpers, two of which took 200 s each and lost a later run's results (sixth review,
-    ruling AA). None, with nothing taken, when the run was cancelled meanwhile (a cancel notifies the waiters,
+    rather than after a queue of helpers, two of which took 200 s each and lost a later run's results.
+    None, with nothing taken, when the run was cancelled meanwhile (a cancel notifies the waiters,
     :func:`_on_cancel`)."""
     turns = _helpers(srv)
     me = object()
@@ -660,7 +660,7 @@ class _Helper:
     """A follow job's helper process (:func:`_run_helper`), which a cancel kills from its own thread
     (:func:`_on_cancel`) while the follow job's thread reaps it. Popen.kill polls the process and then signals its
     PID, so a reap between the two, and a new process given that PID, took the cancel's SIGKILL. The kill and the
-    reap take one lock, so no kill signals a reaped helper's PID (sixth review, ruling AB)."""
+    reap take one lock, so no kill signals a reaped helper's PID."""
 
     def __init__(self, proc):
         self.proc = proc
@@ -775,9 +775,9 @@ def _finish_in_worker(srv, op_name, body, desc, raw, failed, run, lane, admit, c
         except _SpawnRefused as e:
             if not getattr(srv, "_closing", False):
                 # the worker that files it did not start (a person's warm worker was not to be had, say), after
-                # the run's decision, which no cancel words fit: the refusal's own words rather than a bare 500
-                # (fourth review, ruling M). Its snapshot and its returns go, as at any other refusal: nothing would
-                # read them before the serve next starts (fifth review, ruling X)
+                # the run's decision, which no cancel words fit: the refusal's own words rather than a bare 500.
+                # Its snapshot and its returns go, as at any other refusal: nothing would
+                # read them before the serve next starts
                 return _unrecoverable(body, f"the kernel's worker could not start to file it ({e})", resumed,
                                       "nothing of it was filed")
             # the shutdown began after the run's decision, and no op starts in a worker once it has: the run
@@ -802,7 +802,7 @@ def _finish(finish, fbody: dict, job_run, returns: _Returns) -> Tuple[int, dict]
 def _lane_and_slot(srv, run, lane: dict, admit, slot: Optional[dict], wait: bool = True,
                    seq: Optional[int] = None) -> bool:
     """Take the kernel's write lane and then a capacity slot, in the order the dispatch takes them for every op, so
-    no op ever waits for a slot this run holds while the run waits for that op's lane (fifth review, ruling T) ->
+    no op ever waits for a slot this run holds while the run waits for that op's lane ->
     True once the run holds both, the lane showing it, so a cancel aimed at the kernel finds the run; False, holding
     neither, when the run was cancelled meanwhile (a shutdown included), or with ``wait`` False when either was not
     free at once. The lane is taken in arrival order, as any op takes it, by the run's ticket ``seq``
@@ -810,7 +810,7 @@ def _lane_and_slot(srv, run, lane: dict, admit, slot: Optional[dict], wait: bool
     wait for one (``srv.lock_wait``, 60 s by default). Past that the lane goes and the run queues for it again with
     the same ticket, its place in the lane's queue held while the lane is free: an op that came before it takes its
     turn, and none that came after it, which took the lane at each budget's end while the run queued again behind
-    it and lost the slot to the next op that queued (sixth review, ruling AC)."""
+    it and lost the slot to the next op that queued."""
     import time
     from . import run_pending
     from .lanes import _lane_queue_join, _take_lane

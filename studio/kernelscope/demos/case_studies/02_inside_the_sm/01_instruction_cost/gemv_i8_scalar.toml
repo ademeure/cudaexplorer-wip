@@ -1,0 +1,28 @@
+# Launch plan for gemv_i8_scalar: y = W x for one token, W [N][4096] int8, x
+# [4096] int8, one warp per row, 8 rows per CTA. The int4 pointers are retyped
+# (dtype = "int8"), so n counts bytes. Both GEMV kernels take the same plan,
+# so they see the same bytes, and integer math lets their outputs be compared
+# bit for bit.
+#   check (the default): N = 4096, W is 16 MB, which fits the L4's 48 MB L2.
+#   big: N = 16384, W is 64 MB, past the L2.
+grid = "ceil_div(N, 8)"
+block = 256
+readback = { y = "N" }
+bench = { benchtime = 0.3 }
+
+[dims]
+N = 4096
+
+[args]
+W = { fill = "randint", lo = -127, hi = 127, n = "N * 4096", dtype = "int8", seed = 7 }
+x = { fill = "randint", lo = -127, hi = 127, n = 4096, dtype = "int8", seed = 8 }
+w_scale = { fill = "rand", n = "N", seed = 9 }
+x_scale = 0.05
+y = { fill = "zero", n = "N" }
+N = "N"
+
+[shapes.check]
+N = 4096
+
+[shapes.big]
+N = 16384

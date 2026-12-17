@@ -1,8 +1,10 @@
 """``python -m kernelbox.remote_cuda install <home>`` / ``check [<home>]``. ``install``
 makes ``<home>`` a CUDA home: ``bin/`` shims pinned to the deployed tools' sha256 (plus
 ``bin/timeout`` on macOS), ``include/`` headers from the Linux wheels
-(platform-independent, for libclang), and ``env.sh``. ``check`` compiles, dumps and
-disassembles a tiny kernel through the shims."""
+(platform-independent, for libclang), and ``env.sh``. The shims call the app in the Modal
+environment the install ran with (``MODAL_ENVIRONMENT``) and import this package from where the
+install found it, because a compiler's environment is filtered (rsi_core.proc.tool_env).
+``check`` compiles, dumps and disassembles a tiny kernel through the shims."""
 from __future__ import annotations
 
 import argparse
@@ -77,6 +79,32 @@ def remote_tool_shas() -> dict:
     return modal.Function.from_name(APP_NAME, "ping").remote().get("sha256") or {}
 
 
+def shim_settings() -> str:
+    """The variables every shim sets before Python starts: where this package and its two
+    sibling packages were imported from, and the Modal environment, if one is named."""
+    import kernelbox
+    import kerneltools
+    import rsi_core
+    roots = [os.path.dirname(os.path.dirname(os.path.realpath(package.__file__)))
+             for package in (kernelbox, kerneltools, rsi_core)]
+    settings = {"PYTHONPATH": os.pathsep.join(dict.fromkeys(roots))}
+    if os.environ.get("MODAL_ENVIRONMENT"):
+        settings["MODAL_ENVIRONMENT"] = os.environ["MODAL_ENVIRONMENT"]
+    return "".join(f"{name}={shlex.quote(value)} " for name, value in settings.items())
+
+
+def write_script(path: str, text: str) -> None:
+    """Replace the file only when its text changes, so a running build never sees half a shim."""
+    try:
+        with open(path) as f:
+            if f.read() == text:
+                return
+    except OSError:
+        pass
+    from rsi_core.io import atomic_write_text
+    atomic_write_text(path, text, mode=0o755)
+
+
 def install_shims(home: str, python: str, shas: dict) -> None:
     """One shim per tool naming the remote tool's sha256, so the remote refuses another and the
     shim's bytes (hashed by the nvdisasm caches) change with the toolkit. A shim runs in the
@@ -84,26 +112,23 @@ def install_shims(home: str, python: str, shas: dict) -> None:
     ``json.py`` or ``modal.py`` is never imported in its place."""
     bindir = os.path.join(home, "bin")
     os.makedirs(bindir, exist_ok=True)
+    settings = shim_settings()
     for tool in TOOLS:
-        path = os.path.join(bindir, tool)
         pin = shas.get(tool, "")
-        with open(path, "w") as f:
-            f.write("#!/bin/sh\n"
-                    "# remote-cuda shim: runs the pinned CUDA tool on Modal "
-                    "(kernelbox.remote_cuda).\n"
-                    f"KG_REMOTE_CUDA_HOME={shlex.quote(home)} "
-                    f"KG_REMOTE_CUDA_EXPECT_SHA256={pin} exec "
-                    f"{shlex.quote(python)} -P -m kernelbox.remote_cuda.shim "
-                    f"{tool} \"$@\"\n")
-        os.chmod(path, 0o755)
+        write_script(os.path.join(bindir, tool),
+                     "#!/bin/sh\n"
+                     "# remote-cuda shim: runs the pinned CUDA tool on Modal "
+                     "(kernelbox.remote_cuda).\n"
+                     f"{settings}KG_REMOTE_CUDA_HOME={shlex.quote(home)} "
+                     f"KG_REMOTE_CUDA_EXPECT_SHA256={shlex.quote(pin)} exec "
+                     f"{shlex.quote(python)} -P -m kernelbox.remote_cuda.shim "
+                     f"{tool} \"$@\"\n")
     if sys.platform != "darwin":
         return
     # macOS has no timeout(1), which the capped nvdisasm calls exec.
-    path = os.path.join(bindir, "timeout")
-    with open(path, "w") as f:
-        f.write("#!/bin/sh\n# timeout(1) for macOS (kernelbox.remote_cuda._timeout)\n"
-                f"exec {shlex.quote(python)} -P -m kernelbox.remote_cuda._timeout \"$@\"\n")
-    os.chmod(path, 0o755)
+    write_script(os.path.join(bindir, "timeout"),
+                 "#!/bin/sh\n# timeout(1) for macOS (kernelbox.remote_cuda._timeout)\n"
+                 f"{settings}exec {shlex.quote(python)} -P -m kernelbox.remote_cuda._timeout \"$@\"\n")
 
 
 def env_lines(home: str) -> list[str]:

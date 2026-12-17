@@ -1,0 +1,23 @@
+{
+ "call": {
+  "args": {
+   "function": "bias_act_sass",
+   "verify": "inline"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-18",
+ "reply": {
+  "/code": "REFUSED_SCHED",
+  "/explain/cause": "The model's floor for this pair is 15 cycles; the refused schedule gives 14 cycles. With Reschedule scope at \u201cthe block only\u201d, the compiler's rows keep their stalls, except that the scheduler may raise one (never lower it). The pristine-pair waiver, which passes a pair of ptxas's own code that the edit left alone, did not apply: a control row sits in the window. The function has a `CALL.REL.NOINC 0xd0`: the scheduler's CFG does not follow CALL/RET edges, so at \u201cthe block only\u201d it cannot vouch for the compiler's own spacing and judges those rows by its model.",
+  "/explain/fix": "Set Settings \u203a Edit loop \u203a \u201cReschedule scope\u201d to \u201cthe whole kernel + stalls\u201d (sb_scope program+stalls): it re-stalls the compiler's rows around the CALL. Or move the CALL out of this function (a divide or square-root slow path, a 64-bit trip count). A NOP at the start of a block cannot help: no block of yours starts between the two rows.",
+  "/explain/forceable": true,
+  "/explain/headline": "`UISETP.GT.AND UP0, UPT, UR4, 0x1, UPT` (row 55 of the pre-patch listing, compiled from calls_and_arches.cu:64 (inlined from calls_and_arches.cu:100), after your block) reads UR4, and `UVIMNMX.U32 UR4, UR4, 0x2, UPT` (row 57 of the pre-patch listing, compiled from calls_and_arches.cu:64 (inlined from calls_and_arches.cu:100), after your block) overwrites it 14 cycles later; the read needs 15.",
+  "/ok": false,
+  "/stage": "sched"
+ },
+ "step": "switch_refused",
+ "what": "its patch refuses: REFUSED_SCHED on ptxas's own switch rows, explained"
+}

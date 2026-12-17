@@ -105,6 +105,7 @@
     border-radius: 5px; background: var(--panel); white-space: nowrap; }
   .tip { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent);
     padding: 10px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; font-size: 14px; max-width: 54em; }
+  .old { color: var(--warn); }
   .tip.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 7%, transparent); }
   pre { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px;
     overflow-x: auto; font-size: 13px; line-height: 1.5; }
@@ -194,6 +195,24 @@
   <p>The first three use inline SASS. Choose a supported target such as L4.
   On Turing, try one of the last three. To install more demos in a local studio, stop it
   and repeat the launch command with <code>--demos</code> and the same data directory.</p>
+  <h3>The tutorials</h3>
+  <p>Open <code>inline_sass_tour</code> in the Tutorials group of the kernel picker for the inline
+  SASS basics, on a small matrix multiply with three parts written in inline SASS. It shows the
+  syntax and is not tuned for speed. Read the summary at the top of its source, then the chapters
+  below the kernel. You can build and read it without a GPU, and your own runs give every output,
+  time and trace. Each other tutorial in the group shows one part of CUDA Explorer:</p>
+  <ul>
+    <li><code>warp_timeline</code>, the Warp timeline: which waits cost each warp its time (decode attention).</li>
+    <li><code>cuda_sass_trace</code>, the CUDA trace and the SASS trace: the first bad value by line,
+      lane and iteration (a cross-entropy loss).</li>
+    <li><code>crash_hang_debug</code>, a fault and a hang found and fixed (a histogram and a grid-wide variance).</li>
+    <li><code>ref_twins_diffs</code>, every way to compare two versions of a kernel (GELU two ways).</li>
+    <li><code>plans_timing</code>, launch plans and honest timing (RMSNorm).</li>
+    <li><code>pipes</code>, the pipes inside the SM and the SM Latency Model (a kernel density estimate).</li>
+    <li><code>scheduling</code>, stalls, NOP rows and presets (an RNN step on the tensor cores).</li>
+    <li><code>raw_sass</code>, raw instruction words, force and clobber (int8 quantization).</li>
+    <li><code>sass_editing</code>, editing compiled SASS with the ISA Atlas and History (a row sum).</li>
+  </ul>
 </section>
 
 <section id="quickstart">
@@ -245,6 +264,16 @@
       alt="Source controls for unrolling, highlighting and text size in the open menu" loading="lazy" decoding="async"></a>
     <figcaption>The Source menu includes <b>all levels</b> for inlined code.</figcaption>
   </figure>
+  <p>After the version, the <b>✓ identical</b> badge says that the split build, which links
+  each SASS row to its sub-expression (<a href="#attribution">§4</a>), makes the same machine
+  code as your source. Hover it for the details, or for why the proof is still running.
+  <span class="ui">ref</span> pins the version on screen as the reference that a diff or a GPU
+  comparison uses (<a href="#sassloop">§10</a>). The <b>?</b> menu also holds <b>Welcome</b> and
+  <b>What's new</b>.</p>
+  <p>Tooltips come in two kinds. A tip about a value, such as a SASS row, a count or a warning,
+  always shows. A tip that explains what a control does is a basic help tip. The first one you
+  meet offers <b>Hide basic help tips</b>, and <b>Basic help tips</b> in the settings turns them
+  back on.</p>
   <h3>Command palette</h3>
   <p>Press <kbd>Ctrl+Shift+P</kbd> or <kbd>⌘+Shift+P</kbd>. Outside an editor,
   <kbd>Ctrl+K</kbd> or <kbd>⌘+K</kbd> also works. Enter part of a name, move with
@@ -278,6 +307,12 @@
       alt="The kernel menu offers Archive and Delete kernel" loading="lazy" decoding="async"></a>
     <figcaption>Archive hides a kernel. You can restore it later. Deletion is permanent.</figcaption>
   </figure>
+  <p>Each project and each kernel of the default project has a <span class="ui">⋯</span> menu
+  with <b>Archive</b> or <b>Restore</b> and <b>Delete</b>. Archive only hides the kernel. Nothing
+  on disk changes, and the folded <b>Archive</b> group at the end of the list restores it in one
+  click. Delete first lists everything that would go, its versions, runs, captures and plans,
+  and offers <b>Archive instead</b>. It refuses the kernel on screen and a kernel whose runs are
+  kept as evidence.</p>
   <h3>Make a kernel</h3>
   <p>Click <span class="ui">+</span> in the header or press <kbd>Alt+N</kbd>.
   Start empty, copy the current kernel or try a template. <b>Latency Microbenchmark</b>
@@ -411,8 +446,8 @@
     Build when ready. If you edited in both places, check the conflict setting.
     With <b>disk wins</b>, undo restores your browser edits.</p>
     <p>For a coding agent in your terminal, choose <b>Pair in a folder</b>.
-    By default, the agent can build and GPU actions are off. On a GPU installation
-    choose the operations to enable. <b>time</b> also allows output checks.
+    By default, the agent can build and run every GPU action. On Modal each GPU action
+    costs money, so switch off the ones you do not want it to run. <b>time</b> also allows output checks.
     This browser remembers your choices. See <a href="pair.html">Pair with an agent</a>.</p>
   </div>
   <figure>
@@ -435,6 +470,18 @@
   <p>Put additional compiler options in <b>Extra flags</b> and preprocessor names in
   <b>Defines</b>. Available tools and flags depend on the installation. If you measure
   compile time, record that choice when comparing builds.</p>
+  <h3 id="compileiq">CompileIQ</h3>
+  <p>NVIDIA's CompileIQ searches ptxas's advanced controls for this kernel and scores each
+  candidate by real GPU time. A candidate must write byte-identical output, and a winner must
+  stay faster in fresh A/B rounds (99% confidence) before it counts. A validated winner comes
+  back as a new version of the kernel, with its controls file to download. A later source
+  build does not reuse it. <i>No validated improvement</i> is a normal outcome.</p>
+  <p>It is opt-in. It runs only on a KernelBox server whose operator installed the CompileIQ
+  package, and each campaign is GPU work that Modal bills. The card asks every server the studio
+  knows, says which can run it and why the others cannot, and lets you pick only one that can.
+  Open it from the source header's <span class="ui">⋯</span> (<b>CompileIQ…</b>) or the Plan
+  tab's <span class="ui">CompileIQ</span> chip. An agent reaches the same campaigns through the
+  <code>compileiq_*</code> MCP tools.</p>
 </section>
 
 <section id="realdata">
@@ -470,6 +517,64 @@ inp = { h5 = "inputs.h5", dataset = "values" }</pre>
     <p>The binding applies to subsequent runs and traces. Check which input the run
     reports before comparing it with earlier results.</p>
   </details>
+
+  <h3 id="llmc-demo">Real GPT-2 data: the llm.c example</h3>
+  <p>The example projects in <code>studio/kernelscope/examples/</code> come with captured
+  activations, so a run or a trace shows a kernel working on real tensors. Run
+  <code>make llmc-demo</code> in <code>studio/kernelscope</code> on a Linux machine with the
+  CUDA toolkit. It starts a studio on port 8410, or installs into one that already answers on
+  <code>PORT</code>, adds two projects and prints the address. <code>llmc-train</code> holds
+  <code>train_gpt2.cu</code> with its 25 kernels, and <code>llmc-dev-cuda</code> holds the 22
+  <code>dev/cuda</code> microbenchmarks. Every kernel has a launch plan at the sizes llm.c's own
+  <code>main()</code> uses. The example's <code>README.md</code> lists what the command needs.
+  Running and tracing need a GPU.</p>
+  <ol class="steps">
+    <li>Open the <b>Project</b> pane from the command palette and choose <code>llmc-train</code>.
+      Type <code>gelu</code> in its filter and click <code>gelu_forward_kernel2</code>. The kernel
+      opens in every pane. A target that is not built yet builds first.</li>
+    <li>Press <span class="ui">Run</span> on the row. The plan feeds real pre-GELU activations from
+      GPT-2 layer 10, and the Execution pane's Overview checks each output buffer.</li>
+    <li>Press <span class="ui">CUDA trace</span>. The GPU records the value of every traced
+      operation, and the Execution pane opens its CUDA trace tab, with one row per operation and
+      one column per thread, each linked to its source and SASS.</li>
+    <li>Follow the strip above the list to <span class="ui">Edit SASS</span>,
+      <span class="ui">Reschedule</span> and <span class="ui">A/B</span>. It acts on the selected
+      row and lights a step when it applies (<a href="#sassloop">§10</a>).</li>
+  </ol>
+  <figure class="wide">
+    <a class="zoom" href="guide/cuda_trace.png"><img class="shot" src="guide/cuda_trace.png" width="1280" height="554"
+      alt="The CUDA trace tab: one row per operation of the GELU, one column per lane, coloured by value" loading="lazy" decoding="async"></a>
+    <figcaption>The CUDA trace of <code>gelu_forward_kernel2</code>. Real GPT-2 values flow through
+    the GELU, one row per operation (<code>xi</code>, <code>cube</code>, <code>tanhf</code>) and one
+    column per lane.</figcaption>
+  </figure>
+  <p>A run started from the Project pane names each bound input, for example
+  <code>inp ← REAL data kqv/gpt2_fch_L10.h5:input_0 (196608 values)</code>. These kernels of
+  <code>llmc-train</code> come bound to GPT-2 124M captures:</p>
+  <div class="tscroll"><table class="t ref">
+    <tr><th>Kernel</th><th>Bound tensor</th></tr>
+    <tr><td><code>encoder_<wbr>forward_<wbr>kernel3</code></td><td>the prompt's token ids</td></tr>
+    <tr><td><code>layernorm_<wbr>forward_<wbr>kernel3</code></td><td>the layer-10 attention input</td></tr>
+    <tr><td><code>permute_<wbr>kernel</code></td><td>the layer-10 fused QKV projection (B, T, 3C)</td></tr>
+    <tr><td><code>gelu_<wbr>forward_<wbr>kernel2</code></td><td>the layer-10 pre-GELU activations (B, T, 4C)</td></tr>
+    <tr><td><code>gelu_<wbr>backward_<wbr>inplace_<wbr>kernel</code></td><td>the same pre-GELU tensor</td></tr>
+    <tr><td><code>residual_<wbr>forward_<wbr>kernel</code></td><td>the layer-2 and layer-10 attention inputs</td></tr>
+  </table></div>
+  <figure class="wide">
+    <a class="zoom" href="guide/bind_real_data.png"><img class="shot" src="guide/bind_real_data.png" width="1280" height="560"
+      alt="The H5 Explorer showing the inp dataset of a GELU run: real GPT-2 activations as a coloured grid" loading="lazy" decoding="async"></a>
+    <figcaption>The H5 Explorer on one of the kernel's runs. <code>inp</code> holds the GPT-2
+    activations it read, starting with the same <code>-0.8438</code> that the CUDA trace shows in
+    lane 0.</figcaption>
+  </figure>
+  <h3>The nanochat project</h3>
+  <p><code>make nanochat-demo</code> installs <code>nanochat-block</code> on port 8411. It ports the
+  three operations that give <a href="https://github.com/karpathy/nanochat">nanochat</a>'s
+  architecture its character, the weightless RMSNorm, the half-split rotary embedding (base 100000)
+  and the squared-ReLU MLP activation, into a project of four files. Each kernel reads activations
+  captured through nanochat's own modules, with the real architecture, arithmetic and tokenized
+  prompt but seeded weights. <code>nc/nc_reference.h5</code> holds the PyTorch results to compare
+  against in the H5 Explorer.</p>
 </section>
 
 <section id="sweep">
@@ -479,6 +584,20 @@ inp = { h5 = "inputs.h5", dataset = "values" }</pre>
   <b>Project</b> and review the matching rows before choosing <b>Run shown</b>.</p>
   <p class="tip warn">Start with one working launch. A broad filter can start many
   GPU operations and increase the cost on Modal. Check each verdict before comparing times.</p>
+  <p><span class="ui">Run shown</span> runs every kernel the filter shows, one after another, and
+  puts a verdict on each row. With the filter empty on <code>llmc-train</code>
+  (<a href="#llmc-demo">§8</a>), that is the whole GPT-2 kernel set, from the layernorms, QKV
+  permutes, softmax, GELU and residuals to the fused classifier and AdamW, each with its plan and
+  its bound data. It ends with a summary of the verdicts and the total time. Type
+  <code>gelu</code> first and it runs two kernels. On <code>llmc-dev-cuda</code> the same button
+  runs every variant of a benchmark file.</p>
+  <figure class="wide">
+    <a class="zoom" href="guide/layer_sweep.png"><img class="shot" src="guide/layer_sweep.png" width="1720" height="1050"
+      alt="A sweep filtered to gelu: two kernels, each with a run verdict, and the summary line" loading="lazy" decoding="async"></a>
+    <figcaption><span class="ui">Run shown</span> with the filter set to <code>gelu</code>: two
+    verdicts and <i>sweep done in 10.9s — 2 ✓ / 0 ✗ of 2</i>.
+    <span class="old">Captured on an earlier version of the interface.</span></figcaption>
+  </figure>
 </section>
 
 <section id="sassloop">
@@ -531,6 +650,42 @@ inp = { h5 = "inputs.h5", dataset = "values" }</pre>
   or <code>sm_120a</code>), open <span class="ui">⋯</span> in SASS and choose
   <b>optimize order/regs</b>. The measured optimizer needs tables for that target.
   Compare proposals with the original on the same GPU.</p>
+  <h3 id="reschedule">Reschedule</h3>
+  <p>In SASS, open <span class="ui">⋯</span> and choose <b>optimize order/regs</b> under
+  <b>Active cubin</b>. <b>Stall &amp; Scoreboard Scheduling</b> chooses each row's stall count
+  and scoreboard (barrier) waits in its control word. Hover over a preset's description for details.
+  Leave <b>Rows</b> empty for the whole function. <b>Force</b> saves a candidate even without
+  a predicted gain.</p>
+  <p>On a public server, the instructions keep their order and register names. On a private server
+  you can also reorder instructions and rename registers, or use <b>Reschedule</b> on the project
+  strip. Optimize saves the result as a new version or says why it made none.</p>
+  <p>While you edit, <b>auto-apply after</b> applies an idle draft by itself, and <b>after Apply</b>
+  picks a step to run after each apply, such as a run or a timing.</p>
+  <h3 id="changed">See what changed</h3>
+  <p>Pin a reference with the header's <span class="ui">ref</span> chip (<b>Pin this
+  version</b>). Then <span class="ui">diff</span> in the SASS header paints every row against
+  it: <b>≈</b> only register numbers changed, <b>+</b> added, <b>−</b> gone (shown in place),
+  <b>↕</b> moved. Control bits stay out of the diff unless you turn on the diff's <b>ctrl</b> pill.
+  While diff is on, choose <b>vs plain CUDA</b> to compare eligible inline SASS with its CUDA reference.
+  To compare with any saved state instead, pick it on the state bar's <b>compare with</b>
+  (or <b>compare with working</b> in History): every pane then shows its Δ against it.</p>
+  <h3 id="verdict">The verdict</h3>
+  <p><span class="ui">A/B</span> on the project strip runs the original and the patch in
+  <i>one</i> GPU dispatch, on the same worker and GPU with identical inputs (your H5 bindings included),
+  and prints a verdict per output buffer (<code>IDENTICAL ✓</code>, or the first differing index
+  and the largest error) with both timings. Every A/B is kept in the runs catalog with the exact
+  cubin hashes that ran.</p>
+  <p>The <b>compare</b> selector beside Run and Perf on the Overview chooses what runs side by side:
+  <b>off</b>; <b>ref</b>, the version the <span class="ui">ref</span> chip pins (or <b>ref (nothing
+  pinned)</b>); <b>source ref (else)</b>, the file's <code>__ref__</code> or <code>else</code> twin even if
+  another version is pinned; <b>original</b>, the unpatched compile beside a SASS patch; or <b>state B</b>.
+  Nothing falls back silently: if a chosen target is unavailable, a warning above Run says why and offers
+  <b>Run alone</b> or <b>Turn off</b>, and a Run refuses rather than running alone. The browser saves
+  your choice per kernel, and the default is <b>off</b>. When a launch plan includes <code>[expected]</code>,
+  an <b>expected</b> box beside the selector lets you skip those checks for a run. Both <b>run</b> and
+  <b>perf</b> follow the selector, while <b>power</b> runs alone. Every run saves an .h5: a compared one keeps
+  the target's outputs in <code>ref_*</code>, apart from any plan <code>expected_*</code> datasets, plus the
+  differences.</p>
   <details><summary>Choose a comparison for a GPU run</summary>
     <p>In Overview, <b>ref</b> uses the pinned version. <b>source ref (else)</b>
     uses the source’s CUDA reference even if you pinned another version.
@@ -582,13 +737,15 @@ inp = { h5 = "inputs.h5", dataset = "values" }</pre>
   see <code>docs/local.md</code> or <code>docs/modal.md</code>.</p>
   <div class="tscroll"><table class="t ref">
     <tr><th>Command</th><th>Where it runs and what it does</th></tr>
-    <tr><td><code>uv run local.py</code></td><td>Use the offline editor on macOS or Linux.
+    <tr><td><code>uv run local.py</code></td><td>Run this IDE and the ISA Viewer on Linux, or on
+      an Apple silicon Mac, which compiles on Modal.</td></tr>
+    <tr><td><code>uv run local.py --editor</code></td><td>Use the offline editor on macOS or Linux.
       Save revisions in your browser and compare files without CUDA.</td></tr>
     <tr><td><code>uv run local.py --viewer</code></td><td>Browse the ISA and search examples
       locally without CUDA. Add a local Rust assembler with <code>--sass</code> for
       SASS Static Check and Decode.</td></tr>
-    <tr><td><code>uv run local.py --cpu</code></td><td>Build and inspect kernels on Linux
-      with a CUDA Toolkit. No GPU is required.</td></tr>
+    <tr><td><code>uv run local.py --cpu</code></td><td>Build and inspect kernels without a GPU,
+      on Linux with a CUDA Toolkit or on a Mac.</td></tr>
     <tr><td><code>uv run local.py --gpu</code></td><td>Run the studio with a local worker
       on a dedicated Linux GPU server.</td></tr>
     <tr><td><code>uv run deploy.py</code></td><td>Deploy Everything on your Modal account.
@@ -597,6 +754,14 @@ inp = { h5 = "inputs.h5", dataset = "values" }</pre>
   <p>Local commands print addresses on loopback. Stop them with <kbd>Ctrl+C</kbd> and
   keep the same data directory to reopen a studio project. Keep the same address and
   browser profile for offline editor revisions. Download important files.</p>
+  <h3 id="lineinfo">Lineinfo controls</h3>
+  <p>A SASS row that sits inside inlined code is attributed through its inline chain, and a build
+  can say how. The build options <code>lineinfo_mode: "project-first"</code> (the default) and
+  <code>lineinfo_files: ["src/gelu.cuh"]</code> prefer the named files, so your kernel's call-site
+  line wins over your own helper headers, which win over library frames.
+  <code>lineinfo_mode: "deepest"</code> gives the raw deepest frame. A rebuild keeps both options. The full chain stays in every
+  SASS row's tooltip. <span class="ui">all levels</span> makes hover and heat use every line of the
+  chain: hover any line of an instruction's inline stack and the instruction lights, deepest strongest.</p>
   <details><summary>Take the ISA Viewer offline</summary>
     <p>Run the first command online once. Use the second in the same checkout when offline.</p>
     <pre>uv run local.py --viewer --prepare
@@ -637,6 +802,33 @@ uv run --offline local.py --viewer --offline</pre>
     A library call, compiler-generated instruction or ambiguous file can prevent a
     precise match. Check the inline stack and try <b>all levels</b>.</p>
   </details>
+  <h3>Messages and what to do</h3>
+  <div class="tscroll"><table class="t ref">
+    <tr><th>You see</th><th>It means</th><th>Do</th></tr>
+    <tr><td>GPU chip: <b>no GPU</b></td><td>No KernelBox server is connected, so run and trace
+      refuse. Building still works.</td><td>Build and read SASS as usual. Connecting a GPU is the
+      operator's call.</td></tr>
+    <tr><td><b>edited</b> or <b>outdated</b> in the Project pane</td><td>The build is behind the saved
+      project, its compiler settings or its GPU.</td><td>Nothing: run, trace and open rebuild first.</td></tr>
+    <tr><td><b>orphaned ×N</b></td><td>A per-kernel override in the project names no kernel of the
+      built target.</td><td>Fix or remove that key in the project file.</td></tr>
+    <tr><td><code>plan broken (contract): …</code></td><td>The kernel's plan file does not evaluate.
+      The stage and the reason follow.</td><td>Fix the plan in the Plan tab. <b>re-evaluate</b> checks it
+      before you run.</td></tr>
+    <tr><td>reschedule: <i>no measured tables for this artifact's arch</i></td><td>The build targets an
+      architecture without measured scheduling tables, such as one before Blackwell.</td><td>Pick a
+      Blackwell GPU in the GPU chip, build, and retry.</td></tr>
+    <tr><td>A trace refused as too large</td><td>The request (cubin and inputs) is over what the
+      transport carries, about 1.9 MiB.</td><td>Shrink the dimensions or trace a smaller kernel.</td></tr>
+    <tr><td><b>nothing split</b></td><td>No statement needed splitting, so the identity check had
+      nothing to prove.</td><td>Nothing: attribution and traces stay exact.</td></tr>
+    <tr><td><b>Pick files…</b> is off</td><td>The browser cannot pick files (Firefox, Safari).</td>
+      <td>Use a Chromium browser, a serve watch (<a href="#watch">§6</a>), <b>Download files</b> for a
+      copy, or <span class="ui">⋯</span> → Text → copy or bulk.</td></tr>
+    <tr><td>CompileIQ: no server can run it</td><td>No KernelBox server the studio knows has the
+      CompileIQ package.</td><td>The card says why each one said no. Installing it is the operator's
+      call (<a href="#compileiq">§7</a>).</td></tr>
+  </table></div>
 </section>
 
 <footer class="foot">CUDA Explorer · <a href="#tasks">Back to the guide</a> ·

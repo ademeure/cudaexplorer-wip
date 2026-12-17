@@ -202,8 +202,8 @@ def _op_project_save(cfg: _OpConfig, body: dict) -> Tuple[int, dict]:
     pid = str(pid)
     if not _ID_RE.match(pid):
         pid = _slug(pid)
-    # `scratch` is reserved (the group no project claims,
-    # docs/subject_graph/PLAN.md): case-insensitive, as the filesystem may be
+    # `scratch` is reserved (the group no project claims):
+    # case-insensitive, as the filesystem may be
     if pid.lower() == "scratch":
         return req400("project id 'scratch' is reserved for the synthetic "
                        "scratch group (kernels no project claims) — pick "

@@ -335,8 +335,7 @@
       const enabled = (!KT.enabled || KT.enabled()) && !(shut && shut === word && !keyed);
       options({ enabled, delay, sticky: !hold, ...(c || touched ? {} : { above: true }) });
       // The pointer can keep moving inside one span with no mouseover. Only a warm page cools: a cold one's delay is
-      // OPEN_MS already, so with ui.tipOpenMs at 0 the look again would come back forever (the review of
-      // fc36430472).
+      // OPEN_MS already, so with ui.tipOpenMs at 0 the look again would come back forever.
       clearTimeout(cool);
       if (delay === 0 && !open && KT.isWarm()) cool = setTimeout(sync, KT.WARM_MS + 20);
     };

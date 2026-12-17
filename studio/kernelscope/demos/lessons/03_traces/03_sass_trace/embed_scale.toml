@@ -1,0 +1,17 @@
+# Launch plan for embed_scale: 512 tokens of a 4096-word vocabulary, rows
+# of 128 bf16 (64 words), scale = sqrt(128). One thread per output word,
+# so warp 0 is token 0, words 0-31.
+grid = "ceil_div(n, 256)"
+block = 256
+
+[dims]
+tokens = 512
+vocab = 4096
+n = "tokens * 64"
+
+[args]
+ids = { fill = "randint", n = "tokens", lo = 0, hi = 4095, seed = 41 }
+table = { fill = "randn", n = "vocab * 128", dtype = "bfloat16", seed = 42 }
+out = { fill = "zero", n = "tokens * 128", dtype = "bfloat16" }
+scale = 11.313708498984761
+n = "n"

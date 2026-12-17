@@ -1,0 +1,15 @@
+# Launch plan for softmax_rows: 4096 rows of 128 f32 logits, one warp per
+# row, 8 rows per 256-thread block.
+grid = "ceil_div(rows, 8)"
+block = 256
+atol = 1e-6
+rtol = 1e-5
+bench = { benchtime = 0.2 }
+
+[dims]
+rows = 4096
+
+[args]
+x = { fill = "randn", n = "rows * 128" }
+y = { fill = "zero", n = "rows * 128" }
+rows = "rows"

@@ -1,0 +1,230 @@
+{
+ "call": {
+  "args": {
+   "function": "gemv_rows",
+   "gpu_type": "L4",
+   "plan_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/plan/capture": {
+   "dispositions": [
+    {
+     "classes": [],
+     "disposition": "planned",
+     "forced": false,
+     "kind": "entry",
+     "pc": "0x0",
+     "pid": 0,
+     "pinned": false,
+     "reason": null,
+     "row": 0
+    },
+    {
+     "classes": [],
+     "disposition": "planned",
+     "forced": false,
+     "kind": "exit",
+     "pc": "0x320",
+     "pid": 1,
+     "pinned": false,
+     "reason": null,
+     "row": 50
+    },
+    {
+     "classes": [
+      "global-load"
+     ],
+     "disposition": "planned",
+     "forced": false,
+     "kind": "sb_wait",
+     "pc": "0x1b0",
+     "pid": 2,
+     "pinned": false,
+     "reason": null,
+     "row": 27
+    },
+    {
+     "classes": [
+      "global-load"
+     ],
+     "disposition": "planned",
+     "forced": false,
+     "kind": "sb_wait",
+     "pc": "0x1e0",
+     "pid": 3,
+     "pinned": false,
+     "reason": null,
+     "row": 30
+    },
+    {
+     "classes": [
+      "other"
+     ],
+     "disposition": "planned",
+     "forced": false,
+     "kind": "sb_wait",
+     "pc": "0x260",
+     "pid": 4,
+     "pinned": false,
+     "reason": null,
+     "row": 38
+    },
+    {
+     "classes": [
+      "other"
+     ],
+     "disposition": "planned",
+     "forced": false,
+     "kind": "sb_wait",
+     "pc": "0x280",
+     "pid": 5,
+     "pinned": false,
+     "reason": null,
+     "row": 40
+    },
+    {
+     "classes": [
+      "other"
+     ],
+     "disposition": "planned",
+     "forced": false,
+     "kind": "sb_wait",
+     "pc": "0x2a0",
+     "pid": 6,
+     "pinned": false,
+     "reason": null,
+     "row": 42
+    },
+    {
+     "classes": [
+      "other"
+     ],
+     "disposition": "planned",
+     "forced": false,
+     "kind": "sb_wait",
+     "pc": "0x2c0",
+     "pid": 7,
+     "pinned": false,
+     "reason": null,
+     "row": 44
+    },
+    {
+     "$more": 5,
+     "offset": 8,
+     "path": "/plan/capture/dispositions"
+    }
+   ],
+   "omissions": [],
+   "planned_pids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    {
+     "$more": 5,
+     "offset": 8,
+     "path": "/plan/capture/planned_pids"
+    }
+   ],
+   "planned_points": 13,
+   "selected_points": 13,
+   "selection": {}
+  },
+  "/plan/confidence": {
+   "duration_control": "planned",
+   "pending_gates": [
+    "emission",
+    "native_scheduler",
+    "oracle",
+    "identity",
+    "numeric",
+    "hardware"
+   ],
+   "perturbation": "pending emission",
+   "source_identity": "filesystem snapshot; not loaded-code attestation",
+   "stage": "planned"
+  },
+  "/plan/loops": {
+   "in_loops": 3,
+   "keep": "last",
+   "loops": 1,
+   "loops_with_points": 1,
+   "outside": null,
+   "points": 13
+  },
+  "/plan/registers": {
+   "allocation_evidence": "4 SMSPs, 64 chunks per SMSP, 8 registers per thread per chunk",
+   "allowed_max": 40,
+   "base": 18,
+   "base_register_warp_limit": 48,
+   "block_max_registers": 255,
+   "declared": 40,
+   "max_warps_per_sm": 48,
+   "mode": "same-occupancy",
+   "modeled_allocation": 40,
+   "occupancy": null,
+   "occupancy_reason": "register count alone does not establish occupancy",
+   "register_warp_limit": 48,
+   "requested_max": null,
+   "reserved_indices": [
+    38,
+    39
+   ],
+   "usable_count": 38,
+   "usable_max_index": 37
+  },
+  "/plan/status": "planned",
+  "/plan/work": {
+   "buffer_bytes": 8224,
+   "candidate_search": {
+    "blocked": [],
+    "complete": true,
+    "early_stop": true,
+    "evaluated": 7,
+    "policy": "allocation-endpoints-and-exact-cap",
+    "reference_pids": [
+     1,
+     4,
+     5,
+     6,
+     7,
+     8,
+     12
+    ],
+    "reference_refusal": null,
+    "total": 8,
+    "tried": [
+     18,
+     24,
+     32,
+     40
+    ]
+   },
+   "duration_shards": 1,
+   "entry_timer": {
+    "unit": "R35",
+    "why": null
+   },
+   "initial_batch_launches": {
+    "base": 2,
+    "non_warmup": 3,
+    "total": 6,
+    "warmup": 3
+   },
+   "measurement_shards": 1,
+   "warp_slots": 64,
+   "words_per_warp": 32
+  }
+ },
+ "step": "gemv_plan_only",
+ "what": "plan_only: the planner's own plan (points, registers, shards, the buffer), no build, no GPU"
+}

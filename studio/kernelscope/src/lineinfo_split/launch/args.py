@@ -252,7 +252,7 @@ def resolve_args(args_spec: list, meta: list, args_body, sides: int = 1,
         # One grammar (abi.readback_pick): "plan", an element count, or a percent.
         if not isinstance(readback_elements, dict):
             return None, None, req400(f"readback_elements must be {_READBACK_PICK_DOC}")
-        # A key that is not a side names one buffer, which takes its own pick (task 002: an agent
+        # A key that is not a side names one buffer, which takes its own pick (an agent in a study
         # sent {stamps: 77108} and was refused). A buffer named like a side is that side's.
         by_name = {m.get("name"): pi for pi, (a, m) in enumerate(zip(spec2, meta2))
                    if a["kind"] == "buffer" and m.get("name") not in ("inputs", "outputs")}

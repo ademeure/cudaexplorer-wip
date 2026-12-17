@@ -1,11 +1,16 @@
 """The installer's handling of its Modal environment and local record, without contacting Modal."""
 from argparse import Namespace
 import json
+from pathlib import Path
+import sys
 
 import pytest
 
 pytest.importorskip("modal")
 import deploy
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testing"))
+from module_clock import Clock  # noqa: E402  (a fake clock for deploy alone, not for every module)
 
 
 @pytest.fixture
@@ -110,11 +115,11 @@ def test_a_call_waits_for_a_new_environments_permissions(monkeypatch):
         if isinstance(answer, Exception):
             raise answer
         return answer
-    monkeypatch.setattr(deploy.time, "sleep", waits.append)
-    assert deploy.call(Namespace(remote=remote), "env") == "installed" and waits == [3, 6]
+    monkeypatch.setattr(deploy.account, "time", Clock(sleep=waits.append))
+    assert deploy.account.call(Namespace(remote=remote), "env") == "installed" and waits == [3, 6]
     answers[:] = [refused] * 4
     with pytest.raises(deploy.modal.exception.PermissionDeniedError):
-        deploy.call(Namespace(remote=remote), "env")
+        deploy.account.call(Namespace(remote=remote), "env")
 
 
 def test_an_interrupted_request_keeps_its_name(tmp_path):

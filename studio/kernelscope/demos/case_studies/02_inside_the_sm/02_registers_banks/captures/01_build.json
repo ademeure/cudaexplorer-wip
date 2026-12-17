@@ -1,0 +1,222 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "L4",
+   "id": "case_studies",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "02-02_registers_banks"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-18",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "topk_local",
+    "live_peak": 16,
+    "live_top": [
+     {
+      "file": "registers_banks.cu",
+      "line": 67,
+      "live": 16,
+      "text": "while (j > 0 && best[j - 1] < v) { best[j] = ..."
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 63,
+      "live": 15,
+      "text": "for (int i = 0; i < chunk; ++i) {"
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 65,
+      "live": 15,
+      "text": "if (v > best[K - 1]) { // it makes the top 8:..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": {
+     "arrays": {
+      "bytes": 32,
+      "n": 8
+     },
+     "dyn": 1,
+     "kind": "arrays",
+     "ldl": 11,
+     "ldl_bytes": 64,
+     "note": "local array(s): depot declared 32 B; frame 32 B; dynamic index at registers_banks.cu:68 (`best[j] = v;`)",
+     "stl": 12,
+     "stl_bytes": 64,
+     "top": [
+      {
+       "file": "registers_banks.cu",
+       "ldl": 6,
+       "line": 67,
+       "stl": 7,
+       "text": "while (j > 0 && best[j - 1] < v) { best[j] = ..."
+      },
+      {
+       "file": "registers_banks.cu",
+       "ldl": 0,
+       "line": 61,
+       "stl": 4,
+       "text": "for (int j = 0; j < K; ++j) best[j] = -INFINITY;"
+      },
+      {
+       "file": "registers_banks.cu",
+       "ldl": 4,
+       "line": 72,
+       "stl": 0,
+       "text": "for (int j = 0; j < K; ++j) top[t * K + j] = ..."
+      },
+      {
+       "file": "registers_banks.cu",
+       "ldl": 1,
+       "line": 65,
+       "stl": 0,
+       "text": "if (v > best[K - 1]) { // it makes the top 8:..."
+      },
+      {
+       "dyn": 1,
+       "file": "registers_banks.cu",
+       "ldl": 0,
+       "line": 68,
+       "stl": 1,
+       "text": "best[j] = v;"
+      }
+     ]
+    },
+    "registers": 20,
+    "shared_bytes": 0,
+    "stack_bytes": 32,
+    "symbol": "topk_local"
+   },
+   {
+    "function": "topk_regs",
+    "live_peak": 15,
+    "live_top": [
+     {
+      "file": "registers_banks.cu",
+      "line": 134,
+      "live": 15,
+      "text": "const float keep = up ? v : best[j];"
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 135,
+      "live": 15,
+      "text": "v = up ? best[j] : v; // the displaced value ..."
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 123,
+      "live": 14,
+      "text": "const int t = blockIdx.x * blockDim.x + threa..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 24,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "topk_regs"
+   },
+   {
+    "function": "transpose_padded",
+    "live_peak": 14,
+    "live_top": [
+     {
+      "file": "registers_banks.cu",
+      "line": 314,
+      "live": 14,
+      "text": "dst[(size_t)p * C + tx] = tile[tx][p];"
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 310,
+      "live": 13,
+      "text": "__syncthreads();"
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 303,
+      "live": 12,
+      "text": "const float* src = x + ((size_t)n * C + c0) *..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 26,
+    "shared_bytes": 4224,
+    "stack_bytes": 0,
+    "symbol": "transpose_padded"
+   },
+   {
+    "function": "transpose_plain",
+    "live_peak": 14,
+    "live_top": [
+     {
+      "file": "registers_banks.cu",
+      "line": 252,
+      "live": 14,
+      "text": "dst[(size_t)p * C + tx] = tile[tx][p]; // LDS..."
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 248,
+      "live": 13,
+      "text": "__syncthreads();"
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 241,
+      "live": 12,
+      "text": "const float* src = x + ((size_t)n * C + c0) *..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 26,
+    "shared_bytes": 4096,
+    "stack_bytes": 0,
+    "symbol": "transpose_plain"
+   },
+   {
+    "function": "transpose_swizzled",
+    "live_peak": 20,
+    "live_top": [
+     {
+      "file": "registers_banks.cu",
+      "line": 365,
+      "live": 20,
+      "text": "dst[(size_t)p * C + tx] = tile[tx][p ^ tx]; /..."
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 354,
+      "live": 19,
+      "text": "const float* src = x + ((size_t)n * C + c0) *..."
+     },
+     {
+      "file": "registers_banks.cu",
+      "line": 359,
+      "live": 19,
+      "text": "tile[c][tx ^ c] = src[(size_t)c * HW + tx]; /..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 30,
+    "shared_bytes": 4096,
+    "stack_bytes": 0,
+    "symbol": "transpose_swizzled"
+   }
+  ]
+ },
+ "step": "build",
+ "what": "the build reply: registers, stack frame and local memory per kernel, with the line that forced the array into memory"
+}

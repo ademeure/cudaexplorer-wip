@@ -1,0 +1,21 @@
+# Launch plan for bias_residual_cuda (the three bias_residual kernels take the same
+# inputs, so their outputs compare): 1024 tokens x 1024 channels, f32, as
+# float4s. x is a projection's output, h the residual stream it joins.
+grid = "ceil_div(n4, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+c4 = 256
+n4 = 262144
+
+[args]
+x = { fill = "randn", n = "n4 * 4" }
+bias = { fill = "randn", n = "c4 * 4", std = 0.1 }
+y = { fill = "zero", n = "n4 * 4" }
+h = { fill = "randn", n = "n4 * 4", seed = 2 }
+c4 = "c4"
+n4 = "n4"

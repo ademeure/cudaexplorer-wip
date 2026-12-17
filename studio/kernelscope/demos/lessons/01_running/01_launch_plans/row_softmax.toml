@@ -1,0 +1,26 @@
+# Launch plan for row_softmax: y[r, :] = softmax(x[r, :]), one block per row.
+# The launch is three dims: rows, cols and threads. block and smem follow
+# them, so a new shape is a new [dims] line, never a new launch to work out.
+grid = "rows"                  # one block per row
+block = "threads"              # threads stride across the row
+smem = "cols * 4"              # the row, staged in shared memory: 4 bytes a float
+atol = 1e-6
+rtol = 1e-4                    # __expf is approximate: a few ulp
+outputs = ["y"]
+
+[dims]
+rows = 2
+cols = 8
+threads = 32
+
+[args]
+x = { fill = "seq", n = "rows * cols", wrap = "cols" }   # 0 1 .. 7 on every row
+y = { fill = "zero", n = "rows * cols" }
+cols = "cols"
+
+[expected]
+# softmax(0, 1, .., 7) = exp(k - 7) / sum: the same on both rows
+y = [0.0005766128, 0.001567396, 0.004260624, 0.01158158,
+     0.03148199, 0.08557692, 0.2326222, 0.6323327,
+     0.0005766128, 0.001567396, 0.004260624, 0.01158158,
+     0.03148199, 0.08557692, 0.2326222, 0.6323327]

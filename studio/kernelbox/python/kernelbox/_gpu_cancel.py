@@ -252,7 +252,8 @@ def refusal(payloads_json, start_by, spawned_at, *, read_mark: bool,
 #: The most bytes one refusal's items may take together before the items after the first say only
 #: their code, and the most its whole reply may take: Modal pickles a list that repeats one string
 #: once, but a call whose output format is CBOR encodes each item whole, and no GPU container can
-#: return past 8 KiB (kernelbox.result_spill). The rest of the 8 KiB is the encoding's own framing.
+#: return past 8 KiB from a spawned call (kernelbox.result_spill), which a refusal must fit as well
+#: as a SYNC call. The rest of the 8 KiB is the encoding's own framing.
 REFUSAL_BUDGET_BYTES = 2048
 REFUSAL_MAX_BYTES = 6144
 #: The most bytes of the first item, whose error is cut until it fits, so that no reason fills the

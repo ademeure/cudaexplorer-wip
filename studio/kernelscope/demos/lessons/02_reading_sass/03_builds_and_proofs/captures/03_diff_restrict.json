@@ -1,0 +1,167 @@
+{
+ "call": {
+  "args": {
+   "a": "v_05c3fefcf661da81e72f3c59",
+   "b": "v_486b4ada4b351e3b6074ab51",
+   "function": "dequant"
+  },
+  "tool": "sass_diff"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/functions/0": {
+   "a_insns": 43,
+   "b_insns": 43,
+   "function": "dequant",
+   "hunks": [
+    {
+     "head": [
+      {
+       "t": "MOV R1, c[0x0][0x28]"
+      },
+      {
+       "t": "S2R R0, SR_CTAID.X"
+      }
+     ],
+     "n": 11,
+     "op": "equal",
+     "renamed": 0,
+     "tail": [
+      {
+       "t": "IMAD.MOV.U32 R5, RZ, RZ, c[0x0][0x16c]"
+      },
+      {
+       "t": "ULDC.64 UR4, c[0x0][0x118]"
+      }
+     ]
+    },
+    {
+     "a": [],
+     "b": [
+      "LDG.E.CONSTANT R6, [R2.64]",
+      "LDG.E.CONSTANT R7, [R4.64]"
+     ],
+     "op": "insert"
+    },
+    {
+     "lines": [
+      {
+       "t": ".L_x_36:"
+      }
+     ],
+     "n": 1,
+     "op": "equal",
+     "renamed": 0
+    },
+    {
+     "a": [
+      "IADD3 R8, P0, R0.reuse, c[0x0][0x160], RZ",
+      "LDG.E R7, [R2.64]",
+      "LEA.HI.X.SX32 R9, R0, c[0x0][0x164], 0x1, P0",
+      "LDG.E R11, [R4.64]",
+      "LDG.E.S8 R8, [R8.64]",
+      "MOV R13, 0x4",
+      "I2F.S16 R6, R8",
+      "FADD R10, R6, -R7",
+      "IMAD.WIDE R6, R0, R13, c[0x0][0x178]",
+      "FMUL R11, R10, R11",
+      "IMAD.MOV.U32 R13, RZ, RZ, c[0x0][0xc]",
+      "STG.E [R6.64], R11",
+      "IMAD R0, R13, c[0x0][0x0], R0"
+     ],
+     "b": [
+      "IADD3 R4, P0, R0, c[0x0][0x160], RZ",
+      "LEA.HI.X.SX32 R5, R0, c[0x0][0x164], 0x1, P0",
+      "LDG.E.U8.CONSTANT R4, [R4.64]",
+      "MOV R9, 0x4",
+      "IMAD.MOV.U32 R11, RZ, RZ, c[0x0][0xc]",
+      "I2F.S8 R3, R4",
+      "FADD R8, -R6, R3",
+      "IMAD.WIDE R2, R0, R9, c[0x0][0x178]",
+      "FMUL R9, R7, R8",
+      "IMAD R0, R11, c[0x0][0x0], R0",
+      "STG.E [R2.64], R9"
+     ],
+     "op": "replace"
+    },
+    {
+     "head": [
+      {
+       "t": "ISETP.GE.AND P0, PT, R0, c[0x0][0x180], PT"
+      },
+      {
+       "t": "@!P0 BRA `(.L_x_36)"
+      }
+     ],
+     "n": 18,
+     "op": "equal",
+     "renamed": 0,
+     "tail": [
+      {
+       "t": "NOP"
+      },
+      {
+       "t": ".L_x_43:"
+      }
+     ]
+    }
+   ],
+   "identical": false,
+   "identical_modulo_regs": false,
+   "stats": {
+    "added": 2,
+    "changed": 13,
+    "removed": 0,
+    "renamed_only": 0,
+    "same": 30
+   }
+  },
+  "/normalized": "registers (R/UR/P/UP by first use), branch labels; addresses/encodings stripped; RZ/PT/URZ/UPT, immediates, c[bank][offset] kept semantic",
+  "/resources": [
+   {
+    "function": "dequant",
+    "lines": [],
+    "live_lines": [
+     {
+      "delta": -2,
+      "file": "builds_and_proofs.cu",
+      "line": 65,
+      "live": 9,
+      "text": "out[i] = (q[i] - zero[0]) * scale[0]; // one ..."
+     },
+     {
+      "delta": -2,
+      "file": "builds_and_proofs.cu",
+      "line": 64,
+      "live": 8,
+      "text": "for (int i = blockIdx.x * blockDim.x + thread..."
+     },
+     {
+      "delta": 1,
+      "file": "builds_and_proofs.cu",
+      "line": 62,
+      "live": 1,
+      "text": "extern \"C\" __global__ void dequant(const sign..."
+     }
+    ],
+    "live_peak": -2,
+    "registers": -2
+   }
+  ],
+  "/summary": {
+   "added": 2,
+   "changed": 13,
+   "functions": 1,
+   "only_a": 0,
+   "only_b": 0,
+   "removed": 0,
+   "renamed_only": 0,
+   "skipped": 0,
+   "state": "differs"
+  }
+ },
+ "step": "diff_restrict",
+ "what": "sass_diff version 1 -> version 2: the scale and zero loads leave the loop"
+}

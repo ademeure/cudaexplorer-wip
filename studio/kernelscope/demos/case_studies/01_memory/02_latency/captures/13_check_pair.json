@@ -1,0 +1,38 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "conv1d_plain",
+    "shape": "check"
+   },
+   "b": {
+    "function": "conv1d_cp_async",
+    "shape": "check"
+   },
+   "bench": true,
+   "gpu_type": "L4",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 53.247999399900436,
+  "/b/median_us": 54.27199974656105,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": "PARITY",
+  "/timing/delta_pct": 5.551725647655736,
+  "/timing/noise_pct": 16.74754399832363
+ },
+ "step": "check_pair",
+ "what": "cp.async against the plain loop on the normal grid (192 CTAs), from DRAM, the pipeline's output held to the plain loop's"
+}

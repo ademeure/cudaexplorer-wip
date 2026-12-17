@@ -232,7 +232,7 @@
       (r.h5_note ? `<div class="se-note">${esc(r.h5_note)}</div>` : "");
   }
 
-  // Values (docs/ITERATE_UX_R2.md §2): `idx` not `lane`, the first FIRST_N rows, outputs first, abs and
+  // Values (studio/kernelscope/docs/OUTPUT_PANE.md): `idx` not `lane`, the first FIRST_N rows, outputs first, abs and
   // rel deltas, identical buffers as a chip, the first 3 differences with counts and tolerance.
   const FIRST_N = 10;   // the head glimpse (abi.HEAD_ELEMS) shows whole
   const MORE_N = 256;   // an opened row's values when the reader asks for more, never past what the run downloaded
@@ -1383,7 +1383,28 @@
     // whether the run's outputs were held to the plan's [expected]: only then is a single run judged "vs expected"
     o.expected = !!(expectedState(r.expected_verdict) ||
                     (Array.isArray(r.outputs) && r.outputs.some((x) => x && expectedState(x.expected_verdict))));
+    // the serve's same_as "auto": this run's outputs against the last comparable run's (serve/run_digests.py)
+    o.sameAs = r.same_as && typeof r.same_as === "object" && r.same_as.auto ? r.same_as : null;
     return o;
+  }
+  // A run held to the last comparable run says "same" or "changed", never PASS or FAIL: that run is the last one, not
+  // one known to be right.
+  function sameAsHtml(sa) {
+    const when = sa.created_at && typeof fmtWhenShort === "function" ? fmtWhenShort(sa.created_at) : "";
+    const who = sa.run_id ? `run ${esc(String(sa.run_id).slice(0, 11))}` +
+      (Number.isInteger(sa.patch_id) ? ` (p${sa.patch_id}${when ? ", " + esc(when) : ""})` : "") : "";
+    const tip = "Held to the last run with the same inputs: same outputs do not prove them right.";
+    // the outputs it read back with no whole-buffer hash (over 64 MiB, say), which it could not compare
+    const left = Array.isArray(sa.not_compared) ? sa.not_compared : [];
+    const rest = left.length ? ` · ${esc(left.slice(0, 3).join(", "))}${left.length > 3 ? ` and ${left.length - 3} more` : ""}` +
+      " not compared" : "";
+    if (sa.state === "identical")
+      return `<span class="se-note ov-same" title="${esc(tip)}" data-tip="info">same outputs as ${who}${rest}</span>`;
+    if (sa.state === "differ")
+      return `<span class="badge warn ov-changed" title="${esc(tip)}">changed</span> ` +
+        `${esc((sa.differ || []).join(", "))} differ${(sa.differ || []).length === 1 ? "s" : ""} from ${who}${rest}`;
+    return `<span class="se-note ov-same" title="${esc(tip)}" data-tip="info">` +
+      `${sa.state === "none" ? "nothing to compare with yet" : "not compared"}: ${esc(String(sa.why || sa.state))}${rest}</span>`;
   }
   // serve/run_outcome.py's note when the compared sides agree but the current one fails its plan's [expected]
   const EXPECTED_FAILED = "fails the expected outputs";
@@ -1412,7 +1433,7 @@
       case "unverified": out = badge("bad", "UNVERIFIED", "not proven: only part of a buffer was value-compared, or the benchmark's check launch did not reproduce the outputs") + sp + (o.note ? ": " + esc(o.note) : ""); break;
       case "incomplete": out = "compare verdict incomplete" + vs; break;
       case "none": out = "no outputs compared"; break;
-      case "ran": out = o.fresh ? "ran the fresh build" : "ran"; break;
+      case "ran": out = (o.fresh ? "ran the fresh build" : "ran") + (o.sameAs ? " · " + sameAsHtml(o.sameAs) : ""); break;
       // a state this page does not know is said as the serve sent it, never as a plain "ran"
       default: out = badge("", esc(String(o.state))) + note; break;
     }

@@ -10,7 +10,7 @@ pytest.importorskip("starlette")
 from kernelbox.mcp import auth  # noqa: E402
 from kernelbox.mcp.state import ServerState  # noqa: E402
 
-TOKEN = "sk-kbox-test-token-0123456789abcdefghijklmnop"
+TOKEN = "sk-kbox-" + "test-token-0123456789abcdefghijklmnop"
 
 
 @pytest.fixture

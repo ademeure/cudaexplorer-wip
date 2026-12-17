@@ -1,0 +1,44 @@
+{
+ "call": {
+  "args": {
+   "function": "compact_per_element",
+   "gpu_type": "L4",
+   "plan": "timeline",
+   "quick": true,
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief": {
+   "caveats": 6,
+   "counts": "7 of 9 points fired; 3 of 3 wait points measured",
+   "coverage": {
+    "by": "every warp",
+    "captured": 32768,
+    "pct": 100.0,
+    "total": 32768
+   },
+   "headline": "wait at IMAD.WIDE (0x100) for ATOMG.E.ADD.STRONG.GPU (0xf0) \u2014 median 22205.5 cy, 41.8% of median kernel time (3 of 3 wait points measured) [NVIDIA L4 <board>]",
+   "median_is": "one warp's entry-to-exit lifetime, not the kernel's time; compare the versions' run {bench: true} times",
+   "next": "ktime_report {run_id}: the digest; ktime_query {run_id, sql}: any per-warp question",
+   "overhead": "not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+   "plan": {
+    "hash8": "f2524b09",
+    "name": "timeline"
+   },
+   "run_id": "rn_2c808fcdbd1bcc7a0f284617",
+   "top_waits": [
+    "IMAD.WIDE R4, R2, R5, c[0x0][0x170] (0x100) <- ATOMG.E.ADD.STRONG.GPU PT, R2, [R2.64], R9 (line 66 of atomics.cu, inlined from device_atomic_functions.hpp\u2026: median 22205.5 cy, 41.8% of the median warp",
+    "FSETP.GT.AND P0, PT, R2, c[0x0][0x168], PT (0xa0) <- LDG.E.CONSTANT R2, [R2.64] (line 65 of atomics.cu): median 1448 cy, 2.7% of the median warp",
+    "IMAD R7, R7, c[0x0][0x0], R0 (0x30) <- join of 2 producers: S2R at 0x10, 0x20 (line 64 of atomics.cu): median 79 cy, 0.1% of the median warp"
+   ],
+   "warp_lifetime_median_cy": 53184
+  }
+ },
+ "step": "per_element_ktime",
+ "what": "the Warp Timeline of compact_per_element: the wait for the atomic's old value"
+}

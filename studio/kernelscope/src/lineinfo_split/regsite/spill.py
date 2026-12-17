@@ -1,7 +1,7 @@
 """D19 THE SPILL: STL/LDL slots in the thread's own stack frame, where a
 capture site has too few dead registers (docs/KTIME_PLAN.md D19).
 
-the maintainer's ruling: no register raise, ever; spill to local memory
+the rule: no register raise, ever; spill to local memory
 with STL/LDL only where it is needed; direct and hang share ONE spill
 mechanism and as much placement code as possible; off by default
 (``spill: true``, CLI ``--spill``, ``KTIME_SPILL=1``); the messages name it.

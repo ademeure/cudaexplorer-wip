@@ -181,7 +181,7 @@ unsafe fn run_ffi(
 }
 
 /// The rows of the line decoders of build_ptx_correlation_from_cubins.py, corpus_disasm.py and
-/// sassforge's viewer.py. `keys` holds the relocation offsets as little-endian u64s; `flags` bit 0
+/// a project viewer's viewer.py. `keys` holds the relocation offsets as little-endian u64s; `flags` bit 0
 /// selects viewer.py's variant.
 #[no_mangle]
 pub unsafe extern "C" fn cp_line_rows(

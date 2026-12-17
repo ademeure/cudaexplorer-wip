@@ -1,11 +1,25 @@
 
 // doc.timing comes from the per-arch timing law (sass-isa/timing/law.json via resolve.py), each number
-// {value, unit, status, source, note}. pipes.json's latency_cy is never shown as a latency: it is
+// {value, unit, status, source}. pipes.json's latency_cy is never shown as a latency: it is
 // ptxas's minimum spacing.
 const MEASURED = new Set(['CONFIRMED', 'measured']);
 const TIMING_WORD = { inherited: 'inherited from another arch', assumed: 'assumed', inferred: 'inferred', nvidia: "NVIDIA's figure",
   undecided: "unconfirmed" };
-const pipeFrom = () => "";
+// Where a pipe label comes from, in words, from pipes.json's pipe_provenance as isa_atlas_doc serves it:
+// its basis, the arch whose evidence gives the label (from_arch), and whether a copied label was confirmed.
+const PIPE_BASIS = {
+  measured: a => `measured on ${a}`,
+  'no-issue': a => `NCU on ${a} counts no issue on any pipe, so the label is kept for scheduling, not a measured port`,
+  identical: a => `copied from ${a}, where the instruction is unchanged`,
+  inherited: a => `assumed from ${a}, not measured on this arch`,
+  undecided: a => (a ? `assumed from ${a}, ` : '') + 'unconfirmed on this arch',
+  unverified: () => 'measured on no arch',
+  unknown: () => 'no evidence names a pipe',
+};
+function pipeFrom(pp) {
+  const say = pp && PIPE_BASIS[pp.basis];
+  return say ? `\npipe from: ${say(pp.from_arch || '')}${pp.confirmed ? ' (the copy is confirmed)' : ''}` : '';
+}
 // An unchanged instruction's value taken from its donor arch (timing/identical.json).
 const identicalTo = f => (!!f && f.status === 'inherited' && /^identical to /.test(f.rule || '') ? f.rule : '');
 // A number shows only where silicon measured it on this arch, or for an instruction unchanged against its
@@ -18,10 +32,18 @@ function timingTag(f) {
   if (identicalTo(f)) return identicalTo(f);
   return TIMING_WORD[f.status] || f.status || "unknown";
 }
+// `num`: f is a number (no value unless measured); else a label with its status. Where it was measured
+// comes from timing/law_evidence.json (the GPU, date and method), which the server folds into `source`.
 function timingTip(label, f, arch, num) {
-  if (!(num ? measuredNum(f) : hasValue(f))) return `${label} unavailable on ${arch}`;
-  const status = timingTag(f);
-  return `${label} · ${f.value}${f.unit && f.unit !== 'unit' ? ' ' + f.unit : ''}${status ? ' · ' + status : ''}`;
+  if (!(num ? measuredNum(f) : hasValue(f))) return `${label}: not measured on ${arch}`;
+  const s = f.source || {};
+  const at = `${s.gpu ? ' on ' + s.gpu : ''}${s.date ? ', ' + s.date : ''}`;
+  const out = [`${label}: ${f.value}${f.unit && f.unit !== 'unit' ? ' ' + f.unit : ''}`,
+    MEASURED.has(f.status) ? `measured${at}`
+      : num && identicalTo(f) ? `not measured on ${arch}: ${identicalTo(f)}, measured there${at}`
+        : `not measured on ${arch}: ${timingTag(f)}`];
+  if (s.method) out.push('how: ' + s.method);
+  return out.join('\n');
 }
 // The law's `fma` unit is the FMA lite sub-pipe (NCU's pipe_fma is the whole FMA pipe).
 const LAW_UNIT_WORD = { fma: 'fmalite', fmaheavy: 'fmaheavy' };

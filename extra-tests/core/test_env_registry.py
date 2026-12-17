@@ -3,6 +3,8 @@ from pathlib import Path
 import re
 import subprocess
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "core/rsi_core/env.tsv"
 
@@ -18,6 +20,7 @@ def test_every_unit_is_a_folder_of_this_checkout():
     assert not missing, f"env.tsv names units this checkout does not have: {sorted(missing)}"
 
 
+@pytest.mark.tree_scan
 def test_every_name_is_used_outside_the_registry():
     tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
     words = set()

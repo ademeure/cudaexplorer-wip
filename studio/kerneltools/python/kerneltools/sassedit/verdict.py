@@ -32,6 +32,9 @@ _BAD = {"unreadable": True}
 # costs every lookup bounded memory and time: on 2026-10-16 a 4.5 GB member grown by stacked carried
 # lists took a serve worker to 23 GB.
 MAX_RECORD_BYTES = 16 << 20
+# the words of every reason a check that passed was not recorded verified because this process had no
+# verifier identity (record_verified, apply.py)
+NO_IDENTITY = "no verifier identity"
 
 
 def root() -> str:
@@ -422,6 +425,31 @@ def _posture(posture):
         return posture
 
 
+#: the nvdisasm fork server's binaries in an identity's "binaries" part (identity.binaries_spelled)
+_FORK_SERVER = ("nvfs.so", "nvdisasm_warm")
+
+
+def _record_holds_under(then, now) -> bool:
+    """Whether a verified record taken under identity ``then`` still holds under ``now``: they are
+    equal, or ``then`` names both of the fork server's binaries absent where ``now`` names both
+    present, and every other part is equal. Such a record was earned with the cold nvdisasm, the
+    reference the fork server only has to reproduce (a sandboxed op worker turns the warm path off,
+    toolbox.enable_local, so it records them absent while an unsandboxed serve finds them). The two
+    come as a pair, so a state with one of them present explains neither, and is another identity on
+    either side; so is the reverse, a record taken with them that are now absent or other bytes. Only
+    this answer changes: every cache and store keys on the exact identity."""
+    if then == now:
+        return True
+    if not (isinstance(then, dict) and isinstance(now, dict)):
+        return False
+    a, b = then.get("binaries"), now.get("binaries")
+    if not (isinstance(a, dict) and isinstance(b, dict)) or \
+            any(a.get(role) != "absent" for role in _FORK_SERVER) or \
+            any(not isinstance(b.get(role), str) or b[role] == "absent" for role in _FORK_SERVER):
+        return False
+    return {**then, "binaries": {**a, **{r: b[r] for r in _FORK_SERVER}}} == now
+
+
 def _record_ok(rec, sha) -> bool:
     """A readable verified record for exactly ``sha``; an nvidia_mimicry one only under the identity
     that wrote it."""
@@ -436,7 +464,8 @@ def _record_ok(rec, sha) -> bool:
         raise
     except (Exception, SystemExit):  # an identity that fails: unverified
         return False
-    return ident is not None and rec.get("identity") == ident and _identity_holds(ident, rec.get("arch"))
+    return ident is not None and _record_holds_under(rec.get("identity"), ident) and \
+        _identity_holds(ident, rec.get("arch"))
 
 
 def record_verified(data: bytes, *, arch: str, posture: str, checked: str,
@@ -458,8 +487,8 @@ def record_verified(data: bytes, *, arch: str, posture: str, checked: str,
         ident = current_identity(arch, capture=True)
         if ident is None:
             from kerneltools.sassedit import identity as _ident
-            raise ValueError("no verifier identity: %s: nothing recorded"
-                             % (_ident.last_refusal() or "no solver checkout"))
+            raise ValueError("%s: %s: nothing recorded"
+                             % (NO_IDENTITY, _ident.last_refusal() or "no solver checkout"))
         if expect_identity is not None and ident != expect_identity:
             raise ValueError("the verifier changed since the schedule was judged: "
                              "nothing recorded")
@@ -1001,6 +1030,48 @@ def preset_why(why: str | None) -> bool:
     return False
 
 
+#: the hints (_HINTS) of a kept reason that is the bytes' own, which the same tools give again: a relaxed or
+#: forced check (--force and --sched-force-unproven included), a lowering, another preset, rows kept outside
+#: nvidia_mimicry's fill
+OWN_HINTS = ("relaxed", "contract", "preset", "schedule")
+#: kept reasons that are the bytes' own when no hint came with them (a writer before the hint, service.py), each
+#: asked for by the edit's own flag or tool: --force, --sched-force-unproven and a relaxed check (the relaxed
+#: hint's), a register count the edit set below its input's (apply._regcount_why), and sass_reschedule's
+#: output, which is never recorded verified (service.py). Every other reason stops an image, the judgement
+#: calls too: fewer registers than every verified parent, an output apply-project did not build, no oracle
+#: gate and redump on the bytes.
+_OWN_REASONS = re.compile(r"--force$|--sched-force-unproven$|a check was relaxed\b"
+                          r"|--set-regcount \S+=\d+ is not a raise over the input$"
+                          r"|sass_reschedule's output is never recorded verified\b")
+
+
+def tools_reason(v: dict) -> str | None:
+    """Why bytes that are not verified owe that to the tools or the machine, else None. None for verified and
+    below_contract bytes, for bytes whose own record names kinds (raw words, a forced or relaxed check: such
+    a record blocks a verified one), and for a kept reason of their own (OWN_HINTS, _OWN_REASONS). Kinds carried
+    from an input yield to a verified record of these bytes, so with only those a kept reason of the tools
+    still counts. Every other case is the tools' or the machine's: no verifier identity, a deferred check that
+    never recorded, a store that failed, is full or cannot be read, a record that does not hold here, or no
+    record at all. Read in the store ``v``'s lookup read (root); an image's gallery bake refuses any
+    (scripts/install_examples.py)."""
+    if v.get("state") in ("verified", "below_contract"):
+        return None
+    if v.get("why"):
+        return v["why"]     # the lookup's own: a full store, a record under other tools, libidwalk
+    if "unreadable" in (v.get("kinds") or ()):
+        return "a verdict-store record of these bytes cannot be read"
+    sha = v.get("sha256")
+    own, _bad = _load_set("written", sha)
+    if (_merge(own) or {}).get("kinds"):
+        return None
+    rec = _load("why", sha)
+    why = rec.get("why") if isinstance(rec, dict) and rec is not _BAD else None
+    if not isinstance(why, str) or not why:
+        return None if v.get("kinds") else NO_RECORD    # with carried kinds alone: the input's own
+    hint = rec.get("hint") or ("preset" if preset_why(why) else None)
+    return None if hint in OWN_HINTS or _OWN_REASONS.match(why) else why
+
+
 def record_why(data: bytes, why: str, hint: str | None = None, *, kinds=()) -> None:
     """Keep the latest reason a writer did not record ``data`` verified, for explain(); never changes a
     verdict. ``kinds``: the kinds the writer recorded for ``data`` that this reason explains, so
@@ -1073,15 +1144,39 @@ def explain(v: dict, why: str | None = None, hint: str | None = None) -> dict | 
     return {"why": why, "next": " ".join(x for x in (advice, _HINTS.get(hint)) if x)}
 
 
+#: the most of explain()'s reason a header or a line carries
+REASON_MAX = 400
+#: how describe() begins the line of bytes the store's lookup gave no reason about, before explain()'s
+#: (the writer's kept reason, else NO_RECORD). A store's own reason (a record under other tools, a full or
+#: unreadable store) comes in parentheses and kinds after a colon, so a reader that asks whether the store
+#: holds anything about the bytes tells them apart by this prefix (KernelScope's serve/verdict.py).
+BECAUSE = "unverified, because "
+
+
+def _reason(v: dict) -> str | None:
+    """explain()'s reason for a verdict that is not verified, cut to REASON_MAX; None when verified. A store
+    that cannot be read says so in its place, since a header or a line never fails."""
+    try:
+        why = (explain(v) or {}).get("why")
+    except (OSError, ValueError) as e:
+        why = "the reason could not be read from the verdict store: %s" % e
+    if not why:
+        return None
+    return why if len(why) <= REASON_MAX else why[:REASON_MAX - 3] + "..."
+
+
 def header(v: dict) -> str:
-    """The compact form for an HTTP header: state, sha, law digest, kinds, and why a verified record does
-    not hold here. Printable ASCII: a why can name a library's path, whose CR or LF would start another
-    header line and whose other characters an HTTP header (sent as Latin-1) cannot carry, so a value
-    with any character outside printable ASCII comes escaped as a Python literal (unicode_escape)."""
+    """The compact form for an HTTP header: state, sha, law digest, kinds, why a verified record does
+    not hold here, and for every other verdict that is not verified explain()'s reason (``reason=``).
+    Printable ASCII: a why can name a library's path, whose CR or LF would start another header line and
+    whose other characters an HTTP header (sent as Latin-1) cannot carry, so a value with any character
+    outside printable ASCII comes escaped as a Python literal (unicode_escape)."""
+    reason = None if v.get("why") or v.get("state") == "verified" else _reason(v)
     s = "; ".join(["%s; sha256=%s" % (v["state"], v["sha256"])]
                   + (["law=%s" % v["law_digest"]] if v.get("law_digest") else [])
                   + (["kinds=%s" % ",".join(v["kinds"])] if v.get("kinds") else [])
-                  + (["why=%s" % v["why"]] if v.get("why") else []))
+                  + (["why=%s" % v["why"]] if v.get("why") else [])
+                  + (["reason=%s" % reason] if reason else []))
     return s if all(" " <= c <= "~" for c in s) else s.encode("unicode_escape").decode("ascii")
 
 
@@ -1120,6 +1215,8 @@ def _identity_mismatch(rec) -> str | None:
     if not _identity_holds(now, rec.get("arch")):
         return "a-verifier-input-changed-during-the-lookup"
     then = rec.get("identity") or {}
+    if _record_holds_under(then, now):
+        return None
     parts = []
     for k in sorted(set(now) | set(then)):
         a, b = now.get(k), then.get(k)
@@ -1133,18 +1230,23 @@ def _identity_mismatch(rec) -> str | None:
 
 
 def describe(v: dict) -> str:
-    """One line: ``verified (ptxas)``; ``unverified: below_contract (3
-    sites, law abc123), from <sha12>``; or plain ``unverified``."""
+    """One line: ``verified (ptxas)``; ``unverified: below_contract (3 sites, law abc123), from
+    <sha12>``; ``unverified (<the store's reason>)``; or ``unverified, because <explain()'s reason>``
+    (BECAUSE)."""
     if v["state"] == "verified":
         rec = v["verified"]
         law = ", law %s" % rec["law_digest"] if rec.get("law_digest") else ""
         also = "; its inputs carried %s" % ", ".join(v["kinds"]) if v["kinds"] else ""
         return "verified (%s%s)%s" % (rec["posture"], law, also)
     if not v["kinds"]:
-        # a verified record the tools running now do not vouch for (an update, a redeploy, a
-        # setting the verifier reads)
-        return ("unverified (verified under other tools or settings)"
-                if _identity_change_words(v.get("why")) else "unverified")
+        if _identity_change_words(v.get("why")):
+            # a verified record the tools running now do not vouch for (an update, a redeploy, a
+            # setting the verifier reads)
+            return "unverified (verified under other tools or settings)"
+        if v.get("why"):
+            return "unverified (%s)" % v["why"]
+        reason = _reason(v)
+        return BECAUSE + reason if reason else "unverified"
     ev = ", ".join(x for x in ("%s sites" % v["sites"] if v["sites"] else "",
                                "law %s" % v["law_digest"] if v["law_digest"] else "") if x)
     s = "unverified: " + ", ".join(

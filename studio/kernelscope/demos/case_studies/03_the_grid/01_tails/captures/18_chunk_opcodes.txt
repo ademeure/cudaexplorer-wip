@@ -1,0 +1,7 @@
+# pool_chunked by opcode: four float REDs add the partial means
+# sass_range {"function": "pool_chunked", "opcodes": true}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 0 -> 336, both included (the UI's #1 -> #337) · 337 insns + 12 labels · 811 stall cy · SB waits 39 global load · 12 other (1 with no earlier setter) · bank +44 cy on 44 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FADD 116 · IMAD.WIDE 31 · LDG.E.128.CONSTANT 29 · IADD3 19 · MOV 19 · BRA 15 · LOP3.LUT 14 · SHF.R.S32.HI 9 · FFMA 7 · IMAD 6 · MUFU.RCP 5 · S2R 5 · SHF.L.U32 5 · FMUL 4 · ISETP.GE.AND 4 · PLOP3.LUT 4 · RED.E.ADD.F32.FTZ.RN.STRONG.GPU 4 · FADD.FTZ 3 · IMAD.WIDE.U32 3 · ISETP.NE.AND 3 · LEA 3 · LEA.HI.X 3 · SHF.R.U32.HI 3 · CS2R 2 · EXIT 2 · IMNMX 2 · ISETP.GT.AND 2 · ISETP.GT.U32.AND 2 · SEL 2 · CALL.REL.NOINC 1 · FFMA.RM 1 · FFMA.RP 1 · FSETP.NEU.FTZ.AND 1 · I2FP.F32.S32 1 · ISETP.GE.U32.AND 1 · ISETP.LT.OR 1 · ISETP.NE.U32.AND 1 · LDG.E.CONSTANT 1 · RET.REL.NODEC 1 · ULDC.64 1

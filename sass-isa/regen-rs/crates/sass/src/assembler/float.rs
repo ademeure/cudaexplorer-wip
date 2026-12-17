@@ -274,7 +274,7 @@ mod tests {
         assert!(float_eq("1", "0f3f800000", true)); // bf16 only reaches 16 bits
         assert!(float_eq("0f3fc00000", "1.5", false));
         assert!(!float_eq("0f3f800000", "1.5", false));
-        // At 16 bits the friendly token parses in the word's format (#3062).
+        // At 16 bits the friendly token parses in the word's format.
         assert!(float_eq("0f3c00", "1", false));
         assert!(!float_eq("0f3f80", "1", false));
         assert!(float_eq("0f3f80", "1", true));

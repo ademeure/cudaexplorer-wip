@@ -1,0 +1,90 @@
+{
+ "call": {
+  "args": {},
+  "tool": "crossval_rw"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/verdict/advisory/0": {
+   "addr": "0x2b0",
+   "func": "fir_norm",
+   "kind": "R-desc",
+   "reg": "UR4",
+   "sass": "@!P0 LDG.E.CONSTANT R14, [R2.64]"
+  },
+  "/verdict/advisory/1": {
+   "addr": "0x2b0",
+   "func": "fir_norm",
+   "kind": "R-desc",
+   "reg": "UR5",
+   "sass": "@!P0 LDG.E.CONSTANT R14, [R2.64]"
+  },
+  "/verdict/functions": [
+   {
+    "agree": 222,
+    "compared": 222,
+    "func": "fir_norm",
+    "skipped_function": false
+   },
+   {
+    "agree": 104,
+    "compared": 104,
+    "func": "fir",
+    "skipped_function": false
+   },
+   {
+    "agree": 214,
+    "compared": 214,
+    "func": "row_inv_rms",
+    "skipped_function": false
+   },
+   {
+    "agree": 40,
+    "compared": 40,
+    "func": "dequant",
+    "skipped_function": false
+   }
+  ],
+  "/verdict/kind": "ok",
+  "/verdict/n_advisory_descriptor": 56,
+  "/verdict/n_advisory_invisible": 0,
+  "/verdict/n_agree": 580,
+  "/verdict/n_compared": 580,
+  "/verdict/n_functions_skipped": 0,
+  "/verdict/n_insns_total": 584,
+  "/verdict/n_mismatch_insns": 0,
+  "/verdict/n_skipped": 4,
+  "/verdict/ok": true,
+  "/verdict/skipped": [
+   {
+    "addr": 1712,
+    "func": "fir_norm",
+    "reason": "oracle-barrier (CALL/RET \u2014 life-range marks are the ABI clobber model)",
+    "sass": "CALL.REL.NOINC `($__internal_0_$__cuda_sm3x_div_rn_noftz_f32_slowpath)"
+   },
+   {
+    "addr": 3408,
+    "func": "fir_norm",
+    "reason": "oracle-barrier (CALL/RET \u2014 life-range marks are the ABI clobber model)",
+    "sass": "RET.REL.NODEC R2 `(fir_norm)"
+   },
+   {
+    "addr": 1456,
+    "func": "row_inv_rms",
+    "reason": "oracle-barrier (CALL/RET \u2014 life-range marks are the ABI clobber model)",
+    "sass": "CALL.REL.NOINC `($__internal_1_$__cuda_sm3x_div_rn_noftz_f32_slowpath)"
+   },
+   {
+    "addr": 3216,
+    "func": "row_inv_rms",
+    "reason": "oracle-barrier (CALL/RET \u2014 life-range marks are the ABI clobber model)",
+    "sass": "RET.REL.NODEC R4 `(row_inv_rms)"
+   }
+  ],
+  "/verdict/why_not_ok": null
+ },
+ "step": "proof_rw_l4",
+ "what": "crossval_rw on the L4 build (section 2's last build): every compared row agrees; the hidden descriptor is advisory"
+}

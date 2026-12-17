@@ -1553,7 +1553,15 @@
     return out;
   }
 
-  const logic = { KINDS, STEP, normKind, kindOfStep, allowedOf, allowedText, parseGo, plan, startState, pcText, focusOf,
+  // Why the agent gets no SASS rows of the build on screen, or null: the rows are NVRTC's preview, which nvcc's build
+  // has not confirmed (lineinfo_split/nvrtc_preview.py), and an agent sees no chip that says so. `data`: the artifact on
+  // screen (app.js DATA).
+  function previewWhy(data) {
+    return data && data.preview ? "the SASS on screen is NVRTC's preview, which nvcc's build has not confirmed: ask " +
+      "again once the build is done (want build waits for it)" : null;
+  }
+
+  const logic = { KINDS, STEP, normKind, previewWhy, kindOfStep, allowedOf, allowedText, parseGo, plan, startState, pcText, focusOf,
                   digest, idOf, launchOf, sameLaunch, basisOf, baselinesAfter, historyName, ringTrim, ringOwn, ringKeep, codeVersion, unifiedDiff, editedBy, humanDiffOf,
                   stateDoc, STATE_KEYS, EXTRA_KEYS, pairFiles, sayOf, agentBase, changedLines,
                   opcode, GET_KINDS, getKind, planPath, pageResult, resultBase, resultFiles, PAGE_BYTES,

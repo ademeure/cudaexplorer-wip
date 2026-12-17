@@ -1,0 +1,265 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "patch",
+   "what": "every block in the file patched and proved, with each kernel's register count before and after"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "throughput"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "02_rates_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-20",
+   "step": "rates_sass",
+   "what": "the sections with their control words: each unit's spacing, and the scoreboards"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "throughput",
+     "gpu_type": "L4",
+     "readback": "all"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_rates_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "rates_run",
+   "what": "the five cycle counts: the slowest warp of each section"
+  },
+  {
+   "call": {
+    "args": {
+     "arch": "sm_89",
+     "ops": [
+      "LOP3.LUT",
+      "MOV",
+      "IMAD.MOV.U32",
+      "FFMA"
+     ]
+    },
+    "tool": "sass_pipes"
+   },
+   "device": null,
+   "file": "04_pipes.json",
+   "gpu_type": null,
+   "recorded": "2026-10-20",
+   "step": "pipes",
+   "what": "which pipe runs each row form on sm_89, and how each entry is known (measured or assumed)"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "alu_only",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_alu_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "alu_run",
+   "what": "alu_only with one warp per scheduler: the result is right on every thread"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_cycles",
+     "path": "lessons__06-02_throughput_and_pipes_13ff46f3/runs/rn_81403d1cde26d4ff8e941a04.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "06_alu_cycles.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "alu_cycles",
+   "what": "what every warp of alu_only read on its clock, for 1024 passes"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "alu_moves"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "07_moves_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "moves_sass",
+   "what": "alu_moves's loop: every row 2 cycles after the last (S2)"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "alu_moves",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_moves_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "moves_run",
+   "what": "alu_moves with one warp per scheduler: the result is right on every thread"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_cycles",
+     "path": "lessons__06-02_throughput_and_pipes_13ff46f3/runs/rn_637990ed90abe5fd3c6b446e.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "09_moves_cycles.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "moves_cycles",
+   "what": "what every warp of alu_moves read on its clock, for 1024 passes"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "alu_only",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "10_sweep_alu.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sweep_alu",
+   "what": "alu_only at 1 to 32 warps an SM, one dispatch, each point timed"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "alu_moves",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "11_sweep_moves.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sweep_moves",
+   "what": "alu_moves at 1 to 32 warps an SM, one dispatch, each point timed"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "fma_moves"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "12_fma_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "fma_sass",
+   "what": "fma_moves's loop: LOP3 and IMAD.MOV.U32 alternate, 1 cycle apart (S1)"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "fma_moves",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "13_fma_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "fma_run",
+   "what": "fma_moves with one warp per scheduler: the result is right on every thread"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_cycles",
+     "path": "lessons__06-02_throughput_and_pipes_13ff46f3/runs/rn_8aae0788223afb44e78413a5.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "14_fma_cycles.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "fma_cycles",
+   "what": "what every warp of fma_moves read on its clock, for 1024 passes"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "fma_moves",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "15_sweep_fma.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "sweep_fma",
+   "what": "fma_moves at 1 to 32 warps an SM, one dispatch, each point timed"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "06-02_throughput_and_pipes",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

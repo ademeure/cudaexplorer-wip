@@ -223,11 +223,11 @@ def add_sched_options(parser: argparse.ArgumentParser) -> None:
                        action="store_true", help=argparse.SUPPRESS)
     # every apply-project of a SASS edit a person or agent writes tries the kept-words record first, which
     # keeps ptxas's word on every row the edit does not touch (kept_words.py). The instrumenters (ktime, SASS Trace,
-    # inline SASS, regflow) pass this and run today's record (ruling)
+    # inline SASS, regflow) pass this and run today's record
     group.add_argument("--no-sched-kept-words", dest="sched_kept_words", default=True,
                        action="store_false", help=argparse.SUPPRESS)
-    # Accepted and ignored. Before d83fe8eeba the instrumenters named themselves here for a stopgap that
-    # refused every sm_80 reschedule, which that commit reverted. The flag stays so that a caller from a
+    # Accepted and ignored. The instrumenters once named themselves here for a stopgap that refused every
+    # sm_80 reschedule, which is gone. The flag stays so that a caller from a
     # release before it keeps working through a hot update; delete it once no deployed release passes it.
     group.add_argument("--sched-instrumenter", metavar="NAME", default=argparse.SUPPRESS,
                        help=argparse.SUPPRESS)

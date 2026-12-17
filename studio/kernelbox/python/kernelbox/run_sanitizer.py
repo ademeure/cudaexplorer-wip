@@ -41,7 +41,7 @@ _ACTIVE: contextvars.ContextVar = contextvars.ContextVar(
 _FLUSH_WAIT_S = 5.0
 # The tool adds seconds to daemon startup, past the ordinary 5 s socket deadline, which would fail
 # as "the worker never started". Not more than 30 s: start, launch and shutdown must fit the MCP's
-# 120 s gpu_task_timeout_s (docs/SANITIZE.md "Cost").
+# 120 s gpu_task_timeout_s (studio/kernelscope/docs/SANITIZE.md "Cost").
 START_TIMEOUT_S = 30
 # compute-sanitizer writes its summary after the worker daemon exits, so a sanitized worker's
 # graceful shutdown waits this long, where a plain one waits 3 s. 20 s keeps the start, the

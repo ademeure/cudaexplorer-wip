@@ -5,7 +5,7 @@
 // oracle-checks the cubin and activates a new binary history node. Monaco undo
 // is independent of history Undo/Redo. The draft's base is the compile, or for
 // an inline SASS build its apply (serve/edit_base.py); see docs/SASS_EDIT.md,
-// docs/ITERATE_UX.md and docs/VSASS.md.
+// studio/kernelscope/docs/SASS_EDIT.md and docs/VSASS.md.
 
 (function () {
   const S = {}, T = {};

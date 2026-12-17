@@ -182,7 +182,7 @@ function sayKernelOpen(loaded) {
   if (!loadedFile || Date.now() - kernelTouchedAt > KERNEL_OPEN_FOR_MS) return;
   // the reply is read though nothing uses it: unread, this say never counted as finished in Chromium under Playwright,
   // so a harness that waits for every request to finish, or for the network to go idle, waited for it until its
-  // deadline (batch 29: test_edit_reads_ui.py at 180 s for every request, and test_inline_sass_ui_wiring.py's
+  // deadline (test_edit_reads_ui.py at 180 s for every request, and test_inline_sass_ui_wiring.py's
   // never_posts[unavailable] for the network to go idle)
   fetch("api/kernel_open?file=" + encodeURIComponent(loadedFile), { cache: "no-store" }).then((r) => r.text()).catch(() => {});
 }
@@ -323,6 +323,8 @@ function partialEnded(view) {
   artifactProjection = null;
   partialWant = null;
   settlePartial();
+  // NVRTC's preview keeps its mark, now saying that nvcc never checked it (DATA.preview stays, so no verdict adopts it)
+  markArtifactPartial(DATA);
   SECTION_REFRESH.latency();
   fillFuncSelect();
 }
@@ -646,6 +648,7 @@ async function loadArtifactSlice(file, fn, opts, hx) {
     if (loadTarget === file) loadTarget = loadedFile;   // nothing newer claimed it: the kernel on screen is the target again
     if (window.FnLens) FnLens.noteLoad(file, true);
     showKernelLoadError(file, err);
+    window.SassFirst?.open();            // no listing will draw: the reads that wait for one go now
     // a failed slice leaves the previous function on screen, so the selector says that one
     if (FUNC) try { $("func").value = FUNC; } catch (e) {}
     return false;
@@ -1013,6 +1016,11 @@ function builtHereAt(file, cubin) {
 function markArtifactPartial(data) {
   document.body.classList.toggle(
     "artifact-partial", isPartialArtifact(data) && !!data.compiled);
+  // NVRTC's preview of the split, until nvcc's view replaces or confirms it (lineinfo_split/nvrtc_preview.py); a
+  // preview whose build ended without nvcc's view (partialEnded) stays marked, as unchecked
+  const preview = !!data && !!data.preview && !!data.compiled;
+  document.body.classList.toggle("artifact-preview", preview);
+  document.body.classList.toggle("artifact-preview-unchecked", preview && !data.partial);
 }
 
 // True when this call painted the kernel, false when a newer load superseded it (callers then bail).
@@ -1071,6 +1079,7 @@ async function loadKernel(file, inlineData, opts) {
       showMegaBanner(file, err.size, err.sizeApprox);
     else
       showKernelLoadError(file, err);
+    window.SassFirst?.open();            // a banner, no listing: the reads that wait for one go now
     const ksel = $("kernel");
     if (loadedFile && [...ksel.options].some(o => o.value === loadedFile))
       ksel.value = loadedFile;
@@ -1200,6 +1209,7 @@ async function loadKernel(file, inlineData, opts) {
     $("ptxCount").textContent = "";
     renderAttribution();
     Panes.highlightPart(null, { force: true });
+    window.SassFirst?.open();            // no listing will draw: the reads that wait for one go now
   }
   if (window.LatView && LatView.clearStale) LatView.clearStale();
   // A retained history node may still be active after a reload, so the p0 rows give way to an exact analysis of

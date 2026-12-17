@@ -102,7 +102,7 @@ def installation(args):
         raise SystemExit("No installation file here. Use deploy.py info with the same environment or pass --config PATH.")
     explicit = args.config is not None
     clients, provider = session(path, allow_local=explicit, allow_agent=explicit)
-    local_studio = "studio" in clients and clients["studio"][1] is None
+    local_studio = "studio" in clients and own_studio(clients["studio"][1])
     if (args.role == "kbox" or args.kernelbox_only) and "kbox" not in clients:
         if local_studio and provider == "modal":
             raise SystemExit("This local studio uses a remote worker. For direct KernelBox calls use --kbox "
@@ -368,6 +368,24 @@ def local_endpoint(client):
     return bool(client and client[0].startswith("http://127.0.0.1:"))
 
 
+def own_studio(token):
+    """Whether a client's token is that of a local studio, which takes its caller for its owner: none, or the launch
+    key a Mac's launcher made."""
+    from scripts.clients import LaunchKey
+
+    return token is None or isinstance(token, LaunchKey)
+
+
+def auth_headers(token):
+    """The headers that carry a client's token: a bearer token, or a local studio's launch key in its own header."""
+    from core.rsi_core import launch_key, mcp
+    from scripts.clients import LaunchKey
+
+    if token is None:
+        return {}
+    return {launch_key.HEADER: str(token)} if isinstance(token, LaunchKey) else mcp.auth_headers(token)
+
+
 def current(args, role, client):
     """A local studio removes its client file when it stops and writes new credentials to the
     same path when it starts again with the same port and data, perhaps in another mode. Read
@@ -401,7 +419,7 @@ async def request(args, role, client, *, tool=None, data=None, times=None):
     url, token = endpoint(args, role, client)
     start = time.perf_counter()
     async with asyncio.timeout(600):
-        headers = {} if token is None else mcp.auth_headers(token)
+        headers = auth_headers(token)
         async with mcp.open_streams(url, headers, timeout_s=300, read_timeout_s=600) as streams:
             async with ClientSession(*streams) as session:
                 await session.initialize()
@@ -429,7 +447,7 @@ async def request(args, role, client, *, tool=None, data=None, times=None):
                             types.ClientRequest(types.CallToolRequest(params=params)),
                             types.CallToolResult)
 
-                    if role == "studio" and token is None and gpu_call(role, tool, data or {}):
+                    if role == "studio" and own_studio(token) and gpu_call(role, tool, data or {}):
                         status_reply = await invoke("status", {"full": True})
                         try:
                             check_studio_gpu(None if status_reply.isError else unpack(status_reply), args)
@@ -516,7 +534,7 @@ async def opening(args, role, client, timeout_s=5):
     url, token = endpoint(args, role, client)
     try:
         async with asyncio.timeout(timeout_s):
-            headers = {} if token is None else mcp.auth_headers(token)
+            headers = auth_headers(token)
             async with mcp.open_streams(url, headers, timeout_s=timeout_s, read_timeout_s=timeout_s) as streams:
                 async with ClientSession(*streams) as session:
                     reply = await session.initialize()

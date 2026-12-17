@@ -470,7 +470,7 @@ def _what_to_write(base: str, n: int, part: Any, want: int) -> Optional[str]:
 
 
 def other_scratch(file: str, base: str, want: int, taken: Any = ()) -> Optional[str]:
-    """The advice to use another scratch register (ruling 11-02: V0, D0 and Q0 are separate registers, never
+    """The advice to use another scratch register (V0, D0 and Q0 are separate registers, never
     parts of each other): the smallest class of ``file`` that holds ``want`` registers, at the lowest number
     the row does not name, and the same-numbered one ``base`` might be mistaken for."""
     from . import vsass

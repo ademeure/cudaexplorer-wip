@@ -1,0 +1,2406 @@
+# units.toml: the one list of this repository's units, their tests and their public surfaces.
+#
+# Readers: testing/units.py (the one parser), testing/tier.py (runs each unit's tests per tier for
+# make quick, make check-regular, make check-extreme and make check-gpu), testing/affected.py (which
+# unit owns a changed file), scripts/docs.py (generates docs/PUBLIC_API.md and the unit table in
+# docs/ARCHITECTURE.md; make docs-check) and scripts/contract_smoke.py (runs each surface's probes).
+# No runtime code reads this file, so the tree digest of the published images ignores it.
+#
+# [[unit]] fields:
+#   path      directory, relative to the repo root; unique. A file belongs to the unit with the
+#             longest path that holds it; the root unit (path ".") holds the rest
+#   name      short name, used by `make quick UNITS=...`, `make check-* UNITS=...` and in reports
+#   kind      product | maintainer
+#               product:    what an installation runs; its supported surfaces are listed below
+#               maintainer: tools that build, measure or test the product; product code never
+#                           imports them
+#   summary   one line: what the unit is (the generated unit table shows it)
+#   guide     the unit's README or agent guide, "" when it has none
+#   depends   the units whose Python modules this unit imports. A unit's pythonpath may name only
+#             its own directory and those of its dependencies (extra-tests/testing/test_units.py)
+#   tests     test folders or files, relative to the repo root. They all live under extra-tests/,
+#             one folder per unit as a rule; every folder under extra-tests/ belongs to exactly one
+#             unit (extra-tests/testing/test_units.py refuses a stray folder)
+#   pythonpath  sys.path entries, relative to the repo root, put first for the unit's tests, so
+#             the unit's own packages win; the runner adds tests/unit.py's IMPORTS, testing/ and
+#             the unit's test folders after them
+#   cwd       the directory a leg's pytest runs in, relative to the repo root (default ".")
+#   tiers     the tiers the unit has tests in (default ["cpu"]). The tiers are cpu, corpus, gpu,
+#             modal and browser (testing/rsi_pytest.py); a test with no tier mark is cpu. A
+#             declared tier whose leg selects no test passes and says so, unless `must_select` names it or
+#             the run's own -k, -m, --deselect or test path selected no test in any leg (tier.py)
+#   must_select  the tiers whose leg is red when it selects no test (default none)
+#   requires  Python modules the unit's tests need that the runner's environment does not install; a leg
+#             whose module is missing is skipped and says so
+#   cargo     Cargo workspaces (directories holding a Cargo.toml) whose `cargo test` is one leg of
+#             the regular and extreme tiers
+#   timing    {tier = n}: how many tests marked `timing` the unit has in that tier. They run after
+#             the concurrent legs, in a serial leg, so that no other leg disturbs their clocks
+#   gb_per_worker  GB of memory one pytest-xdist worker of the unit's tests may hold: one number
+#             for every tier or a table by tier (default 5). The runner starts a leg only while its
+#             charge, workers x this, fits in the memory budget (testing/membudget.py)
+#   gb_leg_min  the least GB a leg of the unit is charged, whatever its workers: one number or a
+#             table by tier. A leg's servers and caches hold most of its peak, so the peak barely
+#             moves with the number of workers
+#   jobs      {tier = "cores/8" | n}: the most workers a leg of that tier may use
+#
+# The memory figures are measurements of the same suites on a 24-thread x86-64 Linux box (each the
+# leg's largest peak x 1.15, or a worker's x 1.5). Raise one when a run prints OVER ITS ESTIMATE.
+
+[[unit]]
+path = "."
+name = "release"
+kind = "product"
+summary = "the launchers cx.py, local.py and deploy.py, the release records, the starting examples and the quick suite in tests/"
+guide = "README.md"
+depends = ["core", "kernelscope", "kernelbox", "cloud"]
+tests = ["extra-tests/security"]
+pythonpath = ["."]
+gb_per_worker = 1.0
+
+[[unit]]
+path = "core"
+name = "core"
+kind = "product"
+summary = "`rsi_core`: the stdlib-only foundation every unit may import"
+guide = ""
+depends = []
+tests = ["extra-tests/core"]
+pythonpath = ["core"]
+tiers = ["cpu", "corpus"]
+cargo = ["core/native/idwalk"]
+timing = {cpu = 4}
+jobs = {corpus = 1}
+gb_per_worker = {cpu = 0.5, corpus = 5}
+
+[[unit]]
+path = "sass-isa"
+name = "sass-isa"
+kind = "product"
+summary = "schemas, decode, assemble and round trip, the scheduler, the ISA viewer"
+guide = "sass-isa/viewer/README.md"
+depends = ["core"]
+tests = ["extra-tests/isa", "extra-tests/viewer"]
+pythonpath = ["sass-isa/tools", "sass-isa/tools/stall", "sass-isa/timing"]
+tiers = ["cpu", "corpus", "gpu", "browser"]
+cargo = ["sass-isa/regen-rs", "sass-isa/sched_rs", "sass-isa/native/cfgwalk", "sass-isa/native/corpus_index",
+         "sass-isa/native/regflow", "sass-isa/native/sass_engine", "sass-isa/native/sassrw",
+         "sass-isa/native/stallwalk", "sass-isa/native/timing", "sass-isa/native/viewerstore"]
+timing = {cpu = 4, corpus = 3}
+gb_per_worker = 7
+gb_leg_min = {cpu = 18, corpus = 30}
+
+[[unit]]
+path = "cudaparsers"
+name = "cudaparsers"
+kind = "product"
+summary = "the Rust cubin parser and `cuda-edit`"
+guide = "cudaparsers/README.md"
+depends = []
+tests = []
+cargo = ["cudaparsers", "cudaparsers/ffi"]
+
+[[unit]]
+path = "studio/kerneltools"
+name = "kerneltools"
+kind = "product"
+summary = "the library under both apps: SASS editor, workflow pool, seeds, GPU catalog, A/B verdict"
+guide = "studio/kerneltools/README.md"
+depends = ["core", "sass-isa"]
+tests = ["extra-tests/kerneltools"]
+pythonpath = ["studio/kerneltools/python"]
+tiers = ["cpu", "corpus", "gpu"]
+gb_per_worker = {cpu = 6.5, corpus = 11.5, gpu = 6.5}
+gb_leg_min = {cpu = 24, corpus = 24}
+
+[[unit]]
+path = "studio/numscope"
+name = "numscope"
+kind = "product"
+summary = "numerical-accuracy analysis"
+guide = "studio/numscope/README.md"
+depends = ["core", "opdump"]
+tests = ["extra-tests/numscope"]
+pythonpath = ["studio"]
+gb_per_worker = 1.5
+gb_leg_min = 3
+
+[[unit]]
+path = "studio/kernelbox"
+name = "kernelbox"
+kind = "product"
+summary = "compile, run, profile, the SASS-edit workflow and the MCP server"
+guide = "studio/kernelbox/README.md"
+depends = ["core", "sass-isa", "kerneltools", "opdump"]
+tests = ["extra-tests/kernelbox"]
+pythonpath = ["studio/kernelbox/python", "studio/kernelbox/tools", "studio/kerneltools/python"]
+tiers = ["cpu", "corpus", "gpu"]
+timing = {cpu = 1}
+gb_per_worker = {cpu = 6.5, corpus = 11.5, gpu = 6.5}
+gb_leg_min = {cpu = 25, corpus = 15}
+
+[[unit]]
+path = "studio/kernelscope"
+name = "kernelscope"
+kind = "product"
+summary = "source and SASS mapping, tracing and the interactive editor"
+guide = "studio/kernelscope/README.md"
+depends = ["core", "sass-isa", "kerneltools", "kernelbox", "numscope", "opdump"]
+tests = ["extra-tests/kernelscope"]
+pythonpath = ["studio/kernelscope/src", "studio/kernelscope/capture", "studio/kernelbox/python",
+              "studio/kerneltools/python"]
+tiers = ["cpu", "corpus", "gpu", "browser"]
+cargo = ["studio/kernelscope/native/tracedec"]
+timing = {cpu = 35, corpus = 5, browser = 14}
+jobs = {browser = "cores/8"}
+gb_per_worker = {cpu = 6.5, corpus = 9.5, gpu = 6.5, browser = 6.5}
+gb_leg_min = {cpu = 30, corpus = 49, browser = 18}
+
+[[unit]]
+path = "studio/cloud"
+name = "cloud"
+kind = "product"
+summary = "the studio on Modal: deploy, front door, installer, images"
+guide = "docs/modal.md"
+depends = ["core", "kerneltools", "kernelbox", "kernelscope"]
+tests = ["extra-tests/selfhost", "extra-tests/gateway"]   # the self-hosted studio, and the gateway in front of it
+pythonpath = ["studio/cloud", "studio/kerneltools/python"]
+tiers = ["cpu", "browser"]
+timing = {cpu = 2}
+gb_per_worker = {cpu = 5, browser = 11.5}
+
+[[unit]]
+path = "torchgraph"
+name = "torchgraph"
+kind = "product"
+summary = "`torch_graph`: PyTorch capture, export and install"
+guide = "torchgraph/TESTS.md"
+depends = ["core", "opdump", "kerneltools", "kernelbox"]
+tests = ["extra-tests/torchgraph"]
+requires = ["torch"]   # the tier runner's environment has no PyTorch: run them as torchgraph/TESTS.md says
+pythonpath = ["torchgraph", "studio/kerneltools/python"]
+tiers = ["cpu", "gpu"]
+gb_per_worker = {cpu = 2.5, gpu = 5}
+gb_leg_min = {cpu = 7}
+
+[[unit]]
+path = "torchgraph/tg_opdump"
+name = "opdump"
+kind = "product"
+summary = "`tg_opdump`: the op-dump file format and its one reader (numpy-only)"
+guide = "torchgraph/docs/OPDUMP_FORMAT.md"
+depends = []
+tests = []
+
+[[unit]]
+path = "measured"
+name = "measured"
+kind = "maintainer"
+summary = "the measured data the product reads, and the SM model tools"
+guide = ""
+depends = ["core", "sass-isa"]
+tests = ["extra-tests/measured"]
+tiers = ["cpu", "gpu"]
+gb_per_worker = {cpu = 1.0, gpu = 5.0}
+
+[[unit]]
+path = "scripts"
+name = "scripts"
+kind = "maintainer"
+summary = "the repository lints, release and build tools, and the docs generator"
+guide = "docs/development.md"
+depends = ["core"]
+tests = ["extra-tests/dev"]
+pythonpath = ["scripts"]
+tiers = ["cpu", "corpus"]
+cargo = ["scripts/kg-check"]
+timing = {cpu = 1}
+gb_per_worker = {cpu = 1.0, corpus = 5}
+
+[[unit]]
+path = "testing"
+name = "testing"
+kind = "maintainer"
+summary = "the test runner: the pytest plugin, the tiers, make quick's selection and memory admission"
+guide = "testing/README.md"
+depends = ["core"]
+tests = ["extra-tests/testing"]
+pythonpath = ["testing"]
+gb_per_worker = 1.0
+gb_leg_min = 3
+
+# ---------------------------------------------------------------------------
+# Layers: a product unit imports another product unit's module only from a lower layer and
+# through a module a [[surface]] declares. An open layer's modules are all surface. The
+# maintainer layer sits above the product, so no product file imports a maintainer unit.
+
+[[layer]]
+name = "foundation"
+open = true   # rsi_core, stdlib only, which every unit may import
+units = ["core"]
+
+[[layer]]
+name = "engine"   # the ISA engines and the op-dump format, below the studio
+units = ["sass-isa", "cudaparsers", "torchgraph/tg_opdump"]
+
+[[layer]]
+name = "library"   # imported by the apps, importing none of them
+units = ["studio/kerneltools", "studio/numscope"]
+
+[[layer]]
+name = "app"
+units = ["studio/kernelbox", "studio/kernelscope"]
+
+[[layer]]
+name = "client"   # drives the apps: torchgraph's pyproject `kbox` extra depends on kernelbox
+units = ["torchgraph"]
+
+[[layer]]
+name = "hosting"
+units = ["studio/cloud", "."]
+
+[[layer]]
+name = "maintainer"   # the gates, tools and measurements, which build and check the product
+units = ["measured", "scripts", "testing"]
+
+# ---------------------------------------------------------------------------
+# Public surfaces: scripts/docs.py generates docs/PUBLIC_API.md from [public_api], [[section]] and
+# [[surface]]; scripts/contract_smoke.py runs each surface's probes.
+#
+# [[section]]: path (a directory inside a [[unit]]; relative probe paths resolve there first,
+#   then at the repo root), title, package (import packages tried as prefixes of a bare module
+#   name), intro and note (markdown before and after the table).
+# [[surface]]: section, surface, kind, consumers, stability (one short line each). built = true:
+#   absence means this checkout lacks a build, so contract_smoke says `uninstalled`, not FAIL.
+#   probe: one cheap check each, exactly one of module | symbol (+ of) | cli | artifact | crate | js.
+
+[public_api]
+intro = '''
+One section per unit lists what other units may depend on. Anything not
+listed is private: internal modules, helper scripts, test fixtures and
+intermediate files. Cross-unit edges stay environment variables,
+subprocesses or shared files, apart from the few in-process imports the
+layers in `units.toml` allow.
+
+`make contract-smoke` runs each surface's probes from `units.toml`, and
+`make docs-check` checks that this file matches them.
+
+Kinds: artifact, CLI, module, HTTP, binary, protocol, MCP tools.
+'''
+[[section]]
+path = "core"
+title = "core (package `rsi_core`, the foundation)"
+package = ["rsi_core"]
+intro = '''
+Standard library only, so any unit may import it. sass-isa tools reach it
+through the relative symlink `sass-isa/tools/rsi_core -> ../../core/rsi_core`,
+and the scripts through `scripts/rsi_core`; the test runner and make test
+put `core/` on the path.
+'''
+
+[[section]]
+path = "sass-isa"
+note = '''
+Variant routing ranks candidates by `(-reserved_bits violations,
+opcode_part specificity, file_order)`; `gold_rows` is display-only. The
+owner is regen-rs `resolver.rs`; `tools/variant_resolve.py` is a trial
+router checked against it by parity fixtures. `sass_sched` reads cubins
+through `cuobjdump` and writes schedules by direct ELF patch, on purpose.
+`Scheduler.optimize_seam_waits` and `restore_reference_waits` serve
+KernelBox recipes; the caller passes the real pre-edit bytes, never a
+reference rebuilt from edited rows.
+
+Env: `NVDISASM`, `NVDISASM_CACHE_DB`, `SASS_ISA_SCHEMA`, `CUDA_EDIT`,
+`CORPUS_INDEX`. Used across units without a declared surface:
+`tools/stall/analyze_deps.py` (kernelscope) and `tools/synthlib` (the
+SASS-edit workflow).
+'''
+
+[[section]]
+path = "studio/kernelscope"
+title = "studio/kernelscope (package `lineinfo_split`)"
+package = ["lineinfo_split"]
+note = '''
+Env: `SASS_ISA_ROOT`, `SASS_ISA_TOOLS`, `SASS_ISA_STALL`, `CUDA_EDIT`,
+`CUDA_BIN`, `SASS_SCHED_DATA` (absent means refuse), `LINEINFO_SPLIT_RESOURCE_DIR`
+and `KBOX_MCP_*`; the capture client's `KSCOPE_URL`,
+`KSCOPE_AUTH`, `KSCOPE_SINK` and the rest are in `capture/README.md`. All CUDA execution goes through
+the KernelBox MCP server (`lineinfo_split.kbox_client`, over the
+`rsi_core.mcp` transport) and fails closed without it. In-process imports
+are CPU-only; `inline_sass/patch.py` is the one kernelbox importer
+of the inline-SASS engine. It, `serve/textedit.py` and
+`serve/kbox_resched.py` import only `kerneltools.sassedit`, the declared public
+API, and run its verbs in process.
+'''
+
+[[section]]
+path = "studio/kerneltools"
+title = "studio/kerneltools (package `kerneltools`, distribution `rsi-kerneltools`)"
+package = ["kerneltools"]
+note = '''
+The library under both apps: KernelBox and KernelScope import its declared
+modules, and it imports neither, since both sit on the layer above it
+(units.toml [[layer]]). The surfaces it took over from KernelBox are still
+listed under studio/kernelbox, where they lived; an old
+kernelbox.* import path keeps working for callers outside the repo
+(studio/kernelbox/python/kernelbox/_moved.py). No other package reaches the
+library's `_` modules and names, so both apps read the public names, such as
+`kerneltools.ab_verdict` and `kerneltools.run_echoes`, which re-export what
+KernelScope used to read privately.
+'''
+
+[[section]]
+path = "studio/kernelbox"
+note = '''
+`sass_sched` is the scheduler of record: `sass_reschedule` proposes the
+order and the rename, and every control word an applied plan ships comes
+from `sass_sched` (re-checked by `Scheduler.verify()`). When the solver or
+`SASS_SCHED_DATA` does not resolve, the plan is refused, `force` included.
+The SASS-edit family's code lives in `kerneltools.sassedit`; the flat modules `sass_workflow` and `sass_edit_cli` are only its
+command lines' entry points, and `sass_workflow` keeps `run_batch_plan`.
+`kbox sass <verb>` is its command line.
+'''
+
+[[section]]
+path = "torchgraph"
+note = '''
+Distribution `torch-graph` declares `kernelbox` (and the `rsi-core` it
+needs) in its `kbox` extra, with uv path sources; the base install needs no
+monorepo sibling. kernelbox imports nothing from it: `torch_graph.cuda_ref_kernels`
+is the wire name of `kernelbox.ref_kernels`.
+'''
+
+[[section]]
+path = "torchgraph/tg_opdump"
+title = "torchgraph/tg_opdump (unit `opdump`: the op-dump format)"
+note = '''
+A leaf: numpy-only, imports no unit, so its readers (kernelbox, kernelscope, numscope) and its
+writer (torch_graph) depend on the format, not on torchgraph. It ships in the `torch-graph`
+distribution.
+'''
+
+[[section]]
+path = "studio/numscope"
+note = '''
+A numpy-only core, imported as the `numscope` package from `studio/`.
+'''
+
+[[section]]
+path = "cudaparsers"
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.paths`: `unit_root(unit, *, require=(), env=None)`, `tools_dir`, `stall_dir`, `cuda_edit`, `schema_path(arch=None)`, `data_dir`, `sched_data_dir` (the scheduler bundle folder: `SASS_SCHED_DATA`, else `~/stall_data`), `import_tool`, `sass_bin()` (the Rust `sass` engine: `SASS_SERVE_BIN`, `SYNTH_SASS_BIN` and `SASS_BIN` are one choice, names that disagree are refused and the retired `SASS_ORACLE_BIN` is refused by name; with none set, `regen-rs/target/{fast,release}/sass` under `unit_root('sass-isa')`; the answer is cached and re-checked on every call), `sass_bin_env(path)` (the env that pins every engine name to one file, for a child), `SASS_BIN_ENV`, `Unresolved` (a `FileNotFoundError`). Order: override (canonical alias first; a failing override is refused), then walk up from `rsi_core`'s real path, then `Unresolved`. `package_root(name)` and `child_pythonpath(packages, inherited='')` pin a Python child's PYTHONPATH to the copies this process imports"
+kind = "module"
+consumers = "every unit (the foundation)"
+stability = "stable; stdlib only"
+probe = [
+  {module = "rsi_core.paths"},
+  {symbol = "unit_root", of = "rsi_core.paths"},
+  {symbol = "Unresolved", of = "rsi_core.paths"},
+  {symbol = "import_tool", of = "rsi_core.paths"},
+  {symbol = "child_pythonpath", of = "rsi_core.paths"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.io`: `sha256_file`, `sha256_bytes`, `read_json`, `json_bytes`, and the one way to write a whole file: `atomic_open`, `atomic_path`, `atomic_write_bytes/text/json`, `atomic_publish_json`, `stage_files`, `staging_path`, `put_in_place`, `sync_dir`, `note_rename`, `dir_syncs`, `start_writeback`, `is_temp_name`, `temp_target`, `sweep_temps`, and `watching(*callbacks)` with `watchers()`, which tell a context's callbacks of each whole file it puts in place, `note_written(path)` for a file put in place by other means and `unwatched()` for a block they hear nothing of; every JSON format and durability choice is an argument, and `scripts/atomic_writer_lint.py` refuses a hand-rolled copy"
+kind = "module"
+consumers = "every unit (the foundation)"
+stability = "stable; stdlib only"
+probe = [
+  {module = "rsi_core.io"},
+  {symbol = "sha256_file", of = "rsi_core.io"},
+  {symbol = "atomic_write_json", of = "rsi_core.io"},
+  {symbol = "atomic_open", of = "rsi_core.io"},
+  {symbol = "atomic_path", of = "rsi_core.io"},
+  {symbol = "stage_files", of = "rsi_core.io"},
+  {symbol = "dir_syncs", of = "rsi_core.io"},
+  {symbol = "sweep_temps", of = "rsi_core.io"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.exact_ints`: `exact_reply(payload)` (THE reply rule: every int past `SAFE_MAX` = 2**53 - 1 becomes its exact decimal string and a dict reply gains the top-level `big_ints` block `{encoding, above, count, at}`), `stringify`, `marker`, `is_big`, `restore(payload)` (a reply another server sent under the rule, its ints read back so the next reply derives its own block), `SAFE_MAX`, `ENCODING` (`decimal-string`), `MARKER`, `AT_MAX`"
+kind = "module"
+consumers = "`kernelbox.mcp.app` (every tool reply), `kernelbox.mcp.tools.meta` (`capabilities.big_ints`), `lineinfo_split.serve.mcp_binding` (every MCP reply), `lineinfo_split.serve.mcp_pages` (`restore` on a forwarded reply)"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.exact_ints"},
+  {symbol = "exact_reply", of = "rsi_core.exact_ints"},
+  {symbol = "SAFE_MAX", of = "rsi_core.exact_ints"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.arches`: `ALL_ARCHS`, `DROPPED_ARCHS`, `NEVER_GENERATED`, `ARCH_ALIAS`, `LOCALITY_ARCHES`, `L2_SIDE_ARCHES`, `KNOWN_SIDE_HASHES`, `canonical_arch`, `sm_token`, `locality_capable`, `locality_refusal`, `l2_sides`, `l2_sides_refusal`, `known_side_hash`, `device_sm_arch`, `ur_max_index`, `WARP_SLOTS`"
+kind = "module"
+consumers = "every unit (the foundation)"
+stability = "stable; stdlib only"
+probe = [
+  {module = "rsi_core.arches"},
+  {symbol = "ALL_ARCHS", of = "rsi_core.arches"},
+  {symbol = "canonical_arch", of = "rsi_core.arches"},
+  {symbol = "device_sm_arch", of = "rsi_core.arches"},
+  {symbol = "ur_max_index", of = "rsi_core.arches"},
+  {symbol = "WARP_SLOTS", of = "rsi_core.arches"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.edit_suspension`: `SUSPENDED_EDIT_ARCHS`, `SuspendedEditError`, `normalize_arch`, `edit_suspended(arch)`, `suspension_message(arch)`, `cubin_sm(data)`, `text_sections(data)`, `refuse_if_changed`, `refuse_changed_words(arch, before, after)`, `refuse_changed_cubin(base, out)` (a changed control field, bits 105-127, or row count on a suspended arch refuses; sass_sched re-exports it with its grant, every cubin writer calls it)"
+kind = "module"
+consumers = "every unit (the foundation): sass-isa sass_sched and its cubin writers, kernelbox sassedit/suspension.py, kernelscope ktime"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.edit_suspension"},
+  {symbol = "SUSPENDED_EDIT_ARCHS", of = "rsi_core.edit_suspension"},
+  {symbol = "refuse_changed_cubin", of = "rsi_core.edit_suspension"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.ctrl`: `CTRL_FIELDS`, masks, `legality_ctrl`, `get`, `put`, `pack` and `unpack` work on a full 128-bit word or its upper half with `hi=True`. `put` and `pack` require an integer that fits each field and reject booleans. `span` and `format_span` use a single spelling such as `{S13 Y W- R- B1}`, where Y means a raw yield bit of 0."
+kind = "module"
+consumers = "every unit (the foundation)"
+stability = "stable; stdlib only"
+probe = [
+  {module = "rsi_core.ctrl"},
+  {symbol = "CTRL_FIELDS", of = "rsi_core.ctrl"},
+  {symbol = "put", of = "rsi_core.ctrl"},
+  {symbol = "pack", of = "rsi_core.ctrl"},
+  {symbol = "unpack", of = "rsi_core.ctrl"},
+  {symbol = "span", of = "rsi_core.ctrl"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.sass_text` supplies `norm_sass` (the Rust audit's `norm` twin) and `squash_ws`. `split_operands(text)` splits at commas outside `[]`, `{}` and `()`, clamps nesting at zero, strips each operand and preserves empty fields, including a trailing one. The assembler, legality checks, atlas, classgate, probe_decompose, gates, viewer and measured use it. `sass_rw_rules.py` has a copy pinned by `rowrw_trusted.json`. `row_cache` keeps the Rust `features.rs` nesting rule and `timing/resolve.py` drops an empty tail. `PCREL_RE` recognizes relative BRA, CALL.REL, BSSY and WARPSYNC.COLLECTIVE targets. `absolute_targets(texts, addrs=None)` converts displacements to addresses. `scheduler_targets(texts, addrs=None)` also disambiguates a `RET.REL` displacement that looks like the function base. Use it on decoder or assembler rows. Addresses from nvdisasm are already absolute. `resolve_labels(listing)` converts labels in a listing to section addresses. `never_runs(text)` and `guard_may_skip(text)` consider just the guard. The guards `@PT` and `@UPT` are always true. `@!PT` and `@!UPT` are always false. Treat an unfamiliar guard as possibly false. `has_lane_predicate_operand(text)` detects a predicate that selects lanes independently of the guard. `may_skip(text)`, `may_take(text)`, `never_transfers(text, root=None)` and `may_fall_through(text, root=None)` also consider predicate operands or branch modifiers where relevant. `definite_writes(text, writes)` keeps the classified writes that fully replace a register if the guard holds. `write_mask(text)` returns the whole registers a mask permits the row to replace, an empty set when no full replacement is certain, or None for an ordinary write."
+kind = "module"
+consumers = "every unit (the foundation)"
+stability = "stable; stdlib only"
+probe = [
+  {module = "rsi_core.sass_text"},
+  {symbol = "norm_sass", of = "rsi_core.sass_text"},
+  {symbol = "split_operands", of = "rsi_core.sass_text"},
+  {symbol = "absolute_targets", of = "rsi_core.sass_text"},
+  {symbol = "scheduler_targets", of = "rsi_core.sass_text"},
+  {symbol = "has_lane_predicate_operand", of = "rsi_core.sass_text"},
+  {symbol = "definite_writes", of = "rsi_core.sass_text"},
+  {symbol = "write_mask", of = "rsi_core.sass_text"},
+  {symbol = "resolve_labels", of = "rsi_core.sass_text"},
+  {symbol = "may_skip", of = "rsi_core.sass_text"},
+  {symbol = "may_fall_through", of = "rsi_core.sass_text"},
+  {symbol = "may_take", of = "rsi_core.sass_text"},
+  {symbol = "never_runs", of = "rsi_core.sass_text"},
+  {symbol = "guard_may_skip", of = "rsi_core.sass_text"},
+  {symbol = "never_transfers", of = "rsi_core.sass_text"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.sass_memory` describes possible sources of values. `access_spaces(root, text)` returns the memory spaces an instruction may read and write. An absent dependency gives no guarantee about reordering. `SHARED_MEMORY_ROOTS` includes both reads and writes so the inline editor can recognize a break in a run of LDGSTS instructions. The scheduler and editor use `LDGSTS_SMEM_STORES`, `LDGSTS_FILL_ARCHES` and `ldgsts_fill_applies(arch)` for the separate check for a preceding store."
+kind = "module"
+consumers = "sass-isa, kerneltools, kernelscope"
+stability = "new"
+probe = [
+  {module = "rsi_core.sass_memory"},
+  {symbol = "access_spaces", of = "rsi_core.sass_memory"},
+  {symbol = "SHARED_MEMORY_ROOTS", of = "rsi_core.sass_memory"},
+  {symbol = "LDGSTS_SMEM_STORES", of = "rsi_core.sass_memory"},
+  {symbol = "LDGSTS_FILL_ARCHES", of = "rsi_core.sass_memory"},
+  {symbol = "ldgsts_fill_applies", of = "rsi_core.sass_memory"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.proc`: `mem_cap_bytes`, `capped_argv`, `run_capped` (`NVDISASM_MEM_CAP`); `descendants(*roots)` (every live process under the roots, parents first: from the threads' `children` lists, read twice between two listings of the threads, else from every process's parent pid and start time in `/proc/<pid>/stat` when those may have missed a child, as when a forking thread exits, or where there are no such lists, as in gVisor); timeouts counted in time a campaign PAUSE did not freeze: `run_unpaused` (subprocess.run's signature; the tool is killed past its limit, never restarted), `communicate_unpaused(process, input=None, timeout=None)`, `Deadline(timeout)` (`elapsed`, `left`, `expired`, `slice`) and `frozen_seconds(start, end)`, from the freeze log `CAMPAIGN_FREEZE_LOG` (`FREEZE_LOG_ENV`) that a long campaign's watcher writes (no log, or one that does not parse, with a warning, leaves a wall-clock timeout), which `run_capped` uses too; the container's limits, not the host's: `effective_ram_bytes` (min(physical RAM, `cgroup_memory_limit`)), `cgroup_memory_limit` (the tightest cgroup v2 `memory.max`/`memory.high` over the process, v2 at the root, or only at `unified/` on systemd's hybrid layout, else v1 `memory.limit_in_bytes`; None = no limit; `soft=False` leaves `memory.high` out; `effective_ram_bytes` takes it too, and the nvdisasm cap uses it), `cgroup_memory_headroom` (the limit less the working set; `request=True` measures it against the request too, `signed=True` keeps an overrun negative), `effective_cpu_count` (min(affinity, the cgroup CPU quota)); the memory REQUEST (Modal's `memory=(request, limit)` is v2 `memory.low`/`memory.max`, and memory above the request is lent and killable): `cgroup_memory_request` (a positive `memory.low` on the root of the cgroup tree this process sees (a container's namespace or a subtree mount's root, never a systemd unit's `MemoryLow=` below it), below RAM and that root's soft limits, else None; below the root it is systemd's `MemoryLow=` protection, not a request), `cgroup_memory_limit(request=True)` and `effective_ram_bytes(request=True)` count it as a limit, `container_memory_bound()` (how much the container may use safely: min(`memory.max`, `memory.high`, the request) when a cgroup bounds the process at or below RAM, else None; nvdisasm's slots size by it too; the one helper for sizing residency and concurrency, while hard address-space caps stay on `soft=False`), `container_headroom_bytes(reserve_bytes=CONTAINER_RESERVE_DEFAULT, root=None, proc_self_cgroup=None)` (that bound less `reserve_bytes` (8 GiB) less the working set, floored at 0; None on a plain box); each takes `root`/`proc_self_cgroup` (defaults `CGROUP_ROOT`, `PROC_SELF_CGROUP`) and reads an unreadable file as no limit, except the sizing readers (`container_memory_bound`, `cgroup_memory_headroom`, `container_headroom_bytes`); `cgroup_oom_kills` (the OOM kills a cgroup's memory.events counted, None where it does not read): for them a file that is there but does not read leaves no room (0), an error that says the file is not provided (ENOENT, ENOTDIR, EINVAL, EOPNOTSUPP, ENOSYS) leaves that level unlimited, and a tree whose root refuses to open (EACCES, EPERM: a read jail, as in a person's serve) reads as a plain box (None), bounded by a parent-named `RSI_MEMORY_MAX`; a tree they only probe (v1 when `/proc/self/cgroup` names no memory controller) never fails closed. A limit of 0 is a limit. `cgroup_v2_dir(path=None, root=None, proc_self_cgroup=None)`: the directory of a cgroup v2 path as `/proc/self/cgroup` names it (this process's own by default), mapped through a subtree mount's root in mountinfo, under the v2 tree (the mount, or `unified/` on systemd's hybrid layout) when it holds `cgroup.controllers` (v2 only), else None. CPU pressure (PSI): `cpu_pressure_path(root=None, proc_self_cgroup=None)` (the process's own cgroup v2 `cpu.pressure` when it reads, else `/proc/pressure/cpu` (`PROC_PRESSURE_CPU`), else None) and `cpu_pressure(path, read=None)` (its `some avg10` in percent, or None when it does not read or parse; `read(path)` returns bytes, a test's stand-in)"
+kind = "module"
+consumers = "every unit (the foundation); the KernelScope serve's worker trees and nvcc front-end watch, `speculate.cpu_ticks` and the ISA viewer's memory use (`descendants`); the KernelScope serve's worker budget and free-room rule, `kerneltools.workflow_pool` slots and scope, ktime and verify widths, `rsi_core.nvdisasm` slots and timeouts, `sched_pool` workers, the tier runner's cgroup readings"
+stability = "stable; stdlib only"
+probe = [
+  {module = "rsi_core.proc"},
+  {symbol = "run_capped", of = "rsi_core.proc"},
+  {symbol = "run_unpaused", of = "rsi_core.proc"},
+  {symbol = "communicate_unpaused", of = "rsi_core.proc"},
+  {symbol = "Deadline", of = "rsi_core.proc"},
+  {symbol = "frozen_seconds", of = "rsi_core.proc"},
+  {symbol = "effective_ram_bytes", of = "rsi_core.proc"},
+  {symbol = "effective_cpu_count", of = "rsi_core.proc"},
+  {symbol = "container_memory_bound", of = "rsi_core.proc"},
+  {symbol = "container_headroom_bytes", of = "rsi_core.proc"},
+  {symbol = "cgroup_v2_dir", of = "rsi_core.proc"},
+  {symbol = "cpu_pressure", of = "rsi_core.proc"},
+  {symbol = "cpu_pressure_path", of = "rsi_core.proc"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.nvdisasm`: the one door to nvdisasm. `disasm(src, *flags, arch=None, exe=None, timeout=None, out_cap=None, mem_cap=None, cache=True, soft=False)` (a path, bytes, or with `arch=` raw instruction words; `soft=True` returns an `Outcome`), `words(ics, arch, *, exe=None, timeout=None, cache=True)` (128-bit words -> the text nvdisasm prints at offset 0, whitespace collapsed, None only where nvdisasm calls a word illegal), `identity(exe=None)` (`Identity(path, version, sha256, tag, banner)`; `tag` keys derived caches), `path`, `interactive()`, `kernels(text)` reads paired low and high words and raises `Error` with tag `incomplete-listing` if a high word is missing, `life_counts(text)`, `PC_RELATIVE`, `is_pc_relative`, `refused(stderr, returncode)` (a failed run that is nvdisasm's verdict on the input: the only failure a caller may read as illegal), `PLR_COUNT_FLAGS`, `stats`, `prune`, `clear`, `pipe_pids()` (the pids of this process's word-call pipe daemons, which a guest build's worker keeps across builds); `Error` (tags spawn, timeout, admission-timeout, run-timeout, exit, signal, error-lines, output-cap, incomplete-listing and cancelled. `Timeout` is also a `subprocess.TimeoutExpired`) and `Unavailable` (no verdict possible). One store under one cap (`NVDISASM_CACHE_DB`, cap `NVDISASM_CACHE_MAX_GB`): word rows in SQLite, the shared store's whole listings as files under `<db>.listings` with an index, and a serve owner's own store's listings as SQLite rows; box-wide slots, the address-space cap, the nvfs fork server for word calls (`NVDISASM_WARM`)"
+kind = "module"
+consumers = "every unit (every nvdisasm run goes through it); kernelbox (listings, `live=`, the oracle gate, word at pc, raw decode), kernelscope (its passes and hex twin, the bounded `-gi` snapshot, raw words, identity tags, the daemons a guest worker keeps, `pipe_pids`), sass-isa (tools, gates, the scheduler's learners), measured"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.nvdisasm"},
+  {symbol = "disasm", of = "rsi_core.nvdisasm"},
+  {symbol = "words", of = "rsi_core.nvdisasm"},
+  {symbol = "identity", of = "rsi_core.nvdisasm"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.pristine_waiver`: `Program`, `Verdict`, `ELIGIBLE`, `FLOOR`, `INSERTED_ROOTS`, `key_of`, `judge`, `recheck`, `differential`, `copy_image`, `pair_window`, `guard_slice`, `PLACEMENT`: which verifier hazards of an edited program are ptxas's own pairs, covered no worse by the edit (pure; the caller runs the verifier on the original and on the edit and passes both hazard lists). Waives only timing pairs with a real producer (S1 raw/waw, S4 war, S7 fast-wait, and the fixed-latency floor records, rule `FLOOR`), never a structural unknown; the window must be the original's straight line, with only clock or uniform-move rows inserted, outside the producer's pipe; spacing, SETs and wait masks no weaker; a pair whose guarded rows (the pair and the rows between on its registers) carry two guards only while no inserted write that can reach a kept row (liveness over the edited program) touches what the guards depend on (`Program.inserted_write_dead` for a caller that proves every insert dead). A RET or a jump table refuses the program unless the caller proves its landings (`Program.resolved`). `recheck` runs the same conditions on the words that ship. `copy_image(program, copy_of, pristine)` -> `Program`: ktime's dual layout seen from its appended verbatim copy (`copy_of`: `{row: original pc}`, a claim checked row by row against the PRISTINE program: an inserted row, the map injective, the pristine row's text but for `.reuse` flags the copy drops, a relative branch's target the copy of the pristine row's target); each faithful clone carries its original's pc, every other row (the prologue, the exit block, the original body) none, so `judge` / `recheck` on the image, unchanged, judge the copy's twin of a compiler-own pair; the image never carries `inserted_write_dead` or `inserted_stores_private`. `pair_window(program, key, pristine=None, pipe_of=None, pristine_keys=None)` -> `frozenset` of rows | None: the rows of `program` the recheck inspects for a waived pair (the window of the branch that waives: the line, the queue cover or the SYNCS run, as that branch computed it), None when it does not waive; `guard_slice(...)` (same arguments) -> `frozenset` of registers | None: the guard rule's slice as that rule computed it: an inserted row writes no member, dead or live; empty exactly when the rule does not apply. `pristine` defaults to `program` (the identity edit: a placement question before any insert). Both are NECESSARY, not sufficient: `PLACEMENT` lists the whole-program conditions a placement must also meet, and the recheck of the placed program and of the words that ship stays the authority"
+kind = "module"
+consumers = "kernelbox `sassedit/sched_waiver.py` (`--sched-waive-pristine`, `--sched-waive-pristine-floors`, which inline SASS passes; `copy_image` over the rows' `COPYOF` map); KernelScope `ktime/pristine.py` (the shipped-words gate) and ktime's dual copy (`copy_image`); ktime's placement around waived pairs (`pair_window`, `guard_slice`)"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.pristine_waiver"},
+  {symbol = "differential", of = "rsi_core.pristine_waiver"},
+  {symbol = "recheck", of = "rsi_core.pristine_waiver"},
+  {symbol = "copy_image", of = "rsi_core.pristine_waiver"},
+  {symbol = "pair_window", of = "rsi_core.pristine_waiver"},
+  {symbol = "guard_slice", of = "rsi_core.pristine_waiver"},
+  {symbol = "PLACEMENT", of = "rsi_core.pristine_waiver"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.optimize_features`: the one table of the order/register optimizer's switches: `FEATURES` (each a `Feature` with `.name`, `.default`, `.label`, `.help`; `reorder` and `rename` now), `defaults()`, `resolve(asked)` (the switches a request asks for over the defaults, a ValueError naming an unknown switch or a value that is not a boolean), `describe()` (the table as JSON rows for a page), and `search_categories()` (validate the search options and select the local passes)"
+kind = "module"
+consumers = "kerneltools `edit_cli` (`--no-<name>`) and `textedit`; KernelScope `kbox_reschedule`, `inline_sass_optimize`, its request schemas and the page's optimize menu"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.optimize_features"},
+  {symbol = "FEATURES", of = "rsi_core.optimize_features"},
+  {symbol = "defaults", of = "rsi_core.optimize_features"},
+  {symbol = "resolve", of = "rsi_core.optimize_features"},
+  {symbol = "describe", of = "rsi_core.optimize_features"},
+  {symbol = "search_categories", of = "rsi_core.optimize_features"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.sched_presets`: the one table of scheduling presets (`DEFAULT` (`nvidia_mimicry`), `ENV` (`KG_SCHED_DEFAULT`), `PRESETS`, `OPTIONS`, `ALIASES` (the old mode names: `exact_safe` and `nvidia_safe` are `nvidia_mimicry`, `unsafe_measured` is `nvidia_mimicry+rows`, `exact_fast` is `nvidia_mimicry+throughput`, `exact_safe_nocap` is `nvidia_mimicry_nocap`), `RESEARCH_KNOBS`, `LAW_GROUPS` (the complete sets of timing rules), `research_knobs(env=None)` (the active research options), `research_setting(knob)` (the name and any required value), `DEFAULT_CHANGE_NOTICE`, `parse(spelling, allowed=None, where='')` -> `Sched` (`.spelling`, `.engine` the `sass_sched.Scheduler` mode, `.label`, `.lowerings`, `.alias`, `.report(source, via=None)`), `spellings(product=True, lowerings=True)`, `check_global(sched)` (a global default never names a lowering), `global_default(env=None)`, `resolve(levels)` (the most specific level that is set wins), `canonical(spelling)`, `SchedSpellingError`"
+kind = "module"
+consumers = "sass-isa `sass_sched/api.py` (`fill_cubin`, a `Scheduler` mode with \"+\"), `sass_assemble_sched.py`, `sass_assemble.py`, `roundtrip_cli.py`, `stall/fill_ctrl.py`; kerneltools `sassedit`; kernelbox (the MCP setting `sched_default`, `KBOX_INLINE_SASS_MODE`, climb); KernelScope inline SASS, the serve's `sched_default` setting and its edit ops"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.sched_presets"},
+  {symbol = "parse", of = "rsi_core.sched_presets"},
+  {symbol = "resolve", of = "rsi_core.sched_presets"},
+  {symbol = "LAW_GROUPS", of = "rsi_core.sched_presets"},
+  {symbol = "research_knobs", of = "rsi_core.sched_presets"},
+  {symbol = "research_setting", of = "rsi_core.sched_presets"},
+  {symbol = "check_global", of = "rsi_core.sched_presets"},
+  {symbol = "global_default", of = "rsi_core.sched_presets"},
+  {symbol = "spellings", of = "rsi_core.sched_presets"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.sched_records.dependency_rows(rule, i, j, walk_rule, note)` puts the producer before the consumer in scheduler findings. Supply the structured walk rule when present. Only older records need the note to recover the order."
+kind = "module"
+consumers = "sass-isa, KernelScope inline SASS and ktime"
+stability = "new"
+probe = [
+  {module = "rsi_core.sched_records"},
+  {symbol = "dependency_rows", of = "rsi_core.sched_records"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.plain_pickle`: `loads(data, table=None)`, `Unpickler(file, table)` and its `admit(cls, *, called=None)`, `class_table(classes=(), *, callable_classes=())`, `StandIns`, `PLAIN_TYPES`: a cache's pickle read back as untrusted input, making only the plain types and the exact classes the table names and never importing a module or walking a dotted name, so a planted file runs nothing; the pickle gets each mutable class as a stand-in made for that load (`StandIns`, which `admit` hands a `find_class` override), so it cannot set attributes on the real class, and it may call a class with arguments only when the reader names the class in `callable_classes`; a refusal is `pickle.UnpicklingError`, which a reader treats as a miss"
+kind = "module"
+consumers = "KernelScope's product memo (`pipeline.py`), kept sass_pipe answers (`serve/pipe_memo.py`) and ktime's memos (`ktime/memo.py:RestrictedUnpickler`); kerneltools' kept pristine facts (`sassedit/sched_waiver.py`) and fill records (`sassedit/sched.py:_FillUnpickler`); the scheduler's corpus135 chunks (`sass-isa/tools/stall/corpus135.py`)"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.plain_pickle"},
+  {symbol = "loads", of = "rsi_core.plain_pickle"},
+  {symbol = "class_table", of = "rsi_core.plain_pickle"},
+  {symbol = "StandIns", of = "rsi_core.plain_pickle"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.darwin_proc`: `AVAILABLE`, `list_pids`, `session_id`, `parent_pid`, `cmdline_args`: the process-table answers Linux reads from `/proc`, on macOS (libproc, `getsid`, `sysctl KERN_PROCARGS2`); another user's argv reads as `[]`, any other failure raises `OSError`"
+kind = "module"
+consumers = "`lineinfo_split.pipeline` (the PTX-compile survivor sweep), `kerneltools.workflow_pool`, `sass-isa/viewer/server/disasm.py`"
+stability = "new; stdlib only (ctypes)"
+probe = [
+  {module = "rsi_core.darwin_proc"},
+  {symbol = "cmdline_args", of = "rsi_core.darwin_proc"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.gatecache`: the gate result cache: `run(Spec, argv)` / `check(fn, Spec)` reuse a gate's stored PASS while every declared input (git trees, files, dirs, files-from lists, tools, probes, env) is unchanged, and store only an exit-0 run whose key held through the run; `key`, `tree_digest`, `digest` (stat-keyed memo, racy-mtime guard), `file_identity`, `env_identity`, `dir_stat`, `resolve_tool`, `entries`, `clear`, `GateCacheMismatch`. CLI `python3 -m rsi_core.gatecache run|key|ls|clear|audit`. `GATECACHE=off|verify`, `GATECACHE_DIR`, `GATECACHE_MAX_AGE_S`"
+kind = "module"
+consumers = "`testing/tier.py` (repo legs), `scripts/test_repo_lints.py`"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.gatecache"},
+  {symbol = "run", of = "rsi_core.gatecache"},
+  {symbol = "check", of = "rsi_core.gatecache"},
+  {symbol = "tree_digest", of = "rsi_core.gatecache"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.mcp`: the KernelBox MCP client transport: `resolve_boundary`, `resolve_config`, `using`, `set_default_boundary`, `selected_boundary`, `current_boundary_name`, `posture`, `boundaries`, `boundary_names`, `boundaries_path`, `configured`, `offline_reason`, `OFFLINE_ENV`, `set_offline(reason, hint)` (the env opt-out's runtime twin: a process forces the boundary absent itself, with its own words), `config_dir`, `call(tool, args, *, timeout_s, config, keep_open)` (a run_cubin / run_cubin_batch / batch_result output whose returned bytes are fewer than nbytes is marked `truncated: true`, and one the request named no max_bytes for warns on stderr), `fetch_output(entry, *, allow_prefix, delete_after, timeout_s, config)` (one output's bytes, paged and sha-verified; a prefix is refused unless `allow_prefix`), `list_tools`, `probe`, `call_once`, `list_tools_once`, `reset_session_cache`, `set_budget_clock`, `set_setup_words(fn)` (a process's own words for the two setup causes, `REASON_NO_ADDRESS` and `REASON_PENDING` (`SETUP_REASONS`), in place of the operator recipe: `fn(reason) -> (message, hint)` or None; every other cause keeps rsi_core's words; `lineinfo_split.audience` installs one for a hosted studio), `redact_urls` (a URL's userinfo, query and fragment replaced, for display), `url_pending(url)` / `PENDING_HOST` (the Modal installer's placeholder KernelBox URL: \"not known yet\", never an address; `lineinfo_split.mcp_exec`), `KboxMcpError` (`stage`, `hint`, `to_payload`, `reason`: the typed cause, one of `SETUP_REASONS` or None, and `operator_words`: rsi_core's own words when `set_setup_words` replaced them; neither in the payload), `client_identity`/`client_id`/`CLIENT_HEADER` (the `X-Kbox-Client` sub-client id every request carries). The billed-boundary rule: `call` and `call_once` refuse (stage `boundary`, words from `unchosen_billed_error(name, backend)`) every tool but those in `UNCHECKED_TOOLS` (`server_status`, `gpu_catalog`, `compileiq_list`, `compileiq_cancel`, and `session_end`, which goes with `SESSION_END_HEADER` on each of its requests and never over a kept session) when `boundary_chosen_by()` is None (nothing chose the boundary: no `using`, `set_default_boundary`, `KBOX_MCP_BOUNDARY`, real `KBOX_MCP_URL` or relay) and the server's GPU backend is not `local`; `call_once(..., chosen_by=)` records a caller's own choice of URL (measured's `KBOX_MCP_FAILOVER_URLS`). Test seams: `answered_by(reply)` answers every call, call_once and the check's status read inside its block, and `clear_down_memos()`. A timeout is never retried. `KBOX_MCP_*` names are rows in `env.tsv`"
+kind = "module"
+consumers = "`lineinfo_split.kbox_client` (reads the transport on `rsi_core.mcp` when it runs, and re-exports only `KboxMcpError`), `lineinfo_split.arch_resolve`, `rsi_core.target_arch`, `lineinfo_split.serve` (`redact_urls`), `measured/tools/kbox_client.py`, `kernelbox.doctor` (`client_identity`, `CLIENT_HEADER`), `kernelbox.compileiq_cli` (the same, plus the server choice and its checks: `using`, `load_boundaries`, `boundary_chosen_by`, `refuse_offline`, `refuse_billed`, `UNCHECKED_TOOLS`)"
+stability = "stable; stdlib only at import (the `mcp` SDK is imported inside the functions that connect)"
+probe = [
+  {module = "rsi_core.mcp"},
+  {symbol = "call", of = "rsi_core.mcp"},
+  {symbol = "resolve_boundary", of = "rsi_core.mcp"},
+  {symbol = "boundary_names", of = "rsi_core.mcp"},
+  {symbol = "boundaries_path", of = "rsi_core.mcp"},
+  {symbol = "KboxMcpError", of = "rsi_core.mcp"},
+  {symbol = "client_identity", of = "rsi_core.mcp"},
+  {symbol = "CLIENT_HEADER", of = "rsi_core.mcp"},
+  {symbol = "redact_urls", of = "rsi_core.mcp"},
+  {symbol = "fetch_output", of = "rsi_core.mcp"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.target_arch`: `resolve(arch=None, *, gpu_type, boundary, catalog, local, local_runs, boundary_source, announce, prog, flag)` -> `Target` (`arch`, `source`, `gpu_type`, `boundary`, `line()`), `ArchUnresolved`, `local_device`. The arch of the GPU that runs the code: `--arch`, an explicitly selected boundary's catalog GPU, the local GPU (only with `local_runs`), the default boundary's catalog GPU, else refuse; a catalog GPU must be selectable and a boundary that cannot see its device refuses; one stderr line says where the arch came from"
+kind = "module"
+consumers = "`lineinfo_split.arch_resolve` (the CLI verbs, the serve's fallback, `trace.run_trace`, `explain.explain`), `kbox sass lookup` / `asm`"
+stability = "additive; stdlib only (the catalog is read through `rsi_core.mcp`)"
+probe = [
+  {module = "rsi_core.target_arch"},
+  {symbol = "resolve", of = "rsi_core.target_arch"},
+  {symbol = "ArchUnresolved", of = "rsi_core.target_arch"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.live_optin`: the test suites' live opt-in: `closed_reason`, `selection`, `blind(empty_config_dir=)`, `live_env`, `misrouted`, `MARKER` (`live_gpu`), `OPT_IN_ENV` (`KG_LIVE`), `HOW`. A test reaches a real KernelBox boundary only with `KG_LIVE=1` and an explicit `KBOX_MCP_URL` or `KBOX_MCP_BOUNDARY`, never the registry's default"
+kind = "module"
+consumers = "the test conftests of studio/kernelscope, studio/kernelbox, core and sass-isa; `sass-isa/gates/selftest_sweep.py` (its LIVE rows); `testing/test_live_optin.py`"
+stability = "new; stdlib only (`rsi_core.mcp` is read lazily)"
+probe = [
+  {module = "rsi_core.live_optin"},
+  {symbol = "closed_reason", of = "rsi_core.live_optin"},
+  {symbol = "misrouted", of = "rsi_core.live_optin"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.testrun`: one scratch directory per test run (`run_dir`, `subdir(name, per_process=)`, `mkdtemp(prefix)`, `reclaim`, `ENV` = `RSI_TEST_RUN_DIR`). The outermost process makes it and removes it at exit; xdist workers, nested sessions and subprocesses inherit it; a SIGKILLed run's directory is reclaimed by the next run. Never a bare `tempfile.mkdtemp` at conftest import"
+kind = "module"
+consumers = "the test conftests of studio/kernelscope, studio/kernelbox, core, sass-isa and torchgraph; `studio/kernelbox/tests/mcp/golden/record.py` (`clean_env`'s verdict store, the recording's work dir); test helpers whose directory outlives one test (module memos in `test_inline_sass_patch.py` / `test_inline_sass_driver.py`, `SYNTH_TMP` in `test_firstgen_repair_pipeline.py`, the `test_cross_arch_augment.py` script's scratch, `sass-isa/tests/_viewer_app.py`'s `bare_app`); tests whose `with tempfile.TemporaryDirectory(dir=testrun.run_dir())` a killed run must not leave in $TMPDIR (the kernelbox workflow tests, KernelScope and torchgraph tests); `testing/test_tmp_leaks.py`"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.testrun"},
+  {symbol = "run_dir", of = "rsi_core.testrun"},
+  {symbol = "subdir", of = "rsi_core.testrun"},
+  {symbol = "mkdtemp", of = "rsi_core.testrun"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.pidreclaim`: scratch directories owned by a process and reclaimed once it is gone: `make(purpose, flat_prefix=)` (a new `$TMPDIR/<purpose>-<uid>/<pid>-<start>-*` after reclaiming the dead siblings), `parent`, `prefix`, `reclaim`, `alive`, `start_time`, `own_dir`, `NAME`; `sees_all_processes()` (is this process in the initial pid namespace: the one rule for every check that removes or kills on a \"that pid is gone\" verdict). `signal_group(pgid, sig, own_ok=False)`, `signal_pid(pid, sig)` and `signal_popen(proc, sig)` (a guarded Popen.kill/terminate; nothing once it has a returncode), refusing with `SignalRefused` (a ProcessLookupError and a PermissionError): os.killpg / os.kill that refuse (PermissionError) a target <= 1 (killpg(1) is kill(-1)) and the caller's own group unless own_ok. Judged by pid plus start time (a reused pid is not the creator), and only from the initial pid namespace (in a sandbox or container: no reclaim, and an `ns-*` name no one judges); never removes a live process's directory, a foreign name, a symlink, or anything under a symlinked or foreign parent"
+kind = "module"
+consumers = "`rsi_core.testrun`; `kerneltools.sassedit.project` (the dump replay root); `kernelbox._ncu_profile` (the default ncu report dir); `kerneltools.sassedit.textedit` (the text dump/edit workspaces); `testing/tier_procs.py` (the sweep of dead creators' dirs: `NAME`, `alive`)"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.pidreclaim"},
+  {symbol = "make", of = "rsi_core.pidreclaim"},
+  {symbol = "reclaim", of = "rsi_core.pidreclaim"},
+  {symbol = "prefix", of = "rsi_core.pidreclaim"},
+  {symbol = "sees_all_processes", of = "rsi_core.pidreclaim"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.speculate`: `Speculation(fn, *, enabled=True, min_free=None, stall_s=None)` starts `fn()` in a forked child beside the caller's other work; `result()` returns its value when it wrote nothing to fd 1 and 2, or runs `fn()` in the caller when the child cannot give one (it printed, no fork, less room than `min_free` (default `room_needed()`: the caller's resident size, at least `MIN_FREE` 1 GiB; room is MemAvailable, and a bounded container's room, `mem_available`), a child that raised, could not pickle its answer, or made no CPU progress for `stall_s` (`STALL_S`, 20 s)); `cancel()` kills a child nobody needs. `answer(stop=None)` is the child's `(value, stdout, stderr)` or None, nothing run or replayed; `stop`, asked about once a second while the child runs, kills it once it says True. Only when the work happens changes, never its result or output. `json_in_child(fn, stop=None, max_bytes=8 MiB)` runs `fn()` in a child forked for that one call, which sends its value back as JSON, never a pickle, so nothing it sends can run code in the caller: the value, or None when the call raised, the child died, its answer was not JSON or over `max_bytes`, or `stop()` (asked every 20 ms) said True, which kills it; no fair-forks word or room check, for a short call over input a stranger wrote, in a child that can start no process. `forbid_new_processes()`: this process and its threads may start no other process (fork, vfork and a clone without CLONE_THREAD fail with EPERM, clone3 with ENOSYS), while a thread still starts; it imports nothing, so it runs under a jail that reads no file, and raises OSError where the kernel or the machine refuses it. `forbid_calls(calls, what)`: this process and its threads fail with EPERM each system call whose number `calls` lists for this machine (it maps `platform.machine()` to a tuple of numbers), and every call made for another machine; the filter stacks on any the process has, it imports nothing, and it raises OSError naming the filter, `what`, where the kernel refuses it, or naming the machine where `calls` or the filter has no numbers for it. Fair forks, the words on whether this process may fork a speculation now: `allow(flag=None, admit=None)` (a context manager whose words add to those in force for the whole process, so nothing loosens an enclosing one: `flag` False forbids every fork, and `admit`, a check asked at every fork, must answer yes), `refusal()` (why a fork may not start now, or None), `allowed()`, `speculative_fork()` (`os.fork()` with every word asked right at the fork; None when one says no, so the caller runs the work itself; every speculation fork goes through it, `Speculation`'s own included), `carrier(plan=None)` (the words, with a plan's own, as workflow batch plan fields: `fork_gate`, and `speculate` False for a no or for a word no field can carry), `fork_room(demand, cpus)` (`FORK_CORES` 2 for each busy CPU), `write_gate(path, demand, cpus, *, pressure=None, refused=None)` (a serve's gate record, `GATE_FORMAT` `rsi-fork-gate@1`, stamped with the time and rewritten every `REFRESH_S`), `gate_admit(path)` (its check: a fresh record (under `LEASE_S`, 10 s, and never from the future) with room, and the CPU pressure it names under `PRESSURE_MAX`, 10%; an absolute path to a regular file of at most `GATE_MAX_BYTES`; anything else says no)"
+kind = "module"
+consumers = "KernelScope `serve/fair_forks.py` (the serve's gate record, held for each op by `op_worker.run_op_here`), `kerneltools.sassedit.cli.run_batch_plan` and `kerneltools.workflow_pool` (the plan fields), ktime `driver/forks.py` and `driver/workflow.py` (speculative trials, the plan file); `kerneltools.sassedit.sched` (the reference-free ladder beside the reference attempt, `KBOX_SCHED_SPECULATE`); sass-isa `sass_sched.api.Scheduler.fill_ladder(speculate=True)` (a tier's unpruned fill beside its pruned one) and `Scheduler.fill_partial_beside` (a fill forked under the locks `sass_sched.fork_locks()` names) and `Scheduler.beside(fn, *, stall_s=None)` (any engine work forked the same way: kerneltools `sched_waiver.warm_pristine`, the pristine waiver's pre-edit side beside an inline-SASS patch's bind); KernelScope `inline_sass/mode_diff.py` `BesideFills` (mode_diff's partner fill beside the apply, reaped by a waiter thread); KernelScope `verify._tree_in_child` (`json_in_child`: a guest build's quick-split parse); `kerneltools.nvrtc_compile`'s jailed compile child (`forbid_new_processes`); `kerneltools.include_jail.forbid_sockets` (`forbid_calls`)"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.speculate"},
+  {symbol = "Speculation", of = "rsi_core.speculate"},
+  {symbol = "mem_available", of = "rsi_core.speculate"},
+  {symbol = "allow", of = "rsi_core.speculate"},
+  {symbol = "refusal", of = "rsi_core.speculate"},
+  {symbol = "speculative_fork", of = "rsi_core.speculate"},
+  {symbol = "write_gate", of = "rsi_core.speculate"},
+  {symbol = "gate_admit", of = "rsi_core.speculate"},
+  {symbol = "fork_room", of = "rsi_core.speculate"},
+  {symbol = "carrier", of = "rsi_core.speculate"},
+  {symbol = "forbid_calls", of = "rsi_core.speculate"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.fairq`: fair turns between people ([design](design/FAIR_TURNS.md)): `fair_key(person, role=None, addr=None, sid=None)` -> (key, weight), `pick(waiters, state, now)`, `Waiter`, `FairState`; `FairGate(slots, *, clock=time.monotonic, on_change=None)`, a semaphore that grants a freed slot by `pick`: `acquire(blocking=True, timeout=None, *, key, weight, background, cancelled, poll_s, demand=1)` (True, False when the timeout ran out, None when `cancelled()` turned true), `release(demand=1)` (the same `demand` the holder took), `in_use()`, `demand()` (the holders' demand summed) and `waiting()`; `on_change` is told after every take and give-back, and a waiter handed a slot tells it before `acquire` returns"
+kind = "module"
+consumers = "KernelScope's capacity slot (`serve/lanes.py`, `serve/dispatch.py`, `serve/worker_pool.py`), whose `on_change` keeps the fork gate record (`serve/fair_forks.py`)"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.fairq"},
+  {symbol = "FairGate", of = "rsi_core.fairq"},
+  {symbol = "fair_key", of = "rsi_core.fairq"},
+  {symbol = "pick", of = "rsi_core.fairq"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.env` / `python3 -m rsi_core env [--unit U]`: the `env.tsv` registry; `get(name)` refuses unregistered names"
+kind = "module, CLI"
+consumers = "every unit (the foundation)"
+stability = "stable; stdlib only"
+probe = [
+  {module = "rsi_core.env"},
+  {symbol = "get", of = "rsi_core.env"},
+  {cli = "python3 -m rsi_core env --unit"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.tensormap`: a `CUtensorMap` kernel parameter bound to a named buffer: the plan vocabulary (`KEYS`, `DTYPES`, `SWIZZLE`, ...), `normalize` (a plan binding to the canonical map), `check` (the encode rules and the reach bound against the buffer), `wire(tm, kind, index, base_offset=0)` (the KernelBox launch-plan `tma_desc` row), `wire_offset`, `OFFSET_CAPABILITY`, `MAX_KERNEL_PARAMS`, `describe`, `TensorMapError`"
+kind = "module"
+consumers = "KernelScope (`plan_eval`, `launch/layers.py` `bind_plan_tensor_maps`, `mcp_exec`, `mcp_trace`, `serve/profile_request.py`, `serve/plan_render.py`, `sasspatch`, `abi`, `ktime/runner.py`); `kernelbox.remote_run` (`kbox run`, `kbox sass ab --remote` and `kbox climb` with a plan's tensor maps)"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.tensormap"},
+  {symbol = "wire", of = "rsi_core.tensormap"},
+  {symbol = "check", of = "rsi_core.tensormap"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.launch_attrs`: a launch's cluster, L2 and shared-memory carveout attributes: the vocabulary in `cuda.h` order (`CLUSTER_POLICIES`, `PORTABLE_MODES`, `HIT_PROPS`, `MISS_PROPS`, `KEYS`, `WINDOW_KEYS`, `CAPABILITY`, `CARVEOUT_WORDS`, `CARVEOUT_CAPABILITY`), `check_common`, `window_policy`, `smem_carveout`, `preferred_cluster`, `preferred_vs_cluster`, `preferred_vs_grid`, `unknown_keys`, `LaunchAttrError` (its `code` names the refusal)"
+kind = "module"
+consumers = "KernelScope (`launch_attrs`, the plan keys of docs/LAUNCH_PLAN.md 1.5c, and `serve/run/prepare.py`); `kernelbox._launch_attrs` (run_cubin@1 `launch_attrs`)"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.launch_attrs"},
+  {symbol = "check_common", of = "rsi_core.launch_attrs"},
+  {symbol = "window_policy", of = "rsi_core.launch_attrs"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.release_records`: `RELEASE_RECORDS` (the install's release records by exact path: KernelBox's `kbox-images` and the studio's `studio-image`, plus the installer's digest record `INSTALLER_RECORDS`, each unsuffixed, `.fast` or `.full`), `is_release_record`, `exclude_pathspecs`, `record_path`, `PACKAGES`. The one list both prebuilt-image tree checks leave out when comparing a deploy's tree with the release commit"
+kind = "module"
+consumers = "`kernelbox._modal_prebuilt`, `kernelbox._modal_release`, `studio/cloud/studio_prebuilt.py`"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.release_records"},
+  {symbol = "RELEASE_RECORDS", of = "rsi_core.release_records"},
+  {symbol = "is_release_record", of = "rsi_core.release_records"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.names`: `kernel_file_stem(name)` (the stem `cuda-edit dump` gives a kernel's files), `cap_stem(stem, key=None, *, max_bytes, prefix)` (a stem over `STEM_MAX` = 128 UTF-8 bytes becomes its first `STEM_PREFIX` = 80 bytes, `_`, and `symbol_hash8(key)`), `symbol_hash8`, `fnv1a64`, `sanitize`. The one rule for a file or directory named by a kernel symbol (mangled names reach 1800 bytes; a path component stops at 255); short names are unchanged. Twin of cudaparsers' `toolchain::kernel_file_stem`"
+kind = "module"
+consumers = "`lineinfo_split` (ktime plan/shard paths, per-kernel build and trace dirs), `kernelbox` (sassedit, sass_trace, iterate and workflow-pool paths)"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.names"},
+  {symbol = "kernel_file_stem", of = "rsi_core.names"},
+  {symbol = "cap_stem", of = "rsi_core.names"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.digest`: digests that name their algorithm, one string `\"<alg>:<hex>\"` with alg in `ALGS` (`sha256`, `blake3`): `parse`, `is_digest`, `make`, `from_sha256`, `sha256_hex`, `hasher(alg)` (`update`, `digest()`; BLAKE3 with `max_threads=AUTO`), `of_bytes`, `of_chunks`, `of_zeros(nbytes, alg)`, `available()` (sha256, plus blake3 where its package imports), `preferred(peer=None)` (the fastest both sides have), `unavailable_words`; the seed-fill readers `recipe_digest` (a recipe's `digest`, or the old bare `sha256`), `recipe_wire` (a sha256 on the old key, another algorithm on `digest`), `row_digest` (a plan row's `fill_digest`, or the old `fill_sha256`), `echo_digest` (a worker seed echo's `digest`, or the old `sha256`). The fill drift guard KernelScope records and the KernelBox worker checks"
+kind = "module"
+consumers = "`kerneltools.seed_patterns`, `kernelbox._seed_device`, `kernelbox.one_off_run`, `kernelbox.remote_run`, `kernelbox.mcp.tools.meta` (`run_cubin_seed_digests`); `lineinfo_split` (`plan_eval`, `mcp_exec`, `mcp_trace`, `sasspatch`, `launch/`, `serve/plan_wire.py`, `serve/profile_ops.py`, `serve/program_ops.py`, `scripts/migrate_fill_salts.py`)"
+stability = "new; stdlib only at import (the `blake3` package is imported on first use)"
+probe = [
+  {module = "rsi_core.digest"},
+  {symbol = "parse", of = "rsi_core.digest"},
+  {symbol = "hasher", of = "rsi_core.digest"},
+  {symbol = "row_digest", of = "rsi_core.digest"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.idwalk`: libidwalk's public names (the loader and wire format stay in `rsi_core._idwalk`, which `rsi_core.identity` calls; the test suites' conftests read it through `sys.modules` and call its `mismatches_said`): `Unusable` (a `RuntimeError` the first walk or hash, and so a verdict lookup that needs the verifier identity, raises when libidwalk is missing, cannot be loaded, has another ABI or was built from other sources; its text names `make idwalk-native`), `ShadowMismatch` (what a walk or hash raises under `RSI_IDWALK_NATIVE=shadow-strict` when the native and Python answers differ: a `BaseException`, so no `except Exception` reads it as an ordinary failure; legacy), `take_mismatches()` (the texts of the `ShadowMismatch` made in this process since the last call, each cut to 2,000 characters; a test or run fails on a recorded mismatch within the limits listed in ShadowMismatch's docstring and core/native/idwalk/README.md; legacy), `mismatches_said(session=None)` (for the conftests: the same record taken as one message, or `None`; given a pytest session it also prints it and sets exit status 0 or 5 to 1; legacy), `library()` (the checked library, else `Unusable`), `crate_dir()` (`core/native/idwalk`), `clear_cache()` (tests), `FIX`, `FIX_LOADED`"
+kind = "module"
+consumers = "kerneltools sassedit, kernelscope, kernelbox climb, the KernelBox images' libidwalk step (`kernelbox.modal_shared`), `scripts/native_libs.py`, and the conftests of core/tests, studio/kerneltools/tests, studio/kernelscope/tests, studio/kernelbox/tests, studio/cloud/tests"
+stability = "stable; stdlib only"
+probe = [
+  {module = "rsi_core.idwalk"},
+  {symbol = "Unusable", of = "rsi_core.idwalk"},
+  {symbol = "library", of = "rsi_core.idwalk"},
+  {symbol = "take_mismatches", of = "rsi_core.idwalk"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.wire`: `encode_bytes(raw, *, compressed=False, level=6)` (inline Base64 with caller-selected zlib compression), `decode_bytes(data, *, encoding=None, max_bytes=None, validate=False)` (zlib+b64 or raw Base64 with optional decoded-byte ceiling and strict Base64 validation). Callers own envelope, error rendering, limits and transport policy"
+kind = "module"
+consumers = "`rsi_core.mcp.fetch_output`, `kernelbox.remote_run`, `lineinfo_split.kbox_client` and `mcp_exec`, measured tools and isacensus"
+stability = "new; stdlib only; default decoding stays lenient and unbounded, compression level remains caller policy"
+probe = [
+  {module = "rsi_core.wire"},
+  {symbol = "encode_bytes", of = "rsi_core.wire"},
+  {symbol = "decode_bytes", of = "rsi_core.wire"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.deploy_guard`: `environment(cli_env, environ=None)` (rule A: a Modal deploy names its environment, `--env` or `MODAL_ENVIRONMENT`, never Modal's default; `main` only by `--env main`), `select`, `raw_modal_deploy` / `refuse_raw_modal_deploy` (an app module's guard under `modal deploy`), `tracked_changes(root)` / `clean_tree(root, allow_dirty)` (rule B: a checkout with tracked changes refuses unless `--allow-dirty`; no `.git` at the root is not a checkout), `Refused`; web addresses: `LABEL_SUFFIX_HEX`, `is_label_suffix`, `modal_host`, `modal_host_parts`, `modal_source`, `host_keeps_label`, `suffix_in_host`, `stopped_refusal`, `EPHEMERAL_APP_STATES`, `modal_web_source`, `modal_deploy_target`, `modal_deploy_ref`; supported deploys: `unsupported_deploy` (a raw `modal deploy` of the studio's app.py, or one it reads as giving an app the router's name, refuses at once, before any other check), `supported_child_env` / `supported_deploy` (the mark a supported studio deploy gives the `modal deploy` it starts)"
+kind = "module"
+consumers = "`kernelbox.deploy`, `kernelbox.checkout_guard`, `kernelbox.modal_shared`, `kernelbox.modal_sandbox`, `kernelbox.remote_cuda.app`, `studio/cloud/deploy.py`, `studio/cloud/app.py`, `studio/cloud/bootstrap.py`, `studio/cloud/_app_control.py`"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.deploy_guard"},
+  {symbol = "environment", of = "rsi_core.deploy_guard"},
+  {symbol = "clean_tree", of = "rsi_core.deploy_guard"},
+  {symbol = "Refused", of = "rsi_core.deploy_guard"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.treewalk`: shared stdlib-only filesystem walking, symlink resolution, settle guards, and dist-info RECORD helpers (`stat_sig`, `is_settled`, `links_settled`, `resolve_links`, `trace_links`, `ancestor_chain`, `scan_dir`, `walk_tree`, `parse_record_rows`, `iter_record_paths`, `iter_site_dists`, `ScannedDir`, `TreeEntry`, `WalkLimitError`)"
+kind = "module"
+consumers = "`rsi_core.identity`, `rsi_core.gatecache`, `sass-isa/tools/stall/input_identity.py`, `kerneltools.sassedit.identity`, `kerneltools.workflow_pool`, `kernelbox.harness_ext_cache`"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.treewalk"},
+  {symbol = "walk_tree", of = "rsi_core.treewalk"},
+  {symbol = "resolve_links", of = "rsi_core.treewalk"},
+  {symbol = "is_settled", of = "rsi_core.treewalk"},
+  {symbol = "iter_record_paths", of = "rsi_core.treewalk"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.pidfd`: RAII Linux pidfd wrapper and process-session pin/stop/kill helpers (`PidFd`, `available`, `session_of`, `session_members`, `pin_member`, `unpin`, `pin_session`, `stop_session`, `kill_pinned`, `kill_session`); companion OS helpers in `rsi_core.proc` (`set_pdeathsig`, `cgroup_events`, `cgroup_procs`, `cgroup_populated`, `cgroup_kill_and_wait`, `cgroup_memory_stats`) and `rsi_core.fdpull.send_fds_checked`"
+kind = "module"
+consumers = "`kerneltools.workflow_pool`, `kerneltools.nvrtc_compile`, `kernelbox._worker_ipc`, `lineinfo_split.tied_start`, `lineinfo_split.serve.{zygote,person_cgroups,worker_pool,returns_pager}`, `studio/cloud/preview_build.py`, `testing/boxrun.py`"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.pidfd"},
+  {symbol = "PidFd", of = "rsi_core.pidfd"},
+  {symbol = "pin_session", of = "rsi_core.pidfd"},
+  {symbol = "kill_pinned", of = "rsi_core.pidfd"},
+  {symbol = "set_pdeathsig", of = "rsi_core.proc"},
+  {symbol = "cgroup_kill_and_wait", of = "rsi_core.proc"},
+  {symbol = "send_fds_checked", of = "rsi_core.fdpull"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.run_cubin_schema`: canonical `run_cubin@1` schema constants and pure structural validators (`SCHEMA_KIND`, `ITEM_CORE_KEYS`, `MCP_ITEM_KEYS`, `WORKER_PAYLOAD_KEYS`, `EXEC_ITEM_KEYS`, `BATCH_ONLY_ITEM_KEYS`, `OUTPUT_ROLES`, `RETURN_KEYS`, `check_item_keys`, `validate_plan_structure`, `validate_exec_side`, `validate_cubin_ref`, `validate_defines`, `check_exec_side_l2`, `validate_item_core`), and the staged artifact's manifest (`ARTIFACT_KIND` `kbox-artifact@1`, `ARTIFACT_SHARD_BYTES` 256 MiB, `ARTIFACT_MANIFEST_MAX_BYTES`, `artifact_manifest(shards, elem=)` the canonical bytes whose sha256 is the handle, `parse_artifact_manifest(raw, where=)`)"
+kind = "module"
+consumers = "`kernelbox.mcp.validate`, `kernelbox._run_buffers`, `kernelbox._artifact_seed`, `kernelbox.one_off_run`, `kernelbox.ref_kernels.remote_item`, `lineinfo_split.serve.program_ops`, `lineinfo_split.serve.put_artifact`"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.run_cubin_schema"},
+  {symbol = "SCHEMA_KIND", of = "rsi_core.run_cubin_schema"},
+  {symbol = "validate_item_core", of = "rsi_core.run_cubin_schema"},
+  {symbol = "validate_plan_structure", of = "rsi_core.run_cubin_schema"},
+]
+
+[[surface]]
+section = "core"
+surface = "`rsi_core.secrets`: `SecretFileError`, `read_secret_file(path, *, max_bytes=65536, label='secret file')`, and `write_secret_file(path, data, *, mode=0o600, mkdir=True, fsync_dir=True)`. Reads refuse non-regular files, symlinks (`O_NOFOLLOW`), foreign owners, group/world-accessible modes (`st_mode & 0o077 != 0`), and oversized files; writes enforce private modes on top of `rsi_core.io.atomic_write_bytes`"
+kind = "module"
+consumers = "`rsi_core._mcp_boundaries`, `kernelbox.mcp.auth`, `kernelbox.mcp.cli`"
+stability = "new; stdlib only"
+probe = [
+  {module = "rsi_core.secrets"},
+  {symbol = "SecretFileError", of = "rsi_core.secrets"},
+  {symbol = "read_secret_file", of = "rsi_core.secrets"},
+  {symbol = "write_secret_file", of = "rsi_core.secrets"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`schema.json` (root = sm_103a) + `schemas/<arch>/schema.json`"
+kind = "artifact"
+consumers = "kernelscope, kernelbox, sass_pipeline, viewer"
+stability = "stable; regen-only, never hand-edited"
+probe = [
+  {artifact = "sass-isa/schema.json"},
+  {artifact = "sass-isa/schemas/*/schema.json"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`schemas/<arch>/pipes.json` (the pipe catalog: per opcode root or dotted key, `pipe` + `pipe_provenance`), written only by `tools/pipe_catalog_build.py`"
+kind = "artifact"
+consumers = "`timing/resolve.py`, the scheduler (`tools/stall/analyze_deps.pipe_of`), the ISA atlas, KernelScope's pipeline view, kernelbox (`sassedit/analyze.py` `pipe_class_of`)"
+stability = "regen-only, never hand-edited; keys and `pipe` names additive; a consumer reads the longest dotted key whose modifiers the opcode carries, else the root"
+probe = [
+  {artifact = "sass-isa/schemas/*/pipes.json"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/schema_decode.py`"
+kind = "module"
+consumers = "SASS-edit workflow, sass_pipeline, silicon_quality"
+stability = "stable"
+probe = [
+  {module = "sass-isa/tools/schema_decode.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/ruler.py` `GENERATIONS` (the ENGINE record: each generation's `sass`/`audit` sha256 and `where`)"
+kind = "artifact (one dict literal, read with `ast`, never imported)"
+consumers = "`kernelbox.modal_bins` (the Modal images ship the serves' ENGINE `sass` by sha256)"
+stability = "stable key names; a literal, so a reader can parse it without running the file"
+probe = [
+  {artifact = "sass-isa/tools/ruler.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/sass_assemble.py` — `SassAssembler.assemble_batch(texts, *, controls=None)`"
+kind = "module"
+consumers = "kernelbox recipe prefetch"
+stability = "stable; per-row `controls`"
+probe = [
+  {module = "sass-isa/tools/sass_assemble.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/sass_assemble.py` (`load()`, `SassAssembler`)"
+kind = "module"
+consumers = "kernelbox, sass_pipeline, silicon_quality"
+stability = "stable; fail-closed oracle escalation"
+probe = [
+  {module = "sass-isa/tools/sass_assemble.py"},
+  {symbol = "load", of = "sass-isa/tools/sass_assemble.py"},
+  {symbol = "SassAssembler", of = "sass-isa/tools/sass_assemble.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/sass_legality.py` (`load()`, `check_text()`, `LegalityTable`) + `schemas/<arch>/silicon_legality.json`"
+kind = "module + CLI + artifact"
+consumers = "`sass_assemble` (refuses illegal), viewer"
+stability = "artifact producer-only; module lookup-only"
+built = true
+probe = [
+  {module = "sass-isa/tools/sass_legality.py"},
+  {cli = "sass-isa/tools/sass_legality.py"},
+  {artifact = "sass-isa/tools/sass_legality.py"},
+  {symbol = "load", of = "sass-isa/tools/sass_legality.py"},
+  {symbol = "check_text", of = "sass-isa/tools/sass_legality.py"},
+  {symbol = "LegalityTable", of = "sass-isa/tools/sass_legality.py"},
+  {symbol = "canon_text", of = "sass-isa/tools/sass_legality.py"},
+  {symbol = "kind_key", of = "sass-isa/tools/sass_legality.py"},
+  {symbol = "DOMAIN", of = "sass-isa/tools/sass_legality.py"},
+  {symbol = "KNOWN_GAPS", of = "sass-isa/tools/sass_legality.py"},
+  {artifact = "sass-isa/schemas/*/silicon_legality.json"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/roundtrip.py`"
+kind = "module + CLI"
+consumers = "SASS-edit workflow"
+stability = "stable"
+probe = [
+  {module = "sass-isa/tools/roundtrip.py"},
+  {cli = "sass-isa/tools/roundtrip.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/stall/sass_sched/` — `Scheduler` (keyword-only `diagnostic` routes constructor warnings; keyword-only `python=True` builds the full Python Scheduler where `SASS_SCHED_RS=1` would build the Rust shell; `resource_identity`: `(R/W identity, pipes identity)` of the tables it binds at construction and activates on every call, the R/W identity led by its arch). `KernelSchedule.packed_his` and `PartialFillResult.packed_his` check field widths and require one value per instruction in each supplied column. Check `PartialFillResult.ok` before applying a partial fill. Other entry points include `fill_cubin`, `ArtifactBundle`, `may_branch(text)` (the scheduler's transfer roots and RTT, excluding rows whose guard never transfers; a text it cannot read may branch), `diagnostic_scope(callback=None, *, activity=None)` (operation warnings; nested scopes restore on exception, `None` inherits the active callback, standalone stderr preserves bytes; the zero-argument activity callback observes operator stderr without changing its destination), `share_scope(identity=None)` (every engine call inside the block shares its kept whole-kernel scans and the CFG's transfers; kerneltools opens one per kernel of an apply, and KernelScope's patch_cubin one around a whole patch, which the kernels' blocks join, and the solver's code and tables stay fixed inside it; `identity`, a callable giving the verifier identity the caller reads, also keeps the floor chain's `raw` and `dep` answers in the process beyond the block, under that identity (`floor_memo`, the floor memo section of docs/perf/EDIT_LOOP.md): the outermost block that names one keys every floor answer inside it, so each kernel's block inside the patch-wide one, which names none, keys on its own, and a child forked inside it hands its new ones back through the door's `floor_memo.taken()` to its parent's `floor_memo.merge()`; `SASS_SCHED_SHARE_CHECK=1` computes every kept answer again and raises `KeptAnswerDiffers` (the door's, a BaseException) on a difference), `fork_locks()` (the locks an engine call may take that a fork must hold: the posture, stall timing and row-reading RLocks; a caller forks only while it can take each without waiting: `Scheduler.beside` takes them so, and kerneltools' `sched._Speculation` and `sched_waiver._start_side` take them, with kerneltools' own, through `sched._fork_locks`), and `kept_answer_key(texts, engine=None)` -> `(key, held)` (what the walk and CFG of `texts` read besides the texts, by that contract: the landings and traps in scope for them and their RET-normalized texts, the environment, the dependency catalog, the predictor policy and the classifier's tables in `engine`'s resource scope, the silicon rules, the timing law's digest, NVIDIA's contract and the WAW law's switches; `held` is what a kept answer keeps alive so no id in the key is reused; `(None, None)` when a part cannot be read, and the caller keeps nothing); the CFG's context for one program's texts, `jump_table_landings(by_addr, texts)` and `given_traps(rows, texts)` (`cfg`'s, re-exported: its compiler-proven BRX landings and its proven traps that never return, for a block; CFG.md); the suspended-edit arches `suspended.SUSPENDED_EDIT_ARCHS` / `edit_suspended(arch)` / `refuse_changed_words(arch, before, after)` / `SuspendedEditError`; the fences no reorder crosses `fast.CONTROL` / `fast.is_fence(text, hi=None)` (the root names, plus ptxas 13.5's waiting NOP, seen only through `hi`, the row's high control word, and trace.mark's `UIADD3 URZ, UPT, UPT, ...`) and `fast.row_fences(texts, addrs=None, landings=(), his=None)` (those, time-dependent SR_ reads `fast.TIME_SR_RE`, regflow's motion fences, branch landings; a caller holding the words passes `his`), and the reorder check `fast.fence_crossing(texts, new_order, addrs=None, landings=(), his=None)` (= `Scheduler.fence_crossing`: None, or `(fence, row, why)` original rows, `fast.crossing_reason` words it; ValueError on a non-permutation; `preserve_reschedule`, regflow's move gate, KernelBox's plan bridge and text-edit refuse a crossing, `--sched-allow-fence-reorder` ships a hand one stamped; its reschedule bails a region at a fence); the in-order cover model `barriers.cover_token(arch, root, text)` / `barriers.read_cover_token(root)`; the return-address proof `retaddr.proven_return_address(texts, addrs, def_row, call_row)` (the only licence to re-bake a CALL's return pc; keyword `shared=`, a dict kept across the CALLs of the same rows, which raises ValueError for other rows); the transfers it proves `retaddr.proven_transfers(texts, addrs, landings=None)` (`{row: (landing rows)}`: proven jump-table landings and the callee RETs the proof ties to their CALLs, the pristine waiver's `Program.resolved`); everything that waiver's `Program` takes from the scheduler `retaddr.waiver_facts(texts, addrs, landings=None, function=None, ret_base=None, noreturn_traps=None)` (`resolved`: those transfers plus each BSYNC the pairing resolves; `noreturn_traps`; `return_defs`, `{bake row: CALL row}` of the proven return-address bakes; given `noreturn_traps`, an edited copy's traps that its original proves, every walk ends exactly those, `cfg.given_traps`); `cfg.proofs_raised()` -> int (how many system-call proofs `cfg.proven_call_rows` read as none because they raised: a cumulative, process-wide count that a caller reads before and after a walk, never a verdict of one request); the one census blocking set `fast.WINDOW_BLOCKING` (frozenset of roots: every implicit wait and every control move, `fast.CONTROL` | `analyze_deps.CONTROL_ROOTS` | `fast.WINDOW_BLOCKING_EXTRA` (the census-only extras: the traps, the cluster barrier, PRET, the L2 / bulk cache controls, rare rows of unknown timing, the unnamed roots); it fails closed: every fleet schema root is in it or on the reviewed NON_BLOCKING list of `tests/test_window_blocking_roots.py`; an NVIDIA issue window across one, or opened by one (its producer, a WAR window's reader), is never a clean latency window: the factory's silicon_rules censuses `branch`, `nvfloor`, `position` and `alloc` and the contract walk's clean windows (`timing/mine_contract_positions.py`, which still crosses the BRA / JMP edges it follows) read it), and `fast.WINDOW_RULE` (the census window rule with the set's digest: every silicon_rules census output carries it as `window_rule`, every table-writing read refuses another); the set-to-wait windows `fast.set_wait_constraints(texts, ctrls)` -> `[(cycles, rows)]` (rule S7: a row that waits on a scoreboard issues at least `cycles` after the row that set it, so the stalls of `rows`, the setter to the row before the waiter, must sum to them; `ctrls[i]` is `(stall, yield, wbar, rbar, wait)`); the row reading `row_rw(arch, bundle=None)` -> `text -> (reads, writes)` frozensets, or None for a row the schema data cannot read (`rowrw.py`, `row-rw@1`: the arch's rw_synth tier and the bundle's learned table on a private sass_rw, the bank-move and hidden-descriptor refinements; a guess, the texture family, an empty row and a rule-tier row of a family not `trusted(arch)` (`rowrw_trusted.json`, written by `tools/stall/rowrw_audit.py --write`: never narrower than the data on >= 3 sample rows of that arch nor on any rw_synth key or learned entry of it, a key it under-reads withdrawing only that operand form and the forms related to it (`untrusted_forms`), bound per arch by one sha256 (`rowrw.binding`) over sass_rw.py and its rules part (`sass_rw._rules_sha256`), the narrowing audit's version, the rw_synth and learned bytes the audit loaded and the arch's trusted roots and forms, a stale or merged table trusting nothing and vouching for no rw_synth audit (`sass_rw._vouched`); a register-free row reads its guard alone) that no arch has a spec or learned entry for (`evidence`: the union over every arch, the exact key first, else the same opcode and modifiers spelled with a zero register, an elided PT or a label, else the same again over spellings of ATOMG, LDG or STG that differ only by a memory-scope or cache-hint modifier, which name no register) are None; an arch with no rw_synth artifact raises; the reader's `rule(text)` gives the classifier's own `(reads, writes)` with no evidence joined, a rule no data backs included, or None for a guess or an unknown shape: no reading, only a way to rule a register out beside the row's text, as kerneltools' live-mask check does for a row the reading cannot answer); `row_evidence_pending(bundle=None)` (whether a cold `row_rw` for the bundle's learned table, None the installed one's, would bake the fleet's evidence file now: the bundle is the installed one, the file is missing and no record refuses its bake; it builds nothing and answers False on any error) and `bake_row_evidence(bundle=None)` -> bool (that bake on its own, by a process of its own while the call waits, only when it is pending; it answers whether the file is ready afterwards and raises nothing; a KernelScope serve's front runs it beside its warm parent) and `forget_row_readers()` (drops every reader `row_rw` keeps, with the answers its store loaded from the fast-load folder, and the row memos, keeping the classifier modules, so the next `row_rw` opens its store in the folder the process reads now); the stall repair's work budget over a patch's fill (`repair_parts`, in rows walked per repair call, so a refusal is the same under any load and fork): `repair_walk_budget(rows, optional=None)` (a context: each `predict_stall.repair_schedule` call inside may walk about `rows` rows, one inside an optional attempt `optional`, then raises; `rows` None lifts it), `repair_optional_attempt(on=True)` (a context: an optional attempt of the fill, one another attempt follows, on the optional rows; once one is stopped, every later one raises at its entry), `repair_walk_state()` (`(rows, optional rows, whether an optional attempt was stopped)` or None, plain data for a fill's key) and `RepairBudgetExceeded` (code `repair_walk_budget`; `walked`, `limit`, `rounds`, `facts` (the path graph's rows, backward edges by opcode, opaque rows, pass cap, constrained or not), `unrun`, and `failure()`, the words an optional attempt's failure entry carries); the door other units read tools/stall internals through, each resolved from its module on every read (catalogue 12.13): `KeptAnswerDiffers`, `contract_violations`, `contract_floors`, `contract_refresh`, `census_arches`, `floor_memo` (the module itself, for a forked fill's `taken` and its parent's `merge`), `full_sig`, `positions_path`, `timing_module`, `rw_schemas_root`, `silicon_rules_data`, `load_unsafe_rows`, `unsafe_explains`, `yield_hard_rule`, `resolve_artifact`, `artifact_aliases` (the two files it may read for a logical name, `(raw, compressed)`), `slices_only`, `native_libs()`, `native_walk_counts()` (process totals of answers and refusals for Rust register classification, repair rounds, ordinary timing verification and barrier verification), `api.name_hidden_desc(arch, texts, encodings)` and `api.named_kernel_texts(kernel)` (in `sass_sched.api`, not the door; the scheduler's texts with each sm_80/86/87/89 hidden descriptor pair spelled `desc[URk]`, through regflow.program's rule), and `bundle_pins`, the bundle pin module itself (`load`, `PINS`, `checked_paths`, `read_stamp`, `verify`, `pins_digest`, `STAMP_FILE`, `SLIM_FILE`, and the digest hooks `md5_of`, `sha256_of` and `logical_sha256_of`, which the verifier's identity memoizes)"
+kind = "module"
+consumers = "kernelscope (the cover model: the SASS pane's scoreboard focus, `/api/sass_sb_queues`; ktime's identity gate: the return-address proof; ktime's pristine-pair gate: the row reading and the proven transfers; the guest serve's `forget_row_readers` once its fast-load folder is the guests', `inline_sass/resident.py`), kerneltools (`share_scope` around each kernel of an apply, with the verifier identity, and the door's `floor_memo` for a beside fill's hand-back; the composer's programs: `fast.set_wait_constraints`, whose windows `compose/link.py` stalls through; `kept_answer_key` and `KeptAnswerDiffers`: `sassedit.sched_check`'s per-session call graphs and input walks, kept across applies; `sassedit.sched`: the repair walk budget over a patch's fill, its optional attempts and its key, and `cfg.proofs_raised` around the original's reach it keeps), kernelbox (the retargeter's re-bake: the return-address proof; `--sched-waive-pristine*` and the jump-table dispatch proof: the row reading, handed to `rsi_core.pristine_waiver.Program.rw`, whose `rule` the landings' live-mask check asks for a row the reading cannot answer; reschedule: the fence test), every SASS-edit path"
+stability = "stable API; scheduler of record"
+probe = [
+  {module = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "Scheduler", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "KernelSchedule", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "PartialFillResult", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "diagnostic_scope", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "share_scope", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "kept_answer_key", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "KeptAnswerDiffers", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "floor_memo", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "jump_table_landings", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "given_traps", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "fill_cubin", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "ArtifactBundle", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "contract_violations", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "native_libs", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "native_walk_counts", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "RepairBudgetExceeded", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "repair_walk_budget", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "repair_walk_state", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "repair_optional_attempt", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "CONTROL", of = "sass-isa/tools/stall/sass_sched/fast.py"},
+  {symbol = "is_fence", of = "sass-isa/tools/stall/sass_sched/fast.py"},
+  {symbol = "fence_crossing", of = "sass-isa/tools/stall/sass_sched/fast.py"},
+  {symbol = "row_fences", of = "sass-isa/tools/stall/sass_sched/fast.py"},
+  {symbol = "crossing_reason", of = "sass-isa/tools/stall/sass_sched/fast.py"},
+  {symbol = "TIME_SR_RE", of = "sass-isa/tools/stall/sass_sched/fast.py"},
+  {symbol = "cover_token", of = "sass-isa/tools/stall/sass_sched/barriers.py"},
+  {symbol = "read_cover_token", of = "sass-isa/tools/stall/sass_sched/barriers.py"},
+  {symbol = "proven_return_address", of = "sass-isa/tools/stall/sass_sched/retaddr.py"},
+  {symbol = "proven_transfers", of = "sass-isa/tools/stall/sass_sched/retaddr.py"},
+  {symbol = "waiver_facts", of = "sass-isa/tools/stall/sass_sched/retaddr.py"},
+  {symbol = "row_rw", of = "sass-isa/tools/stall/sass_sched/rowrw.py"},
+  {symbol = "row_evidence_pending", of = "sass-isa/tools/stall/sass_sched/rowrw.py"},
+  {symbol = "bake_row_evidence", of = "sass-isa/tools/stall/sass_sched/rowrw.py"},
+  {symbol = "forget_row_readers", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "WINDOW_BLOCKING", of = "sass-isa/tools/stall/sass_sched/fast.py"},
+  {symbol = "WINDOW_RULE", of = "sass-isa/tools/stall/sass_sched/fast.py"},
+  {symbol = "SUSPENDED_EDIT_ARCHS", of = "sass-isa/tools/stall/sass_sched/suspended.py"},
+  {symbol = "refuse_changed_words", of = "sass-isa/tools/stall/sass_sched/suspended.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/stall/sass_sched/rs_backend.py` exposes `optimize(request, *, arch=None, words=())`. It proposes an instruction order from a forward dependency graph, identifies removable uniform moves and retry paths, and proposes reuse masks for encoded instructions. A local request finds short reorderings, delayed waits, bank conflicts and contiguous load groups. The editor checks the final words through the scheduler."
+kind = "function"
+consumers = "kerneltools.sassedit uses the search. The cloud image already uses this module to warm the scheduler."
+stability = "Rust proposal API"
+probe = [
+  {symbol = "optimize", of = "sass-isa/tools/stall/sass_sched/rs_backend.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/stall/sass_sched/loader.py` (re-exported by `sass_sched`), the one way a process gets the scheduler of record: `load(arch, mode=\"conservative\", data_dir=None, *, grant=None, diagnostic=None)` (the full Python Scheduler whatever `SASS_SCHED_RS` says; one Scheduler per arch, mode, bundle and `SASS_SCHED_REFERENCE_FREE` for every caller, replaced when a construction knob (`artifact_io.env_knobs`) or an artifact path changes; a hit never waits behind a build), `resident(arch, mode, data_dir=None, *, grant=None)` (a peek; unsafe_measured, here and in `load`, only with its `unsafe_rows.Grant`), `prewarm(arch, mode, data_dir=None)` (the prediction floors, once per engine), `is_warm(...)`, `adopt(arch, mode, sched, data_dir=None, *, load_s=0.0)` (holds an already built Scheduler as that engine, stamped as `load` stamps a build: a test's stand-in), `engines()` (`{\"<arch>/<mode>\": {tables, rw_synth, load_s}}`), `bundle_problem(data_dir=None, *, deep=False, want_verify=True)` (None, or why the bundle does not load in the words every entry point reports), `fastload_ready(arch, mode=\"conservative\", artifacts=None)` (from `sass_sched.api`: whether that Scheduler would find its tables and its arch's rw_synth tier in the fast-load cache, building nothing: the tables by name and code through `artifact_io.fastload_has`, reading no entry, and the rw tier as its load reads it) and `Unavailable` (every refusal: a bad knob, the bundle, a failed build); with `ArtifactBundle.required_files(want_yield=True, want_verify=True, optional=False)`, the one list of bundle files (`ArtifactBundle(overrides=False)`: the default names a fresh image reads)"
+kind = "module"
+consumers = "kernelbox `sassedit.sched` (`load_scheduler`, `sched_unavailable_reason`) and `modal_shared` (the image's bundle files); kernelscope `schedule.sched_available` and `inline_sass/resident.py` (the inline-SASS engine, shared with KernelBox's apply; `fastload_ready`, which a guest worker asks before it loads a scheduler it does not hold, another arch's on an arch lane or its own arch's in a cold worker, `serve/guest_build.py`)"
+stability = "stable API; scheduler of record"
+probe = [
+  {module = "sass-isa/tools/stall/sass_sched/loader.py"},
+  {symbol = "load", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "resident", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "prewarm", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "is_warm", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "engines", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "bundle_problem", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "fastload_ready", of = "sass-isa/tools/stall/sass_sched"},
+  {symbol = "Unavailable", of = "sass-isa/tools/stall/sass_sched"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/stall/floor_shards.py`: `diagnostic_scope(callback=None, *, activity=None)` — the lightweight operation warning scope usable before lazy scheduler imports; callbacks receive each warning with its final newline removed, `None` inherits the active scope, nested scopes restore on exception and the standalone default preserves stderr bytes; the zero-argument activity callback observes operator stderr, inherits when None, and propagates into the floor-owned heartbeat thread"
+kind = "module"
+consumers = "kernelbox `sassedit.sched` and its operation lifetime; `sass_sched` re-exports the same scope"
+stability = "stable operation context; diagnostic delivery carries no scheduling or resource authority"
+probe = [
+  {module = "sass-isa/tools/stall/floor_shards.py"},
+  {symbol = "diagnostic_scope", of = "sass-isa/tools/stall/floor_shards.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/stall/bundle_pins.py`: `check(pins, ddir, source=None, *, emit=None)` and `verify(pins, ddir, source=None, *, emit=None)` validate the pinned bundle; an optional callback receives status lines, while None resolves print at call time. Identity support reads `load`, `checked_paths`, `read_stamp`, `pins_digest`, the content digest helpers, and `HERE`, `STAMP_FILE`, `SLIM_FILE`"
+kind = "module"
+consumers = "kernelbox `sassedit.identity`; scheduler bundle verification tools"
+stability = "stable bundle validation and diagnostic delivery; callback selection does not change validation or digests"
+probe = [
+  {module = "sass-isa/tools/stall/bundle_pins.py"},
+  {symbol = "check", of = "sass-isa/tools/stall/bundle_pins.py"},
+  {symbol = "verify", of = "sass-isa/tools/stall/bundle_pins.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/stall/regflow/` — register-flow engine (CLI `oracle-gate`); the sm_80/86/87/89 hidden-descriptor word helpers in `program.py`: `is_hidden_desc_arch(arch)` (sm_80/86/87/89 under either spelling), `hidden_desc_urs(arch, root, enc)` (the UR pair one word reads; LDGSTS's store field included, none for compare-and-swap), `hidden_desc_word(arch, root, desc_word, ur)` (the assembler's `desc[UR<ur>]` word with bit 101 cleared, which is ptxas's word; ValueError unless it decodes to that pair with bit 101 = 0), `name_hidden_desc(arch, texts, encodings)` (the texts the scheduler of record must read there: each row whose word reads a pair names it as `desc[URk]` at its global address, other arches unchanged; ValueError `hidden_desc_words` without one `(lo64, hi64)` per text when a global-memory row that may read a pair names no descriptor, `hidden_desc_text` when such a row has no address to name it at; sass-isa's `fill_cubin`, `fill_ctrl --selftest`, `sass_assemble --sched`, `regflow.dualpath`'s plans call it, and `pair_stall` refuses through it) and `kernel_encodings(kernel)` (a kernel dict's `los` and `his` as those encodings, None when absent or ragged); `liveness.live_in_names(texts, addrs, arch, landings=None, encodings=None, rw=None, require_read=False)` (each row's live-in register names, read with a `sass_sched.row_rw` reader's tables, None when the function is unresolved or a hidden-descriptor arch has no words: the liveness the pristine waiver takes on trust, `Program.sched_live_in`; with `require_read`, ValueError when a row's text could not be classified, which it otherwise reads as an opaque row); `regflow.emit_checks`, `regflow.dualpath`'s public plan helpers and `regflow.cli.query`, which `kerneltools.regflow_emit` reads"
+kind = "module + CLI"
+consumers = "kernelscope `vsass_precise.py`, `inline_sass/regflow_edge.py` (inline SASS, ktime and sasstrace: `is_hidden_desc_arch`, `hidden_desc_urs`), kernelbox `sassedit/hidden_desc.py` (`hidden_desc_word` and `is_hidden_desc_arch`: a recipe `insert` row's `ptxas_desc` word, which ktime's and SASS Trace's sm_8x stores ship), kerneltools `sassedit/sched_waiver.py` and KernelScope `ktime/pristine.py` (`live_in_names`, the pristine waiver's trusted liveness)"
+stability = "stable for those two; reached via `SASS_ISA_STALL`"
+probe = [
+  {module = "sass-isa/tools/stall/regflow"},
+  {artifact = "sass-isa/tools/stall/regflow"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/ctrl_layout.py` — the control-word bit layout (`CTRL_FIELDS`, `SCHED_MASK`, `CTRL_MASK`)"
+kind = "module"
+consumers = "kernelscope, `make parity`"
+stability = "stable; change only with silicon evidence"
+probe = [
+  {module = "sass-isa/tools/ctrl_layout.py"},
+  {symbol = "CTRL_FIELDS", of = "sass-isa/tools/ctrl_layout.py"},
+  {symbol = "SCHED_MASK", of = "sass-isa/tools/ctrl_layout.py"},
+  {symbol = "CTRL_MASK", of = "sass-isa/tools/ctrl_layout.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`timing/law.json` (`sass-isa/timing_law@1`) + `timing/resolve.py` (`resolve(arch, mnemonic, text=None)` -> field objects `{value, unit, status, source, note}` for pipe, units, mode, busy, cadence, slots, peak, raw_same, raw_cross, raw_far + far, raw_d0 / raw_d1 (MMA row-halves), raw_acc, pred_data / pred_guard, bar_release, release, read_release; `pred_result(arch, mnemonic)`, `upred_result(arch, mnemonic)`, `guard_read(arch, consumer, producer)` (a guard reader's predicate operand), `law_from_bytes(raw)` (a law object every `path=` takes: answers from exactly those bytes) / `forget(path)` / `CACHE_MAX`, `mma_in(arch, mnemonic)` (a warp MMA's raw_in per source register), `load_level(arch, mnemonic, level, lines=None)` / `load_busy(arch, mnemonic, level, lines=None)` / `load_bypasses_l1(arch, mnemonic)` / `load_lines0(mnemonic)` (a global load's release and LSU occupancy by memory level: L1 / L2 / DRAM, per 128 B lines), `producer_status(section, root, mods)`, `pair_readiness(arch, prod_text, cons_text, reg, prod_marks, cons_marks)` (the per-pair tables: forward.lsu_pairs / half_pairs / class_b_pairs / to_dmma), `operand_roles` / `src_roles` / `dest_offset` (census operand positions), `entry(arch)`, `archs()`, `law_digest()` (the law file's digest, NVIDIA's contract objects included: what shows or serves the whole law keys on it) / `timing_digest()` (the digest of law.json without those contract objects, which `timing/contract.py --write` rewrites on a floor-table re-pin: the identity a record of timing answers made in another process carries, the position census and `law_class_floors`), `identical_inputs(arch)` (the files an arch's answers read beyond the law and its catalog, with their identities: a cache key), `rule_for(entry, mnemonic)`, `MMA_ROOTS`, `catalog(arch)` / `catalog_entry(cat, mnemonic)` (the pipe catalog `schemas/<arch>/pipes.json` and its per-form lookup: the longest dotted key, else the root))"
+kind = "curated artifact + module (stdlib only)"
+consumers = "the ISA atlas (`tools/isa_atlas.py`), KernelScope's pipeline view and SASS pipe column (`pipemodel.py`) and bank model (`bankmodel.py`, issue floors), kernelbox `kbox sass lookup` / `analyze` / `cost` (`sassedit/analyze.py` `law_row`, `issue_law`: every rate, latency and the issue model; a kbox table only where the law says unknown or an unmeasured law value would lower kbox's, labelled) and `sassedit/timing_source.py` (the contract-first timing of `kbox sass lookup`, MCP `sass_lookup` / `sass_analyze`: `resolve`, `pred_result`, `guard_read`, `upred_result`, `pair_readiness`, `contract_fields`, `operand_roles`, `dest_offset`, `src_roles`, `entry`, `archs`, `catalog`, `law_digest`, `MMA_ROOTS`), and the scheduler's fixed-latency WAW law (`tools/stall/stall_laws.waw_law`: `resolve` raw_same / fixed / units / steered_class_b, `archs()`, and `entry` forward.class_b_bound / forward.same / fixed_overrides.values, loaded once through `verify_schedule.timing_module`)"
+stability = "additive; the ONE per-arch timing source: every number carries its unit and provenance, an unmeasured one is `unknown`, a ptxas minimum spacing is never a latency"
+probe = [
+  {artifact = "sass-isa/timing/law.json"},
+  {module = "sass-isa/timing/resolve.py"},
+  {symbol = "resolve", of = "sass-isa/timing/resolve.py"},
+  {symbol = "law_digest", of = "sass-isa/timing/resolve.py"},
+  {symbol = "timing_digest", of = "sass-isa/timing/resolve.py"},
+  {symbol = "pair_readiness", of = "sass-isa/timing/resolve.py"},
+  {symbol = "upred_result", of = "sass-isa/timing/resolve.py"},
+  {symbol = "guard_read", of = "sass-isa/timing/resolve.py"},
+  {symbol = "law_from_bytes", of = "sass-isa/timing/resolve.py"},
+  {symbol = "forget", of = "sass-isa/timing/resolve.py"},
+  {symbol = "mma_in", of = "sass-isa/timing/resolve.py"},
+  {symbol = "load_level", of = "sass-isa/timing/resolve.py"},
+  {symbol = "load_busy", of = "sass-isa/timing/resolve.py"},
+  {symbol = "load_bypasses_l1", of = "sass-isa/timing/resolve.py"},
+  {symbol = "catalog", of = "sass-isa/timing/resolve.py"},
+  {symbol = "catalog_entry", of = "sass-isa/timing/resolve.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`timing/contract.py` (NVIDIA's contract for a dependency spacing: `pair(arch, producer, consumer, kind=\"R\", cls=\"raw\", pos=None)` -> `{value, source, samples, samples_at_value, pair, ...}`: pos None = the STRONG value (`root_any_position` / `producer_any_position` with `strong` when >= 30 NVIDIA reads stand behind it, `exact`, `floor`; `floors` only where NVIDIA never reads the producer), pos=(pdest, crole) = the INFO value at that operand position (`position`, `spelling_pooled` / `position_blind`) from sass_sched's NVIDIA floor tiers and, at an operand position, the smallest spacing NVIDIA's words ever give the exact pair there (`timing/contract_positions.json`, producer `timing/mine_contract_positions.py`), never silicon_rules or a cap; `over` / `members` (a class minimum with its argmin); `floors(arch)` (loaded once); CLI `--write` / `--check` / `--audit` for the law's `contract` / `_contract` objects) + the resolver's `contract` / `contract_source` fields (resolve spacings, pred_result, upred_result, guard_read, mma_in, pair_readiness; `contract_of(E, path)`, `contract_fields(E, path)`)"
+kind = "module + CLI (stdlib only) + generated law objects"
+consumers = "KernelScope's pipeline view (a contract per RAW edge), the ISA atlas, the timing law builder, kernelbox `sassedit/timing_source.py` (`pair`: an exact pair's STRONG contract for `sass_analyze` and a warp MMA's lookup; `floors(arch).pos_root`, `floors(arch).positions`, `sig`, `opcode`: every STRONG edge contract of a producer, at any position and pooled per consumer root at each operand position, for a read's need, lookup's exceptions and the analyze scan window; `available()`, `paths()`, `POSITIONS`: the refusal when the floors are missing and the floors identity its memo keys on)"
+stability = "additive; a contract is NVIDIA's words only (null with a reason when they have no sample); the law's contracts are generated, `--check` keeps them so"
+probe = [
+  {module = "sass-isa/timing/contract.py"},
+  {cli = "sass-isa/timing/contract.py"},
+  {symbol = "pair", of = "sass-isa/timing/contract.py"},
+  {symbol = "floors", of = "sass-isa/timing/contract.py"},
+  {symbol = "annotate", of = "sass-isa/timing/contract.py"},
+  {artifact = "sass-isa/timing/contract_positions.json"},
+  {symbol = "contract_fields", of = "sass-isa/timing/resolve.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/reuse_ports.py` (`load(arch, root)` -> `ReusePorts`, `ports(ic)` -> `RowPorts` with `reads`, `others` and `mnemonic` (the opcode and its constant modifiers), `slot_of_bit(ic, k)`; `schema_path(arch)` and `ReusePorts(arch, schema, path)`, the map of a schema dict the caller loaded)"
+kind = "module + CLI"
+consumers = "KernelScope ktime (the port rule), KernelScope bank model (`bankmodel.py`), kerneltools `sassedit/reuse_cache.py` (from a schema whose reuse bits outside 122..125 it drops per operand)"
+stability = "additive"
+probe = [
+  {module = "sass-isa/tools/reuse_ports.py"},
+  {cli = "tools/reuse_ports.py"},
+  {symbol = "ReusePorts", of = "sass-isa/tools/reuse_ports.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/modcombo.py` (`query`, `search`, `synthesize`, `explain_unsat`; CLI `query/synth/explain/index`)"
+kind = "module + CLI"
+consumers = "viewer `/api/modcombo*`, agents"
+stability = "stable at `SEMANTICS_VERSION`"
+probe = [
+  {module = "sass-isa/tools/modcombo.py"},
+  {cli = "sass-isa/tools/modcombo.py"},
+  {symbol = "normalize", of = "sass-isa/tools/modcombo.py"},
+  {symbol = "carriers", of = "sass-isa/tools/modcombo.py"},
+  {symbol = "support_index", of = "sass-isa/tools/modcombo.py"},
+  {symbol = "solve_variant", of = "sass-isa/tools/modcombo.py"},
+  {symbol = "query", of = "sass-isa/tools/modcombo.py"},
+  {symbol = "search", of = "sass-isa/tools/modcombo.py"},
+  {symbol = "synthesize", of = "sass-isa/tools/modcombo.py"},
+  {symbol = "explain_unsat", of = "sass-isa/tools/modcombo.py"},
+  {symbol = "corpus_scan", of = "sass-isa/tools/modcombo.py"},
+  {cli = "sass-isa/tools/modcombo.py query"},
+  {cli = "sass-isa/tools/modcombo.py synth"},
+  {cli = "sass-isa/tools/modcombo.py explain"},
+  {cli = "sass-isa/tools/modcombo.py index"},
+  {cli = "sass-isa/tools/modcombo.py corpus-scan"},
+  {cli = "sass-isa/tools/modcombo.py parity-fixture"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/isa_atlas.py` (`load_inputs`, `inputs_from_dir`, `build_op`, `build_index`; CLI `--op`/`--index`) + `/api/atlas`, `/api/atlas_index`"
+kind = "module + CLI + HTTP"
+consumers = "viewer Instructions page (`viewer/atlas.js`), agents, KernelScope's atlas pane (`/api/atlas_index` with CORS: is a viewer at another origin up)"
+stability = "`atlas-op@1`/`atlas-index@1`; additive, `ENGINE_VERSION` bumps when meaning changes"
+probe = [
+  {module = "sass-isa/tools/isa_atlas.py"},
+  {cli = "sass-isa/tools/isa_atlas.py"},
+  {symbol = "load_inputs", of = "sass-isa/tools/isa_atlas.py"},
+  {symbol = "inputs_from_dir", of = "sass-isa/tools/isa_atlas.py"},
+  {symbol = "build_op", of = "sass-isa/tools/isa_atlas.py"},
+  {symbol = "build_index", of = "sass-isa/tools/isa_atlas.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/isa_atlas.py` (`resolve`, `resolve_input`; CLI `--resolve [--context] [--ic]`) + `GET /api/atlas_resolve?text=&arch=&context=listing\\|inline&ic=`"
+kind = "module + CLI + HTTP"
+consumers = "KernelScope (from the browser: a SASS row or `__sass__` line to its atlas target), the viewer's Jump to…, agents"
+stability = "`atlas-resolve@1`; fails closed (`bad_text`, `bad_context`, `bad_ic`, unknown SM: `{ok: false, stage, code, error}`; busy: 503); additive"
+probe = [
+  {symbol = "resolve", of = "sass-isa/tools/isa_atlas.py"},
+  {symbol = "resolve_input", of = "sass-isa/tools/isa_atlas.py"},
+  {cli = "sass-isa/tools/isa_atlas.py --resolve --context --ic"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/isa_atlas.py` (`resolve_lines(arch, lines, *, context, schemas_dir, deadline)`, `compact_verdict(res)`, `ResolveError`) + `tools/isa_atlas_resolve.py` (`RESOLVE_LINES_MAX`)"
+kind = "module"
+consumers = "KernelScope's `inline_sass` dry run (`atlas`: every `__sass__` row's verdict, reached through `_extern`)"
+stability = "`atlas-lines@1`: per line `{i, verdict, head?, use?, differs?, info?, also?, hyp?}` (`i` 0-based) or `{i, code, error}`; the CLI's tree, one arch kept loaded; lines past `deadline` counted in `unjudged`; raises `ResolveError` (`unknown_arch`, `bad_lines`, `bad_context`, `busy`); additive"
+probe = [
+  {symbol = "resolve_lines", of = "sass-isa/tools/isa_atlas.py"},
+  {symbol = "compact_verdict", of = "sass-isa/tools/isa_atlas.py"},
+  {symbol = "RESOLVE_LINES_MAX", of = "sass-isa/tools/isa_atlas_resolve.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`tools/isa_atlas.py` (`classify_row`, `rw_input`) + `GET /api/atlas_rw?arch=&text=`"
+kind = "module + HTTP"
+consumers = "the atlas's copy bar and the Encoding lab (`InlineCopy.format`'s `rowRw`), agents"
+stability = "`atlas-rw@1`: one row's own register reading, every register token re-spaced onto its own block and classified by the arch's sass_rw (a guess reported: `certain: false`); per operand, per register token `{tok, kind, w, r}`; `corrected` lists what the constant-index workaround narrowed (INLINE_SASS_GROUPS.md §4 rule 5, to go when sass_rw reads the index as one register); fails closed (`bad_text`, `bad_arch`, `arch_unavailable`, `no_classifier`: `{ok: false, stage, code, error}`; busy: 503); additive"
+probe = [
+  {symbol = "classify_row", of = "sass-isa/tools/isa_atlas.py"},
+  {symbol = "rw_input", of = "sass-isa/tools/isa_atlas.py"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`viewer/atlas.html?embed=1&host=<origin>[&theme=dark\\|light]` + `viewer/atlas_embed.js` (`sass-isa/atlas-embed@1`)"
+kind = "JS module + postMessage protocol (browser)"
+consumers = "KernelScope (its atlas pane frames the page)"
+stability = "`atlas-embed@1`: `v: 1` on every message; heard only from `window.parent` at `host`, answered to `host` by name; an open's `id` (the host's, 1-128 characters) comes back on its `resolved`/`error` and every `state` until the next open; a `state`'s `check`/`ready` is the viewer's verdict on its `line` (`ready: false`: not finished; `null`: not judged here, or `check.verdict: \"pending\"` with the verdict in a later state); `ready.features` lists what the page can do beyond v1 (`reset-id`: a `reset`'s `id` comes back as `reset` on every `state` once it has taken effect); additive fields"
+probe = [
+  {artifact = "sass-isa/viewer/atlas_embed.js"},
+  {artifact = "sass-isa/viewer/atlas.html"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`viewer/elapsed.js` (`KElapsed`: `wait`, `show`, `loading`, `message`, `status`, `now`, `start`, `format`, `bind`, `stop`, `subscribe`, `escape`)"
+kind = "JS module (browser, UMD)"
+consumers = "ISA Atlas frame and KernelScope (`studio/kernelscope/webui/elapsed.js` is a symlink to it)"
+stability = "new; explicit busy state, HTML labels, monotonic performance starts and one ticker per document; the embed bridge translates host starts with performance.timeOrigin"
+probe = [
+  {artifact = "sass-isa/viewer/elapsed.js"},
+  {artifact = "studio/kernelscope/webui/elapsed.js"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`viewer/tooltips.js` (`KTooltips`: `OPEN_MS`, `WARM_MS`, `NEIGHBOUR_MS`, `latch`, `enabled`, `mode`, `setMode`, `setIntent`, `hide`, `skip`, `decorate`, `byTouch`, `markOpened`, `markClosed`, `isWarm`, `fast`)"
+kind = "JS script (browser)"
+consumers = "ISA viewer pages and KernelScope (`studio/kernelscope/webui/tooltips.js` is a symlink to it)"
+stability = "one title-tip and hover-card layer for both; its names are KernelScope's (`window.KTooltips`, `#ktTip.kt-tip`, the `data-kstip` stash), and each page styles `.kt-tip` itself"
+probe = [
+  {artifact = "sass-isa/viewer/tooltips.js"},
+  {artifact = "studio/kernelscope/webui/tooltips.js"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`viewer/inline_copy.js` (`InlineCopy`: `format`, `rowText`, `hostFromLine`, `controlOf`, `spanFor`, `refusal`, `LDGSTS_GUARD`)"
+kind = "JS module (browser, UMD)"
+consumers = "ISA viewer (the atlas's copy bar, the Encoding lab), KernelScope (`studio/kernelscope/webui/inline_copy.js` is a symlink to it)"
+stability = "pure; `format` answers `{ok, line, block, text, binders, notes}` or `{ok: false, refused, code}` in KernelScope's `__sass__` grammar; scratch follows vsass's register groups (UV/UDV/UQV/UXV, V/DV/QV/XV) by physical member ranges; its widths are `pick.rowRw` (the `atlas-rw@1` answer for `rowText(doc, pick)`), else the form's reading; `code` is the grammar's where it refuses too (`control_flow`, `membar`, `barrier`, `syntax`) or the copy's own: `unfit_form` (the form's own print does not fit its slots), `too_wide` (an operand, or registers operands share, past 256 bits for a binder or a scratch group), `group_misaligned` (an operand would start on a member not aligned to its width), `unknown_operand_width` (the row's reading is a guess, unknown or for another line), `no_target`; the atlas page's own `pending` (its embed state's `inline.pending`) while a row's reading is asked; an LDGSTS's `line` and `block` lead with `LDGSTS_GUARD` (a `//` comment and ptxas's three `{S1 W- R- B-} @!PT LDS RZ, [RZ]` rows, studio/kernelscope/docs/INLINE_SASS.md §21), so its `line` is several lines"
+probe = [
+  {artifact = "sass-isa/viewer/inline_copy.js"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`viewer/vreg_names.js` (`VregNames`: `VREG_CLASSES`, `VREG_ALIASES`, `VPRED_CLASSES`, `TOKEN_START`, `VREG_ALT`, `VIRTUAL_ALT`, `GROUP_ALT`, `alt`, `spellings`, `canonicalToken`)"
+kind = "JS module (browser, UMD)"
+consumers = "ISA viewer (the atlas and `inline_copy.js`), KernelScope (`studio/kernelscope/webui/vreg_names.js` is a symlink to it)"
+stability = "pure; the browser copy of the virtual register names in kerneltools.vsass, held to the Python owner by `studio/kernelscope/tests/test_vsass_classes.py`"
+probe = [
+  {artifact = "sass-isa/viewer/vreg_names.js"},
+  {artifact = "studio/kernelscope/webui/vreg_names.js"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`regen-rs/target/fast/sass` binary (`serve` backend of sass_assemble)"
+kind = "binary"
+consumers = "`tools/sass_assemble.py`"
+stability = "`SASS_SERVE_BIN` override; no Python fallback"
+built = true
+
+[[surface]]
+section = "sass-isa"
+surface = "`regen-rs dump-cache-stats --cache <path> --json`"
+kind = "CLI/protocol"
+consumers = "other units"
+stability = "v1: one JSON line"
+probe = [
+  {cli = "regen-rs dump-cache-stats --cache <path> --json"},
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "viewer serve API (`viewer/run.sh`)"
+kind = "HTTP"
+consumers = "browsers, KernelScope"
+stability = "paths stable-ish; payloads unstable"
+probe = [
+]
+
+[[surface]]
+section = "sass-isa"
+surface = "`/api/pipeline_reference?arch=...`"
+kind = "HTTP"
+consumers = "historical-catalog queries"
+stability = "never exports retired latency numbers"
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`python -m lineinfo_split.cli` (`explain`, `serve`, `inline-sass`, `ktime`); scripts `lineinfo-split`, `kernelscope`"
+kind = "CLI"
+consumers = "humans, agents, scripts"
+stability = "stable"
+probe = [
+  {cli = "python -m lineinfo_split.cli"},
+  {cli = "python -m lineinfo_split.cli explain"},
+  {cli = "python -m lineinfo_split.cli serve"},
+  {cli = "python -m lineinfo_split.cli inline-sass"},
+  {cli = "python -m lineinfo_split.cli ktime"},
+  {cli = "lineinfo-split"},
+  {cli = "kernelscope"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`python -m lineinfo_split.inline_sass.reference_file` builds the read-only `inline_sass/reference.json` beside the module from the release's engine and scheduler tables."
+kind = "CLI"
+consumers = "`studio/cloud/_app_image.py`"
+stability = "Exits 0 after publishing the JSON for `GET /api/inline_sass_reference`."
+probe = [
+  {cli = "python -m lineinfo_split.inline_sass.reference_file"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`lineinfo-split inline-sass <src.cu> --arch <sm>`"
+kind = "CLI"
+consumers = "`kbox iterate`, agents"
+stability = "stable argv and exit codes 0/1/2"
+probe = [
+  {cli = "lineinfo-split inline-sass"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`lineinfo-split ktime <src> --kernel K --arch A --grid G --block B`"
+kind = "CLI"
+consumers = "agents, `kernelbox.ktime`"
+stability = "stable; `ktime_plan@1`, `kernelscope/ktime@1`"
+probe = [
+  {cli = "lineinfo-split ktime"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`lineinfo-split sass-trace` / `sass-trace-get`"
+kind = "CLI"
+consumers = "agents, `kernelbox.sass_trace`"
+stability = "stable; `kernelscope/sasstrace@1`"
+probe = [
+  {cli = "lineinfo-split sass-trace"},
+  {cli = "lineinfo-split sass-trace-get"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`lineinfo_split.pipeline_rows.model_path(recs, rw_rows, regs, arch, table, *, width_deltas=None, mem_cycles=None, pos_base=0)` times one ordered path with the SM Latency Model. Records carry `idx`, `ic`, `sass` and `cls`. It returns the instruction timings, spans, flags and critical path used in `latency@1`."
+kind = "Python"
+consumers = "`measured/tools/calibrate_latency.py`"
+stability = "internal calibration contract"
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`lineinfo_split.sasstrace.native_library()`: libtracedec checked against this checkout's crate and Python twins; raises `LibraryError` (defined in `sasstrace._native`) when the library cannot run, naming `make tracedec-native` for a missing or stale build, while a refused `SASSTRACE_NATIVE_LIB` override says to replace it (the loader, `sasstrace._native`, is imported only by the call)"
+kind = "module"
+consumers = "`scripts/native_libs.py`, the KernelBox images' libtracedec step (`kernelbox.modal_shared`)"
+stability = "stable"
+probe = [
+  {module = "lineinfo_split.sasstrace"},
+  {symbol = "native_library", of = "lineinfo_split.sasstrace"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "serve HTTP API (`127.0.0.1:8321`)"
+kind = "HTTP"
+consumers = "webui, KernelBox editor"
+stability = "stable core routes; additive fields"
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "catalog ops `kernel_new`, `kernel_meta`, `project_meta`, `project_delete {dry_run, expect_doc_sha256}`, `artifact_delete {expect_fingerprint}` (HTTP only; MCP agents call `kernel_delete`) and `<data>/kernel_meta.json` (`kernel-meta@1`)"
+kind = "HTTP + artifact"
+consumers = "webui, MCP agents, catalog scripts"
+stability = "additive; `studio/kernelscope/docs/CATALOG.md`"
+probe = [
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`artifact@1` JSON family"
+kind = "artifact"
+consumers = "webui, external tools"
+stability = "breaking change = `artifact@2`"
+probe = [
+  {symbol = "build_artifact", of = "lineinfo_split.pipeline"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`lineinfo_split.serve.drain` (stdlib only at import), a release's drain of the serve: `NAME` (the drain file, `<workdir>/.serve-drain` unless `KSCOPE_DRAIN_FILE`), `begin(p)` (writes `<epoch seconds> <pid>` over any file there and returns its stat; the caller drains one at a time), `unlink_if_same(p, st)`, `release_reading(status)` (how a release reads `/api/status` while it drains), `STALE_S`"
+kind = "module + protocol"
+consumers = "other units"
+stability = "additive; the file's first line and `/api/status`'s `draining`, `in_flight` and `in_flight_by` are the protocol"
+probe = [
+  {symbol = "release_reading", of = "lineinfo_split.serve.drain"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`lineinfo_split.serve.guest_sched` (stdlib only at import), a release's guests' scheduler folder, which its fast-load bake builds outside any jail and leaves read-only for the guest serve: `GUEST_ARCHES` (every arch a guest may build for), `FOLDER` (`guest_sched`, its name in a release), `ENV` (`KSCOPE_GUEST_SCHED`, the release environment's name for it), `FASTLOAD_DIR_ENV` (sass-isa's `SASS_SCHED_FASTLOAD_DIR`), `bake_archs(own)` (the arches the bake builds it for: every guest arch and the box's own) and `folder()` (the folder the guest serve takes, by its real path, only once it is read-only)"
+kind = "module"
+consumers = "other units"
+stability = "additive; the folder's name, its modes and the environment's name are the protocol"
+probe = [
+  {symbol = "bake_archs", of = "lineinfo_split.serve.guest_sched"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`lineinfo_split.first_words` (stdlib only), the words of KernelScope's first messages, which its owner edits in `studio/kernelscope/webui/first_words.md`: `read(path=PATH)` (every message by its name in code, `welcome`, `about`, `login` and `sign-in`, each its keys' words, `html` and its blocks' HTML; read again when the file changes), `PATH`, `NAME`, `MESSAGES`, `parse`, `split`, `html(text)` (paragraphs, bold, code and links, every character escaped first), `shell_tag(paths)`, `FirstWordsError`"
+kind = "module + file"
+consumers = "`studio/cloud/frontdoor.py` (`FIRST_WORDS`, read when the door starts: the login page's heading and text, and its refusal of a visitor's request in the sign-in dialog's words)"
+stability = "additive; the file's `# <heading>` sections and their keys are the contract (studio/kernelscope/docs/FIRST_WORDS.md)"
+probe = [
+  {symbol = "read", of = "lineinfo_split.first_words"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`lineinfo_split.serve.release_notice` (stdlib only at import, with `lineinfo_split.statkey`), a release's countdown on every open page: `NAME` (the notice file, `<workdir>/.release-notice`), `write(workdir, at)` (the restart's time in epoch seconds, to the ms, put in place whole over any notice there), `clear(workdir)` -> whether one stood; the serve reads the file (`file_at`) and the page counts down from `/api/activity`'s `release`"
+kind = "module + protocol"
+consumers = "other units"
+stability = "additive; the file's one line (a time in epoch seconds) and `/api/activity`'s `release: {in_s}` are the protocol"
+probe = [
+  {symbol = "write", of = "lineinfo_split.serve.release_notice"},
+]
+
+[[surface]]
+section = "studio/kernelscope"
+surface = "`kscope_capture` (`capture/`, stdlib only): `enable()`, `python -m kscope_capture run`, script `kscope-capture push`, `bundle.validate_bundle` / `make_bundle_files` (`lineinfo-split/import-bundle@1`), and `launch_schema.validate_launch` / `record_id` (`lineinfo-split/import-launch@1`)"
+kind = "module + CLI"
+consumers = "users' DSL processes (Triton, CuTe DSL, cuTile); the serve's `import_binary` and `import_launch`"
+stability = "additive; `studio/kernelscope/docs/IMPORT_BINARY.md` §3-§5, §8.2-§8.4"
+probe = [
+  {artifact = "studio/kernelscope/capture/pyproject.toml"},
+  {module = "kscope_capture"},
+  {symbol = "enable", of = "kscope_capture"},
+  {symbol = "validate_bundle", of = "kscope_capture.bundle"},
+  {symbol = "validate_launch", of = "kscope_capture.launch_schema"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kbox iterate` / `kbox batch` / `kbox mcp`"
+kind = "CLI"
+consumers = "humans, agents, MCP clients"
+stability = "stable"
+probe = [
+  {cli = "kbox iterate"},
+  {cli = "kbox batch"},
+  {cli = "kbox mcp"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kbox iterate` inline-SASS pre-step (subprocess to `lineinfo-split inline-sass`)"
+kind = "CLI (subprocess edge)"
+consumers = "`kbox iterate` users"
+stability = "stable; fails closed, never falls back to NVRTC"
+probe = [
+  {cli = "kbox iterate"},
+  {cli = "lineinfo-split inline-sass"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.ktime(target, kernel, *, arch, grid, block, args, ...)`"
+kind = "Python API"
+consumers = "agents, notebooks"
+stability = "stable adapter; raises `KtimeError`"
+built = true
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.sass_trace(...)`, `kernelbox.sass_trace_records(...)`"
+kind = "Python API"
+consumers = "agents, notebooks"
+stability = "stable adapter; raises `SassTraceError`"
+built = true
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "worker wire protocol (C worker and Python, lockstep)"
+kind = "protocol"
+consumers = "kernelbox internals"
+stability = "`WORKER_PROTOCOL_VERSION`; mismatch fails at connect"
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools/python/kerneltools/data/{latency,stall,subpipe}_table.json`"
+kind = "artifact"
+consumers = "scheduling and latency tools"
+stability = "regenerated; additive"
+probe = [
+  {artifact = "studio/kerneltools/python/kerneltools/data/latency_table.json"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.data_files.data_path(name, for_write=False)`: the path of one of the package's data files (`DATA_FILES`: the GPU catalog, the SASS timing tables, the measured and published GPU peaks); a missing file raises `DataFileMissing` naming it"
+kind = "function"
+consumers = "other units"
+stability = "the one resolver for data/*.json"
+probe = [
+  {symbol = "data_path", of = "kerneltools.data_files"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "MCP tools `run_cubin` / `run_cubin_batch`, `gpu_catalog`, `profile_cubin`"
+kind = "MCP tools"
+consumers = "KernelScope, agents"
+stability = "stable; unknown keys refused (`studio/kernelbox/docs/MCP_QUEUE.md`); additive seed form `outputs[].seed = {artifact: <handle>, elem?}` (capability `run_cubin_seed_artifact`), a staged artifact KernelScope's `put_artifact` op made, whose manifest is `rsi_core.run_cubin_schema`'s"
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "MCP `run_harness` + `kernelbox.harness_eval`"
+kind = "MCP tool + module"
+consumers = "agents"
+stability = "additive; Modal backend only"
+probe = [
+  {module = "kernelbox.harness_eval"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "MCP tools `compileiq_capabilities` / `_start` / `_status` / `_result` / `_cancel` / `_list` + `kbox compileiq` (record `kernelbox/compileiq@1`)"
+kind = "MCP tools + CLI"
+consumers = "KernelScope compiler tab (`serve/compileiq_ops.py`), agents"
+stability = "additive; the `compileiq` engine is an optional operator install, never a dependency (`studio/kernelbox/docs/COMPILEIQ.md`)"
+probe = [
+  {module = "kernelbox.compileiq"},
+  {module = "kernelbox.compileiq_cli"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`KernelSession` + `launch_plan.validate_plan` + `one_off_eval._generate_input`"
+kind = "module"
+consumers = "kernelbox internals"
+stability = "internal seam"
+built = true   # needs PyTorch, which make contract-smoke's environment leaves out
+probe = [
+  {module = "kernelbox.KernelSession"},
+  {module = "kernelbox.launch_plan.validate_plan"},
+  {module = "kernelbox.one_off_eval._generate_input"},
+  {module = "kernelbox._output_buffers._TORCH_DTYPE_TO_TYPESTR"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.quantize` + `kerneltools.seed_patterns`"
+kind = "module"
+consumers = "KernelScope input preparation"
+stability = "stable CPU parity seam"
+probe = [
+  {module = "kerneltools.quantize"},
+  {module = "kerneltools.seed_patterns"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.workflow_pool` (`prewarm`, `run_batch`) + `kerneltools.sass_workflow`"
+kind = "module"
+consumers = "KernelScope ktime starts missing workers before planning and submits batches to them"
+stability = "`KBOX_WORKFLOW_POOL=0` turns it off"
+probe = [
+  {module = "kerneltools.workflow_pool"},
+  {module = "kerneltools.sass_workflow"},
+  {symbol = "prewarm", of = "kerneltools.workflow_pool"},
+  {symbol = "run_batch", of = "kerneltools.workflow_pool"},
+  {symbol = "WorkerTimeout", of = "kerneltools.workflow_pool"},
+  {symbol = "preload_git_identity", of = "kerneltools.workflow_pool"},
+  {symbol = "run_batch_plan", of = "kerneltools.sass_workflow"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.workflow_pool.identity_key()`, `preload_git_identity()`"
+kind = "function"
+consumers = "KernelScope ktime memo key and public Git metadata preparation before personal confinement"
+stability = "additive"
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.workflow_pool.fix_server_trees(never=())`: name, once at a serve's boot, the trees whose listings the pool key's walk may keep past a helper start's batch (`rsi_core.serve_mode.server_trees`): its tool code, site directories and scheduler bundle, with `never` (the serve's data, work and people directories, a person's home) left out"
+kind = "function"
+consumers = "KernelScope's serve boot (`serve/startup.py:_fix_server_trees`, in the shared serve and in a person's backend)"
+stability = "additive"
+probe = [
+  {symbol = "fix_server_trees", of = "kerneltools.workflow_pool"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.workflow_pool.walk_server_trees(stop=None)`: list the trees fix_server_trees named once, as a helper start's key walk does and in a batch of its own, so the first helper start after a serve's boot finds their listings kept (the deploy walk); before each directory it walks and each RECORD it reads, and before the environment's paths, the scheduler bundle and its end(), it stops when `stop()` says so or another walk has begun, keeping what it read and pruning nothing; True when it listed the trees or yielded to another walk, False when `stop()` stopped it, None where no tree was fixed or no walk could be made; it never raises"
+kind = "function"
+consumers = "KernelScope's serve (`serve/startup.py:_fix_server_trees`'s thread, once `_walk_server_trees` gives it its go and the serve is idle, `_walk_when_idle`: the go at the shared serve's boot and at each answered request on one of a person's kernels, `serve/dispatch.py:_kick_tree_walk`; `stop()` says whether a dispatch runs)"
+stability = "additive"
+probe = [
+  {symbol = "walk_server_trees", of = "kerneltools.workflow_pool"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.workflow_pool.SPAWN_WAIT_S` (30 s) and `HELLO_TIMEOUT_S` (15 s): how long a client waits for a resident worker before it runs the batch in a plain process. A worker the client spawned gets `SPAWN_WAIT_S` to bind its socket, which is also how old another client's unfinished spawn must be before it counts as abandoned. A worker the client reached gets `HELLO_TIMEOUT_S` to say its hello, and a wait for a busy worker ends `HELLO_TIMEOUT_S` before the batch's deadline. An inherited worker (`spawn_fd_workers`, `KBOX_WORKFLOW_FDS`) gets their sum for its hello, or half of what is left of the budget if that is less"
+kind = "data"
+consumers = "KernelScope's `tests/test_owned_workflow_workers.py`, which lengthens `SPAWN_WAIT_S` inside an operation so that a loaded box's hello is awaited as an event"
+stability = "a test may lengthen them; their values may change, their names stay"
+probe = [
+  {symbol = "SPAWN_WAIT_S", of = "kerneltools.workflow_pool"},
+  {symbol = "HELLO_TIMEOUT_S", of = "kerneltools.workflow_pool"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.gpu_state`: the GPU-state kernel a client launches right before a timed or captured launch (`idle`: wait with the GPU almost idle, one sleeping warp; `load`: a heavy kernel on every SM, FMA, tensor and shared-memory work, no global memory), bounded by `%globaltimer` to a wall-clock duration: `state_cubin(arch)` (PTX through the phase dither's cached ptxas path), `check_request(mode, ms, *, max_ms=MAX_MS)` and `launch(mode, ms, *, max_ms=MAX_MS)` (grid, block, params after the record pointer; `max_ms` lifts the bound for a dev deploy's phased idle), `decode_record(words)` (achieved ms, CTAs, the SM clock over its first and last window), `STATE_KERNEL`, `MODES`, `RECORD_WORDS`, `RECORD_MAGIC`, `MIN_MS`, `MAX_MS`, `GpuStateError`"
+kind = "module"
+consumers = "KernelScope ktime `gpu_state` (`lineinfo_split/ktime/gpu_state.py`, docs/KTIME_PLAN.md D12); KernelBox's phased idle step (`_session_phased`, with `max_ms` from a dev deploy's caps)"
+stability = "new; the record layout is versioned by `RECORD_MAGIC`"
+probe = [
+  {module = "kerneltools.gpu_state"},
+  {symbol = "state_cubin", of = "kerneltools.gpu_state"},
+  {symbol = "launch", of = "kerneltools.gpu_state"},
+  {symbol = "decode_record", of = "kerneltools.gpu_state"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.gpu_catalog` (`gpu_num_sms`, `gpu_type_to_sm_arch`, `catalog_gpu_types`, `device_facts`, `load_catalog`, `result_gpu_name`, `idle_tail_cost`, `IDLE_STOP_NOTE`, `OLD_GPU_LABELS`) + `launch_plan.GRID_SYMBOLS` / `WORKER_MAX_BUFFERS` / `WORKER_MAX_STEP_PARAMS` / `WORKER_MAX_KERNEL_PARAMS`"
+kind = "module/data"
+consumers = "KernelScope grid sizing and a cold serve's arch for a named GPU, ktime (ktime-report's speed vs the board's DRAM roof), the import run gate's worker cap (a test pins `sasspatch.WORKER_STEP_PARAMS` to it), the hosted studio's GPU release (`catalog_gpu_types`), the multiwarp and e2e probes' SM counts (`load_catalog`), the GPU idle window's cost line of `lineinfo-split --keep-warm-s` (`idle_tail_cost`, `IDLE_STOP_NOTE`; `lineinfo_split/keep_warm.py`), the old GPU label map (`OLD_GPU_LABELS`: KernelScope's lookup tolerance `kbox_shapes.py:listed_label`, the page's generated `resultgpu.js`, the studio installer's `check_gpu`)"
+stability = "stable; additive"
+probe = [
+  {module = "kerneltools.gpu_catalog"},
+  {symbol = "gpu_num_sms", of = "kerneltools.gpu_catalog"},
+  {symbol = "gpu_type_to_sm_arch", of = "kerneltools.gpu_catalog"},
+  {symbol = "catalog_gpu_types", of = "kerneltools.gpu_catalog"},
+  {symbol = "device_facts", of = "kerneltools.gpu_catalog"},
+  {symbol = "load_catalog", of = "kerneltools.gpu_catalog"},
+  {symbol = "result_gpu_name", of = "kerneltools.gpu_catalog"},
+  {symbol = "idle_tail_cost", of = "kerneltools.gpu_catalog"},
+  {symbol = "IDLE_STOP_NOTE", of = "kerneltools.gpu_catalog"},
+  {symbol = "OLD_GPU_LABELS", of = "kerneltools.gpu_catalog"},
+  {module = "kernelbox.launch_plan.GRID_SYMBOLS"},
+  {module = "kernelbox.launch_plan.WORKER_MAX_BUFFERS"},
+  {module = "kernelbox.launch_plan.WORKER_MAX_STEP_PARAMS"},
+  {module = "kernelbox.launch_plan.WORKER_MAX_KERNEL_PARAMS"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.pageside`: `PAGE_BYTES`, `table_len`, `side_of`, `PageSideRefused`, `check_run_outputs`, `check_profile_buffers`, `build_probe_payload`, `classify_payload_result`"
+kind = "module"
+consumers = "KernelScope's page_side wire test (`tests/test_page_side_wire.py`); `studio/kernelbox/tools/page_side_check.py`"
+stability = "stable; additive"
+probe = [
+  {module = "kernelbox.pageside"},
+  {symbol = "table_len", of = "kernelbox.pageside"},
+  {symbol = "check_run_outputs", of = "kernelbox.pageside"},
+  {symbol = "check_profile_buffers", of = "kernelbox.pageside"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.gpu_boot`: `class_handle(posture, gpu_type)` (the Modal class handle the router dispatches a run of `posture`, `trusted` or `untrusted`, on `gpu_type` with, outside a scheduled task), `cancel(call, *, single_use)` (the router's cancel of a GPU call it spawned -> whether Modal took it; never raises), `deploy_setting(environ=None)` (whether a deploy's environment turns the GPU app's memory snapshots on, judged as the GPU app judges it), three functions that hand on to KernelBox's own code when they are called; and `SNAPSHOT_ENV`, that setting's name, KernelBox's own constant re-exported when the module is imported"
+kind = "module"
+consumers = "other units"
+stability = "new"
+probe = [
+  {module = "kernelbox.gpu_boot"},
+  {symbol = "class_handle", of = "kernelbox.gpu_boot"},
+  {symbol = "cancel", of = "kernelbox.gpu_boot"},
+  {symbol = "deploy_setting", of = "kernelbox.gpu_boot"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.one_off_run.EVAL_TIMEOUT_MAX_S`: the per-launch watchdog cap; the MCP refuses a run item above it"
+kind = "data"
+consumers = "KernelScope run items (`mcp_exec.cap_eval_timeout`)"
+stability = "stable"
+probe = [
+  {symbol = "EVAL_TIMEOUT_MAX_S", of = "kernelbox.one_off_run"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.sassedit` public API: `run(argv)` -> `VerbResult` (reports, facts, refusal kind), `availability()`, `linked_functions` / `resolve_linked_function` (a linked cubin's functions and their layout, KernelScope), `warm`, `reschedule_cubin(..., regcount=None, effort=None, categories=None)`, `disasm_text`, `gated_write` and `oracle_gate_bytes(data)` operate on cubins. The register budget is per thread. Choose fast, balanced or thorough for general scheduling, or obvious for [local changes](perf/SASS_OPTIMIZER.md) by category. `textedit_cubin(..., force_words=True)` applies an unverified fixed-size trial and returns the exact bytes and findings. The optional `force_guard(sha256, oracle_error_or_none)` callback can decline before the trial is recorded. An ordinary apply reports whether the draft preserved all slots and labels in `fixed_layout`. Its `ValueError` can carry `force_words_available` to offer a trial after a refusal. `row_evidence_pending(engine=None)` and `bake_row_evidence()` -> bool (the fleet's row evidence `row_rw` reads: whether a cold `row_rw` would bake it now, False on any error, and that bake for the installed bundle, which waits for it, raises nothing and answers whether the evidence is ready afterwards) and `prewarm_skips_cold_row_rw()` (the scheduler prewarm of the process that calls it, and of no fork of it, reads no rows while that bake is pending: a KernelScope warm parent, whose front bakes it) and `read_skipped_rows()` (the rows that prewarm skipped, read on the caller's thread once no bake is pending and never before, so it starts no bake and no thread; the warm parent calls it before each fork, so its workers inherit the reader); `verdict_root()` and `legacy_dump_replay_roots()` resolve existing source-cache roots for offline retirement without creating them"
+kind = "module"
+consumers = "kernelscope `_extern.py`, `inline_sass/patch.py`, `nvtools.py`, `serve/verdict.py`, `serve/textedit.py`, `serve/textedit_vsass.py`, `serve/kbox_resched.py` (each allowlisted in `tests/test_no_bypass.py`); the MCP `sass_*` tools"
+stability = "stable; other units import `kerneltools.sassedit` and its public names only"
+probe = [
+  {module = "kerneltools.sassedit"},
+  {symbol = "run", of = "kerneltools.sassedit"},
+  {symbol = "VerbResult", of = "kerneltools.sassedit"},
+  {symbol = "textedit_cubin", of = "kerneltools.sassedit"},
+  {symbol = "oracle_gate_bytes", of = "kerneltools.sassedit"},
+  {symbol = "availability", of = "kerneltools.sassedit"},
+  {symbol = "verdict_root", of = "kerneltools.sassedit"},
+  {symbol = "legacy_dump_replay_roots", of = "kerneltools.sassedit"},
+  {symbol = "prewarm_skips_cold_row_rw", of = "kerneltools.sassedit"},
+  {symbol = "read_skipped_rows", of = "kerneltools.sassedit"},
+  {symbol = "row_evidence_pending", of = "kerneltools.sassedit"},
+  {symbol = "bake_row_evidence", of = "kerneltools.sassedit"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.ref_kernels` — the CUDA reference registry: `registry` (`OPS`, the per-op surface of `kbox batch --registry`), `registry_dsl` (the entry builders) and `registry_f64` (`OPS_F64`)"
+kind = "module"
+consumers = "kbox batch/MCP, `kernelbox.registry_ref`, sass_pipeline, torchgraph's registry tests"
+stability = "stable; `torch_graph.cuda_ref_kernels` is a permanent alias"
+built = true   # needs PyTorch, which make contract-smoke's environment leaves out
+probe = [
+  {module = "kernelbox.ref_kernels"},
+  {module = "kernelbox.ref_kernels.registry"},
+  {module = "kernelbox.ref_kernels.registry_dsl"},
+  {module = "kernelbox.ref_kernels.registry_f64"},
+  {module = "torchgraph/torch_graph/cuda_ref_kernels"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.registry_ref` (`from_registry`, `list_registry_ops`; `python -m kernelbox.registry_ref OP | --list`): numscope's report of a reference-registry op against its own aten reference, on CPU"
+kind = "module + CLI"
+consumers = "humans, agents, the numscope gallery (ex `numscope.from_registry` / `numscope registry`: numscope never imports KernelBox)"
+stability = "stable"
+probe = [
+  {symbol = "from_registry", of = "kernelbox.registry_ref"},
+  {symbol = "list_registry_ops", of = "kernelbox.registry_ref"},
+  {cli = "python -m kernelbox.registry_ref"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.authoring` (`author_case`, `author_suite`) + the authored-case H5 format"
+kind = "module + format"
+consumers = "authoring examples"
+stability = "stable; `studio/kernelbox/docs/AUTHORING.md`"
+built = true   # needs PyTorch, which make contract-smoke's environment leaves out
+probe = [
+  {module = "kernelbox.authoring"},
+  {symbol = "author_case", of = "kernelbox.authoring"},
+  {symbol = "author_suite", of = "kernelbox.authoring"},
+  {symbol = "input_spec", of = "kernelbox.authoring"},
+  {symbol = "case", of = "kernelbox.authoring"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`python -m kernelbox.report` (`kernelbox.report.report_html`)"
+kind = "CLI + module"
+consumers = "humans, agents"
+stability = "additive"
+probe = [
+  {cli = "python -m kernelbox.report"},
+  {module = "kernelbox.report.report_html"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kbox sass <verb>` = `python -m kernelbox.sass_workflow` (one argparse, verbs: `PUBLIC_COMMANDS`, the 9 workflow and 14 cubin-edit verbs; formats `qrc-sass-jsonl-v4`, `qrc-sass-recipe-v1`, `kbox-sass-workflow-batch-v1`, `kbox-timing@1` (`lookup`'s `timing`: studio/kernelbox/docs/design/TIMING_SOURCE.md); apply-project lines `oracle-gate@1`, `sched-nop-pads@1`)"
+kind = "CLI"
+consumers = "agents, humans"
+stability = "stable verbs"
+probe = [
+  {cli = "python -m kernelbox.sass_workflow"},
+  {cli = "python -m kernelbox.sass_workflow locate"},
+  {cli = "python -m kernelbox.sass_workflow schema-check"},
+  {cli = "python -m kernelbox.sass_workflow dump"},
+  {cli = "python -m kernelbox.sass_workflow status"},
+  {cli = "python -m kernelbox.sass_workflow edit"},
+  {cli = "python -m kernelbox.sass_workflow apply-project"},
+  {cli = "python -m kernelbox.sass_workflow export-cubins"},
+  {cli = "python -m kernelbox.sass_workflow import-cubins"},
+  {cli = "python -m kernelbox.sass_workflow batch"},
+  {symbol = "SCHEMA", of = "kerneltools.sassedit.timing_source"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kbox run` (`python -m kernelbox.remote_run`), `kbox sass ab --remote` and `kbox doctor [--agent]` (`python -m kernelbox.doctor`): run and A/B cubins across the KernelBox MCP boundary from a host with no GPU (`--boundary`, background priority by default); launch = `--buf/--args` or the run_cubin@1 args_spec (`--args @file`); `kbox run --emit-request FILE` writes the whole request (a KernelScope TOML plan converted, with `--plan-file`) as the KernelBox MCP's submit_cubin_batch takes it"
+kind = "CLI"
+consumers = "agents, humans"
+stability = "additive; run and ab: exit 0 ok, 1 output mismatch (timings withheld), 2 refused or failed; doctor: exit 0 no check failed, 1 a check failed"
+probe = [
+  {cli = "python -m kernelbox.remote_run --boundary --args --expect --bench --json --emit-request"},
+  {cli = "python -m kernelbox.sass_workflow ab --remote --boundary --benchtime"},
+  {cli = "python -m kernelbox.doctor --agent --boundary"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kbox climb` (`python -m kernelbox.climb`): the hill-climb harness. `init` copies a task directory (a KernelScope plan with a `[task]` table in `task.toml`, plus `baseline.cu` and `ref.py`; a retired v1 task refuses and names the commit whose `kbox climb convert` converts it) and makes its checked, timed baseline the incumbent; `try` runs a candidate through the build, schedule (an unverified inline-SASS schedule or a bare `.cubin` refuses before the GPU unless `--allow-unverified`, which marks it UNVERIFIED), signature, correctness (hidden input variants), poison, determinism and paired-timing gates and keeps it only when it is faster; `status`, `log`, `best`, `show`, `why`, `variants`; journal `kbox-climb-record@1` (JSONL, append-only)"
+kind = "CLI"
+consumers = "agents"
+stability = "additive; try: exit 0 accepted, 1 correct but not faster, 2 refused by a gate, 3 could not run (studio/kernelbox/docs/CLIMB.md)"
+probe = [
+  {cli = "python -m kernelbox.climb try --note --grid --block --smem --nvcc-flag --reveal --again --allow-unverified --json --boundary"},
+  {cli = "python -m kernelbox.climb init --workdir --force --allow-unverified"},
+  {cli = "python -m kernelbox.climb why --candidate --shape --ncu --allow-unverified"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "The verdict store (`kerneltools.sassedit` `cubin_verdict`, `verdict_header`, `verdict_line`, `verdict_explain`, `record_compiled`, `record_write`, `record_why`, `record_stress`, `contract_audit`, `write_cubin`): one sha256 lookup says whether cubin bytes are `verified` (a ptxas compile, or KernelBox apply-project's exact_safe pass from verified words with a clean or n/a contract audit, under the current verifier identity), `below_contract` or `unverified` (no record), and one not verified says `why` and `next` in plain words (`verdict_explain`; a writer's `record_why` reason, which explains the kinds it names); `relaxed(reason)` marks a context nothing is recorded verified in; provenance and stress evidence are information. Root `$KBOX_VERDICT_STORE`, else `$XDG_CACHE_HOME/cudaexplorer/verdicts`; JSON records `verified/`, `vkernel/`, `written/`, `wkernel/`, `stress/`, `audit/`, `why/` `<sha[:2]>/<sha>.json`, `version: 1`. An integrity aid, not an authorization boundary. KernelScope's cubin replies carry it: header `X-KernelScope-Verdict`, JSON/MCP `verdict`"
+kind = "module + data"
+consumers = "KernelScope's compile, inline SASS, serve and MCP; `kbox climb`; `kernelbox.stress`"
+stability = "additive; an unreadable or unknown-version record reads unverified"
+probe = [
+  {symbol = "cubin_verdict", of = "kerneltools.sassedit"},
+  {symbol = "record_compiled", of = "kerneltools.sassedit"},
+  {symbol = "record_write", of = "kerneltools.sassedit"},
+  {symbol = "contract_audit", of = "kerneltools.sassedit"},
+  {symbol = "relaxed", of = "kerneltools.sassedit"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.mcp.settings`, KernelBox's settings table, read outside KernelBox: `FIELDS` (a tuple of `Field` rows, each with `.env`, the environment variables it reads as a tuple of names, and `.parse(raw, name)`, which returns the value or raises ValueError for a value KernelBox refuses at start), `FIELDS_BY_NAME` (the same rows by name, each with its `.default`), `env_value(name, env=None)` (a setting's value as KernelBox's MCP server reads it) and `modal_image_env(catalog_types=None, env=None)` (the settings a Modal image carries)"
+kind = "module"
+consumers = "`studio/cloud/bootstrap.py` (`wake_gpu`: the installer's wake step reads KernelBox's default GPU with `env_value('modal_gpu')`, as its MCP server does)"
+stability = "additive; each field's `.env` names and `.parse(raw, name)` raising ValueError for a refused value are the contract, so renaming a person-limit variable or changing what its parser refuses changes the supervisor's check; `env_value('modal_gpu', env)` keeps returning the GPU KernelBox's server would use"
+probe = [
+  {symbol = "FIELDS", of = "kernelbox.mcp.settings"},
+  {symbol = "FIELDS_BY_NAME", of = "kernelbox.mcp.settings"},
+  {symbol = "env_value", of = "kernelbox.mcp.settings"},
+  {symbol = "modal_image_env", of = "kernelbox.mcp.settings"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.phase_dither`: the timer phase dither, which times one launch per event pair below the GPU's completion tick (`dither_item`, `reference_item`, `dither_step`, `dither_cubin`, `why_not`, `cubin_sm`), and its estimator (`per_launch`, `dithered_block`, `restamp_headline`, `charge_tail`, `own_side`, `own_launches_verdict`)"
+kind = "module"
+consumers = "KernelScope's serve dithers every timed item it dispatches (`lineinfo_split/bench_dither.py`) and judges a Compare's sides on every launch when one side's slow launches are its own (`serve/timing_verdict.py`), and `kbox run --bench`, `kbox sass ab --remote` and `kbox climb` through `kernelbox.phase_dither`, the same module"
+stability = "the item rewriting and estimator kbox times with; additive"
+probe = [
+  {module = "kerneltools.phase_dither"},
+  {symbol = "dither_step", of = "kerneltools.phase_dither"},
+  {symbol = "reference_item", of = "kerneltools.phase_dither"},
+  {symbol = "dither_cubin", of = "kerneltools.phase_dither"},
+  {symbol = "dithered_block", of = "kerneltools.phase_dither"},
+  {symbol = "per_launch", of = "kerneltools.phase_dither"},
+  {symbol = "restamp_headline", of = "kerneltools.phase_dither"},
+  {symbol = "charge_tail", of = "kerneltools.phase_dither"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.ab_verdict`: `paired_verdict`, `timer_summary`, `gpu_facts` and `pool_rounds`, the A/B noise verdict and the facts it reads (the `kernelbox.remote_run` names of the same objects are below, under studio/kernelbox)"
+kind = "module"
+consumers = "KernelScope's compare noise verdict (`serve/timing_verdict.py`), so a change KernelScope calls faster is one kbox calls faster"
+stability = "the same functions KernelBox judges with (`kernelbox.remote_run` re-exports them); additive"
+probe = [
+  {module = "kerneltools.ab_verdict"},
+  {symbol = "paired_verdict", of = "kerneltools.ab_verdict"},
+  {symbol = "timer_summary", of = "kerneltools.ab_verdict"},
+  {symbol = "gpu_facts", of = "kerneltools.ab_verdict"},
+  {symbol = "pool_rounds", of = "kerneltools.ab_verdict"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.run_echoes`: `check_echoes(result, item, meta)` checks that a `run_cubin@1` result answers the request. It validates the output sizes, digests and seeds. A repeat must cover the requested outputs and reference even if timings were withheld. A missing or inconsistent answer raises `RemoteRunError` at stage `echo`. The module also exports `bench_key_echo_refusal(requested, benchmark)` for the keys only an echo shows (`verify_last_launch` and `readback_last_launch`, each naming the block's last timed launch), and the NumPy-free seed vocabulary (`PATTERNS`, `LEGACY_PATTERNS`, `AWQ_PATTERNS`, `QUANT_PATTERNS`, `TUNING_KEYS`, `TUNING_VALUES`, `ELEM_BYTES`, `LONG_ELEM_SPELLINGS`, `check_elem`) read by the MCP router at submit time"
+kind = "module"
+consumers = "KernelScope's program plans (`serve/program_ops.py`), which judge each item's result by it, and its run results (`mcp_result.py`), which judge those benchmark echoes by the same rule; KernelBox's MCP validator and capabilities (`_run_buffers`, `mcp/tools/meta.py`)"
+stability = "the same check KernelBox's client applies (`kernelbox.remote_run` and `kerneltools.seed_patterns` re-export them); additive"
+probe = [
+  {module = "kerneltools.run_echoes"},
+  {symbol = "check_echoes", of = "kerneltools.run_echoes"},
+  {symbol = "RemoteRunError", of = "kerneltools.run_echoes"},
+  {symbol = "bench_key_echo_refusal", of = "kerneltools.run_echoes"},
+  {symbol = "PATTERNS", of = "kerneltools.run_echoes"},
+  {symbol = "check_elem", of = "kerneltools.run_echoes"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.launch_limits`: `GRID_SYMBOLS`, `WORKER_MAX_BUFFERS`, `WORKER_MAX_STEP_PARAMS`, `WORKER_MAX_KERNEL_PARAMS`, `MAX_GPUS` and `resolve_gpu_count`, the worker's launch limits and shared device selection rules (stdlib only; `kernelbox.launch_plan` re-exports the launch limits)"
+kind = "module"
+consumers = "KernelScope's per-launch buffer cap before a plan is sent (`mcp_exec.py`); `kernelbox.launch_plan`"
+stability = "stable; the values follow the worker (`studio/kernelbox/tools/kbox_protocol.h`)"
+probe = [
+  {module = "kerneltools.launch_limits"},
+  {symbol = "WORKER_MAX_BUFFERS", of = "kerneltools.launch_limits"},
+  {symbol = "GRID_SYMBOLS", of = "kerneltools.launch_limits"},
+  {symbol = "resolve_gpu_count", of = "kerneltools.launch_limits"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.vsass`, `kerneltools.vsass_expand`, `kerneltools.vsass_precise`, `kerneltools.vsass_widths`, `kerneltools.vsass_rw` and `kerneltools.vsass_edit`: virtual registers in SASS text (studio/kernelscope/docs/VSASS.md): the syntax and the pool allocator (`vsass.allocate`, `VsassError`, `VREG_CLASSES`, `has_vsass_syntax`), the directives (`vsass_expand.expand`), placement by regflow liveness (`vsass_precise.allocate_precise`, `PreciseFallback`), operand widths (`vsass_widths.width_fn`, and `schema_stamp`, the stamp of the schema file they read, which inline SASS's bind reuse keys on), the R/W tier loader and its lock (`vsass_rw.load_tiers`, `LOCK`, `TIERS`), a private owner of one arch's tiers that a reader classifies through without either and drops after (`vsass_rw.owner`, with the tables it loads, `vsass_rw.sources`; the inline SASS reference's UTC widths), and the edit ladder (`vsass_edit.preprocess`, `check_options`, `stamp_regcount`, `sass_rw_parsers`, `cuobjdump_regcount`)"
+kind = "module"
+consumers = "KernelScope's SASS editor (`serve/textedit.py`, `serve/textedit_vsass.py`), inline SASS (`inline_sass/regflow_edge.py`; `vsass.py`, `vsass_expand.py`, `vsass_precise.py` and `inline_sass/widths.py` are aliases of the library modules); kbox `sass text-edit` and the KernelBox MCP `sass_textedit` (`kerneltools.sassedit.textedit`, `service.textedit`)"
+stability = "one implementation for both apps: the same edit on the same cubin gives the same allocation, refusals and bytes in KernelScope and kbox; additive"
+probe = [
+  {module = "kerneltools.vsass"},
+  {symbol = "allocate", of = "kerneltools.vsass"},
+  {symbol = "expand", of = "kerneltools.vsass_expand"},
+  {symbol = "allocate_precise", of = "kerneltools.vsass_precise"},
+  {symbol = "width_fn", of = "kerneltools.vsass_widths"},
+  {symbol = "load_tiers", of = "kerneltools.vsass_rw"},
+  {symbol = "preprocess", of = "kerneltools.vsass_edit"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.guides`: the agent guides both MCP servers serve as help topics: `GUIDES` (each guide's name and its one-line summary), `text(name)` (the served text, without the maintainer notes; `KeyError` names the guides), `served(raw)` (a guide's source as served) and `GUIDES_DIR`"
+kind = "module"
+consumers = "KernelScope's `help {topic}` (`serve/mcp_help.py`); KernelBox's `kbox_help(topic)` (`kernelbox.mcp.help`)"
+stability = "additive; the guides' text changes freely"
+probe = [
+  {module = "kerneltools.guides"},
+  {symbol = "text", of = "kerneltools.guides"},
+  {symbol = "GUIDES", of = "kerneltools.guides"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.nvrtc_compile`: `compile_warm(src, filename, opts, *, cancel=None, timeout=None)` (one NVRTC compile in the library's warm fork server, which it starts on first use: each compile runs in its own forked child that Landlocks itself to read no file, so the source may include nothing), `server(archs)` (that server's socket, started if none answers), `identity(archs)` (the server's code identity and NVRTC library, for a build memo's key), `compile_here(src, filename, opts)` (one compile in this process, for a caller that is already a single-use jail), `compile_in_process` (the one NVRTC call sequence, which KernelBox's `nvrtc` and the include jail share), and for a caller that confines itself, `private_link(dir)`, `link_path(dir)` and `SOCKET_DIR_ENV` (the server's socket, or its lock and ready line, kept in the caller's own directory, reached through a short link) and `start_ahead(archs)` (that server started before the confinement, answering on a socket pair channel that the caller and its later forks keep, for a caller that may not make a Unix socket); with `kerneltools.cuda_toolchain.nvrtc_identity()` (the NVRTC library this process calls, by content, which names an in-process compiler in a build memo's key); CPU-only, no GPU"
+kind = "module"
+consumers = "KernelScope's NVRTC build path (`nvrtc_path.py`, a build's compiler choice auto or nvrtc) and a person's backend (`serve/personal_backend.py`); KernelBox's `nvrtc` (`compile_in_process`)"
+stability = "additive; the server's wire is private to this module"
+probe = [
+  {module = "kerneltools.nvrtc_compile"},
+  {symbol = "compile_warm", of = "kerneltools.nvrtc_compile"},
+  {symbol = "identity", of = "kerneltools.nvrtc_compile"},
+  {symbol = "compile_in_process", of = "kerneltools.nvrtc_compile"},
+  {symbol = "private_link", of = "kerneltools.nvrtc_compile"},
+  {symbol = "start_ahead", of = "kerneltools.nvrtc_compile"},
+  {symbol = "nvrtc_identity", of = "kerneltools.cuda_toolchain"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.regflow_emit`: the register-flow emit and its CLI (`python -m kerneltools.regflow_emit dual-path --out DIR`), which drive the SASS editor for sass-isa's regflow checks; `measured/tools/regflow_parity.py` runs the parity gate on it"
+kind = "module + CLI"
+consumers = "`measured/tools/regflow_parity.py`, maintainers"
+stability = "additive"
+probe = [
+  {module = "kerneltools.regflow_emit"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.smside_probe`: `build_direct_payload()` (the run item whose one output KernelBox fills with the measured SM-to-die-side map, the `FILL` = `sm_side` seed), `classify_direct(res)` (that result checked against its `sm_side` block and cut to the device's SM count, or `SmSideRefused`), `classify_latencies(lat0, lat1, num_sms, min_margin=0.15)` (per-SM chase cycles to the two sides as the map, or a refusal), `SmSideRefused` (`code` is `ONE_SIDE`, `NO_LOCALITY_API` or None), `MAP_BYTES`, `MAX_SMS`, and the chase kernel's `KERNEL_SRC` and constants (`CHAIN_BYTES`, `CHASE_HOPS`, `BLOCKS_PER_SM`, `LCG_A`, `LCG_C`, `INIT_GRID`, `INIT_BLOCK`, `PROBE_BLOCK`); pure, touches no GPU"
+kind = "module"
+consumers = "KernelScope's SM side map (`serve/smside_ops.py`: `build_direct_payload`, `classify_direct`), which sends the item over the KernelBox MCP boundary; KernelBox's own measurement (`kernelbox.smside`, `_sm_side_run.py`, `locality.py`)"
+stability = "additive"
+probe = [
+  {module = "kerneltools.smside_probe"},
+  {symbol = "build_direct_payload", of = "kerneltools.smside_probe"},
+  {symbol = "classify_direct", of = "kerneltools.smside_probe"},
+  {symbol = "classify_latencies", of = "kerneltools.smside_probe"},
+  {symbol = "SmSideRefused", of = "kerneltools.smside_probe"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.phased`: phased timing's one definition (docs/design/PHASED_TIMING.md): `SCHEMA` (`kbox-phased@1`), `REQUEST_KEY` (`phased`) and `CAPABILITY` (`run_cubin_phased_timing`); the settings (`KEYS`, `KEY_NAMES`, `DEFAULTS`, `PHASE_KEYS`, `LIMITS`) and the benchmark keys a phased item refuses (`REFUSED`, `L2_STARTS`); `MAX_PHASE_MS` (`max_phase_ms`, the limit name of an owner's cap on every phase, which gives the keys of `NO_PHASE_UNDER_CAP`, `pre_ms` and `post_ms`, a max and default of 0, lowers every other key's max and default to the cap, and which the export's limits then carry) and its floor `MAX_PHASE_FLOOR_MS`; `schema(limits=None)` (the export a server advertises), `validate(value, *, spec=None, label)` and `check_bench(bench, *, spec=None, label)` (the one check both apps' bench validators call), raising `PhasedError`; `subject(settings)` (the comparability key, built from the settings a server echoed; incomplete settings are refused, never filled from local defaults); `compact(block)` (a result block's compact summary, marked `{COMPACT_KEY: SCHEMA}`, which `decode` refuses) and `is_compact(block)`; `QUIET_REASONS` (the NVML clocks-event reasons that do not slow the clocks, which KernelBox's power sampler and KernelScope's power summaries keep apart from throttle); and the decoders `decode(block)` (the `benchmark.phased` result), `decode_raw(block)` (`bench_power_raw@1` and `@2`) and `decode_artifact_item(doc, item)` (one item of a `bench_power_raw` artifact); stdlib and `kerneltools.gpu_state` only"
+kind = "module"
+consumers = "KernelBox's benchmark check (`_run_bench_spec.normalize_run_benchmark` against `phased_spec`, the schema the server enforces), its capability (`mcp/tools/meta.py`), its phased sequence (`_session_phased`), its batch check (`mcp/validate.py:_phased_batch_gate`), its power sampler (`power_sampler.decode_raw`, and `QUIET_REASONS` for its throttle list), `kbox run --phased` and `--power-raw`; KernelScope's bench check (`plan_eval.bench_wire` and `resolve_phased_timing`), run dispatch (`mcp_exec.py`, which refuses phased timing unless the server advertises it, judged by the bounds it advertises), `mcp_bench.py` (`abba_plan` and the over-long phased Compare refusal, `phased_compare_too_long`), its timing verdicts (`serve/timing_verdict.py`: the subject, the launch key, the compact summaries and `power_summary`'s quiet reasons), its run payload store (`serve/power_store.py`) and `/api/status`'s `phased_timing` block (`serve/status.py`)"
+stability = "new; the settings and the result block are versioned by `SCHEMA`, a raw series by its body's kind"
+probe = [
+  {module = "kerneltools.phased"},
+  {symbol = "schema", of = "kerneltools.phased"},
+  {symbol = "validate", of = "kerneltools.phased"},
+  {symbol = "check_bench", of = "kerneltools.phased"},
+  {symbol = "decode", of = "kerneltools.phased"},
+  {symbol = "decode_raw", of = "kerneltools.phased"},
+  {symbol = "decode_artifact_item", of = "kerneltools.phased"},
+  {symbol = "subject", of = "kerneltools.phased"},
+  {symbol = "compact", of = "kerneltools.phased"},
+  {symbol = "is_compact", of = "kerneltools.phased"},
+  {symbol = "QUIET_REASONS", of = "kerneltools.phased"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.phased_stats`: phased timing's interval statistics (docs/design/PHASED_TIMING.md §7.3 to §7.5, §8.1, §13.5), pure functions of their arguments: the value objects `point_value` and `integrated_value` (`BASES`); `SensorModel`; the raw series `Series` and `series_from_raw(body)` (a `bench_power_raw@2` body) with the writer's column names (`RAW_POLLED_COLUMNS`, `RAW_DRIVER_COLUMNS`, `RAW_ENERGY_COLUMNS`, `RAW_COUNTER_COLUMNS`); attribution `driver_window`, `reading_at`, `time_weighted_mean`, `reason_shares`, `counter_window`, `phase_counters` (`DRIVER_PERIOD_S`, `LOST_SPACING_S`, `LOW_COVER`); `interval_table` (`INTERVAL_COLUMNS`) and `phase_summary`; `energy_per_launch`; `interval_spread`, `settled_from`, `initial_sustained`; the settle rule `settle_check`, `baseline_from`, `power_slope` (`SETTLE`); the %globaltimer fit `fit_clock`, `map_clock` (`WIDE_BRACKET`); stdlib and `kerneltools.phased` only"
+kind = "module"
+consumers = "KernelBox's phased sequence (`_session_phased.benchmark_phased`, GPU side) and its phased power sampler (`power_sampler.PowerSampler.phased_body` writes the column names, and `PowerSampler.series` reads them back through `series_from_raw`)"
+stability = "new; it reads `bench_power_raw@2` and writes the `kbox-phased@1` interval table, both versioned"
+probe = [
+  {module = "kerneltools.phased_stats"},
+  {symbol = "series_from_raw", of = "kerneltools.phased_stats"},
+  {symbol = "interval_table", of = "kerneltools.phased_stats"},
+  {symbol = "phase_summary", of = "kerneltools.phased_stats"},
+  {symbol = "settle_check", of = "kerneltools.phased_stats"},
+  {symbol = "fit_clock", of = "kerneltools.phased_stats"},
+  {symbol = "initial_sustained", of = "kerneltools.phased_stats"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "`kerneltools.power`: the `benchmark.power` request's words (`REQUEST_KEY`, `RAW_VALUE`, `VALUES`, `CAPABILITY`, `NOT_HONOURED`, `RAW_NOT_HONOURED`) and `check_power(value, label)`; `pool_power(blocks)` (one arm's power over its rounds), `decode_power(block)` and `decode_sm_clock(value)` (one item's power block and SM clock in a fixed shape, `POWER_STATES`), `raw_handle(raw)` and `finite_number(v)`; the clock and thermal guards: `CLOCK_GUARD_FRAC`, `round_clock_mhz(block)`, `arm_clock_mhz(blocks)`, `clock_rule(rounds_a, rounds_b, *, frac)` (kbox's clock guard in neutral numbers) and `thermal_rule(rounds_a, rounds_b)` (design section 9's four checks, with `THERMAL_START_C`, `THERMAL_CLOCK_FRAC`, `THERMAL_THROTTLE_SHARE` and `SETTLE_ROUNDS_APART`); stdlib only"
+kind = "module"
+consumers = "KernelBox's power sampler (`power_sampler.py` imports the words back), `kernelbox.remote_run.pool_power` (a re-export) and `_remote_report` (`clock_guard`, an adapter of `clock_rule`, and the `CLOCK_GUARD_FRAC`, `round_clock_mhz` and `arm_clock_mhz` that `remote_run` re-exports); KernelScope's bench check (`plan_eval.bench_wire`), its timing verdicts (`serve/timing_verdict.py`: `pool_power`, `decode_power`, `decode_sm_clock`, and `clock_rule` and `thermal_rule` for a Compare's and a pair's clock and thermal flags), its run payload store (`serve/power_store.py`: `raw_handle`) and `/api/status`'s `power_samples` block (`serve/status.py`: `CAPABILITY`)"
+stability = "new; `pool_power` keeps the output it had in `kernelbox.remote_run`, and `clock_rule` keeps kbox's clock guard's numbers; additive"
+probe = [
+  {module = "kerneltools.power"},
+  {symbol = "check_power", of = "kerneltools.power"},
+  {symbol = "pool_power", of = "kerneltools.power"},
+  {symbol = "decode_power", of = "kerneltools.power"},
+  {symbol = "decode_sm_clock", of = "kerneltools.power"},
+  {symbol = "raw_handle", of = "kerneltools.power"},
+  {symbol = "clock_rule", of = "kerneltools.power"},
+  {symbol = "thermal_rule", of = "kerneltools.power"},
+]
+
+[[surface]]
+section = "studio/kerneltools"
+surface = "KernelBox's library helpers: the package itself (`import kerneltools` loads nothing but `rsi_core`); `kerneltools.bench_samples` (the bench output's sample lists: `MAX_BENCH_SAMPLES`, `encode_samples`, `decode_samples`); `kerneltools.gpu_arch` (GPU labels and SM arches: `normalize_gpu_label`, `normalize_sm_arch`, `elf_arch`, `fleet_arch`, `sm_to_gencode_equivalent`, and the Modal GPU names `modal_gpu_request`, `modal_gpu_to_sm_arches`); `kerneltools.include_jail` (the include jail NVRTC compiles run under: `compile_jailed`, `include_dirs`, `jail_required`, `jail_available`, `jail_backend`, `jail_tag`, `restrict_to`, `chroot_dir`, `chroot_user`, `landlock_abi`, `child_env`, `JailUnavailable`, `JAIL_ENV`, `JAIL_HINT`, `CHROOT_DIR_ENV`, `CHROOT_USER_ENV`, `DEFAULT_CHROOT_USER`; a person-tier call's compile stops with it: `STOP` (the stop event's context variable), `CompileStopped`, `run_stoppable(argv, request, stop, timeout, *, env=None)`, and `child_argv()` (the jailed child's command line, which KernelBox's tests replace); `forbid_sockets()` (this process and its threads may make no socket or socket pair, connect, bind, listen or use io_uring; OSError where the kernel or the machine refuses the filter)); `kerneltools.knobs` (typed env readers `env_bool`, `env_int`, `env_float`); `kerneltools.operator_lines` (`without_operator_lines`, the scheduler's operator lines stripped from printed text); `kerneltools.sass_verbs` (`register_verb`, `lend_workflow_script`: the SASS editor's verb table, which KernelBox lends `ab`)"
+kind = "module"
+consumers = "KernelBox: its bench format (`_bench_format.py`), its runs, Modal router, release packages and MCP validation (`gpu_arch`), its NVRTC compiles and the person-tier stop of a call's compiles and disassembly (`nvrtc.py`, `_compiled_view.py`, `mcp/sched.py` and `mcp/tools/build.py`: `include_jail`), cuda-gdb's preexec_fn for a run's coredump (`_run_coredump.py`: `include_jail.forbid_sockets`), its env knobs, its inline-SASS prestep (`operator_lines`), its package `__init__.py` (`sass_verbs`) and `checkout_guard.py` (the package); the hosted studio's `app.py` and `bootstrap.py` (`gpu_arch.modal_gpu_request`)"
+stability = "declared because KernelBox imports them (catalogue 12.21); additive"
+probe = [
+  {module = "kerneltools"},
+  {module = "kerneltools.bench_samples"},
+  {symbol = "MAX_BENCH_SAMPLES", of = "kerneltools.bench_samples"},
+  {symbol = "encode_samples", of = "kerneltools.bench_samples"},
+  {symbol = "decode_samples", of = "kerneltools.bench_samples"},
+  {module = "kerneltools.gpu_arch"},
+  {symbol = "normalize_gpu_label", of = "kerneltools.gpu_arch"},
+  {symbol = "normalize_sm_arch", of = "kerneltools.gpu_arch"},
+  {symbol = "elf_arch", of = "kerneltools.gpu_arch"},
+  {symbol = "fleet_arch", of = "kerneltools.gpu_arch"},
+  {symbol = "modal_gpu_request", of = "kerneltools.gpu_arch"},
+  {symbol = "modal_gpu_to_sm_arches", of = "kerneltools.gpu_arch"},
+  {symbol = "sm_to_gencode_equivalent", of = "kerneltools.gpu_arch"},
+  {module = "kerneltools.include_jail"},
+  {symbol = "JAIL_ENV", of = "kerneltools.include_jail"},
+  {symbol = "JAIL_HINT", of = "kerneltools.include_jail"},
+  {symbol = "CHROOT_DIR_ENV", of = "kerneltools.include_jail"},
+  {symbol = "CHROOT_USER_ENV", of = "kerneltools.include_jail"},
+  {symbol = "DEFAULT_CHROOT_USER", of = "kerneltools.include_jail"},
+  {symbol = "JailUnavailable", of = "kerneltools.include_jail"},
+  {symbol = "compile_jailed", of = "kerneltools.include_jail"},
+  {symbol = "include_dirs", of = "kerneltools.include_jail"},
+  {symbol = "jail_required", of = "kerneltools.include_jail"},
+  {symbol = "jail_available", of = "kerneltools.include_jail"},
+  {symbol = "jail_backend", of = "kerneltools.include_jail"},
+  {symbol = "jail_tag", of = "kerneltools.include_jail"},
+  {symbol = "restrict_to", of = "kerneltools.include_jail"},
+  {symbol = "chroot_dir", of = "kerneltools.include_jail"},
+  {symbol = "chroot_user", of = "kerneltools.include_jail"},
+  {symbol = "landlock_abi", of = "kerneltools.include_jail"},
+  {symbol = "child_env", of = "kerneltools.include_jail"},
+  {symbol = "STOP", of = "kerneltools.include_jail"},
+  {symbol = "CompileStopped", of = "kerneltools.include_jail"},
+  {symbol = "run_stoppable", of = "kerneltools.include_jail"},
+  {symbol = "child_argv", of = "kerneltools.include_jail"},
+  {symbol = "forbid_sockets", of = "kerneltools.include_jail"},
+  {module = "kerneltools.knobs"},
+  {symbol = "env_bool", of = "kerneltools.knobs"},
+  {symbol = "env_int", of = "kerneltools.knobs"},
+  {symbol = "env_float", of = "kerneltools.knobs"},
+  {module = "kerneltools.operator_lines"},
+  {symbol = "without_operator_lines", of = "kerneltools.operator_lines"},
+  {module = "kerneltools.sass_verbs"},
+  {symbol = "register_verb", of = "kerneltools.sass_verbs"},
+  {symbol = "lend_workflow_script", of = "kerneltools.sass_verbs"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.remote_run.paired_verdict(stats_a, stats_b, *, quantum_ms, dithered)` (the A/B noise verdict: FASTER / PARITY / SLOWER / INCONCLUSIVE over per-round benchmark blocks in ms), `timer_summary(benchmark, facts)` (the per-launch timer step, `quantum_us`), `gpu_facts(gpu)` (a result's board facts), `pool_rounds(stats)` (one arm's per-round benchmark blocks pooled: mean, variance, ci95, min, max and iters exact, the median the median of the round medians) and `check_echoes(result, item, meta)` (the result-echo gate: one well-formed sha256 and the asked size per output, the per-output seed echo, the benchmark fields, the repeat echo with its stability and reference wrong-word counts; raises `RemoteRunError` stage `echo`)"
+kind = "function"
+consumers = "`kbox sass ab --remote` and `kbox climb`; KernelScope's compare noise verdict (`serve/timing_verdict.py`, `reply.timing.compare`, judged over the compare's ABBA rounds, each side's benchmark pooled over them) and program plans (`serve/program_ops.py`) read the same objects from `kerneltools.ab_verdict` and `kerneltools.run_echoes`"
+stability = "additive; the call vocabulary and the ms keys are stable"
+probe = [
+  {symbol = "paired_verdict", of = "kernelbox.remote_run"},
+  {symbol = "timer_summary", of = "kernelbox.remote_run"},
+  {symbol = "gpu_facts", of = "kernelbox.remote_run"},
+  {symbol = "pool_rounds", of = "kernelbox.remote_run"},
+  {symbol = "check_echoes", of = "kernelbox.remote_run"},
+  {symbol = "RemoteRunError", of = "kernelbox.remote_run"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.remote_run.Remote` (one KernelBox MCP boundary for a command's life: `preflight` names the boundary, backend and GPU and refuses an unselected billed boundary; `run_batch` / `run_batches` send run_cubin@1 items on the background line, split by the server's item cap and the readback budget) and `RemoteRunError`"
+kind = "class"
+consumers = "`torch_graph kbox-submit` (`torchgraph/torch_graph/kbox_remote.py`)"
+stability = "additive; `run_batches` returns one envelope per call, results in item order"
+probe = [
+  {symbol = "Remote", of = "kernelbox.remote_run"},
+  {symbol = "RemoteRunError", of = "kernelbox.remote_run"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.ref_kernels.remote_item`: one captured ATen op bound to its registry entry and lowered to a run_cubin@1 item. `bind(op, inputs, expected, *, overload=, scalar_literal=, param_values=, int_literals=)` -> `Binding` or `Refusal` (two gates: the variant's own input shapes equal the captured ones, its CPU reference reproduces every captured output; fp32, int inputs the entry declares, bf16 through `OPS_BF16` with rtol >= 2^-7; the captured outputs must be exactly the entry's buffers; an oversized single fp32 buffer is compared whole against a NaN-sentinel tail, never by prefix), `run_item(binding, expected, *, atol=, rtol=, benchmark=)`, `validate_item(item)` (the MCP's own item validator, offline, without the [mcp] extra), `item_inline_bytes`, `registry_tensor_count`, `registry_output_count`, `OUTPUT_NAMES`, `SENTINEL_F32`, `NEXT_STEP` (refusal code -> what to do)"
+kind = "module"
+consumers = "`python -m torch_graph kbox <h5> --remote` (`torchgraph/torch_graph/kbox_remote.py`)"
+stability = "new; refusal codes additive"
+probe = [
+  {module = "kernelbox.ref_kernels.remote_item"},
+  {symbol = "bind", of = "kernelbox.ref_kernels.remote_item"},
+  {symbol = "run_item", of = "kernelbox.ref_kernels.remote_item"},
+  {symbol = "validate_item", of = "kernelbox.ref_kernels.remote_item"},
+  {symbol = "NEXT_STEP", of = "kernelbox.ref_kernels.remote_item"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kernelbox.stress`: the stress validator. Runs a candidate build bitwise against a reference build (judged on the device) across five occupancy shapes (w1/w2/w4 by dynamic-smem padding, max, half_nz beside proven noise) and returns a fail-closed record; posture-neutral (`guaranteed: false` only when the caller says below contract). API: `validate.validate(remote, variants, *, candidate, candidate_kernel, candidate_posture, reference, reference_kernel, reference_posture, below_contract, shape_plan, launches_per_shape, law_digest=, pairs=)`, `shapes.plan_shapes(block_threads, grid, regcount, static_smem, task_smem_dyn, num_sms, arch=)`, `plan.cell_resources(cubin, func)`, `ultrasafe.ultrasafe(cubin, kernel)` (the reference oracle: S15 Y, wait all six scoreboards, reuse cleared, barriers kept), `record.label(record)`; CLI `python -m kernelbox.stress {validate,controls,ultrasafe}`"
+kind = "module + CLI"
+consumers = "`kbox climb validate`, agents"
+stability = "additive; validate: exit 0 clean, 1 FAILED, 2 refused or could not run; controls: exit 0 only when every positive control fails and the negative passes (studio/kernelbox/docs/STRESS.md)"
+probe = [
+  {module = "kernelbox.stress"},
+  {symbol = "validate", of = "kernelbox.stress.validate"},
+  {symbol = "plan_shapes", of = "kernelbox.stress.shapes"},
+  {symbol = "cell_resources", of = "kernelbox.stress.plan"},
+  {symbol = "ultrasafe", of = "kernelbox.stress.ultrasafe"},
+  {symbol = "label", of = "kernelbox.stress.record"},
+  {cli = "python -m kernelbox.stress validate --candidate --kernel --reference --ref-kernel --grid --block --smem --args --launches --max-trust --posture --reference-posture --below-contract --json --boundary"},
+  {cli = "python -m kernelbox.stress controls --launches --json --boundary"},
+  {cli = "python -m kernelbox.stress ultrasafe --kernel --out"},
+]
+
+[[surface]]
+section = "studio/kernelbox"
+surface = "`kerneltools.climb.roofs.peak_table(gpu_type=None)`: per catalog GPU its peaks, NVIDIA's contract (`spec`: the catalog's spec facts, the datasheet's dense flops per clock per SM), that rate at the board's measured max clock (`spec_at_measured_clock`) and the observed numbers (`measured`: the catalog's measured facts and the board's TFLOP/s and curves from the package's `data/measured_gpu_peaks.json`, which `bench.py peaks` distills from `bench/<dir>/sol.json`; `KBOX_BENCH_DIR` reads sol.json files live instead) kept apart, each with its source"
+kind = "function"
+consumers = "KernelScope `status.peaks` and a run's `timing.sol` (`serve/sol_ops.py`)"
+stability = "additive"
+probe = [
+  {symbol = "peak_table", of = "kerneltools.climb.roofs"},
+]
+
+[[surface]]
+section = "torchgraph"
+surface = "`torch_graph` package (capture/install/export; `python -m torch_graph`)"
+kind = "module + CLI"
+consumers = "users, recipes"
+stability = "stable; directory differs from package"
+probe = [
+  {module = "torch_graph"},
+  {cli = "python -m torch_graph"},
+]
+
+[[surface]]
+section = "torchgraph"
+surface = "`torch_graph.cuda_ref_kernels`"
+kind = "module"
+consumers = "Modal task vocabulary"
+stability = "permanent alias of `kernelbox.ref_kernels`"
+probe = [
+  {module = "torch_graph.cuda_ref_kernels"},
+]
+
+[[surface]]
+section = "torchgraph/tg_opdump"
+surface = "Op dump `torchgraph-opdump@2` and its one reader `tg_opdump` ([OPDUMP_FORMAT.md](../torchgraph/docs/OPDUMP_FORMAT.md))"
+kind = "artifact + module"
+consumers = "kernelbox `h5.load_graph`, kernelscope `h5x`, numscope `ingest`, `torch_graph.kbox_render`"
+stability = "versioned format; `@1` read-only through `tg_opdump.v1`; `import tg_opdump` loads no torch"
+probe = [
+  {artifact = "torchgraph/docs/OPDUMP_FORMAT.md"},
+  {module = "tg_opdump"},
+  {symbol = "open", of = "tg_opdump"},
+]
+
+[[surface]]
+section = "torchgraph"
+surface = "kbox renderer `torch_graph.kbox_render` (`render`, `list_groups`; `python -m torch_graph kbox`)"
+kind = "module + CLI"
+consumers = "users, `capture_artifacts.dump_capture_bundle`, `kbox iterate` scripts"
+stability = "stable; scripts are printed from op records"
+built = true   # needs PyTorch, which make contract-smoke's environment leaves out
+probe = [
+  {cli = "python -m torch_graph kbox --list --chain"},
+]
+
+[[surface]]
+section = "studio/numscope"
+surface = "`python -m numscope`"
+kind = "CLI"
+consumers = "humans, agents"
+stability = "stable"
+probe = [
+  {cli = "python -m numscope"},
+]
+
+[[surface]]
+section = "studio/numscope"
+surface = "`numscope.metrics.compare_arrays`"
+kind = "module"
+consumers = "kernelbox, accuracy sweeps"
+stability = "stable"
+probe = [
+  {module = "numscope.metrics.compare_arrays"},
+]
+
+[[surface]]
+section = "studio/numscope"
+surface = "`compare_outputs`, `save_html`"
+kind = "module"
+consumers = "KernelScope numerical evidence"
+stability = "stable"
+probe = [
+  {module = "numscope.compare_outputs"},
+  {symbol = "save_html", of = "numscope"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda_parsers` crate"
+kind = "Rust crate"
+consumers = "Rust tooling"
+stability = "semver within the crate"
+probe = [
+  {crate = "cuda_parsers"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit patch-words <in.cubin> <kernel> <out.cubin> <patches.txt>`"
+kind = "binary/CLI"
+consumers = "KernelScope SASS patching"
+stability = "stable; validates original bytes"
+probe = [
+  {cli = "cuda-edit patch-words <in.cubin> <kernel> <out.cubin> <patches.txt>"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit` binary (`make cuda-edit`) — `dump` / `apply`"
+kind = "binary/CLI"
+consumers = "kernelscope, SASS-edit workflow (via `$CUDA_EDIT`)"
+stability = "stable verbs and dump format"
+built = true
+probe = [
+  {cli = "cuda-edit"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit apply` verbatim copies: `COPYOF=<offset>` on a `.map` `new` line lists the row in every `.nv.info` table its original is in, with the original's words"
+kind = "file format"
+consumers = "ktime dual copy"
+stability = "stable"
+probe = [
+  {cli = "cuda-edit"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit nvinfo-layouts`: one line per `.nv.info` rule, `strided <attr> <stride> <word>`, `branch-targets <attr>`, `no-code-offset <fmt> <attr>` or `refuses-move <fmt> <attr>`"
+kind = "binary/CLI + stdout contract"
+consumers = "rsi_core.nvinfo_tables' tests"
+stability = "stable line forms"
+probe = [
+  {cli = "cuda-edit"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit apply` jump-table copies: the `.map` lines `jtcopy <brx> <copy> <target>...`, `jtcopy-offset <S>`, `jtrun <brx> <offset>`, and one `jtcopy@1` stdout line per kernel that copied (EDITING.md §4d)"
+kind = "file format + stdout contract"
+consumers = "ktime dual-copy capture"
+stability = "stable; `jtcopy@1` line"
+probe = [
+  {cli = "cuda-edit"},
+  {artifact = "cudaparsers/EDITING.md"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit --assembler` callback protocol (env `CUDA_EDIT_*`)"
+kind = "protocol"
+consumers = "SASS-edit workflow"
+stability = "stable env-var names"
+probe = [
+  {cli = "cuda-edit --assembler"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit line-map <in.cubin> <out.cubin> --map <json>`"
+kind = "binary/CLI + JSON contract"
+consumers = "SASS-edit workflow, inline SASS"
+stability = "stable; `cuda-edit/line-map@1`"
+probe = [
+  {cli = "cuda-edit line-map <in.cubin> <out.cubin> --map <json>"},
+  {artifact = "cudaparsers/EDITING.md"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit param-append <in.cubin> <kernel> <out.cubin>`"
+kind = "binary/CLI + stdout contract"
+consumers = "ktime epilogue"
+stability = "stable; `param-append@1` line"
+probe = [
+  {cli = "cuda-edit param-append <in.cubin> <kernel> <out.cubin>"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit regcount <in.cubin> <kernel> <count> <out.cubin>`"
+kind = "binary/CLI + stdout contract"
+consumers = "ktime, sasstrace"
+stability = "stable; `regcount@1` line"
+probe = [
+  {cli = "cuda-edit regcount <in.cubin> <kernel> <count> <out.cubin> [--allow-shrink]"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit frame-grow <in.cubin> <kernel> <bytes> <out.cubin>`"
+kind = "binary/CLI + stdout contract"
+consumers = "ktime spill (D19)"
+stability = "stable; `frame-grow@1` line"
+probe = [
+  {cli = "cuda-edit frame-grow <in.cubin> <kernel> <bytes> <out.cubin>"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit cluster-dims <in.cubin> <kernel> <x> <y> <z> <out.cubin>`"
+kind = "binary/CLI + stdout contract"
+consumers = "KernelScope import replay (IMPORT_BINARY.md §8.7)"
+stability = "stable; `cluster-dims@1` line, refusal codes at the head of stderr"
+probe = [
+  {cli = "cuda-edit cluster-dims <in.cubin> <kernel> <x> <y> <z> <out.cubin>"},
+]
+
+[[surface]]
+section = "cudaparsers"
+surface = "`cuda-edit compose <spec.json> <out.cubin>`"
+kind = "binary/CLI + JSON contract"
+consumers = "SASS composer (SASS_COMPOSE.md)"
+stability = "new; `cuda-edit/compose@1` spec, `compose@1` line"
+probe = [
+  {cli = "cuda-edit compose <spec.json> <out.cubin>"},
+  {artifact = "cudaparsers/EDITING.md"},
+]

@@ -12,6 +12,7 @@
   const stored = () => {
     try { return localStorage.getItem(KEY) !== "0"; } catch (e) { return true; }
   };
+  // Lucide's message-square and message-square-off icons (ISC, see licenses/Lucide.txt)
   const ICON = {
     on: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
     off: '<path d="M21 15V5a2 2 0 0 0-2-2H9"/><path d="m2 2 20 20"/><path d="M3.6 3.6c-.4.3-.6.8-.6 1.4v16l4-4h10"/>',

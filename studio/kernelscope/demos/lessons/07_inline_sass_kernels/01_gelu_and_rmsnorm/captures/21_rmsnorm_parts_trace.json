@@ -1,0 +1,19 @@
+{
+ "call": {
+  "args": {
+   "function": "rmsnorm_sass",
+   "gpu_type": "RTX-PRO-6000"
+  },
+  "tool": "trace"
+ },
+ "device": null,
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/code": "marker_twin_not_runnable",
+  "/error": "The source this trace of 'rmsnorm_sass' would compile (07_inline_sass_kernels/01_gelu_and_rmsnorm/gelu_and_rmsnorm.cu) still holds a __sass__ block's marker loop, whose misaligned stores fault the GPU. The value trace keeps no kernel body but that of 'rmsnorm_sass', so the block is in 'rmsnorm_sass' itself, in a __device__ function the compile reads, or in a file its unit includes (a device-side launch keeps every kernel's body); a kernel that reaches no block traces as written. Trace a kernel's blocks with 'scope': 'block' (their inputs and outputs against each block's 'else'). If this build holds no __sass__ block, a failed inline SASS build left the twin on disk: rebuild the kernel, then trace again.",
+  "/stage": "unsupported"
+ },
+ "step": "rmsnorm_parts_trace",
+ "what": "the value trace of every sub-expression refuses a function with a __sass__ block"
+}

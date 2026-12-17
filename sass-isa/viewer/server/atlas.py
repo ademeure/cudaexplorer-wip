@@ -269,6 +269,7 @@ def api_atlas(app, query_string: str = "") -> dict:
             doc, kept = ent.built(lambda: _engine().build_op(inp, op))
         finally:
             app.heavy.release()
+        doc["inputs"] = dict(inp.identities)
         if kept:
             ent.docs.put(op, doc)
     # The encoding lab uses GiB per architecture. A shared studio builds it on first use.
@@ -317,12 +318,14 @@ def api_atlas_resolve(app, query_string: str = "") -> dict:
                 d, kept = ent.built(lambda: A.build_op(inp, op))
             finally:
                 app.heavy.release()
+            d["inputs"] = dict(inp.identities)
             if kept:
                 ent.docs.put(op, d)
         return d
     index = ent.index
     if index is None:
         index, kept = ent.built(lambda: A.build_index(inp))
+        index["inputs"] = dict(inp.identities)
         if kept:
             ent.index = index
     try:
@@ -405,6 +408,7 @@ def api_atlas_index(app, query_string: str = "") -> dict:
     doc = ent.index
     if doc is None:
         doc, kept = ent.built(lambda: _engine().build_index(ent.inp))
+        doc["inputs"] = dict(ent.inp.identities)
         if kept:
             ent.index = doc
     return {"ok": True, **doc}

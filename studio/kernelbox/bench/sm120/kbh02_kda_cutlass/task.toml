@@ -1,0 +1,108 @@
+# kbh02_kda_cutlass: KernelBench-Hard 02_kda_cutlass as a kbox climb task
+# (a KernelScope launch plan; studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# q, k, v [B, T, H, 128] bf16, g [B, T, H, 128] f32 (log decay), beta
+# [B, T, H] bf16 -> o [B, T, H, 128] bf16: Kimi Delta Attention forward,
+# no initial or final state (ref.py has the recurrence). A holdout: a
+# novel algorithm no guide covers.
+
+grid = "B * H * 16"
+block = 256
+outputs = ["o"]
+# upstream's 0.05 absolute is above every output here (|o| <= ~0.015): an
+# all-zero kernel would pass. The absolute term sits under the outputs'
+# median (~1e-3), the relative one is upstream's.
+atol = 1e-4
+rtol = 0.05
+default_shape = "check_b1_t256_h2"
+
+[args]
+q = { fill = "randn", n = "B * T * H * 128", seed = 201, std = 0.1 }
+k = { fill = "randn", n = "B * T * H * 128", seed = 202, std = 0.1 }
+v = { fill = "randn", n = "B * T * H * 128", seed = 203, std = 0.1 }
+# KernelBench-Hard's log decay randn * 0.1 - 0.05; its beta is
+# sigmoid(randn), here uniform in [0, 1): the same domain
+g = { fill = "randn", n = "B * T * H * 128", seed = 204, std = 0.1, mean = -0.05 }
+beta = { fill = "rand", n = "B * T * H", seed = 205 }
+o = { fill = "zero", n = "B * T * H * 128" }
+B = "B"
+T = "T"
+H = "H"
+scale = 0.08838834764831845     # 1 / sqrt(128)
+
+# check shapes, on every variant: 4 chunks; 10 chunks, so the long-memory
+# case splits after 6 to 8 of them
+[shapes.check_b1_t256_h2]
+B = 1
+T = 256
+H = 2
+
+[shapes.check_b2_t640_h3]
+B = 2
+T = 640
+H = 3
+
+# KernelBench-Hard's four shapes (shapes.py)
+[shapes.b2_t1024_h8]
+target = true
+check = "args"
+B = 2
+T = 1024
+H = 8
+
+[shapes.b2_t2048_h8]
+target = true
+check = "args"
+B = 2
+T = 2048
+H = 8
+
+[shapes.b1_t4096_h8]
+target = true
+check = "args"
+B = 1
+T = 4096
+H = 8
+note = "the longest recurrence"
+
+[shapes.b1_t2048_h4]
+target = true
+check = "args"
+B = 1
+T = 2048
+H = 4
+
+[task]
+name = "kbh02_kda_cutlass"
+summary = "KernelBench-Hard 02: Kimi Delta Attention forward (gated delta rule), bf16 q/k/v, f32 log decay"
+arch = "sm_120a"
+entry = "kbh02_kda_cutlass"
+holdout = true
+
+[task.check]
+reference = "ref.py:kbh02_kda_cutlass"
+# KernelBench-Hard's numeric stress on q, k and v (x1e-2 and x2 of its
+# 0.1), at its tolerances, and its long-memory case built on the host
+# (ref.py:long_memory)
+input_variants = [
+  { variant = "randn*0.001", inputs = ["q", "k", "v"] },
+  { variant = "randn*0.2", inputs = ["q", "k", "v"] },
+  { name = "long_memory", build = "long_memory" },
+]
+variant_tol = { "randn*0.001" = { atol = 1e-10, rtol = 0.05 }, "randn*0.2" = { atol = 1e-3, rtol = 0.05 } }
+
+[task.sol]
+bytes = "B * T * H * 128 * 2 * 3 + B * T * H * 128 * 4 + B * T * H * 2 + B * T * H * 128 * 2"
+flops = "4 * B * T * H * (128 * 128 + 64 * 128 + 64 * 128)"
+peak_bw = "gddr7"
+peak_flops = "bf16_tc"
+
+[task.timing]
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/hard/problems-rtxpro6000/02_kda_cutlass"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

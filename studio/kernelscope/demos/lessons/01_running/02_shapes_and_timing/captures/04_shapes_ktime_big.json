@@ -1,0 +1,50 @@
+{
+ "call": {
+  "args": {
+   "function": "vec_rms",
+   "gpu_type": "L4",
+   "quick": true,
+   "shape": "big",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "every warp",
+   "captured": 8192,
+   "pct": 100.0,
+   "total": 8192
+  },
+  "/brief/top_waits": [
+   "FFMA R5, R2, R2, R5 (0x110) <- LDG.E.CONSTANT R2, [R2.64] (line 60 of shapes_and_timing.cu): median 2088.5 cy",
+   "FADD R6, R5, R6 (0x540) <- LDG.E R5, [R4.64] (line 70 of shapes_and_timing.cu): median 269 cy",
+   "SHFL.BFLY PT, R4, R5, 0x10, 0x1f (0x2b0) <- @!P1 LDS R5, [R3] (line 50 of lessons.cuh): median 26 cy, 0.0% of the median warp"
+  ],
+  "/brief/warp_lifetime_median_cy": 702876.5,
+  "/launch": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "grid": [
+    1024,
+    1,
+    1
+   ],
+   "shmem": 0
+  },
+  "/launch_plan": {
+   "hash8": "943ab97b",
+   "name": "main",
+   "shape": "big"
+  }
+ },
+ "step": "shapes_ktime_big",
+ "what": "ktime at shape big: the Warp Timeline follows the point too"
+}

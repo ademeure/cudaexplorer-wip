@@ -669,6 +669,7 @@ class _TreeVerifyRun:
         original_ready,
         original_listed,
         split_kw: dict,
+        preview=None,
     ):
         from .splitter import emit_tree_split as _emit_tree_split
         from .splitter import prepare_tree_split, seed_xf_cache
@@ -698,6 +699,8 @@ class _TreeVerifyRun:
         self.compiled_original = compiled_original
         self.original_ready = original_ready
         self.original_listed = original_listed
+        # nvrtc_preview.Preview: NVRTC's view of the first split tree, ahead of nvcc's
+        self.preview_once = preview
         self.defines = defines
 
         self.tmp = workdir or tempfile.mkdtemp(prefix="lis_svt_")
@@ -1166,6 +1169,10 @@ class _TreeVerifyRun:
                 self.guard._lis_warm.append(t)
 
         _start_warm_up(pend, _warm)
+        preview, self.preview_once = self.preview_once, None
+        if preview is not None and not same and self.parts_once is not None:
+            preview.start(r, smain, os.path.join(self.proof_link, self.proof_main_rel),
+                          None if pend is None else pend.future)
         _parts_hook = self.parts_once
         _pair_cb = None
         if _parts_hook is not None:
@@ -1722,6 +1729,7 @@ def _split_tree_verified(path: str, project_root: Optional[str] = None,
                          compiled_original: Optional[str] = None,
                          original_ready=None,
                          original_listed=None,
+                         preview=None,
                          **split_kw) -> VerifiedTreeSplit:
     """The body of :func:`split_tree_verified` — see its docstring."""
     return _TreeVerifyRun(
@@ -1733,6 +1741,7 @@ def _split_tree_verified(path: str, project_root: Optional[str] = None,
         on_orig_cubin=on_orig_cubin, on_orig_failed=on_orig_failed, linked_split=linked_split,
         verbatim=verbatim, quick=quick, compiled_original=compiled_original,
         original_ready=original_ready, original_listed=original_listed, split_kw=split_kw,
+        preview=preview,
     ).run()
 
 

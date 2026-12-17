@@ -1,0 +1,29 @@
+{
+ "call": {
+  "args": {
+   "detail": "brief",
+   "gpu_type": "RTX-PRO-6000",
+   "name": "lesson_04_03_mark_rules",
+   "source": {
+    "$source": [
+     {
+      "new": "        float r;\n        __trace_diff__(in(acc), out(r)) {\n            __mark__(\"store\");\n            r = acc;\n        } else {\n            r = acc;\n        }\n        if (lane == 0) y[row] = r;\n",
+      "old": "        if (lane == 0) y[row] = acc;\n"
+     }
+    ]
+   }
+  },
+  "tool": "propose_version"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "mark_scope",
+  "/error": "line 257:13: lesson_04_03_mark_rules.cu: __mark__ is not allowed here: a __trace_diff__ body is one of two paths; put the mark before or after the block",
+  "/ok": false,
+  "/stage": "inline-sass"
+ },
+ "step": "stage_mark_in_trace_diff",
+ "what": "a mark inside a __trace_diff__ body is refused: the body is one of two paths"
+}

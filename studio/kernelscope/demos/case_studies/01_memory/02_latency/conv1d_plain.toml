@@ -1,0 +1,42 @@
+# Launch plan for conv1d_plain: Mamba's causal depthwise conv1d (width 4) and SiLU,
+# f32, channels-last [B, L, D] with D = 1536 (Mamba-130M's d_inner). One CTA
+# covers 64 channels and `steps` time steps, in tiles of 32 steps.
+#   check (the default shape): B 1, L 2048, a 2048-token prefill. 12.6 MB in
+#     and 12.6 MB out, 192 CTAs, 3 or 4 on each of the 58 SMs.
+#   big: B 8, L 4096: 201 MB in and 201 MB out, far past the L2.
+#   serial: the check tensor, but one CTA walks the whole sequence, so 24
+#     CTAs, at most one per SM.
+# conv1d_plain and conv1d_cp_async have the same plan and do the same
+# arithmetic in the same order, so their outputs compare by digest.
+grid = "(D / 64, L / steps, B)"
+block = 256
+bench = { benchtime = 0.3 }
+trace = { warp = 0 }
+
+[dims]
+B = 1
+L = 2048
+D = 1536
+steps = 256
+
+[args]
+x = { fill = "randn", n = "B * L * D", seed = 2 }
+w4 = { fill = "randn", n = "D * 4", std = 0.5, seed = 2, salt = 1 }
+bias = { fill = "randn", n = "D", std = 0.1, seed = 2, salt = 2 }
+y = { fill = "zero", n = "B * L * D" }
+L = "L"
+D = "D"
+steps = "steps"
+
+[shapes.check]
+B = 1
+L = 2048
+
+[shapes.big]
+B = 8
+L = 4096
+
+[shapes.serial]
+B = 1
+L = 2048
+steps = 2048

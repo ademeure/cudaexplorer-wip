@@ -1,0 +1,142 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "rmsnorm_row",
+    "shape": "b1_64k"
+   },
+   "b": {
+    "function": "rmsnorm_cluster",
+    "shape": "b1_64k"
+   },
+   "bench": {
+    "benchtime": 0.3,
+    "l2_start": "warm",
+    "launches": 32
+   },
+   "gpu_type": "RTX-PRO-6000",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 12.711500283330679,
+  "/b/median_us": 4.331500036641955,
+  "/gpu": {
+   "device": "RTX PRO 6000 Blackwell Server Edition",
+   "gpu_type": "RTX-PRO-6000",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/compare": [
+   {
+    "atol": 1e-05,
+    "compared": "digest+window",
+    "count": 65536,
+    "digest": {
+     "nbytes": 262144,
+     "side0": "9d2635847ebc958374cca0a3c0b06253b15c61b37f9008ef9d4ea2f584b95162",
+     "side1": "9d2635847ebc958374cca0a3c0b06253b15c61b37f9008ef9d4ea2f584b95162"
+    },
+    "digest_equal": true,
+    "elem": "f32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "x",
+    "param": 0,
+    "read_back": 16384,
+    "role": "input",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0.0,
+     "idx": 0,
+     "out": -1.5792324542999268,
+     "ref": -1.5792324542999268,
+     "rel": 0.0
+    }
+   },
+   {
+    "atol": 1e-05,
+    "compared": "digest+window",
+    "count": 65536,
+    "digest": {
+     "nbytes": 262144,
+     "side0": "c724a3de33720363fd48f7c933ca2e95165e293ac30b3480b07400043267d335",
+     "side1": "c724a3de33720363fd48f7c933ca2e95165e293ac30b3480b07400043267d335"
+    },
+    "digest_equal": true,
+    "elem": "f32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "w",
+    "param": 1,
+    "read_back": 16384,
+    "role": "input",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0.0,
+     "idx": 0,
+     "out": 1.1413631439208984,
+     "ref": 1.1413631439208984,
+     "rel": 0.0
+    }
+   },
+   {
+    "atol": 1e-05,
+    "compared": "full",
+    "digest": {
+     "nbytes": 262144,
+     "side0": "ab3f8e6aeaa414ba47f3afa6dde4d9a02c720f92a05aec790c2c8014f5c371e6",
+     "side1": "ab3f8e6aeaa414ba47f3afa6dde4d9a02c720f92a05aec790c2c8014f5c371e6"
+    },
+    "digest_equal": true,
+    "elem": "f32",
+    "first_diff_index": null,
+    "first_diffs": [],
+    "identical": true,
+    "max_abs_diff": 0.0,
+    "max_rel_diff": 0.0,
+    "n_bad": 0,
+    "n_diff": 0,
+    "name": "y",
+    "param": 2,
+    "read_back": 65536,
+    "role": "output",
+    "rtol": 1e-05,
+    "within_tol": true,
+    "worst": {
+     "abs": 0.0,
+     "idx": 0,
+     "out": -1.810147762298584,
+     "ref": -1.810147762298584,
+     "rel": 0.0
+    }
+   }
+  ],
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -66.03453327733273,
+  "/timing/launch_differs": [
+   "grid"
+  ],
+  "/timing/noise_pct": 0.5043848783895516
+ },
+ "step": "b1_64k_pair",
+ "what": "the same pair at one row of 65536, timed the same way"
+}

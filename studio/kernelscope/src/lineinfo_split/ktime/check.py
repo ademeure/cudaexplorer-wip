@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ..sasstext import own_ret_base
 from .model import LATENCY_DEFAULT, KtimeError
-from .preflight import clock_room, is_probe_ruled_out, loop_points, probe_words
+from .preflight import clock_spare, clocks_fit, is_probe_ruled_out, loop_points, probe_words
 
 __all__ = ["run_check", "readback_floor", "gate_share", "budget_bytes",
            "budget_count", "budget_refusal", "at_plan_refusal", "preplan_refusal",
@@ -186,8 +186,8 @@ def _outputs_by_launch(args_spec, *, arch: str, gpu_state=None,
     ``mcp_exec.AUTO_WHOLE_BYTES``, where a bounded-return worker reads a head inline instead of
     as a head return, so each is counted in the form that reads more. The ring drain sizes its
     buffers beside them (fix A). ``whole``: every output read whole (``runner.gated_args``,
-    the form the gate checks most in), beside which a clock buffer takes its share of the
-    ceiling (``preflight.clock_room``). ``args_spec`` None is a kernel of no buffer, as
+    the form the gate checks most in), beside which the clock buffers share the ceiling
+    (``preflight.clock_spare``). ``args_spec`` None is a kernel of no buffer, as
     ``budget_count`` reads it."""
     from .. import abi as _abi
     from .. import mcp_exec
@@ -804,12 +804,12 @@ def _direct_facts(planning: dict, sel, points, facts, planned: Optional[dict],
 def _dispatch_limit(budget: int, ceiling: int, outputs: int, clock_words: Sequence[int],
                     whole: Optional[int] = None) -> int:
     """The read-back one dispatch is held to: the ceiling where the outputs' floor fits the
-    budget and every clock buffer its share of the ceiling beside the outputs read whole
-    (``whole``, ``preflight.clock_room``) on their own, so that only their sum is past the
-    budget, else the budget. A share that is over alone is refused by name (``budget_count``'s
-    ``over``) and never runs under the ceiling."""
-    room = clock_room(budget, ceiling, len(clock_words), whole)
-    apart = outputs <= budget and all(4 * int(w) <= room for w in clock_words)
+    budget and the clock buffers fit beside the outputs read whole (``whole``,
+    ``preflight.clocks_fit``) on their own, so that only their sum is past the budget, else the
+    budget. A record that is over alone is refused by name (``budget_count``'s ``over``) and
+    never runs under the ceiling."""
+    sizes = [4 * int(w) for w in clock_words]
+    apart = outputs <= budget and clocks_fit(budget, ceiling, sizes, whole)
     return ceiling if ceiling > budget and apart else budget
 
 
@@ -892,11 +892,51 @@ def _largest_output(args_spec) -> Optional[dict]:
     return big
 
 
+#: The recounts :func:`_settled_need` makes past one for each step an output can take.
+RECOUNTS = 12
+
+
+def _settled_need(args_spec, clock_words, need: int, *, arch: str, gpu_state) -> tuple:
+    """``(count or None, need)``: the whole count (:func:`budget_count`) under a named budget of
+    ``need`` where it fits, and the need it holds at. A count taken under another budget does not
+    settle the need, since an output packed with others comes back inline once its group fits a
+    larger budget and a read heads it lean. So the request is counted again under its own need
+    while that need is larger, every floor included, and the need is one under which the count itself says everything
+    fits. Zero inline bytes, where the volume takes every buffer, is a count too. Each
+    larger budget brings at least one output or buffer back inline or reads one whole, so the
+    loop ends after about three steps an output; one that does not gives no count and its last
+    need. Since a larger budget can bring outputs back inline, a need past the largest budget a
+    request may name is tried at that largest one too."""
+    from . import refusal_short
+    clock_words = list(clock_words)
+
+    def fits(b):
+        c = budget_count(args_spec, arch=arch, gpu_state=gpu_state, readback_bytes=b,
+                         clock_words=clock_words, settle=False)
+        ok = (c["over"] is None and c["dispatch_bytes"] is not None
+              and c["dispatch_bytes"] <= c["dispatch_budget_bytes"])
+        return (c if ok else None), c
+    b, held = int(need), None
+    for _ in range(RECOUNTS + 3 * len(args_spec)):
+        held, c = fits(b)
+        if held is not None or int(c["need_bytes"]) <= b:
+            break               # held, or over with no larger need: nothing settles it
+        b = int(c["need_bytes"])
+    cap = refusal_short.named_budget_cap()
+    if b > cap:
+        # settled past the cap or not at all, while the cap itself may hold it: a whole read can
+        # fit there where a lean one, heads and all, is over
+        at_cap, _ = fits(cap)
+        if at_cap is not None:
+            return at_cap, cap
+    return held, b
+
+
 def budget_count(args_spec, *, arch: str, gpu_state=None,
                  readback_bytes: Optional[int] = None,
                  clock_words: Optional[Sequence[int]] = None, shards: int = 1,
                  record_basis: str = "plan", dispatch: bool = True,
-                 under_ceiling: bool = True) -> dict:
+                 under_ceiling: bool = True, settle: bool = True) -> dict:
     """THE ONE COUNT of a run's read-back, in the runner's own
     layout and count (``_gate_layout``, ``dispatch_share``):
 
@@ -911,7 +951,7 @@ def budget_count(args_spec, *, arch: str, gpu_state=None,
     - THE RECORD'S SHARE (``clock_words``: each instrumented launch's clock
       buffer, a plan's ``_clock_words`` or a lower bound): ``record_bytes``
       (all of them), ``record_max_bytes`` (the largest: the run path refuses
-      ONE clock buffer past its room, ``preflight.clock_room``, whatever rides inline),
+      clock buffers that do not fit, ``preflight.clocks_fit``, whatever rides inline),
       ``clock_bytes`` (per launch), ``record_basis``; None without
       ``clock_words`` (before a plan, unknown);
     - THE DISPATCH, both together as the dispatch reads them, INLINE (a
@@ -927,9 +967,11 @@ def budget_count(args_spec, *, arch: str, gpu_state=None,
     - ``over``: None when everything fits, else which share is over
       (``OVER``: the largest output alone, the outputs alone, one clock
       buffer alone, or the two only together), and ``need_bytes``, the
-      readback_bytes that holds them at these sizes.
+      readback_bytes that holds them at these sizes: where it is past the budget and a recount
+      settles, one under which this count itself says everything fits (:func:`_settled_need`).
 
-    ``shards``: the instrumented cubins without ``clock_words``."""
+    ``shards``: the instrumented cubins without ``clock_words``. ``settle``: count the need
+    again under itself (False within that count)."""
     from .. import abi as _abi
     from . import runner
     args_spec = list(args_spec or ())
@@ -966,6 +1008,7 @@ def budget_count(args_spec, *, arch: str, gpu_state=None,
         clocks = [4 * int(w) for w in clock_words]
         out.update(record_bytes=sum(clocks), record_max_bytes=max(clocks),
                    clock_bytes=clocks, record_basis=record_basis)
+    past_a_buffer = False
     if clock_words and dispatch:
         try:
             d = dispatch_share(args_spec, list(clock_words), arch=arch, gpu_state=gpu_state,
@@ -979,8 +1022,12 @@ def budget_count(args_spec, *, arch: str, gpu_state=None,
             # the runner's own refusal: the lean dispatch, a tolerance output
             # whole on every launch, is over (its count is the need), under
             # the ceiling too where the shares each fit the budget
-            out.update(dispatch_bytes=int((e.detail or {}).get("need_bytes")
-                                          or lean + sum(clocks)),
+            got = (e.detail or {}).get("need_bytes")
+            # one clock buffer is past the budget, so the runner refused before it counted the
+            # dispatch: the need's own count below counts it, never the plain sum
+            past_a_buffer = got is None and (e.detail or {}).get("buffer_words") is not None
+            out.update(dispatch_bytes=(None if past_a_buffer else
+                                       int(lean + sum(clocks) if got is None else got)),
                        outputs_read="lean",
                        dispatch_budget_bytes=_dispatch_limit(budget, ceiling, lean, clock_words,
                                                              whole))
@@ -991,8 +1038,7 @@ def budget_count(args_spec, *, arch: str, gpu_state=None,
         over = "largest_output"
     elif lean > budget:
         over = "outputs"
-    elif rec_max is not None and rec_max > clock_room(budget, ceiling, len(clock_words or ()),
-                                                      whole):
+    elif rec_max is not None and not clocks_fit(budget, ceiling, out["clock_bytes"], whole):
         over = "record"
     elif (out["dispatch_bytes"] is not None
           and out["dispatch_bytes"] > out["dispatch_budget_bytes"]):
@@ -1001,10 +1047,28 @@ def budget_count(args_spec, *, arch: str, gpu_state=None,
     # outputs alone without one), and never less than one clock buffer or
     # the largest output, each weighed alone
     need = out["dispatch_bytes"] if out["dispatch_bytes"] is not None else lean
+    # and never below the lean outputs, which any smaller budget refuses
+    need = max(need, lean)
     if rec_max is not None:
         need = max(need, rec_max)
     if big is not None:
         need = max(need, big["bytes"])
+    settled = None
+    if (settle and under_ceiling and clock_words and dispatch
+            and (past_a_buffer or need > budget)):
+        # the dispatch was counted under another budget than the need, or not at all: count the
+        # request again under the need, after every floor, so the need is a budget it holds at.
+        # Not a hang build's count (under_ceiling False), whose one launch the gate's layout
+        # does not draw, so its need stays as counted
+        settled, need = _settled_need(args_spec, clock_words, need, arch=arch,
+                                      gpu_state=gpu_state)
+    if past_a_buffer and settled is not None:
+        out.update(dispatch_bytes=int(settled["dispatch_bytes"]),
+                   outputs_read=settled["outputs_read"])
+    elif past_a_buffer:
+        # a count that never settled keeps the plain sum
+        out.update(dispatch_bytes=int(lean + sum(clocks)))
+        need = max(need, out["dispatch_bytes"])
     out.update(over=over, fits=over is None, need_bytes=int(need))
     return out
 
@@ -1148,17 +1212,30 @@ def budget_refusal(c: dict, *, when: str, log_k_now: Optional[int] = None,
                f"budget{whole}: the clock record is not the cause ({when}). {shares}.")
         fix = fix_of(f"a smaller outputs' share: {_outputs_knobs(c)}")
     elif over == "record":
-        room = clock_room(c["budget_bytes"], c.get("ceiling_bytes") or c["budget_bytes"],
-                          len(c.get("clock_bytes") or [0]), c.get("outputs_whole_bytes"))
-        held = (f"{B} B read-back budget" if room <= c["budget_bytes"] else
-                f"{room} B a clock buffer may hold (its share of the {c['ceiling_bytes']} B "
-                f"a dispatch brings back) under the {B} B read-back budget")
-        why = (f"one launch's clock record needs {c['record_max_bytes']} B, over the "
-               f"{held}: the run path refuses one clock buffer past it, "
-               f"so the numeric gate's outputs ({O} B) are not the cause ({when}). "
+        ceiling, whole = c.get("ceiling_bytes") or B, c.get("outputs_whole_bytes") or 0
+        spare = clock_spare(B, ceiling, whole)
+        # under the ceiling the outputs read whole shrink what the buffers may share;
+        # where they leave nothing to share they are a cause too
+        shrink = ("a smaller record (capture_mode direct: warps.cta_ranges / warp_ranges, or a "
+                  "smaller log_k), or fewer points")
+        if spare:
+            held = (f"over the {B} B read-back budget, and the launches' clock records need "
+                    f"{c['record_bytes']} B together, over the {spare} B they may share: one "
+                    f"dispatch may bring back {ceiling} B, and the first {ceiling - spare} B of it "
+                    f"stay apart, the larger of the budget and the outputs read whole ({whole} B). "
+                    f"The run path refuses them")
+        elif ceiling > B:
+            held = (f"over the {B} B read-back budget, and the outputs read whole ({whole} B) "
+                    f"leave the clock buffers nothing to share of the {ceiling} B one dispatch may "
+                    f"bring back, so the run path refuses one clock buffer past the budget")
+            # only fewer bytes read back whole make room: an exact compare leaves them
+            shrink += "; or a smaller read_back, so the outputs read whole leave the clock buffers room"
+        else:
+            held = (f"over the {B} B read-back budget: the run path refuses one clock buffer past "
+                    f"it, so the numeric gate's outputs ({O} B) are not the cause")
+        why = (f"one launch's clock record needs {c['record_max_bytes']} B, {held} ({when}). "
                f"{shares}.")
-        fix = record_fix or fix_of("a smaller record (capture_mode direct: warps.cta_ranges / "
-                                   "warp_ranges, or a smaller log_k), or fewer points")
+        fix = record_fix or fix_of(shrink)
     else:
         D = c["dispatch_bytes"]
         limit = int(c.get("dispatch_budget_bytes") or B)
@@ -1433,7 +1510,8 @@ def _readback_facts(args_spec, shards: int, planning: dict, gpu_state,
     if clock:
         sev = "refuses" if basis == "plan" else "may_refuse"
         said = {"plan": "", "candidate": " (at the planner's best candidate when its "
-                "search was cut: a longer search may need fewer shards)"}.get(
+                "search was cut, or with its refit left open: a longer search, or the run's "
+                "own count, may need fewer shards, another ring or points left out)"}.get(
                     basis, " (at a record estimated before the plan: an upper bound)")
         try:
             d = dispatch_share(args_spec, clock, arch=planning["arch"], gpu_state=gpu_state,
@@ -1876,9 +1954,13 @@ def _run_check(cubin: bytes, function: str, *, planning: dict, args_spec=(), met
                 clock = _clock_words(plan, mine["record_bytes"]
                                      if mine and not mine["plan_record"] else None)
                 # A search cut short keeps its best candidate so far, which a longer one may
-                # beat: its dispatch may refuse, not will.
+                # beat, and so does a plan whose ring refit the time left kept open (skipped
+                # for the check's own short budget): its dispatch
+                # may refuse, not will. Not a search budget_shaped for another reason, whose
+                # record no longer run makes smaller.
                 search = (plan.summary().get("work") or {}).get("candidate_search") or {}
-                basis = "plan" if search.get("complete", True) else "candidate"
+                open_ = not search.get("complete", True) or bool(search.get("refit_open"))
+                basis = "candidate" if open_ else "plan"
             elif mine is not None:
                 clock = [-(-int(mine["record_bytes"]) // 4)] * max(1, int(shards))
                 basis = mine["basis"]
@@ -2390,12 +2472,18 @@ def _bounded_plan(cubin, facts, planning, plan_budget_s, min_shards, blockers,
         return estimate(rows, 1, min_shards - 1, exact=False, plan_s=timings["plan"],
                         why="a lower bound: this capture mode's plan has no work summary")
     m, d = int(work["measurement_shards"]), int(work.get("duration_shards") or 0)
-    complete = (work.get("candidate_search") or {}).get("complete", True)
-    if not complete:
-        # Out of budget mid-search: the best candidate so far, not exact.
+    search = work.get("candidate_search") or {}
+    cut = not search.get("complete", True)
+    if cut or search.get("refit_open"):
+        # Out of budget mid-search, or a refit (a smaller ring, points left out) the time left
+        # kept open (skipped for the check's own short budget): not exact, and the planner is
+        # among what the budget cut either way.
         out = estimate(rows, m, d, exact=False, plan_s=timings["plan"], cut=True,
-                       why="the planner's best candidate when its budget ran out "
-                           "mid-search (a real run searches on and may need fewer)")
+                       why=("the planner's best candidate when its budget ran out mid-search "
+                            "(a real run searches on and may need fewer)" if cut else
+                            "the planner's plan with its refit left open (a real run with more "
+                            "time, or its own count of the dispatch, may plan another ring or "
+                            "leave points out, and need fewer)"))
         out.update(planned_points=cap.get("planned_points"),
                    selected_points=cap.get("selected_points"))
         return out

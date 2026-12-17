@@ -1,0 +1,16 @@
+# Launch plan for masked_mean: 4096 sequences padded to 2048 f32 values each,
+# whose true lengths are drawn uniformly from 1 to 2048. Each warp owns one
+# sequence, and a block holds 8 warps.
+grid = "seqs / 8"
+block = 256
+readback = { y = 4096 }
+
+[dims]
+seqs = 4096
+max_len = 2048
+
+[args]
+x = { fill = "randn", n = "seqs * max_len" }
+len = { fill = "randint", n = "seqs", lo = 1, hi = "max_len", seed = 5 }
+y = { fill = "zero", n = "seqs" }
+max_len = "max_len"

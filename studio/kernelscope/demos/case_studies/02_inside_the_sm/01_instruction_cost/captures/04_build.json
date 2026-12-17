@@ -1,0 +1,202 @@
+{
+ "call": {
+  "args": {
+   "gpu_type": "L4",
+   "id": "case_studies",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "02-01_instruction_cost"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-18",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "fir_params",
+    "live_peak": 13,
+    "live_top": [
+     {
+      "file": "instruction_cost.cu",
+      "line": 64,
+      "live": 13,
+      "text": "acc = fmaf(w7, p[7], acc);"
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 63,
+      "live": 12,
+      "text": "acc = fmaf(w6, p[6], acc);"
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 57,
+      "live": 11,
+      "text": "float acc = w0 * p[0];"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 22,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "fir_params"
+   },
+   {
+    "function": "fir_taps",
+    "live_peak": 22,
+    "live_top": [
+     {
+      "file": "instruction_cost.cu",
+      "line": 76,
+      "live": 22,
+      "text": "taps[4], taps[5], taps[6], taps[7]); // 8 loa..."
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 63,
+      "live": 21,
+      "text": "acc = fmaf(w6, p[6], acc);"
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 64,
+      "live": 21,
+      "text": "acc = fmaf(w7, p[7], acc);"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 26,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "fir_taps"
+   },
+   {
+    "function": "gemv_i8_dp4a",
+    "live_peak": 46,
+    "live_top": [
+     {
+      "file": "instruction_cost.cu",
+      "line": 378,
+      "live": 46,
+      "text": "const int4 b = x[i * 32 + lane];"
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 379,
+      "live": 46,
+      "text": "int d = __dp4a(a.x, b.x, 0); // 4 multiply-ad..."
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 377,
+      "live": 42,
+      "text": "const int4 a = w[i * 32 + lane];"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 48,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "gemv_i8_dp4a"
+   },
+   {
+    "function": "gemv_i8_scalar",
+    "live_peak": 38,
+    "live_top": [
+     {
+      "file": "instruction_cost.cu",
+      "line": 324,
+      "live": 38,
+      "text": "asm(\"mad.lo.s32 %0, %1, %2, %3;\" : \"=r\"(d) : ..."
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 332,
+      "live": 38,
+      "text": "c = mad_s32((int)(signed char)(a >> j), (int)..."
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 350,
+      "live": 38,
+      "text": "const int4 b = x[i * 32 + lane]; // 16 activa..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 42,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "gemv_i8_scalar"
+   },
+   {
+    "function": "permute_div",
+    "live_peak": 8,
+    "live_top": [
+     {
+      "file": "instruction_cost.cu",
+      "line": 191,
+      "live": 8,
+      "text": "const unsigned d = o % D, t = o / D;"
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 192,
+      "live": 8,
+      "text": "const unsigned s = t % S, u = t / S;"
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 193,
+      "live": 7,
+      "text": "const unsigned h = u % H, b = u / H;"
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 10,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "permute_div"
+   },
+   {
+    "function": "permute_fastdiv",
+    "live_peak": 7,
+    "live_top": [
+     {
+      "file": "instruction_cost.cu",
+      "line": 219,
+      "live": 7,
+      "text": "y[o] = x[((b * S + s) * H + h) * D + d];"
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 206,
+      "live": 6,
+      "text": "return (__umulhi(n, mul) + n) >> shr; // IMAD..."
+     },
+     {
+      "file": "instruction_cost.cu",
+      "line": 214,
+      "live": 3,
+      "text": "const unsigned o = blockIdx.x * blockDim.x + ..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 12,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "permute_fastdiv"
+   }
+  ]
+ },
+ "step": "build",
+ "what": "the build reply: each kernel's registers and live-register peak"
+}

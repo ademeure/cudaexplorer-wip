@@ -74,8 +74,8 @@ def _bad(error: str) -> Tuple[int, dict]:
 
 class BankLaw(NamedTuple):
     """One arch's register-bank law, shared by sass_banks and sass_pipe. ``mode``: ``marginal``
-    (the bank model times the reads, on every SM arch: one bank and reuse law on every SM, the
-    owner's ruling of 2026-10-19) or ``none``. ``law_arch``: the arch itself."""
+    (the bank model times the reads, on every SM arch: one bank and reuse law on every SM) or
+    ``none``. ``law_arch``: the arch itself."""
     law: object
     mode: str
     law_arch: Optional[str]

@@ -1,0 +1,26 @@
+# the pipeline walk of A's pass: FFMAs 3 cycles apart, for the bank
+# sass_pipe {"format": "text", "function": "banks_one", "rows": [10, 28]}
+# recorded 2026-10-19 (sm_120a build)
+
+sass_pipe lessons__06-03_register_banks_94b2e480 banks_one sm_120a: 63 rows, calibration measured, mem_cycles 36 (default: sm_120a L1 hit, CONFIRMED), warps 1; rows idx 10..27
+legend: [idx] is 0-based (the UI's # is idx + 1). t: issue cycle of the one-warp straight-line walk (model, not a measurement); >=t a lower bound, - no cycle. unit/pipe: the lane the walk holds / the pipe the catalog names, one word when they agree (? unknown). why(setter): start | gap(prev row) | sb<k>(the row that set scoreboard k) | unit(the row holding the unit) | bank(the row holding the collector) | ctl(control-flow cost). stall: the control word (y: the warp yields). bank: conflict cycles of the row's reads, h a reuse hit, ? unknown (never 0). flags: est an estimate, class-est t rests on a class-table estimate, unit? no known unit for the form, rel? its barrier release is not measured, waits-rel? waits on such a release, wait-too-soon a wait issued too soon after its barrier's setter (silicon does not honour it), never-runs padding after an unguarded EXIT / BRA, guard-off its guard is off for every active lane, below-contract a read below NVIDIA's contract, below-observed below our silicon's observed value (a lower bound, not the contract).
+cols: [idx] t unit/pipe why(setter) stall bank flags sass
+tail: the 12 rows of the dead trap and NOP pad at the end are hidden, as the SASS pane hides them
+[10] 18 alu gap(9) 5y 0 -  IADD3 R3, PT, PT, R3, -0x1, RZ
+[11] 23 fmaheavy/alu gap(10) 1 0 -  ISETP.NE.AND P0, PT, R3, RZ, PT
+[12] 24 fma gap(11) 1 1 -  FFMA R6, R0, R2, R6
+[13] 25 fmaheavy/fma gap(12) 1 2 -  FFMA R10, R0, R2, R10
+[14] 27 fma bank(12) 1 2 -  FFMA R12, R0, R2, R12
+[15] 30 fma bank(13) 1 2 -  FFMA R14, R0, R2, R14
+[16] 33 fma bank(14) 1 2 -  FFMA R6, R0, R2, R6
+[17] 36 fma bank(15) 1 2 -  FFMA R10, R0, R2, R10
+[18] 39 fma bank(16) 1 2 -  FFMA R12, R0, R2, R12
+[19] 42 fma bank(17) 1 2 -  FFMA R14, R0, R2, R14
+[20] 45 fma bank(18) 1 2 -  FFMA R6, R0, R2, R6
+[21] 48 fma bank(19) 1 2 -  FFMA R10, R0, R2, R10
+[22] 51 fma bank(20) 1 2 -  FFMA R12, R0, R2, R12
+[23] 54 fma bank(21) 1 2 -  FFMA R14, R0, R2, R14
+[24] 57 fma bank(22) 1 2 -  FFMA R6, R0, R2, R6
+[25] 60 fma bank(23) 1 2 -  FFMA R10, R0, R2, R10
+[26] 63 fma bank(24) 1 0 -  FFMA R12, R0, R2, R12
+[27] 66 fma bank(25) 1 2 -  FFMA R14, R0, R2, R14

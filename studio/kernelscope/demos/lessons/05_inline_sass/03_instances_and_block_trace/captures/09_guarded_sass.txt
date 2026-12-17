@@ -1,0 +1,63 @@
+# masked_avg4_guarded as it ships: the twelve loads first, then four copies of the guarded tap
+# sass_textedit {"ctrl": {"spans": true}, "dump_only": true, "function": "masked_avg4_guarded"}
+# recorded 2026-11-28 (sm_120a build)
+
+[0x0] {S1 W- R- B-} LDC R1, c[0x0][0x37c];
+[0x10] {S7 W0 R- B-} S2R R0, SR_TID.X;
+[0x20] {S1 W0 R- B-} S2UR UR4, SR_CTAID.X;
+[0x30] {S7 W1 R- B-} LDCU UR5, c[0x0][0x3a0];
+[0x40] {S2 W0 R- B-} LDC R9, c[0x0][0x360];
+[0x50] {S5 Y W- R- B0} IMAD R9, R9, UR4, R0;
+[0x60] {S13 Y W- R- B1} ISETP.GE.AND P0, PT, R9, UR5, PT;
+[0x70] {S5 W- R- B-} @P0 EXIT;
+[0x80] {S1 W0 R- B-} LDC.64 R2, c[0x0][0x380];
+[0x90] {S7 W1 R- B-} LDCU.64 UR6, c[0x0][0x358];
+[0xa0] {S8 W1 R- B-} LDC.64 R6, c[0x0][0x390];
+[0xb0] {S1 W2 R- B-} LDC.64 R4, c[0x0][0x388];
+[0xc0] {S4 W5 R- B1} LDG.E.CONSTANT R20, desc[UR6][R6.64];
+[0xd0] {S1 W5 R- B-} LDG.E.CONSTANT R12, desc[UR6][R6.64+0x4];
+[0xe0] {S3 Y W- R- B0} IMAD.WIDE R2, R9, 0x4, R2;
+[0xf0] {S4 W5 R- B-} LDG.E.CONSTANT R15, desc[UR6][R6.64+0x8];
+[0x100] {S1 W5 R- B-} LDG.E.CONSTANT R0, desc[UR6][R2.64];
+[0x110] {S3 Y W- R- B2} IMAD.WIDE R4, R9, 0x4, R4;
+[0x120] {S4 W5 R- B-} LDG.E.CONSTANT R10, desc[UR6][R2.64+0x4];
+[0x130] {S4 W5 R- B-} LDG.E.CONSTANT R13, desc[UR6][R2.64+0x8];
+[0x140] {S4 W5 R- B-} LDG.E.CONSTANT R16, desc[UR6][R2.64+0xc];
+[0x150] {S4 W5 R- B-} LDG.E.CONSTANT R8, desc[UR6][R4.64];
+[0x160] {S4 W5 R- B-} LDG.E.CONSTANT R11, desc[UR6][R4.64+0x4];
+[0x170] {S4 W5 R- B-} LDG.E.CONSTANT R14, desc[UR6][R4.64+0x8];
+[0x180] {S1 W5 R- B-} LDG.E.CONSTANT R17, desc[UR6][R4.64+0xc];
+[0x190] {S2 W5 R0 B-} LDG.E.CONSTANT R18, desc[UR6][R6.64+0xc];
+[0x1a0] {S8 Y W- R- B0} CS2R R6, SRZ;
+[0x1b0] {S13 Y W- R- B5} ISETP.NE.AND P0, PT, R8, RZ, PT;
+[0x1c0] {S1 W- R- B-} @P0 FFMA R7, R0, R20, R7;
+[0x1d0] {S1 W- R- B-} @P0 FADD R6, R6, R20;
+[0x1e0] {S13 Y W- R- B-} ISETP.NE.AND P0, PT, R11, RZ, PT;
+[0x1f0] {S1 W- R- B-} @P0 FFMA R7, R10, R12, R7;
+[0x200] {S1 W- R- B-} @P0 FADD R6, R6, R12;
+[0x210] {S13 Y W- R- B-} ISETP.NE.AND P0, PT, R14, RZ, PT;
+[0x220] {S1 W- R- B-} @P0 FFMA R7, R13, R15, R7;
+[0x230] {S1 W- R- B-} @P0 FADD R6, R6, R15;
+[0x240] {S13 Y W- R- B-} ISETP.NE.AND P0, PT, R17, RZ, PT;
+[0x250] {S1 W- R- B-} @P0 FFMA R7, R16, R18, R7;
+[0x260] {S5 Y W- R- B-} @P0 FADD R6, R6, R18;
+[0x270] {S1 W- R- B2} FSETP.NEU.AND P0, PT, R6, RZ, PT;
+[0x280] {S1 W2 R- B-} LDC.64 R2, c[0x0][0x398];
+[0x290] {S15 Y W- R- B-} HFMA2 R5, -RZ, RZ, 0, 0;
+[0x2a0] {S1 W4 R- B1} @P0 MUFU.RCP R6, R6;
+[0x2b0] {S4 Y W- R- B2} IMAD.WIDE R2, R9, 0x4, R2;
+[0x2c0] {S5 Y W- R- B4} @P0 FMUL R5, R7, R6;
+[0x2d0] {S1 W- R- B-} STG.E desc[UR6][R2.64], R5;
+[0x2e0] {S5 W- R- B-} EXIT;
+L_02f0:
+[0x2f0] {S0 Y W- R- B-} BRA L_02f0;
+[0x300] {S0 Y W- R- B-} NOP;
+[0x310] {S0 Y W- R- B-} NOP;
+[0x320] {S0 Y W- R- B-} NOP;
+[0x330] {S0 Y W- R- B-} NOP;
+[0x340] {S0 Y W- R- B-} NOP;
+[0x350] {S0 Y W- R- B-} NOP;
+[0x360] {S0 Y W- R- B-} NOP;
+[0x370] {S0 Y W- R- B-} NOP;
+[0x380] {S0 Y W- R- B-} NOP;
+[0x390] {S0 Y W- R- B-} NOP;

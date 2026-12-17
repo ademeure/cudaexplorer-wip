@@ -76,3 +76,110 @@ $(TOOL_BIN)/kbox_worker_daemon: tools/kbox_worker_daemon.c tools/kbox_protocol.h
 	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(WORKER_OBJS) -o $@ $(LDFLAGS) $(WORKER_LDFLAGS)
 
 -include $(DEPS)
+
+# ── Local development and installation ──────────────────────────────────
+#
+# The KernelBox environment is the uv project in this directory (pyproject.toml), so `uv sync`
+# here makes .venv with kernelbox, kerneltools and rsi-core installed editable from the checkout.
+# The kbox launcher finds that .venv on its own. On macOS nothing CUDA builds: GPU work runs
+# through a KernelBox deployment (docs/kernelbox.md), and only the Python side is installed.
+PREFIX     ?= /usr/local
+BINDIR      = $(PREFIX)/bin
+VENV_PYTHON = $(CURDIR)/.venv/bin/python3
+UV         ?= uv
+SRC_PATH    = PYTHONPATH=python:../kerneltools/python:../../core
+# Run the toolchain command without -m: importing kernelbox first preloads the pinned NVRTC.
+KBOX_TC     = -c 'import sys; from kerneltools.cuda_toolchain import _main; sys.exit(_main(sys.argv[1:]))'
+
+CHECK_C_SRCS = $(CORE_SRCS) $(WORKER_SRCS) tools/kbox.c tools/kbox_worker_daemon.c
+CHECK_CFLAGS = -Wall -Wextra -O2 -g -I$(CUDA_HOME)/include -Isrc -Isrc/worker -Itools $(HARDEN_CFLAGS)
+
+.PHONY: setup setup-mcp sync-python check-cuda cuda-pin cuda-verify cuda-version smoke \
+        example-data check-c test-cli install uninstall clean
+
+sync-python:
+	@command -v $(UV) >/dev/null 2>&1 || { echo "uv is not on PATH: see https://docs.astral.sh/uv/"; exit 1; }
+	$(UV) sync
+
+ifeq ($(UNAME_S),Darwin)
+setup: setup-mcp
+	@echo "macOS: the Python side only, because the worker and kbox's GPU commands need Linux and CUDA."
+else
+setup: check-cuda sync-python tools example-data smoke
+	@echo "Setup complete. Use ./build/tools/kbox, or run 'make install' to put kbox on PATH."
+endif
+
+# The Python environment with the MCP client and server, and no C or CUDA build.
+setup-mcp: sync-python
+	@echo "Python environment ready in $(CURDIR)/.venv"
+
+# Is the system CUDA toolkit the pinned one (rsi_core.toolkit.VERSION)? Setup stops here
+# before downloading anything when it is not.
+check-cuda:
+	@if [ "$(UNAME_S)" != "Linux" ]; then \
+		echo "SKIP check-cuda: the local compile path is Linux only (current: $(UNAME_S))."; \
+	elif [ "$$KBOX_NVRTC_SOURCE" = "wheel" ] || [ -n "$$KBOX_SKIP_CUDA_CHECK" ]; then \
+		echo "SKIP check-cuda: KBOX_NVRTC_SOURCE=wheel or KBOX_SKIP_CUDA_CHECK is set."; \
+	else \
+		$(SRC_PATH) python3 $(KBOX_TC) check-system || { \
+		  echo ""; \
+		  echo "Install the pinned CUDA toolkit (or point CUDA_HOME or KBOX_NVRTC_LIB at it) and run"; \
+		  echo "setup again. Without a toolkit, KBOX_NVRTC_SOURCE=wheel make setup installs the pinned"; \
+		  echo "NVRTC wheel instead, and KBOX_SKIP_CUDA_CHECK=1 make setup sets up the Python side only."; \
+		  exit 1; }; \
+	fi
+
+# Make the environment's NVRTC wheel the pinned one, for machines without a CUDA toolkit.
+cuda-pin:
+	@ARGS=$$($(SRC_PATH) "$(VENV_PYTHON)" $(KBOX_TC) pin-args --nvrtc-only); \
+	echo "$(UV) pip install $$ARGS"; \
+	$(UV) pip install --python "$(VENV_PYTHON)" $$ARGS
+
+# Which toolchain is actually loaded here, by file hashes rather than version banners.
+cuda-verify:
+	@$(SRC_PATH) "$(VENV_PYTHON)" $(KBOX_TC) verify
+
+cuda-version:
+	@$(SRC_PATH) "$(VENV_PYTHON)" $(KBOX_TC) version
+
+# After setup or any dependency change: the environment's own report of what works.
+smoke:
+	@$(SRC_PATH) "$(VENV_PYTHON)" -m kernelbox.doctor
+
+# The HDF5 and .pt data that examples/dev reads.
+example-data:
+	"$(VENV_PYTHON)" tools/generate_example_data.py
+
+# A syntax check of every C source against the real CUDA headers, with no link.
+check-c:
+	@if [ "$(UNAME_S)" != "Linux" ]; then \
+		echo "SKIP check-c: the C worker builds on Linux with CUDA only (current: $(UNAME_S))."; \
+	elif [ ! -r "$(CUDA_HOME)/include/cuda.h" ] || [ ! -r "$(CUDA_HOME)/include/nvrtc.h" ]; then \
+		echo "SKIP check-c: no CUDA headers under $(CUDA_HOME)/include."; \
+	else \
+		for src in $(CHECK_C_SRCS); do \
+			printf "  %-35s " "$$src"; \
+			$(CC) $(CHECK_CFLAGS) -fsyntax-only "$$src" >/dev/null || exit $$?; \
+			echo "OK"; \
+		done; \
+	fi
+
+# The kbox command end to end on this machine's GPU: iterate, batch and the examples.
+test-cli: tools
+	@bash ../../extra-tests/kernelbox/kbox_cli.sh
+
+# A wrapper on PATH that runs this checkout's launcher with this checkout's environment, so a
+# pull and rebuild take effect without installing again.
+install: $(TOOL_BIN)/kbox
+	install -d $(BINDIR)
+	@{ echo '#!/bin/sh'; \
+	   if [ -x "$(VENV_PYTHON)" ]; then echo 'export KBOX_PYTHON="$(VENV_PYTHON)"'; fi; \
+	   echo 'exec "$(CURDIR)/$(TOOL_BIN)/kbox" "$$@"'; } > $(BINDIR)/kbox
+	chmod 755 $(BINDIR)/kbox
+	@echo "installed $(BINDIR)/kbox"
+
+uninstall:
+	rm -f $(BINDIR)/kbox
+
+clean:
+	rm -rf $(B)

@@ -1,0 +1,76 @@
+# fp8_gemv_blockscale: a kbox climb task written as a KernelScope launch
+# plan (studio/kernelbox/docs/CLIMB.md, studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# x[M, K] bf16, W[N, K] e4m3 codes, Ws[N/128, K/128] ue8m0 codes -> y[M, N] bf16
+# y[m, n] = sum_k x[m, k] * e4m3(W[n, k]) * 2^(Ws[n/128, k/128] - 127)
+# W is drawn in full, never `fast` tiles: a tiled fill repeats every few
+# rows, and a kernel could read one tile and rebuild the rest from L2.
+# W and Ws are one codes/scales pair: the same seed, pair and layout.
+
+grid = "(cdiv(N, 8), 1, 1)"
+block = 256
+outputs = ["y"]
+# bf16 rounding of y plus fp32 accumulation over K; y is O(1) for x = randn
+atol = 0.003
+rtol = 0.01
+default_shape = "check_m3"
+
+[dims]
+K = 7168
+
+[args]
+x = { fill = "randn", n = "M * K", seed = 41 }
+W = { fill = "e4m3_randn", n = "N * K", seed = 42, std = 0.0118, cols = "K", block = 128, pair = 7, lo = 114, hi = 116 }
+Ws = { fill = "e4m3_randn_scales", n = "(N // 128) * (K // 128)", seed = 42, std = 0.0118, cols = "K", block = 128, pair = 7, lo = 114, hi = 116 }
+y = { fill = "zero", n = "M * N" }
+M = "M"
+N = "N"
+K = "K"
+
+[shapes.check_m3]
+M = 3
+N = 384
+
+[shapes.m1_n4096]
+target = true
+check = "args"
+M = 1
+N = 4096
+
+[shapes.m8_n4096]
+target = true
+check = "args"
+M = 8
+N = 4096
+
+[shapes.m1_n36864]
+target = true
+check = "args"
+M = 1
+N = 36864
+
+[shapes.m8_n36864]
+target = true
+check = "args"
+M = 8
+N = 36864
+
+[task]
+name = "fp8_gemv_blockscale"
+summary = "Decode GEMV, M = 1..8 tokens: bf16 activations times FP8 e4m3 weights with a UE8M0 scale per 128x128 block, K = 7168 (DeepSeek-V3.1)"
+arch = "sm_120a"
+entry = "fp8_gemv_blockscale"
+
+[task.check]
+reference = "ref.py:fp8_gemv_blockscale"
+input_variants = ["randn*1000", "randn*0.001", "neg", "zeros", "rand"]
+variant_tol = { "randn*1000" = { atol = 3.0 }, "randn*0.001" = { atol = 3e-6 } }
+
+[task.sol]
+bytes = "N * K + (N // 128) * (K // 128) + 2 * M * K + 2 * M * N"
+flops = "2 * M * N * K"
+peak_bw = "gddr7"
+peak_flops = "fp8_tc"
+
+[task.timing]
+benchtime = 0.2

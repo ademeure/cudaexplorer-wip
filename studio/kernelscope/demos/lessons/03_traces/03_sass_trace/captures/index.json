@@ -1,0 +1,440 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "embed_scale",
+     "gpu_type": "L4",
+     "limit": 1,
+     "warps": {
+      "count": 1,
+      "first": 0
+     }
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "01_embed_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "embed_trace",
+   "what": "sass_trace of warp 0: the capture, its gates, and what it cost in registers"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "hex",
+     "detail": "full",
+     "format": "table",
+     "lanes": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "run_id": "rn_0bd72978efc87c5a986cb071"
+    },
+    "tool": "sass_trace_get"
+   },
+   "device": null,
+   "file": "02_embed_hex.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "embed_hex",
+   "what": "the whole warp on lanes 0 to 3, every word as hex, which is what the registers literally hold"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "auto",
+     "detail": "full",
+     "format": "table",
+     "lanes": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "rows": [
+      17,
+      24
+     ],
+     "run_id": "rn_0bd72978efc87c5a986cb071"
+    },
+    "tool": "sass_trace_get"
+   },
+   "device": null,
+   "file": "03_embed_auto.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "embed_auto",
+   "what": "as auto: each record read by its opcode (FMUL as f32, F2FP.BF16 as bf16x2, the rest as hex)"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "i32",
+     "collapse_uniform": true,
+     "detail": "full",
+     "format": "table",
+     "lanes": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "rows": [
+      9,
+      17
+     ],
+     "run_id": "rn_0bd72978efc87c5a986cb071"
+    },
+    "tool": "sass_trace_get"
+   },
+   "device": null,
+   "file": "04_embed_index_math.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "embed_index_math",
+   "what": "rows 9 to 16 as i32 with collapse_uniform: the index arithmetic, one number where all lanes agree"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "bf16x2",
+     "detail": "full",
+     "format": "table",
+     "lanes": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "opcode": [
+      "LDG",
+      "F2FP"
+     ],
+     "run_id": "rn_0bd72978efc87c5a986cb071"
+    },
+    "tool": "sass_trace_get"
+   },
+   "device": null,
+   "file": "05_embed_loads_bf16.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "embed_loads_bf16",
+   "what": "the LDG and F2FP records as bf16x2: the gathered word and the packed result, two bf16 each"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "f32",
+     "dest": "R0,R2,R9",
+     "detail": "full",
+     "format": "table",
+     "lanes": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "rows": [
+      19,
+      24
+     ],
+     "run_id": "rn_0bd72978efc87c5a986cb071"
+    },
+    "tool": "sass_trace_get"
+   },
+   "device": null,
+   "file": "06_embed_floats.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "embed_floats",
+   "what": "registers R0, R2 and R9 in rows 19 to 23 as f32: the widened bf16 values, the products, and the packed word misread"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "bf16x2",
+     "detail": "full",
+     "format": "rows",
+     "lanes": [
+      0,
+      1
+     ],
+     "rows": [
+      17,
+      18
+     ],
+     "run_id": "rn_0bd72978efc87c5a986cb071"
+    },
+    "tool": "sass_trace_get"
+   },
+   "device": null,
+   "file": "07_embed_json_rows.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "embed_json_rows",
+   "what": "format rows: the record of row 17 (the table load) for lanes 0 and 1, as an object"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "auto",
+     "detail": "full",
+     "format": "table",
+     "lanes": [
+      0,
+      1
+     ],
+     "limit": 2,
+     "offset": 24,
+     "run_id": "rn_0bd72978efc87c5a986cb071"
+    },
+    "tool": "sass_trace_get"
+   },
+   "device": null,
+   "file": "08_embed_page.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "embed_page",
+   "what": "a page of 2 records from offset 24, of the 27"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "i32",
+     "collapse_uniform": true,
+     "detail": "full",
+     "format": "table",
+     "function": "embed_scale",
+     "gpu_type": "L4",
+     "lanes": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "opcode": "LDG",
+     "warps": {
+      "cta": 5,
+      "warp": 3
+     }
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_embed_other_warp.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "embed_other_warp",
+   "what": "another warp by block and warp (block 5, warp 3, which is global warp 43 and token 21), loads only, as i32"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "blur5",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "10_crash_fault.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "crash_fault",
+   "what": "the plain run: the kernel faults, and the refusal says only that"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "hex",
+     "capture_mode": "crash",
+     "detail": "full",
+     "format": "table",
+     "function": "blur5",
+     "gpu_type": "L4",
+     "lanes": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "warps": {
+      "cta": 0,
+      "warp": "all"
+     }
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_crash_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "crash_trace",
+   "what": "sass_trace in crash mode on all 8 warps of block 0: what each warp wrote before the fault"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "hex",
+     "dest": "R2,R3,R4,R5",
+     "detail": "full",
+     "format": "table",
+     "lanes": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "rows": [
+      5,
+      13
+     ],
+     "run_id": "rn_39ea7a8ff7eb0d0822e7a8d3",
+     "warp": 0
+    },
+    "tool": "sass_trace_get"
+   },
+   "device": null,
+   "file": "12_crash_addresses.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "crash_addresses",
+   "what": "the address rows of warp 0 on lanes 0 to 3: i - 2 and i - 1 wrap, and the addresses land 16 GB past x"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "blur5",
+     "gpu_type": "L4",
+     "sanitize": true,
+     "shape": "small",
+     "wait_s": 120
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "13_crash_memcheck.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "crash_memcheck",
+   "what": "run with sanitize true: memcheck names the access, the threads and the addresses, with the SASS row and the source line"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "blur5",
+     "gpu_type": "L4",
+     "sanitize": {
+      "tool": "initcheck"
+     },
+     "shape": "small",
+     "wait_s": 120
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "14_crash_initcheck.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "crash_initcheck",
+   "what": "the wrong tool: initcheck on the same faulting run says clean, and the run still fails"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "hex",
+     "capture_mode": "crash",
+     "detail": "full",
+     "format": "table",
+     "function": "blur5",
+     "gpu_type": "L4",
+     "lanes": [
+      28,
+      29,
+      30,
+      31
+     ],
+     "opcode": "IMAD.WIDE",
+     "shape": "small",
+     "warps": {
+      "cta": 3,
+      "warp": 7
+     }
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_edge_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "edge_trace",
+   "what": "the last warp of the small shape (block 3, warp 7) on lanes 28 to 31: the right edge reads past x into y"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "blur5_fixed",
+     "gpu_type": "L4",
+     "sanitize": {
+      "tool": "memcheck"
+     },
+     "shape": "small",
+     "wait_s": 120
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_fix_memcheck.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "fix_memcheck",
+   "what": "blur5_fixed under memcheck: clean, and the run completes"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "i32",
+     "detail": "full",
+     "format": "table",
+     "function": "blur5_fixed",
+     "gpu_type": "L4",
+     "lanes": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "rows": [
+      6,
+      18
+     ],
+     "shape": "small",
+     "warps": {
+      "count": 1,
+      "first": 0
+     }
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_fix_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "fix_trace",
+   "what": "the fix in the SASS trace: warp 0's clamped indices (IMNMX) on lanes 0 to 3, as i32"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "03-03_sass_trace",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

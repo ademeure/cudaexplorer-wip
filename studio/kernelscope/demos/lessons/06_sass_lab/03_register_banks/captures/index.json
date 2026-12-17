@@ -1,0 +1,231 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "patch",
+   "what": "the three blocks patched and proved"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "banks_one",
+     "rows": [
+      10,
+      28
+     ]
+    },
+    "tool": "sass_banks"
+   },
+   "device": null,
+   "file": "02_one_banks.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "one_banks",
+   "what": "A's register-file reads per bank: 3 from one bank on every FFMA"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "banks_one",
+     "rows": [
+      10,
+      28
+     ]
+    },
+    "tool": "sass_pipe"
+   },
+   "device": null,
+   "file": "03_one_pipe.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "one_pipe",
+   "what": "the pipeline walk of A's pass: FFMAs 3 cycles apart, for the bank"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "banks_one",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "04_one_run.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "one_run",
+   "what": "banks_one with one warp per scheduler: the math is right on every thread"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_cycles",
+     "path": "lessons__06-03_register_banks_94b2e480/runs/rn_895549699c02d3ad7a977b8a.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "05_one_cycles.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "one_cycles",
+   "what": "what every warp of banks_one read on its clock, for 1024 passes"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "banks_two",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "06_two_run.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "two_run",
+   "what": "banks_two with one warp per scheduler: the math is right on every thread"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_cycles",
+     "path": "lessons__06-03_register_banks_94b2e480/runs/rn_15953c7528f8f3f349284438.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "07_two_cycles.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "two_cycles",
+   "what": "what every warp of banks_two read on its clock, for 1024 passes"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "banks_reuse",
+     "rows": [
+      10,
+      28
+     ]
+    },
+    "tool": "sass_banks"
+   },
+   "device": null,
+   "file": "08_reuse_banks.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "reuse_banks",
+   "what": "C's reads: the reuse cache serves b and c from the second FFMA on"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "banks_reuse",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "09_reuse_run.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "reuse_run",
+   "what": "banks_reuse with one warp per scheduler: the math is right on every thread"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_cycles",
+     "path": "lessons__06-03_register_banks_94b2e480/runs/rn_a516845e9f908d1bac8f8333.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "10_reuse_cycles.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "reuse_cycles",
+   "what": "what every warp of banks_reuse read on its clock, for 1024 passes"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "banks_one",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "11_sweep_one.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "sweep_one",
+   "what": "banks_one at 1 to 32 warps an SM, one dispatch, each point timed"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "banks_two",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "12_sweep_two.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "sweep_two",
+   "what": "banks_two at 1 to 32 warps an SM, one dispatch, each point timed"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "banks_reuse",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "13_sweep_reuse.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "sweep_reuse",
+   "what": "banks_reuse at 1 to 32 warps an SM, one dispatch, each point timed"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "06-03_register_banks",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

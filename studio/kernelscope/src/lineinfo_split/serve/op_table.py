@@ -105,10 +105,10 @@ from rsi_core import mcp as _mcp
 class _Operation:
     """``hermetic`` and ``bulk`` may be predicates over the body.  ``process``: worker
     (artifact lane), serve (server read gate), remote (no gate) or named (serve unless a
-    listing is read by name).  ``serve_read``, on a worker op,
-    is the predicate of the requests that only read: those run in the serve process like
-    ``serve`` ops, so a page's reads never wait for a lane, a capacity slot or a worker
-    spawn, and the rest keep the op's lane.  ``parses_artifact``, on a serve op, says it may
+    listing is read by name).  ``serve_read``, on a worker or named op, is the predicate of
+    the requests that only read: those run in the serve process like ``serve`` ops, so a
+    page's reads never wait for a lane, a capacity slot or a worker
+    spawn, and the rest keep the op's lane.  ``parses_artifact``, on a serve op or a serve_read, says it may
     parse the named artifact whole: when that parse is big and the kernel's worker can take
     it at once, the dispatcher runs it there (dispatch.py:_parse_on_warm_lane)."""
 
@@ -190,8 +190,11 @@ _OPERATIONS = {
     "sass_banks": _Operation(_op_sass_banks, True, "bank_ops:_KEYS", process="named"),
     # the model walks the whole stored listing a name reads, whatever window is asked: cold, a
     # composed kernel's 190,152 rows took 64 s, past the hermetic tier (a posted listing is bounded
-    # by the request size)
-    "sass_pipe": _Operation(op_sass_pipe, True, "pipe_ops:_KEYS", process="named", bulk=by_name),
+    # by the request size). The SASS pane's own ask by name is a read the serve answers, as its prime
+    # models the listing (op_reads.pipe_page_read), with a big artifact's cold parse placed as every page
+    # read's is (parses_artifact); one longer than the prime takes goes back to the lane.
+    "sass_pipe": _Operation(op_sass_pipe, True, "pipe_ops:_KEYS", process="named", bulk=by_name,
+                            serve_read=checked_read, parses_artifact=True),
     "sass_pipes": _Operation(op_sass_pipes, True, "pipe_ops:_PIPES_KEYS", process="serve",
                              parses_artifact=True),
     "sass_atlas": _Operation(_op_sass_atlas, True, "sass_atlas_ops:SASS_ATLAS_KEYS", process="serve"),
@@ -468,7 +471,9 @@ def _in_serve_process(op_name: str, body) -> bool:
                 and bool(op.serve_read(body)))
     if op_name in _NAMED_IN_LANE_OPS and isinstance(body, dict) \
             and body.get("name") not in (None, ""):
-        return False
+        # a listing read by name runs on its artifact's lane, but for a read the serve checked (serve_read)
+        op = _OPERATIONS[op_name]
+        return op.serve_read is not None and bool(op.serve_read(body))
     return True
 
 

@@ -1,0 +1,472 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Your first __sass__ blocks, from one FFMA to a block that needs registers",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "__sass__ in/out binders",
+    "marker loop",
+    "register binding",
+    "inline_sass dry run",
+    "control spans",
+    "A/B kernels in one file + run {same_as}",
+    "block trace",
+    "scratch registers V_f, V_k, V_f2, V_c01, V_c23 and V_c45",
+    "pool_source: entry, released@N, grown",
+    "!x last-use release",
+    "on_pressure auto / strict / grow",
+    "register count growth (regcount before/after)",
+    "live-register column"
+  ],
+  "hardware": [
+    "budget law: at a count of N, R0..R(N-3) are usable",
+    "exp2 on the FMA pipe: polynomial plus exponent bits"
+  ],
+  "steps": [
+    {
+      "id": "ffma_marker_loop",
+      "what": "B's marker loop as nvcc compiled it: one marker store or load per binder",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "scale_shift_sass",
+        "rows": [
+          36,
+          52
+        ],
+        "format": "text"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "ffma_bind",
+      "what": "the dry run: each binder's register and the row the block will become",
+      "tool": "inline_sass",
+      "args": {
+        "function": "scale_shift_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/function",
+          "equals": "scale_shift_sass"
+        },
+        {
+          "at": "/instances/0/rows/0/sass",
+          "equals": "FFMA R5, R2, R4, R6"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances",
+          "/regcount",
+          "/sched/mode",
+          "/atlas"
+        ]
+      }
+    },
+    {
+      "id": "ffma_patch",
+      "what": "the patch: the control word the scheduler of record gave the FFMA, and the proof",
+      "tool": "inline_sass",
+      "args": {
+        "function": "scale_shift_sass",
+        "spans": true,
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/spans",
+          "/sched/mode",
+          "/sched/tier",
+          "/sched/filled_rows",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "ffma_patched_sass",
+      "what": "the patched function: the marker rows are one FFMA",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "scale_shift_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "ffma_deps",
+      "what": "why the FFMA waits on scoreboards 0, 1 and 5",
+      "tool": "sass_deps",
+      "args": {
+        "function": "scale_shift_sass",
+        "idx": 40
+      },
+      "expect": [
+        {
+          "at": "/sass",
+          "equals": "FFMA R5, R2, R4, R6"
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "ffma_cuda",
+      "what": "A, the CUDA kernel: its outputs' digests and its time",
+      "tool": "run",
+      "args": {
+        "function": "scale_shift_cuda",
+        "bench": true,
+        "detail": "brief"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/run_id",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "ffma_same_as",
+      "what": "B, the SASS kernel, held to A's outputs bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "scale_shift_sass",
+        "bench": true,
+        "detail": "brief",
+        "same_as": {
+          "$from": "ffma_cuda",
+          "at": "/brief/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "ffma_block_trace",
+      "what": "the block trace: every binder's value, SASS side and else side, one warp",
+      "tool": "trace",
+      "args": {
+        "function": "scale_shift_sass",
+        "scope": "block"
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/diff/identical",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/point_values",
+          "/kernels/0/diff/identical",
+          "/kernels/0/diff/n_compared",
+          "/kernels/0/diff/n_equal",
+          "/kernels/0/diff/inputs"
+        ]
+      }
+    },
+    {
+      "id": "sigmoid_bind",
+      "what": "the dry run: every binder's and every scratch name's register, where each scratch register came from, and the count it needs",
+      "tool": "inline_sass",
+      "args": {
+        "function": "sigmoid_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/instances/0/pool_source/V_f",
+          "equals": "entry"
+        },
+        {
+          "at": "/instances/0/pool_source/V_f2",
+          "equals": "released@1"
+        },
+        {
+          "at": "/instances/0/pool_source/V_c45",
+          "equals": "grown"
+        },
+        {
+          "at": "/regcount/sigmoid_sass/before",
+          "equals": 10
+        },
+        {
+          "at": "/regcount/sigmoid_sass/after",
+          "equals": 11
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/binders",
+          "/instances/0/mapping",
+          "/instances/0/pool_source",
+          "/instances/0/released",
+          "/instances/0/auto_released",
+          "/instances/0/rows",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "sigmoid_strict",
+      "what": "on_pressure strict: the count may not grow, so the sixth scratch register has nowhere to go; the refusal lists the pool",
+      "tool": "inline_sass",
+      "args": {
+        "function": "sigmoid_sass",
+        "dry_run": true,
+        "on_pressure": "strict"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "REFUSED_BIND"
+        },
+        {
+          "at": "/detail/code",
+          "equals": "scratch_pool_dry"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/detail/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "sigmoid_grow",
+      "what": "on_pressure grow: the same placement as the default, the count raised from 10 to 11",
+      "tool": "inline_sass",
+      "args": {
+        "function": "sigmoid_sass",
+        "dry_run": true,
+        "on_pressure": "grow"
+      },
+      "expect": [
+        {
+          "at": "/regcount/sigmoid_sass/after",
+          "equals": 11
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/instances/0/mapping",
+          "/instances/0/pool_source",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "sigmoid_patch",
+      "what": "the patch (on_pressure auto, the default), verified before the reply: the new count is written into the cubin",
+      "tool": "inline_sass",
+      "args": {
+        "function": "sigmoid_sass",
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        },
+        {
+          "at": "/instances/0/regcount_after",
+          "equals": 11
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/regcount",
+          "/instances/0/regcount_after",
+          "/sched/mode",
+          "/sched/tier",
+          "/schedule_verdict/line",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "sigmoid_patched_sass",
+      "what": "B patched: the block's rows with their registers (R8 is the grown one) and control spans",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "sigmoid_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sigmoid_live",
+      "what": "nvdisasm's count of occupied registers on every row of B, and its declared count",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "sigmoid_sass",
+        "dump_only": true,
+        "columns": [
+          "live"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/regcount",
+          "equals": 11
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/regcount",
+          "/columns"
+        ]
+      }
+    },
+    {
+      "id": "sigmoid_cuda_sass",
+      "what": "A, the same math as ptxas compiled it from CUDA",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "sigmoid_cuda",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sigmoid_cuda_live",
+      "what": "A's occupied registers per row and its declared count",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "sigmoid_cuda",
+        "dump_only": true,
+        "columns": [
+          "live"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/regcount",
+          "equals": 14
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/regcount",
+          "/columns"
+        ]
+      }
+    },
+    {
+      "id": "sigmoid_cuda",
+      "what": "A, the CUDA kernel: its output's digest",
+      "tool": "run",
+      "args": {
+        "function": "sigmoid_cuda",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "sigmoid_same_as",
+      "what": "B, the SASS kernel, held to A's output bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "sigmoid_sass",
+        "detail": "standard",
+        "same_as": {
+          "$from": "sigmoid_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "repatch_all",
+      "what": "the whole file patched again, so both kernels run their blocks: a function-scoped patch keeps only that function's block",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        },
+        {
+          "at": "/regcount/sigmoid_sass/after",
+          "equals": 11
+        }
+      ]
+    }
+  ]
+}

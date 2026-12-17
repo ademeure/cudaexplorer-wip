@@ -547,3 +547,16 @@ def atomic_write_json(
 
     text = json.dumps(obj, indent=indent, sort_keys=sort_keys)
     atomic_write_text(path, text + ("\n" if trailing_newline else ""))
+
+
+def mem_available_gb(default: float = 1e9) -> float:
+    """MemAvailable in GiB; `default` when unreadable (1e9 never blocks; 0.0 fails closed)."""
+
+    try:
+        with open("/proc/meminfo") as fh:
+            for ln in fh:
+                if ln.startswith("MemAvailable:"):
+                    return int(ln.split()[1]) / (1 << 20)
+    except OSError:
+        pass
+    return default

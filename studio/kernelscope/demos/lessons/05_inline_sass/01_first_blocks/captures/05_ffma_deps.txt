@@ -1,0 +1,13 @@
+# why the FFMA waits on scoreboards 0, 1 and 5
+# sass_deps {"function": "scale_shift_sass", "idx": 40}
+# recorded 2026-11-28 (sm_120a build)
+
+sass_deps lessons__05-01_first_blocks_b91e5488 scale_shift_sass p2: [40] FFMA R5, R2, R4, R6 (the UI's #41); [idx] is 0-based
+reads R2 <- [31] LDG.E.CONSTANT R2, desc[UR6][R2.64]
+reads R4 <- [38] LDG.E.CONSTANT R4, desc[UR6][R4.64]
+reads R6 <- [39] LDG.E.CONSTANT R6, desc[UR6][R6.64]
+writes R5 -> [43] STG.E desc[UR6][R2.64], R5
+waits sb0 <- [39] LDG.E.CONSTANT R6, desc[UR6][R6.64] (read barrier)
+  also covers (in-order queue): [31] LDG.E.CONSTANT R2, desc[UR6][R2.64] (behind [39], operands read), [38] LDG.E.CONSTANT R4, desc[UR6][R4.64] (behind [39], operands read)
+waits sb1 <- [31] LDG.E.CONSTANT R2, desc[UR6][R2.64] (read barrier), [38] LDG.E.CONSTANT R4, desc[UR6][R4.64] (read barrier)
+waits sb5 <- [31] LDG.E.CONSTANT R2, desc[UR6][R2.64] (write barrier), [38] LDG.E.CONSTANT R4, desc[UR6][R4.64] (write barrier), [39] LDG.E.CONSTANT R6, desc[UR6][R6.64] (write barrier)

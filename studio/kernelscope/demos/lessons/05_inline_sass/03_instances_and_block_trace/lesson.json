@@ -1,0 +1,543 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Instances and the block trace, from an unrolled block to the firing that went wrong",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "block instances (#pragma unroll): the instances list",
+    "per-instance registers and branch distances",
+    "two blocks in one kernel: block 0's inout feeds block 1's in",
+    "source line -> one row per instance",
+    "A/B/C kernels in one file + run {same_as, bench}: identical, differ",
+    "__sass__ block inside a loop (inout binders)",
+    "block trace: trace {scope: \"block\"}",
+    "blocks: [i] and iters: N (firings per point)",
+    "complete vs partial captures",
+    "__trace__ points outside a block",
+    "point_values and first_diff",
+    "trace_get on either side",
+    "reference: false, marks: false"
+  ],
+  "hardware": [
+    "#pragma unroll: the compiler copies the loop body, the block included",
+    "a block is a fixed point in ptxas's schedule: issue the loads before it, guard rows instead of branching on per-lane data",
+    "MUFU.EX2",
+    "FMNMX (min/max chosen by a predicate operand)"
+  ],
+  "steps": [
+    {
+      "id": "avg_bind",
+      "what": "masked_avg4_sass's dry run: five instances, four of block 0 (one per unrolled tap) and one of block 1, each with its own registers and rows",
+      "tool": "inline_sass",
+      "args": {
+        "function": "masked_avg4_sass",
+        "dry_run": true
+      },
+      "expect": [
+        {
+          "at": "/blocks",
+          "equals": 5
+        },
+        {
+          "at": "/instances/0/function",
+          "equals": "masked_avg4_sass"
+        },
+        {
+          "at": "/instances/3/block",
+          "equals": 0
+        },
+        {
+          "at": "/instances/3/index",
+          "equals": 3
+        },
+        {
+          "at": "/instances/4/block",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/blocks",
+          "/instances",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "avg_patch",
+      "what": "masked_avg4_sass's patch: all five instances, verified before the reply; the count stays at 14",
+      "tool": "inline_sass",
+      "args": {
+        "function": "masked_avg4_sass",
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/regcount",
+          "/schedule_verdict/line",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "avg_sass",
+      "what": "masked_avg4_sass patched: four copies of block 0, each branching to its own end, then block 1",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "masked_avg4_sass",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "avg_cuda",
+      "what": "masked_avg4_cuda: the digest of y, and its time",
+      "tool": "run",
+      "args": {
+        "function": "masked_avg4_cuda",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/verdict",
+          "/brief/time_us",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "avg_same_as",
+      "what": "masked_avg4_sass held to masked_avg4_cuda's y bit for bit, and its time",
+      "tool": "run",
+      "args": {
+        "function": "masked_avg4_sass",
+        "bench": true,
+        "detail": "standard",
+        "same_as": {
+          "$from": "avg_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "avg_cuda_sass",
+      "what": "masked_avg4_cuda as ptxas compiled it: every load first, the taps as predicated rows, no branch",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "masked_avg4_cuda",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "guarded_patch",
+      "what": "masked_avg4_guarded's patch, verified before the reply: twelve loads in flight hold its count at 23",
+      "tool": "inline_sass",
+      "args": {
+        "function": "masked_avg4_guarded",
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/regcount",
+          "/schedule_verdict/line",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "guarded_same_as",
+      "what": "masked_avg4_guarded, with every load first and guards instead of a branch, held to masked_avg4_cuda bit for bit, and its time",
+      "tool": "run",
+      "args": {
+        "function": "masked_avg4_guarded",
+        "bench": true,
+        "detail": "standard",
+        "same_as": {
+          "$from": "avg_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/brief/verdict",
+          "/brief/time_us"
+        ]
+      }
+    },
+    {
+      "id": "guarded_sass",
+      "what": "masked_avg4_guarded as it ships: the twelve loads first, then four copies of the guarded tap",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "masked_avg4_guarded",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "avg_trace",
+      "what": "a block trace of masked_avg4_sass's two blocks, one firing kept per thread and point: block 0 fires four times, so the capture is partial",
+      "tool": "trace",
+      "args": {
+        "function": "masked_avg4_sass",
+        "scope": "block",
+        "blocks": [
+          0,
+          1
+        ],
+        "marks": false
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/diff/identical",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/traced_blocks",
+          "/kernels/0/capture",
+          "/kernels/0/point_values",
+          "/kernels/0/diff/identical",
+          "/kernels/0/diff/complete",
+          "/kernels/0/diff/partial",
+          "/kernels/0/diff/n_compared",
+          "/kernels/0/diff/n_equal"
+        ]
+      }
+    },
+    {
+      "id": "avg_trace_tap",
+      "what": "block 0 alone with iters 4: every firing of every instance, complete",
+      "tool": "trace",
+      "args": {
+        "function": "masked_avg4_sass",
+        "scope": "block",
+        "blocks": [
+          0
+        ],
+        "iters": 4,
+        "marks": false
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/diff/identical",
+          "equals": true
+        },
+        {
+          "at": "/kernels/0/diff/complete",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/traced_blocks",
+          "/kernels/0/capture",
+          "/kernels/0/point_values",
+          "/kernels/0/diff/identical",
+          "/kernels/0/diff/complete",
+          "/kernels/0/diff/partial",
+          "/kernels/0/diff/n_compared",
+          "/kernels/0/diff/n_equal"
+        ]
+      }
+    },
+    {
+      "id": "lse_patch",
+      "what": "the patch of every block in the file, verified before the reply",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/schedule_verdict/state",
+          "equals": "verified"
+        },
+        {
+          "at": "/verification/status",
+          "equals": "passed"
+        },
+        {
+          "at": "/blocks",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/blocks",
+          "/regcount",
+          "/schedule_verdict/line",
+          "/verification"
+        ]
+      }
+    },
+    {
+      "id": "lse_cuda",
+      "what": "row_lse_cuda: the digest of lse",
+      "tool": "run",
+      "args": {
+        "function": "row_lse_cuda",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "lse_same_as",
+      "what": "row_lse_sass held to row_lse_cuda's lse bit for bit",
+      "tool": "run",
+      "args": {
+        "function": "row_lse_sass",
+        "detail": "standard",
+        "same_as": {
+          "$from": "lse_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/digests"
+        ]
+      }
+    },
+    {
+      "id": "lse_trace",
+      "what": "the block trace of row_lse_sass: block 3 inside the loop, its first 4 firings per lane, plus the __trace__ points",
+      "tool": "trace",
+      "args": {
+        "function": "row_lse_sass",
+        "scope": "block",
+        "blocks": [
+          3
+        ],
+        "iters": 4
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/diff/identical",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/traced_blocks",
+          "/kernels/0/capture",
+          "/kernels/0/point_values",
+          "/kernels/0/truncated",
+          "/kernels/0/diff/identical",
+          "/kernels/0/diff/complete",
+          "/kernels/0/diff/partial",
+          "/kernels/0/diff/inputs",
+          "/kernels/0/diff/threads_compared",
+          "/kernels/0/diff/threads_diverged",
+          "/kernels/0/diff/n_compared",
+          "/kernels/0/diff/n_equal",
+          "/kernels/0/diff/first_diff"
+        ]
+      }
+    },
+    {
+      "id": "bug_same_as",
+      "what": "row_lse_bug held to row_lse_cuda's lse: it differs, and the run cannot say where",
+      "tool": "run",
+      "args": {
+        "function": "row_lse_bug",
+        "detail": "standard",
+        "same_as": {
+          "$from": "lse_cuda",
+          "at": "/run_id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "differ"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "bug_trace",
+      "what": "the block trace of row_lse_bug (block 4): the first firing whose value differs, and what fed it",
+      "tool": "trace",
+      "args": {
+        "function": "row_lse_bug",
+        "scope": "block",
+        "blocks": [
+          4
+        ],
+        "iters": 4
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/diff/identical",
+          "equals": false
+        },
+        {
+          "at": "/kernels/0/diff/first_diff/text",
+          "equals": "block 4 inout(s) out"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/traced_blocks",
+          "/kernels/0/point_values",
+          "/kernels/0/diff/identical",
+          "/kernels/0/diff/complete",
+          "/kernels/0/diff/partial",
+          "/kernels/0/diff/inputs",
+          "/kernels/0/diff/threads_compared",
+          "/kernels/0/diff/threads_diverged",
+          "/kernels/0/diff/n_compared",
+          "/kernels/0/diff/n_equal",
+          "/kernels/0/diff/first_diff"
+        ]
+      }
+    },
+    {
+      "id": "bug_sass_values",
+      "what": "the SASS side's values, lanes 0-3, every kept firing",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "bug_trace",
+          "at": "/kernels/0/sides/sass/id"
+        },
+        "lanes": "0-3"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bug_ref_values",
+      "what": "the else side's values, the same lanes and firings",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "bug_trace",
+          "at": "/kernels/0/sides/ref/id"
+        },
+        "lanes": "0-3"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bug_sass_only",
+      "what": "reference: false, marks: false, iters 1 (the default): one side, the last firing, no diff",
+      "tool": "trace",
+      "args": {
+        "function": "row_lse_bug",
+        "scope": "block",
+        "blocks": [
+          4
+        ],
+        "reference": false,
+        "marks": false
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/reference",
+          "/kernels/0/capture",
+          "/kernels/0/point_values",
+          "/kernels/0/truncated",
+          "/kernels/0/diff"
+        ]
+      }
+    }
+  ]
+}

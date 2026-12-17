@@ -382,8 +382,7 @@ def _new_row(nop_v, text, **kw):
     """New row from the NOP template: old_pc null, and the template's `v`
     with a placeholder `c`, which the compact decode reads as a pair. It is
     marked SCHED, so stage 1's apply-project fills its control word: a new
-    row without the mark is pinned whole, SETs included, and since 2fed2f5a54
-    an edit whose rows are all pinned is floor-checked, so an inert word that
+    row without the mark is pinned whole, SETs included, and an edit whose rows are all pinned is floor-checked, so an inert word that
     leaves a load with no scoreboard is refused. Stage 2 re-plans
     every row's control word from the interim cubin, whose words stage 1
     filled, read against the original cubin's program, and projects the

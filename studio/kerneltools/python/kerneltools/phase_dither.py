@@ -4,7 +4,7 @@ On an RTX PRO 6000 a launch's end event lands on the GPU's ~2.05 us completion t
 locked to what the stream ran before the start event (the L2 preparation), so every sample lands on
 the same tick: means climb a staircase (0.50 us RMS off a line over 3-30 us) that more samples
 cannot average out, and a random kernel before the start event cannot unlock it
-(analysis/agent_audit/timing_sm120/README.md section 6).
+(an audit of sm_120a timing).
 
 So the dither goes inside the event pair: :data:`DITHER_KERNEL` spins ``base + frac(k * golden
 ratio) * span`` ns on its k-th launch before the timed plan, with base one tick and span two, so

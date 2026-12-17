@@ -489,7 +489,7 @@ _RESEEDING_KEYS = ("benchmark", "repeat", "l2_start")
 def _recipe_key(spec):
     """The JSON text that keys a recipe (without its nonfinite edits) in every seed cache, or None
     when no cache may key it: it is not JSON, or it holds a NaN, since JSON spells every NaN payload
-    and sign alike, so two recipes with other bytes would share one entry (fills2 round 3)."""
+    and sign alike, so two recipes with other bytes would share one entry."""
     try:
         return json.dumps({k: v for k, v in spec.items() if k != "nonfinite"}, sort_keys=True,
                           allow_nan=False)
@@ -714,7 +714,7 @@ class _BatchSeedMemo:
         bytes key it (:func:`_recipe_key`, one text where both key a recipe). The CPU bytes of a
         zero fill, which the device copies leave out, were counted in the device's terms alone, so
         a zero recipe repeated across a chunked batch's calls was dropped after each call and
-        expanded in each (fills2 round 3)."""
+        expanded in each."""
         out = set()
         if not isinstance(item, dict):
             return out
@@ -744,7 +744,7 @@ class _BatchSeedMemo:
         """One call of a longer dispatch ended. Device copies stay for the next call, and so do the
         CPU bytes of a recipe an unfinished item still names: ``repeated`` counts the whole
         dispatch, so a recipe repeated only across a chunked batch's calls was expanded and hashed
-        in full in each (fills2 round 2)."""
+        in full in each."""
         t0 = time.monotonic()
         try:
             self._drop_cpu_entries(keep_named=True)

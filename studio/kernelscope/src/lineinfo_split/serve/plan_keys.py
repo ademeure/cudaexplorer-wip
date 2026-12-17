@@ -329,7 +329,7 @@ def _built(stamp) -> dict:
     for e in doc["entries"]:
         row = {k: e[k] for k in ("id", "title", "section", "what", "values", "default", "example") if k in e}
         if row.get("id") in _SMEM_KEYS and isinstance(row.get("values"), str):
-            # kernel-lab 002 took the worker's 233472 ceiling for a B200's limit (232448)
+            # an agent study took the worker's 233472 ceiling for a B200's limit (232448)
             caps = smem_arch_max()
             row["values"] += _smem_words(caps)
             row["arch_max"] = caps

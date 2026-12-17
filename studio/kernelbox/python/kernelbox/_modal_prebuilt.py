@@ -1006,7 +1006,7 @@ def env_problems(built: dict, pulled_env: dict) -> list:
 # os-release ID and VERSION_ID, Python major.minor and glibc per base ref.
 BASE_FACTS = {
     "python:3.12.14-slim-trixie": {"os_id": "debian", "os_version": "13", "python": "3.12"},
-    "nvidia/cuda:13.3.0-devel-ubuntu24.04": {"os_id": "ubuntu", "os_version": "24.04",
+    "nvidia/cuda:13.5.0-devel-ubuntu24.04": {"os_id": "ubuntu", "os_version": "24.04",
                                              "python": "3.12"},
 }
 
@@ -1069,8 +1069,8 @@ def base_problems(bases: dict, built: dict, pulled: dict, from_ref: str) -> list
 def toolkit_problems(want: str, built: dict, pulled: dict, need_nvrtc: bool = True,
                      oracle: str | None = None) -> list:
     """NVRTC not at CUDA ``want`` (skipped for the MCP image), and nvdisasm not at the oracle's
-    build ``oracle`` (default ``rsi_core.toolkit.ORACLE_VERSION``), which stays put when the
-    compilers move."""
+    build ``oracle`` (default ``rsi_core.toolkit.ORACLE_VERSION``), which moves with the evidence,
+    not with the compilers."""
     from rsi_core import toolkit
     oracle = oracle or toolkit.ORACLE_VERSION
     probs = []

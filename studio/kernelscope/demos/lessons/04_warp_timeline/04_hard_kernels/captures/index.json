@@ -1,0 +1,425 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "sgemm_8x8"
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "01_sgemm_check_detailed.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sgemm_check_detailed",
+   "what": "the default capture at the cap: no R free from entry to exit, and 2 launches for 46 points"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sgemm_8x8",
+     "quick": true
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "02_sgemm_check_quick.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sgemm_check_quick",
+   "what": "in one launch (quick), 19 of the 46 points find no room"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sgemm_8x8",
+     "gpu_type": "RTX-PRO-6000",
+     "quick": true,
+     "summary_only": true,
+     "wait_s": 600
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "03_sgemm_quick.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "sgemm_quick",
+   "what": "the default capture in one launch: the waits it could not place are unmeasured"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "direct",
+     "function": "sgemm_8x8",
+     "gpu_type": "RTX-PRO-6000",
+     "summary_only": true,
+     "wait_s": 600
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "04_sgemm_direct.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "sgemm_direct",
+   "what": "capture_mode direct: one launch, every point, each stamp stored where it is taken"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "direct",
+     "function": "sgemm_8x8",
+     "loops": "immediate",
+     "warps": {
+      "cta_ranges": [
+       [
+        0,
+        7
+       ]
+      ]
+     }
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "05_sgemm_check_log.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sgemm_check_log",
+   "what": "the firing log's size: K entries per warp for the whole grid, and for 8 CTAs"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "direct",
+     "function": "sgemm_8x8",
+     "gpu_type": "RTX-PRO-6000",
+     "loops": "immediate",
+     "summary_only": true,
+     "wait_s": 600
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "06_sgemm_immediate.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "sgemm_immediate",
+   "what": "loops immediate over the whole grid: K = 512 and every warp's log overflows"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "direct",
+     "function": "sgemm_8x8",
+     "gpu_type": "RTX-PRO-6000",
+     "log_overflow": "cap",
+     "loops": "immediate",
+     "summary_only": true,
+     "wait_s": 600,
+     "warps": {
+      "cta_ranges": [
+       [
+        0,
+        7
+       ]
+      ]
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "07_sgemm_cap.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "sgemm_cap",
+   "what": "8 CTAs (cta_ranges) and log_overflow cap: K = 4096, the first 4095 firings and the last"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sgemm_8x8",
+     "run_id": "rn_0e665ca89da289a7ddd16e61",
+     "sql": "SELECT p.pc, p.text, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med FROM stamps s JOIN points p ON p.id = s.point WHERE s.warp = 0 AND s.mark = 'log' AND p.pc IN ('0x970', '0x9f0', '0x2c20') GROUP BY p.pc ORDER BY p.pc"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "08_sgemm_cap_sql.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sgemm_cap_sql",
+   "what": "what the capped log kept for warp 0: the loop's first 84 of 128 trips"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "direct",
+     "function": "sgemm_8x8",
+     "gpu_type": "RTX-PRO-6000",
+     "loops": "immediate",
+     "points": {
+      "classes": [
+       "global-load"
+      ]
+     },
+     "summary_only": true,
+     "wait_s": 600,
+     "warps": {
+      "cta_ranges": [
+       [
+        0,
+        7
+       ]
+      ]
+     }
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "09_sgemm_loads.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "sgemm_loads",
+   "what": "only the global-load waits (points.classes): 6 loop points, all 128 trips fit in K = 4096"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sgemm_8x8",
+     "run_id": "rn_878f6e25bbe38f2f63393c8a",
+     "sql": "SELECT p.pc, p.loop, p.text, count(*) AS kept, min(s.iter) AS iter_lo, max(s.iter) AS iter_hi, median(s.wait) AS med FROM stamps s JOIN points p ON p.id = s.point WHERE s.warp = 0 GROUP BY p.id ORDER BY p.id"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "10_sgemm_loads_sql.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sgemm_loads_sql",
+   "what": "every firing of every logged point, warp 0: 128 each, numbered 0 to 127"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "sgemm_8x8",
+     "run_id": "rn_878f6e25bbe38f2f63393c8a",
+     "sql": "SELECT s.iter / 16 * 16 AS from_trip, count(*) AS n, median(s.wait) AS med, pctl(s.wait, 95) AS p95, max(s.wait) AS max FROM stamps s JOIN points p ON p.id = s.point WHERE p.pc = '0x970' GROUP BY s.iter / 16 ORDER BY 1"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "11_sgemm_loads_trips.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sgemm_loads_trips",
+   "what": "the A-tile store's wait (0x970) trip by trip, 16 trips a row, over the 64 warps"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "direct",
+     "function": "sgemm_8x8",
+     "warps": {
+      "max_warps": 64
+     }
+    },
+    "tool": "ktime_check"
+   },
+   "device": null,
+   "file": "12_sgemm_max_warps.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "sgemm_max_warps",
+   "what": "direct capture takes ranges, not counted warp filters: max_warps is refused by name"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "function": "absmax_scale",
+     "gpu_type": "RTX-PRO-6000",
+     "remember": false,
+     "shape": "fits"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "13_hang_fits.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "hang_fits",
+   "what": "32 blocks: all of them fit on the GPU at once, and the kernel finishes"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "hang",
+     "function": "absmax_scale",
+     "gpu_type": "RTX-PRO-6000",
+     "points": {
+      "skip": [
+       "0x3d0"
+      ]
+     },
+     "readback_bytes": 16777216,
+     "shape": "full",
+     "summary_only": true,
+     "wait_s": 600
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "14_hang_capture.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "hang_capture",
+   "what": "256 blocks under capture_mode hang: where every warp is when the watchdog fires"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "both",
+     "function": "absmax_scale",
+     "run_id": "rn_d2561b9d87ff6cfd75393ae4"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "15_hang_report.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "hang_report",
+   "what": "the digest's hang section: each group of warps, the wait it never left, its lanes"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "absmax_scale",
+     "run_id": "rn_d2561b9d87ff6cfd75393ae4",
+     "sql": "SELECT g.*, (SELECT value FROM meta WHERE key = 'hang_verdict') AS verdict FROM hang_groups g"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "16_hang_groups.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "hang_groups",
+   "what": "the same in SQL: hang_groups, and the verdict in meta"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "absmax_scale",
+     "gpu_type": "RTX-PRO-6000",
+     "shape": "full"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "17_hang_trace.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "hang_trace",
+   "what": "the CUDA trace of warp 0 on the same launch: the hang verdict and where each thread stopped"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_5b46eb5cc1da063448e4",
+     "lanes": "0",
+     "limit": 8,
+     "lines": "243-246"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "18_hang_trace_spin.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "hang_trace_spin",
+   "what": "the spin's values, thread 0: gridDim.x and the loop test, trip after trip"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_5b46eb5cc1da063448e4"
+    },
+    "tool": "trace_explain"
+   },
+   "device": null,
+   "file": "19_hang_explain.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "hang_explain",
+   "what": "trace_explain's verdict on the stored trace"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "function": "absmax_scale_coop",
+     "gpu_type": "RTX-PRO-6000",
+     "remember": false,
+     "shape": "full"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "20_coop_run.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "coop_run",
+   "what": "the fix: a cooperative launch of one block per SM and grid.sync(); it finishes"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "brief",
+     "function": "absmax_scale_coop",
+     "gpu_type": "RTX-PRO-6000",
+     "remember": false,
+     "same_as": "rn_0e39bbea26074fa14f8891e1",
+     "same_as_outputs": [
+      "y"
+     ],
+     "shape": "fits"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "21_coop_same.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "coop_same",
+   "what": "the fix on the small input gives the very bytes of y the old kernel gave there"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "hang",
+     "function": "absmax_scale_coop",
+     "gpu_type": "RTX-PRO-6000",
+     "readback_bytes": 16777216,
+     "shape": "full",
+     "summary_only": true,
+     "wait_s": 600
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "22_coop_hang.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-16",
+   "step": "coop_hang",
+   "what": "the fixed kernel under capture_mode hang: the kernel finished"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "04-04_hard_kernels",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

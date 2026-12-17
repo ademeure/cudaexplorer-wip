@@ -931,7 +931,13 @@
   // than one version and its chip is on screen. Resolves to "stated", "current", "pick" or null for a cancel. An untick
   // from anywhere, a twin toggle, a pair, an import's reference or another kernel on screen cancels it (cancelPinAsk).
   let PIN_ASK = null;
-  function cancelPinAsk() { if (PIN_ASK) PIN_ASK.close(); }
+  function cancelPinAsk() {
+    if (!PIN_ASK) return;
+    // an answer already given is void too: the dialog closed at the press, and its close event, which resolves the
+    // answer, runs a task later, so a cancel in between would otherwise be overridden by it
+    PIN_ASK.dataset.cancelled = "1";
+    PIN_ASK.close();
+  }
   // Another kernel on screen cancels the dialog asked for the last one. Every renderer calls this (prepare for the flow
   // views, noFlow for the plain one), and so does every new subject, which also covers a switch that paints no rows.
   function cancelPinAskOfOtherKernel() { if (PIN_ASK && PIN_ASK.dataset.name !== curName()) cancelPinAsk(); }
@@ -974,7 +980,7 @@
     return new Promise((resolve) => {
       dialog.addEventListener("close", () => {
         if (PIN_ASK === dialog) PIN_ASK = null;
-        const v = dialog.returnValue;
+        const v = dialog.dataset.cancelled ? null : dialog.returnValue;
         dialog.remove();
         if (v === "pick" && curName() === name && R.openChip) R.openChip();
         else { const t = $("sdToggle"); if (t && t.isConnected) t.focus({ preventScroll: true }); }
@@ -1022,9 +1028,9 @@
         return false;
       }
       const choice = await askPin(name, sel);
-      // An untick, a twin toggle, a pair or another kernel cancel the dialog itself (cancelPinAsk), so an answer is the
-      // person's newest word: it takes a fresh token, as a late second enable() may have moved TOK under the modal. A B
-      // that came between the press and the dialog's close event found the dialog already closed: it still wins.
+      // An untick, a twin toggle, a pair or another kernel cancel the dialog itself (cancelPinAsk), also between the press
+      // and the dialog's close event, so an answer that arrives is the person's newest word: it takes a fresh token, as a
+      // late second enable() may have moved TOK under the modal.
       if (!choice || choice === "pick" || curName() !== name || PAIR) return false;
       job.t = ++TOK;
       PENDING = true;

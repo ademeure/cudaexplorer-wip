@@ -20,6 +20,7 @@ or none timing unless every gate stays two launch floors up (``warm_gate_problem
 residency budget assumes nothing else in L2: optimistic, never a false refusal."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -313,9 +314,20 @@ def _measured_block(path: str, doc: dict, base: str) -> dict:
     for name, v in (("sm_clock_mhz", at), ("sm_clock_max_mhz", top)):
         if _pos(v):
             meas[name] = v
-    meas["sol_json"] = {"board_uuid": gpu.get("uuid"), "when": doc.get("when"),
+    meas["sol_json"] = {"board_uuid": board_label(gpu.get("uuid")), "when": doc.get("when"),
                         "path": os.path.relpath(path, os.path.dirname(base))}
     return meas
+
+
+
+def board_label(uuid):
+    """The name a result file gives a GPU board: "board-" and 8 hex digits of a hash of its NVML UUID. bench.py's
+    results and sol.json compare boards by it, and the UUID itself, which identifies one physical board, never lands
+    in a file. A label passes through unchanged, and None stays None."""
+    if not uuid or str(uuid).startswith("board-"):
+        return uuid
+    raw = str(uuid).strip().lower().removeprefix("gpu-")
+    return "board-" + hashlib.sha256(f"kbox-bench board {raw}".encode()).hexdigest()[:8]
 
 
 def _pos(v) -> bool:

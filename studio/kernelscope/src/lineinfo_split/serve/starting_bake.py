@@ -65,6 +65,9 @@ BAKE_TRIES, BAKE_RETRY_S = 3, 120.0
 #: less the names the key leaves out). The front writes it each time a bake stands, so that an update can make the
 #: next release's bake before its switch, from the environment this front gives its bake
 BAKE_INPUTS = "inputs.json"
+#: how long a record without its BAKE_INPUTS beside it may be a bake made ahead whose process is about to write them
+#: (_made_ahead): the child writes the record last and exits, then the process writes the inputs
+AHEAD_RECORD_S = 60
 #: the names whose values BAKE_INPUTS never keeps, as they may hold a credential: an agent's token an operator exported
 #: before a start (KERNELSCOPE_MCP_TOKEN, which child_env's KERNELSCOPE_ prefix passes), a name with a credential's word
 #: anywhere in it (rsi_core.gatecache's rule, with plurals such as KSCOPE_API_KEYS), a value that is a URL with a
@@ -109,23 +112,127 @@ def _owed(rec: dict) -> list:
     return sorted(set(rec.get("failed") or {}) - set(rec.get("unbuildable") or []))
 
 
-def _keep_inputs(directory: str, arch: str, settings: dict, env: dict) -> None:
-    """Write BAKE_INPUTS into the folder of the bake that stands. It never fails the bake: a file it cannot write only
-    leaves the next update without a bake made ahead, and that update's front then bakes at its start as before."""
-    from rsi_core.io import atomic_write_json
+def _withheld(env: dict) -> list:
+    """The names of ``env`` whose values BAKE_INPUTS never keeps (_WITHHELD), in order."""
     from rsi_core.proc import TOOL_ENV_PASS_VAR
-    from .. import starting_kernels as sk
     passed = {n for n in os.environ.get(TOOL_ENV_PASS_VAR, "").split(os.pathsep) if n}
+    return sorted(k for k in env if k in passed or (_WITHHELD.search(k) and not _KEPT.search(k))
+                  or _URL_PASSWORD.search(str(env[k])))
+
+
+def _parts(inputs: dict, withheld) -> dict:
+    """A digest of each part of a bake's key (starting_kernels.bake_inputs), and of each name of its environment but
+    those withheld, so that two bakes' records tell which parts made their keys differ, and never a value
+    (_say_unmatched)."""
+    def digest(value):
+        return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()[:16]
+    out = {k: digest(v) for k, v in inputs.items() if k != "env"}
+    out["env"] = {k: digest(v) for k, v in (inputs.get("env") or {}).items() if k not in withheld}
+    return out
+
+
+def _keep_inputs(directory: str, arch: str, settings: dict, env: dict, inputs: dict, ahead: bool = False) -> bool:
+    """Write BAKE_INPUTS into the folder of the bake that stands: its arch, settings and environment as the front gave
+    them to its bake, the digests of its key's parts (_parts), and whether it was made ahead of an update's switch
+    (Bake.make_ahead). It never fails the bake: a file it cannot write only leaves the next update without a bake made
+    ahead, and that update's front then bakes at its start as before. -> whether it was written."""
+    from rsi_core.io import atomic_write_json
+    from .. import starting_kernels as sk
     names = sorted(k for k in env if k not in sk._KEY_ENV_LEFT_OUT)
-    withheld = [k for k in names if k in passed or (_WITHHELD.search(k) and not _KEPT.search(k))
-                or _URL_PASSWORD.search(env[k])]
+    withheld = _withheld({k: env[k] for k in names})
     try:
         atomic_write_json(os.path.join(directory, BAKE_INPUTS),
-                          {"arch": arch, "settings": settings, "withheld": withheld,
-                           "env": {k: env[k] for k in names if k not in withheld}}, mode=0o600)
+                          {"arch": arch, "settings": settings, "withheld": withheld, "ahead": ahead,
+                           "env": {k: env[k] for k in names if k not in withheld},
+                           "parts": _parts(inputs, withheld)}, mode=0o600)
     except (OSError, TypeError, ValueError) as e:
         print(f"[people] the starting bake's inputs could not be kept ({type(e).__name__})", file=sys.stderr,
               flush=True)
+        return False
+    return True
+
+
+def _say_baked(arch: str, took: float, tried: int, rec: dict, how: str = "") -> None:
+    """The line the release checks wait for once the whole set's bake stands (a duration and 0 failed): how long this
+    front took for it, its try, ``how`` it came, and its kernels."""
+    print(f"[people] the starting kernels are baked for {arch} in {took:.0f} s (try {tried}{how}): "
+          f"{sum(not n.endswith('__ref') for n in rec['kernels'])} built, {len(rec['failed'])} failed"
+          + (f" ({', '.join(sorted(rec['failed']))})" if rec["failed"] else ""), file=sys.stderr, flush=True)
+
+
+def _release_dir(env) -> Optional[str]:
+    """The real folder of the self-host release whose environment ``env`` is: the folder of its header precompile
+    (LINEINFO_SPLIT_RELEASE_PCH, as starting_kernels.release_spellings reads it), else None."""
+    pch = env.get("LINEINFO_SPLIT_RELEASE_PCH") if isinstance(env, dict) else None
+    return os.path.realpath(os.path.dirname(pch)) if isinstance(pch, str) and os.path.isabs(pch) else None
+
+
+def _inputs(directory: str):
+    """The BAKE_INPUTS of the bake in ``directory`` (_keep_inputs), or None when it does not read as one. Raises
+    FileNotFoundError when there is none."""
+    try:
+        with open(os.path.join(directory, BAKE_INPUTS), encoding="utf-8") as f:
+            rec = json.load(f)
+    except FileNotFoundError:
+        raise
+    except (OSError, ValueError):
+        return None
+    return rec if isinstance(rec, dict) else None
+
+
+def _ahead_for(rec) -> Optional[str]:
+    """The release (_release_dir) a bake made ahead of an update's switch (Bake.make_ahead) was made for, from its
+    BAKE_INPUTS ``rec``; None for any other bake."""
+    return _release_dir(rec.get("env")) if isinstance(rec, dict) and rec.get("ahead") is True else None
+
+
+def _made_ahead(path: str, since: float, own: Optional[str]) -> bool:
+    """Whether a front whose release is ``own`` (_release_dir) leaves the folder ``path`` under the bakes when it
+    removes the others: an update's bake made ahead of its switch (Bake.make_ahead) for another release that is still
+    there, which is the next release's until that release goes, even after this front restarts;
+    or a folder with no BAKE_INPUTS that changed since ``since``, this front's start, and holds no record, or one of
+    the last minute: a bake still being made ahead, whose child writes its record just before its process writes the
+    inputs, or its scratch. This front's own scratch is gone whenever it removes folders, as its one
+    thread both bakes and removes, and its start kernel's bakes of other keys go."""
+    from .. import starting_kernels as sk
+    try:
+        release = _ahead_for(_inputs(path))
+    except FileNotFoundError:
+        try:
+            changed = os.stat(path).st_mtime
+        except OSError:
+            return False
+        return changed >= since and (not os.path.lexists(os.path.join(path, sk.BAKE_RECORD))
+                                     or time.time() - changed < AHEAD_RECORD_S)
+    return release is not None and release != own and os.path.isdir(release)
+
+
+def _say_unmatched(root: str, arch: str, inputs: dict, own: Optional[str]) -> None:
+    """Before a front builds the bake of its key: when a bake made ahead of an update's switch (Bake.make_ahead) for this
+    front's release ``own`` is there and not ready for it, say which parts of the key differ, and which names of the
+    environment, never a value, or else that the code that made it differs (a folder of this very key whose code map
+    does not hold), so that the next release can make one the front takes. One made for another release is the
+    next release's, and none of this front's business."""
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        return
+    for name in names:
+        if not name.startswith(arch + "-"):      # neither FIRST_DIR nor a bake's scratch
+            continue
+        try:
+            rec = _inputs(os.path.join(root, name))
+        except FileNotFoundError:
+            continue
+        if own is None or _ahead_for(rec) != own or not isinstance(rec.get("parts"), dict):
+            continue
+        theirs, mine = rec["parts"], _parts(inputs, rec.get("withheld") or [])
+        parts = sorted(k for k in set(mine) | set(theirs) if k != "env" and mine.get(k) != theirs.get(k))
+        env_t, env_m = theirs.get("env") or {}, mine["env"]
+        names_ = sorted(k for k in set(env_m) | set(env_t) if env_m.get(k) != env_t.get(k))
+        said = ", ".join(parts + [f"env {k}" for k in names_[:20]] + (["..."] if len(names_) > 20 else []))
+        print(f"[people] the starting kernels' bake made before the switch ({name}) is not this front's, so it builds "
+              f"its own: {said or 'the code that made it'} differ", file=sys.stderr, flush=True)
 
 
 def first_names(manifest=None) -> list:
@@ -156,6 +263,7 @@ class Bake:
 
     def __init__(self, root: str, arch: str, cgroups=None, manifest=None, room=None, first=False):
         self.root, self.arch, self.cgroups = root, arch, cgroups      # root: <people dir>/.starting (people.py)
+        self.started = time.time()          # an update's bake made ahead after this is not this front's (_made_ahead)
         self.manifest = manifest            # the release's starting_kernels.toml when None (a test names a smaller set)
         # room(cgroup): the context the bake's child runs in, holding its room in the people's memory
         # (people.py:_bake_room); None runs it at once
@@ -300,7 +408,9 @@ class Bake:
             if self.stood_for != (settings, arch):
                 self._drop_standing()
         env = child_env()
-        key = sk.bake_key(sk.bake_inputs(arch, settings, env, manifest=self.manifest))
+        own = _release_dir(env)
+        inputs = sk.bake_inputs(arch, settings, env, manifest=self.manifest)
+        key = sk.bake_key(inputs)
         base = f"{arch}-{key[:16]}"
         with self._mu:
             if self.record is not None and self.record.get("key") != key:
@@ -311,6 +421,8 @@ class Bake:
             if self.first_standing is not None and self.first_standing[2] != key:
                 self.first_standing = None          # nor another key's start kernel
         found = None if attempt else self._best(base, key)
+        if found is None and not attempt:
+            _say_unmatched(self.root, arch, inputs, own)
         # while no whole set stands, its first try's or the next after one that failed as a whole
         if found is None and self.record is None and self.first_bake:
             self._stand_first(settings, arch, key, base, env)
@@ -318,15 +430,28 @@ class Bake:
         if found is not None:
             directory, rec = found
             tried = int(rec.get("attempt") or 1)
+            try:
+                made_ahead = _ahead_for(_inputs(directory)) is not None
+            except FileNotFoundError:
+                made_ahead = False
+            if made_ahead:
+                # the release checks' line, as this front took no time for it. Not for a bake of its own
+                # release a front takes again: a restart of the live front during an update would say a fresh line
+                # before the new release's bake stands
+                _say_baked(arch, 0.0, tried, rec, ", made before the switch")
+                try:
+                    first_dir = self._first_place(base, key)[2]
+                except (OSError, ValueError, StopIteration):
+                    first_dir = None
+                if first_dir and os.path.lexists(os.path.join(first_dir, BAKE_INPUTS)):   # this front's now, as the
+                    _keep_inputs(first_dir, arch, settings, env, inputs)                   # whole set is
         else:
             tried = attempt or 1
             directory = os.path.join(self.root, base if tried == 1 else f"{base}-{tried}")
             t0 = time.monotonic()
             rec = self._build(directory, key, settings, env, arch, tried)
             took = time.monotonic() - t0
-            print(f"[people] the starting kernels are baked for {arch} in {took:.0f} s (try {tried}): "
-                  f"{sum(not n.endswith('__ref') for n in rec['kernels'])} built, {len(rec['failed'])} failed"
-                  + (f" ({', '.join(sorted(rec['failed']))})" if rec["failed"] else ""), file=sys.stderr, flush=True)
+            _say_baked(arch, took, tried, rec)
             with self._mu:
                 standing = (self.dir, self.record) if self.record is not None else None
             # this try failed more: the bake that stands stays, unless this try was built into its folder
@@ -344,7 +469,7 @@ class Bake:
         first = standing[1] if standing is not None and standing[2] == key else self._first_ready(base, key)
         if first is not None:
             earlier.append(first)
-        _keep_inputs(directory, arch, settings, env)
+        _keep_inputs(directory, arch, settings, env, inputs)
         with self._mu:
             self.dir, self.record, self.stood_for, self.earlier = directory, rec, (settings, arch), earlier
             self.why, self.took_s, self.final, self.failed_at = None, took, retry is None, None
@@ -352,7 +477,8 @@ class Bake:
                 self.done.set()
         # the bakes of other keys go, as no new person takes them and each person took a copy of their own, and so
         # does the scratch of a bake whose front was killed (this thread alone bakes, and an offer copies under _mu,
-        # so none reads a folder that goes)
+        # so none reads a folder that goes), but not an update's bake made ahead of its switch while this front ran,
+        # which is the next release's (_made_ahead)
         for name in os.listdir(self.root):
             path = os.path.join(self.root, name)
             if not os.path.isdir(path) or os.path.islink(path):
@@ -364,9 +490,10 @@ class Bake:
                     inners = []                     # never a reason to fail the whole set that stands now
                 for inner in inners:
                     if inner != base and os.path.isdir(os.path.join(path, inner)) \
-                            and not os.path.islink(os.path.join(path, inner)):
+                            and not os.path.islink(os.path.join(path, inner)) \
+                            and not _made_ahead(os.path.join(path, inner), self.started, own):
                         shutil.rmtree(os.path.join(path, inner), ignore_errors=True)
-            elif not _is_try(name, base):
+            elif not _is_try(name, base) and not _made_ahead(path, self.started, own):
                 shutil.rmtree(path, ignore_errors=True)
         return retry
 
@@ -406,6 +533,74 @@ class Bake:
         with self._mu:
             if self._wanted is None:                # else a begin() came: its own bake goes first
                 self.first_standing = (directory, rec, key)
+
+    def make_ahead(self, settings: dict, arch: str, release_as=()) -> str:
+        """Make a bake of ``settings`` and ``arch`` stand in this process's own environment, as _stand does, for an
+        update before its switch (``python -m lineinfo_split.serve.starting_bake ahead``): the start kernel's own
+        bake first, then the whole set, each unless one of its key is ready. It removes no other bake, since the live
+        front's stands beside it, and its BAKE_INPUTS says it was made ahead. ``release_as``: the spellings that name
+        the live release until the switch, which the key names as the new front's release (starting_kernels.
+        release_spellings). -> the line to say. Raises what a build raises."""
+        from .. import starting_kernels as sk
+        from .tutorial_ops import child_env
+        env = child_env()
+        inputs = sk.bake_inputs(arch, settings, env, manifest=self.manifest, release_as=release_as)
+        key = sk.bake_key(inputs)
+        base = f"{arch}-{key[:16]}"
+        found = self._best(base, key)
+        if found is not None:
+            return f"one of this key stands from before ({os.path.basename(found[0])})"
+        # a folder of this key that holds a record the code here does not take is the live front's own (two releases
+        # whose stamps name no commit can give one key): a build would remove it while that front offers it
+        directory = os.path.join(self.root, base)
+        _names, first_key, first_dir = self._first_place(base, key)
+        held = [d for d, k in ((directory, key), (first_dir, first_key))
+                if os.path.lexists(os.path.join(d, sk.BAKE_RECORD)) and _ready(d, k) is None]
+        if held:
+            raise RuntimeError(f"{os.path.basename(held[0])} holds a bake of this key for other code, which the live "
+                               "front may be offering, so none is made ahead")
+        self._drop_ahead(_release_dir(env), keep=(directory, first_dir))   # first, as a build may fail
+        if self.first_bake:
+            self._stand_first(settings, arch, key, base, env)
+            if os.path.lexists(os.path.join(first_dir, sk.BAKE_RECORD)):
+                _keep_inputs(first_dir, arch, settings, env, inputs, ahead=True)    # which the live front then spares
+        t0 = time.monotonic()
+        rec = self._build(directory, key, settings, env, arch, 1)
+        built = sum(not n.endswith("__ref") for n in rec["kernels"])
+        said = f"{built} built and {len(rec['failed'])} failed in {time.monotonic() - t0:.0f} s ({base})"
+        if _owed(rec):
+            # not kept: the new front would take it and skip the start kernel's own bake and the tries after, so its
+            # people would miss a kernel a try of its own might build; it bakes the whole set itself.
+            # One no try would build (_owed) fails the same in the front's own bake
+            shutil.rmtree(directory, ignore_errors=True)
+            return said + ", not kept, as a try might build the kernels that failed"
+        if not _keep_inputs(directory, arch, settings, env, inputs, ahead=True):
+            # unmarked, the new front would take it without the release checks' line
+            shutil.rmtree(directory, ignore_errors=True)
+            return said + ", not kept, as its inputs could not be written"
+        return said
+
+    def _drop_ahead(self, release: Optional[str], keep: tuple) -> None:
+        """Remove the bakes made ahead for the release folder ``release`` (_ahead_for), but those in ``keep``: an update
+        prepared again for the same folder gets new stamps, so a new key, and a front leaves every bake made ahead for
+        a release that is still there (_made_ahead)."""
+        if release is None:
+            return
+        first = os.path.join(self.root, FIRST_DIR)
+        for folder in (self.root, first):
+            try:
+                names = os.listdir(folder)
+            except OSError:
+                continue
+            for name in names:
+                path = os.path.join(folder, name)
+                if path in keep or path == first or not os.path.isdir(path) or os.path.islink(path):
+                    continue
+                try:
+                    if _ahead_for(_inputs(path)) == release:
+                        shutil.rmtree(path, ignore_errors=True)
+                except FileNotFoundError:
+                    continue
 
     def _build(self, directory: str, key: str, settings: dict, env: dict, arch: str, attempt: int) -> dict:
         """Bake try ``attempt`` of the whole set into ``directory`` (_bake_child)."""
@@ -654,6 +849,30 @@ def take(data_dir: str, workdir: str, offer: dict, flags_policy=None, only=None)
     return {"installed": installed, "kept": kept, "failed": failed, "ms": ms}
 
 
+def _ahead(root: str, inputs_path: str, release_as=()) -> int:
+    """The ``ahead`` command (main) -> 0 with its line on stdout, or 2 with why it made no bake on stderr. The
+    `timeout` that bounds it ends it with a SIGTERM, taken as SystemExit, so that the bake's child is killed and its
+    scratch and unfinished folder go (Bake._bake_child), and no scratch is left to hold up a check that waits for the
+    bake to stand."""
+    import signal
+
+    def stop(signum, frame):
+        raise SystemExit(f"stopped by {signal.Signals(signum).name}")
+    signal.signal(signal.SIGTERM, stop)
+    try:
+        with open(inputs_path, encoding="utf-8") as f:
+            rec = json.load(f)
+        if rec.get("withheld"):
+            raise ValueError(f"the live front's record withheld {len(rec['withheld'])} name(s) that may hold a "
+                             "credential, and the key needs their values")
+        line = Bake(root, rec["arch"], first=True).make_ahead(rec["settings"], rec["arch"], release_as)
+    except (Exception, SystemExit) as e:            # noqa: BLE001 - the front bakes at its start instead
+        print(f"no bake ahead: {type(e).__name__}: {e}"[:500], file=sys.stderr, flush=True)
+        return 2
+    print(line, flush=True)
+    return 0
+
+
 def main(argv=None) -> int:
     """The bake's child (Bake._build): starting_kernels.bake with the serve's kernel_delete passed in, since
     starting_kernels imports nothing of the serve (tests/test_serve_import_ratchet.py) -> 0 with the record as JSON on
@@ -680,7 +899,15 @@ def main(argv=None) -> int:
     b.add_argument("--attempt", type=int, default=1, help="which bake of this key this is (Bake)")
     b.add_argument("--only", action="append", default=None,
                    help="build only this kernel of the set, once per kernel (Bake's first bake: the start kernel)")
+    h = sub.add_parser("ahead", help="make the bake of a live front's inputs in this process's environment, before an "
+                                     "update's switch (Bake.make_ahead; studio/cloud/selfhost's bake_starting_ahead)")
+    h.add_argument("--root", required=True, help="the people's .starting folder")
+    h.add_argument("--inputs", required=True, help="the live front's BAKE_INPUTS, whose arch and settings it bakes for")
+    h.add_argument("--release-as", action="append", default=[],
+                   help="a spelling of the live release until the switch (KG_HOME/current, its real folder), once each")
     a = ap.parse_args(argv)
+    if a.cmd == "ahead":
+        return _ahead(a.root, a.inputs, a.release_as)
     try:
         with open(a.settings, encoding="utf-8") as f:
             out = sk.bake(a.out, a.arch, json.load(f), a.key, manifest=a.manifest, attempt=a.attempt,

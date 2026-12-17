@@ -1,0 +1,45 @@
+# lane 9 (linear) and lane 10 (softplus), each lane's records in its own order
+# trace_get {"format": "threads", "id": "tr_2d7d463096aecba8beb4", "lanes": "9,10"}
+# recorded 2026-10-16 (sm_89 build)
+
+### thread 9
+  line 48:
+    t0       = 0                  blockIdx.x
+    t1       = 256                blockDim.x
+    t2       = 0                  blockIdx.x * blockDim.x
+    t3       = 9                  threadIdx.x
+    t4       = 9                  blockIdx.x * blockDim.x + threadIdx.x
+  line 49:
+    t5       = False              i >= n
+  line 50:
+    t6       = 12.838016510009766 x[i]
+    t7       = 25.67603302001953  beta * x[i]
+  line 51:
+    t8       = 12.838016510009766 x[i]
+  line 52:
+    t9       = False              bx <= threshold
+  line 55:
+    =        = 12.838016510009766 y[i] = r
+
+### thread 10
+  line 48:
+    t0       = 0                  blockIdx.x
+    t1       = 256                blockDim.x
+    t2       = 0                  blockIdx.x * blockDim.x
+    t3       = 10                 threadIdx.x
+    t4       = 10                 blockIdx.x * blockDim.x + threadIdx.x
+  line 49:
+    t5       = False              i >= n
+  line 50:
+    t6       = -6.956599712371826 x[i]
+    t7       = -13.913199424743652 beta * x[i]
+  line 51:
+    t8       = -6.956599712371826 x[i]
+  line 52:
+    t9       = True               bx <= threshold
+  line 53:
+    t10      = 9.069310635823058e-07 expf(bx)
+    t11      = 9.069306656783738e-07 log1pf(expf(bx))
+    t12      = 4.534653328391869e-07 log1pf(expf(bx)) / beta
+  line 55:
+    =        = 4.534653328391869e-07 y[i] = r

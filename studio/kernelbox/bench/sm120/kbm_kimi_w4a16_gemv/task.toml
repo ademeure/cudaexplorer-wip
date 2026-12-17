@@ -1,0 +1,146 @@
+# kbm_kimi_w4a16_gemv: the batch-1 W4A16 GEMVs of KernelBench-Mega's
+# Kimi-Linear decode block, one task (a KernelScope launch plan;
+# studio/kernelscope/docs/PLAN_TASKS.md). A component of the megakernel.
+#
+# x[K] bf16, w_q[K/2, N] u8 (two 4-bit codes per byte along K, even k in
+# the low nibble), scales[K/128, N] bf16, zeros[K/128, N] bf16
+# -> out[N] bf16 = x @ ((q - zeros) * scales), per group of 128 k.
+# The format is KernelBench-Hard 07's; the shapes are every distinct
+# projection of the block (K = in, N = out), one AWQ triple each (N(0,
+# 0.02), integer zero-points; seed_patterns u4_awq).
+
+grid = "(cdiv(N, 64), cdiv(M, 8), 1)"
+block = 1024
+outputs = ["out"]
+atol = 0.1
+rtol = 0.1
+default_shape = "check_k512_n200"
+
+[dims]
+M = 1
+
+[args]
+x = { fill = "randn", n = "M * K", seed = 801 }
+w_q = { fill = "u4_awq", n = "(K / 2) * N", seed = 802, pair = 8, cols = "N", group = 128, std = 0.02 }
+scales = { fill = "u4_awq_scales", n = "(K / 128) * N", seed = 802, pair = 8, cols = "N", group = 128, std = 0.02 }
+zeros = { fill = "u4_awq_zeros", n = "(K / 128) * N", seed = 802, pair = 8, cols = "N", group = 128, std = 0.02 }
+out = { fill = "zero", n = "M * N" }
+M = "M"
+N = "N"
+K = "K"
+
+# check shapes, on every variant: N not a multiple of 64, the 512-wide
+# input of kv_b, the 1024-wide input of an expert's down projection, and
+# every target's own dims
+[shapes.check_k512_n200]
+K = 512
+N = 200
+
+[shapes.check_k1024_n2304]
+K = 1024
+N = 2304
+
+[shapes.check_k2304_n576]
+K = 2304
+N = 576
+
+[shapes.check_kda_qkvg]
+K = 2304
+N = 4096
+
+[shapes.check_kda_o]
+K = 4096
+N = 2304
+
+[shapes.check_mla_q]
+K = 2304
+N = 6144
+
+[shapes.check_mla_kv_b]
+K = 512
+N = 8192
+
+[shapes.check_expert_up]
+K = 2304
+N = 1024
+
+# the block's projections (benchmarks/mega reference.py Config)
+[shapes.kda_qkvg]
+target = true
+check = "args"
+K = 2304
+N = 4096
+note = "KDA q, k, v and g projections (each)"
+
+[shapes.kda_o]
+target = true
+check = "args"
+K = 4096
+N = 2304
+note = "KDA o_proj"
+
+[shapes.mla_q]
+target = true
+check = "args"
+K = 2304
+N = 6144
+note = "MLA q_proj: 32 heads x (128 + 64)"
+
+[shapes.mla_kv_a]
+target = true
+check = "args"
+K = 2304
+N = 576
+note = "MLA kv_a: latent 512 + rope 64"
+
+[shapes.mla_kv_b]
+target = true
+check = "args"
+K = 512
+N = 8192
+note = "MLA kv_b: 32 heads x (128 + 128)"
+
+[shapes.expert_up]
+target = true
+check = "args"
+K = 2304
+N = 1024
+note = "an expert's gate or up projection"
+
+[shapes.expert_down]
+target = true
+check = "args"
+K = 1024
+N = 2304
+note = "an expert's down projection"
+
+[task]
+name = "kbm_kimi_w4a16_gemv"
+summary = "KernelBench-Mega Kimi-Linear block: the batch-1 W4A16 GEMVs (AWQ int4 weights, per-128 bf16 scales and zero-points)"
+arch = "sm_120a"
+entry = "kbm_kimi_w4a16_gemv"
+
+[task.check]
+reference = "ref.py:kbm_kimi_w4a16_gemv"
+input_variants = [
+  { variant = "randn*0.001", inputs = ["x"] },
+  { variant = "randn*64", inputs = ["x"] },
+  { name = "frac_zeros", args = { w_q = { fill = "u4_awq", n = "(K / 2) * N", seed = 802, pair = 8, cols = "N", group = 128, std = 0.02, frac = true }, scales = { fill = "u4_awq_scales", n = "(K / 128) * N", seed = 802, pair = 8, cols = "N", group = 128, std = 0.02, frac = true }, zeros = { fill = "u4_awq_zeros", n = "(K / 128) * N", seed = 802, pair = 8, cols = "N", group = 128, std = 0.02, frac = true } } },
+]
+variant_tol = { "randn*0.001" = { atol = 1e-4, rtol = 0.05 }, "randn*64" = { atol = 1.0, rtol = 0.05 } }
+
+[task.sol]
+bytes = "M * K * 2 + (K / 2) * N + (K / 128) * N * 4 + M * N * 2"
+flops = "2 * M * N * K"
+peak_bw = "gddr7"
+peak_flops = "bf16_tc"
+
+[task.timing]
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/mega/problems/02_kimi_linear_decode"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

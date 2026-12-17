@@ -1,5 +1,4 @@
-"""Admission by memory: the personal front's ledger of the actions it lets through to people's serves
-(the host_SHARED_MEMORY.md at tag archive-tier1-20261129, section 5).
+"""Admission by memory: the personal front's ledger of the actions it lets through to people's serves.
 
 An action is a request that sets a person's serve to work: an op that runs in a worker and is not a read for its
 body (op_table.py: process "worker", not hermetic, not a serve read), or a build (BUILD_OPS, which also names the
@@ -889,7 +888,7 @@ class Admission:
             # even while that run goes on.
             # Its need then grows by _wanted at most. The actions before it in that order take what they took, and the
             # ones after it lose at most what it takes more, so what the actions may still add grows by no more than
-            # _wanted counted (finding 1).
+            # _wanted counted.
             self.running.remove(build)
             action.reserve, action.threads = max(action.reserve, build.reserve), max(action.threads, build.threads)
             action.slow, action.heavy = action.slow or build.slow, action.heavy or build.heavy

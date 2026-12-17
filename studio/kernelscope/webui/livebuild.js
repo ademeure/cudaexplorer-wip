@@ -72,18 +72,46 @@ LiveParts.build = function (S, T) {
         operation.accepted = null;
       }};
   }
+  // An automatic build fires once the editor has been idle for edit.idleSeconds, 0.2 s by default, which is often
+  // mid-word. So an error in the text it built (the compiler's, or a __sass__ block's diagnostics) shows only once
+  // the editor has been idle for AUTO_QUIET_MS (the delay's old default), and never for text the person has typed
+  // past while auto will build the new text: the panes keep the last good build, and the next build's outcome speaks
+  // for the text on screen. Any other failure shows as before.
+  const textError = (p) => p?.stage === "compile" || !!p?.diagnostics?.length;
+  // `show` paints the outcome on its document once it is due: finishOp's showOutcome, or the inline patch's own
+  // (liveinline.js), whose failure lands after the build's.
+  function holdsAutoFailure(operation, spec, show = showOutcome) {
+    if (!operation?.auto || spec.kind !== "error" || !textError(spec.p) || !S.auto) return false;
+    if (!S.busy) resetStatusToCurrent();       // not "building…" while the error waits, nor in the loop's record
+    if (S.DOC.dirty && outcomeStaleWhy(spec)) return true;
+    const left = () => T.AUTO_QUIET_MS - (performance.now() - S.editAt);
+    if (left() <= 0) return false;
+    const due = () => {
+      if (operation.document.operation !== operation) return;       // a newer build answers instead
+      if (left() > 0) { setTimeout(due, left()); return; }          // edited since, and undone: quiet counts anew
+      // Back on this document after a switch, the error still shows: applyOutcome checks its text. Away, it waits
+      // for the return as any outcome that lands away does.
+      if (S.DOC === operation.document && !S.DOC.look) {
+        if (!(S.DOC.dirty && outcomeStaleWhy(spec))) show(spec);
+      } else operation.document.outcome = spec;
+    };
+    setTimeout(due, left());
+    return true;
+  }
   function finishOp(operation, spec) {
     if (operation.document.operation !== operation) return;
     if (spec.kind === "error" && spec.p?.diagnostics?.length && !spec.inlineSass)
       spec = {...spec, inlineSass: {compile: {inline_mode: operation.shot?.mode || armedNow()}}};
     paintButtons();
+    if (documentCurrent(operation) && holdsAutoFailure(operation, spec)) return;
     if (S.DOC !== operation.document || S.DOC.look) operation.document.outcome = spec;
-    else if (documentCurrent(operation)) {
-      applyOutcome(spec, false);
-      if (spec.kind === "error" && spec.p?.diagnostics?.length && !outcomeStaleWhy(spec))
-        window.OutputPane?.showInlineSass?.(spec.p, {compile: {inline_mode: armedNow()}});
-    }
+    else if (documentCurrent(operation)) showOutcome(spec);
     else resetStatusToCurrent();
+  }
+  function showOutcome(spec) {
+    applyOutcome(spec, false);
+    if (spec.kind === "error" && spec.p?.diagnostics?.length && !outcomeStaleWhy(spec))
+      window.OutputPane?.showInlineSass?.(spec.p, {compile: {inline_mode: armedNow()}});
   }
   // Builds are always phased: phase B runs beside phase A, which costs almost nothing
   // and fires the armed run 1-2 s sooner. The build history only feeds the strip.
@@ -146,6 +174,9 @@ LiveParts.build = function (S, T) {
   // reading is the build's time. A build of the source as written (the reply's verify_mode "off") is finished
   // when its view comes: nothing is split or checked, and only its save is left (docs/VERIFY_MODES.md).
   function phaseABanner(p) {
+    if (p && p.preview)
+      return '<span class="badge warn" title="NVRTC\'s preview of the split: nvcc is compiling the SASS of record. ' +
+        'Its rows replace these if its code bytes or rows differ, and the version holds only nvcc\'s.">preview</span> ';
     if (builtAsWritten(p))
       return '<span class="badge info" title="The SASS on screen is final: NVCC compiled the source as written, ' +
         (p.verify_mode === "quick" ? "and one compile of its split placed its rows. "
@@ -231,6 +262,7 @@ LiveParts.build = function (S, T) {
         !(LaunchPanel.blocked && LaunchPanel.blocked(earlyVerb)) && earlyPlain(operation, earlyMode)) {
       // A cancel by name now reaches this run on the #run lane first, and kills its worker.
       S.busyAutoKeepsWorker = false;
+      if (operation.auto) operation.document.autoKeepsWorker = false;
       // The busy token refuses a manual press in words. At phase A the recompile holds
       // it, so a refused hold does not cancel the fire: the poller takes it later.
       // an agent's request says so on the face (docs/PAIR_LOOP.md "The protocol")
@@ -349,7 +381,8 @@ LiveParts.build = function (S, T) {
     // A view of the function on screen alone (`partial`, asked for with fast_function) is completed by a later write.
     // heldView: this build's parts view, or its slice in slice mode, as the serve sent it, once on screen (the
     // verdict's panes come from it)
-    let shownPartial = false, shownView = null, fastTag = null, heldView = null;
+    // heldVerdict: the proof's verdict while NVRTC's preview is still on screen, shown once nvcc's view replaces it
+    let shownPartial = false, shownView = null, fastTag = null, heldView = null, verdictShown = false, heldVerdict = null;
     if (window.AppLive && typeof AppLive.applyArtifact === "function" &&
         documentCurrent(operation)) {
       try {
@@ -377,6 +410,7 @@ LiveParts.build = function (S, T) {
         if (documentCurrent(operation)) {
           // the build's wait follows its artifact's name, before the render loads that name
           if (operation.sliceToken) AppLive.beginSliceBuild(operation.sliceToken, finalFile);
+          if (p.columns && AppLive.seedSassColumns) AppLive.seedSassColumns(fast, p.columns, snap.body?.columns);
           const applied = await AppLive.applyArtifact(finalFile, fast, artifactLoadOptions(operation, finalFile));
           if (applied !== false && documentCurrent(operation)) {
             renderedFile = finalFile;
@@ -432,6 +466,14 @@ LiveParts.build = function (S, T) {
         if (partialOnScreen()) return "retry";
         wantWhole = false;
         if (parts) { wantParts = false; heldView = v; }
+        if (p.preview) {
+          // nvcc's view replaced or confirmed NVRTC's preview: the SASS on screen is final now
+          p.preview = null;
+          const q = heldVerdict;
+          heldVerdict = null;
+          if (q) verdictIn(q);
+          else if (!verdictShown && documentCurrent(operation)) startTick("proving the split", phaseABanner(p), p.name || S.DOC.name);
+        }
       } else if (wantParts && parts) {
         wantParts = false;
         try {
@@ -445,6 +487,9 @@ LiveParts.build = function (S, T) {
     const verdictIn = (q) => {
       // never over text edited since the build: the reply after the save says it is stale
       if (partsStop || !documentCurrent(operation) || outcomeStaleWhy({ ...snap }) || !verdictPassed(q)) return;
+      // the proof is nvcc's: never "verified" beside NVRTC's rows
+      if (p.preview && partialOnScreen()) { heldVerdict = q; return; }
+      verdictShown = true;
       S.DOC.verifiedAt = Math.round(performance.now() - snap.t0);
       if (typeof BuildProfile !== "undefined" && BuildProfile.mark)
         BuildProfile.mark("verified", undefined, operation.clock);
@@ -632,6 +677,7 @@ LiveParts.build = function (S, T) {
     delete b.need_ptx;      // phase-A-only: the full build always makes PTX
     delete b.fast_function; // phase-A-only too: a plain build has no fast view
     delete b.fast_sections; // phase-A-only too; inline_slice stays, so a plain build answers the slice
+    delete b.columns;       // and so are the column answers phase A's reply carries
     delete b.early_run;     // likewise: a plain build runs nothing early
     delete b.run_follows;   // and boots no GPU: an armed run went at phase A, except a __sass__ source's (rare here)
     // Other trouble can come from a save too (a save during phase B's compile can lose the upgrade), and the page
@@ -639,6 +685,7 @@ LiveParts.build = function (S, T) {
     // retry with saved_during_build when one moved since, and with fallback_unverified when it can no longer tell.
     if (p.upgrade_token) b._fallback_of = p.upgrade_token;
     S.busyAutoKeepsWorker = false;   // and a cancel kills its worker
+    if (operation.auto) operation.document.autoKeepsWorker = false;
     try {
       // The retry re-POSTs the same route: a bare recompile would bypass the project write-back.
       const op2 = (p.project && p.target) ? "project_build" : "recompile";
@@ -1017,9 +1064,12 @@ LiveParts.build = function (S, T) {
       // Computed from the live layout at request time: the pane can open or close between builds.
       body.need_ptx = ptxPaneVisible();
       if (body.inline_slice && body.fast_function === slice.function) body.fast_sections = slice.sections;
+      // the SASS pane's column answers for the listing phase A shows, in its reply (serve/reply_columns.py)
+      const cols = !projCtx && body.fast_function && AppLive.sassColumnsAsk ? AppLive.sassColumnsAsk() : null;
+      if (cols && cols.function === body.fast_function) body.columns = cols;
     }
     // No nvcc_flags field: it would outrank the build record in every op table
-    // (docs/LAUNCH_UX.md).
+    // (studio/kernelscope/docs/LAUNCH_SETTINGS.md).
     const vscope = verifyScope();
     if (vscope) {
       // Project route: the split config is doc truth the server owns.
@@ -1068,6 +1118,8 @@ LiveParts.build = function (S, T) {
     // A cancel stops a phased recompile at a checkpoint and keeps its worker (serve/op_stop.py). A project build,
     // or a stop that comes while the early run is on the GPU, kills the worker instead (liveedit.js cancelStaleAuto).
     S.busyAutoKeepsWorker = S.busyAuto && !projCtx && !!body.phased && !body.early_run;
+    // and what this document's next automatic build's default delay goes by (liveedit.js autoDelayMs)
+    if (S.busyAuto) S.DOC.autoKeepsWorker = S.busyAutoKeepsWorker;
     // Adopted only on success, or a failed build would read as "SASS unchanged".
     const snapArch = resolveTargetArch(body);
     const t0 = performance.now();
@@ -1275,7 +1327,7 @@ LiveParts.build = function (S, T) {
         // The serve found the verified panes equal to the early view: only the verdict is new.
         else if (p.panes_unchanged === true && earlyViewRendered &&
             typeof AppLive.adoptVerdict === "function")
-          loaded = await AppLive.adoptVerdict(p.artifact, inline, loadOptions);
+          loaded = await AppLive.adoptVerdict(p.artifact, inline, loadOptions, p.panes_unchanged_view, p.cubin_sha256);
         else
           loaded = await AppLive.reloadKernel(p.artifact, inline, loadOptions);
       }
@@ -1354,7 +1406,7 @@ LiveParts.build = function (S, T) {
     return Object.assign({}, p, { ready: inlineSassP, isCurrent: () => !buildStale(),
       stale: !cleanOk || S.DOC.selection !== owner.selection });
   }
-  return { applyOutcome, documentCurrent, artifactLoadOptions, finishOp, rcHistory, rcRemember,
+  return { applyOutcome, documentCurrent, artifactLoadOptions, finishOp, holdsAutoFailure, rcHistory, rcRemember,
     predictPhased, ptxPaneVisible, inlineArtifactOk, phaseABanner, renderPhaseA, deliverPhaseA,
     buildOwned, recompile, judgeEarlyRun, settleEarly };
 };

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -59,10 +60,15 @@ def test_a_saved_ncu_setting_updates_with_profiling_on(saved):
     assert "KBOX_PROFILING_UNAVAILABLE" not in env and "KBOX_GPU_BASE" not in env
 
 
-def test_installs_use_the_13_5_disassembler():
-    if bootstrap.os.environ.get("KG_TOOLKIT_EPOCH"):
-        pytest.skip("a toolkit epoch chooses its own disassembler")
-    assert bootstrap.PY_ENV["KG_ORACLE_BUILD"] == (bootstrap.os.environ.get("KG_ORACLE_BUILD") or "13.5.37")
+def test_installs_use_the_13_5_disassembler_without_selecting_it():
+    """The tree's own oracle is nvdisasm 13.5.37, like its compilers, so an install deploys under no
+    KG_ORACLE_BUILD of its own and its images carry none (kernelbox.modal_shared._oracle_env)."""
+    assert "KG_ORACLE_BUILD" not in bootstrap.PY_ENV
+    code = "from rsi_core import toolkit; print(toolkit.VERSION, toolkit.ORACLE_VERSION)"
+    env = {k: v for k, v in bootstrap.os.environ.items() if k not in ("KG_ORACLE_BUILD", "KG_TOOLKIT_EPOCH")}
+    out = subprocess.run([sys.executable, "-c", code], env={**env, "PYTHONPATH": str(ROOT / "core")},
+                         capture_output=True, text=True, timeout=60)
+    assert out.stdout.split() == ["13.5.37", "13.5.37"], out.stderr
 
 
 def test_the_ides_runs_reuse_gpu_workers_as_the_owners_agents_do():

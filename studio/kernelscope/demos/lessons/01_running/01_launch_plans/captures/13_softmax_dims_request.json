@@ -1,0 +1,24 @@
+{
+ "call": {
+  "args": {
+   "dims": {
+    "cols": 32768
+   },
+   "function": "row_softmax",
+   "gpu_type": "L4",
+   "plan": "attn"
+  },
+  "tool": "launch_preview"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "dims_needs_plan",
+  "/error": "'dims' cannot resize a run whose launch comes from a plan: the plan's evaluation already turned its own dims into the buffer counts, grid, block, smem, scalars, fills and expected values, so this request's 'dims' would change nothing the kernel sees",
+  "/hint": "edit the plan's [dims] (plan {name, function, source}) and run again, or send plan: false to run the signature-derived launch, which reads 'dims'",
+  "/stage": "request"
+ },
+ "step": "softmax_dims_request",
+ "what": "a request may not resize a plan's launch with dims: refused before anything runs"
+}

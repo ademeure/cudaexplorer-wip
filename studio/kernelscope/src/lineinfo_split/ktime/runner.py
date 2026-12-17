@@ -939,7 +939,7 @@ def _run_build(build, base_cubin: bytes, launch: dict, args_spec: List[dict], *,
     lane = _session_lane(where)
     token = kbox_client.set_session_opt(lane)
     try:
-        # one capture = one dispatch: the server's short lane (kernelbox docs/MCP_QUEUE.md)
+        # one capture = one dispatch: the server's short lane (studio/kernelbox/docs/MCP_QUEUE.md)
         with kbox_client.whole_step_scope():
             all_results = mcp_exec.run_cubin_batch_mcp(
                 sent, gpu_type=gpu_type, eval_timeout_s=eval_timeout_s,

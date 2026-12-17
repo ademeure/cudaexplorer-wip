@@ -77,9 +77,8 @@ _IDLE_S = 60.0
 # A look that raised, on a store error a moment may clear, or that a newest run's .h5 refused an open, looks again
 # after each of these in turn: 60 s in all, well inside KernelBox's sweep (KBOX_RETURNS_TTL_S, 300 s). A follow job
 # asks for one look when its lookup of the run's .h5 could not finish (run_follow._Returns), which may be the only
-# look an idle serve makes, so a look that failed must not end it (round 11, EB). Each look asked for counts again,
-# but a file that refuses an open leaves looks unsure only for these 60 s from its first refusal, until it changes
-# (round 14, HB; round 15, IA).
+# look an idle serve makes, so a look that failed must not end it. Each look asked for counts again,
+# but a file that refuses an open leaves looks unsure only for these 60 s from its first refusal, until it changes.
 _FAILED_LOOK_S = (2.0, 4.0, 8.0, 16.0, 30.0)
 
 _cv = forksafe.fresh(threading.Condition())
@@ -274,9 +273,9 @@ def _look(space: dict, cfg) -> bool:
 def _unsure(space: dict, refused: list) -> list:
     """The files of ``refused`` that leave a look unsure: each for the sum of :data:`_FAILED_LOOK_S` (60 s) from the
     first look it refused while its inode and mtime stay the same, and not again until they change. So a file that
-    never opens, a corrupt one, costs one look request its retries and each later one a single look (round 14, HB),
+    never opens, a corrupt one, costs one look request its retries and each later one a single look,
     while a lock keeps its whole 60 s of retries however often looks are asked for: a cap on the count of looks let
-    a burst of requests spend it in a second (round 15, IA). One gone since stays unsure, as a store may have moved
+    a burst of requests spend it in a second. One gone since stays unsure, as a store may have moved
     it. The record keeps only the files still refused."""
     now, window = time.monotonic(), sum(_FAILED_LOOK_S)
     seen, kept, out = space["unsure"], {}, []
@@ -371,7 +370,7 @@ def _newest_pending(cfg, refused: Optional[list] = None) -> list:
     never fetched and lost its buffers when KernelBox's copy expired. The path of each
     of those .h5 that refused an open goes on ``refused``, and so does that of any .h5 whose
     written time could not be read, whatever its rank, when it still refuses an open or now opens,
-    waits and has a time (round 12, FA; round 13, GA; round 14, HA)."""
+    waits and has a time."""
     from .. import items
     from . import run_h5
     from .power_store import payload_kind
@@ -424,10 +423,10 @@ def _newest_pending(cfg, refused: Optional[list] = None) -> list:
     if refused is not None:
         # a newest run's .h5 that refused an open read as the oldest, below a kernel's FETCH_RUNS newest when it has
         # two more runs (Keep previous H5 on, a run a saved plan names, a pair's other side), so it was never checked
-        # and its look counted as sure, which no failed look's retry then followed (round 12, FA). One that opens by
-        # now and waits with a time, which the retry ranks, needs that retry as much (round 13, GA). One that opens
+        # and its look counted as sure, which no failed look's retry then followed. One that opens by
+        # now and waits with a time, which the retry ranks, needs that retry as much. One that opens
         # with no time, written before written_ns, stays off: it ranks as the oldest at every look, and would cost
-        # every look request its retries (round 14, HA).
+        # every look request its retries.
         for p in unread:
             if p not in checked:
                 got = run_h5.full_pending_written(p)

@@ -9,7 +9,7 @@
     addWhy, cyrb53, focusText, has, listOf, pick, same, short, whyOf,
   } = PL;
   const {
-    KINDS, STEP, normKind, kindOfStep, allowedOf, allowedText, parseGo, plan, startState, pcText, focusOf,
+    KINDS, STEP, normKind, previewWhy, kindOfStep, allowedOf, allowedText, parseGo, plan, startState, pcText, focusOf,
     digest, idOf, launchOf, sameLaunch, basisOf, baselinesAfter, historyName, ringTrim, ringOwn, ringKeep,
     codeVersion, unifiedDiff, editedBy, humanDiffOf, stateDoc, STATE_KEYS, EXTRA_KEYS, pairFiles, sayOf,
     agentBase, changedLines, opcode, GET_KINDS, getKind, planPath, pageResult, resultBase, resultFiles,
@@ -25,9 +25,11 @@
   const FW = () => window.FileWatch || null;
   const setting = (id) => (window.KSettings ? KSettings.get(id) : undefined);
   const agentOn = () => setting("pair.agent") !== false;
-  // Keep saved GPU choices when visiting a CPU studio, but only apply them on a GPU server.
-  const allowedNow = () => (agentOn() && !window.Panes?.cpuOnlyNow?.() ? allowedOf(setting("pair.allow")) : []);
-  const modeNow = () => (setting("pair.mode") === "fast" ? "fast" : "cheap");
+  // Every kind until the person switches one off (settings_schema.js pair.allow). Keep saved GPU choices when
+  // visiting a CPU studio, but only apply them on a GPU server.
+  const ALLOW_DEFAULT = "time, ktime, ncu, sass_trace, cuda_trace";
+  const allowedNow = () => (agentOn() && !window.Panes?.cpuOnlyNow?.() ? allowedOf(setting("pair.allow") ?? ALLOW_DEFAULT) : []);
+  const modeNow = () => (setting("pair.mode") === "cheap" ? "cheap" : "fast");
   const norm = (t) => String(t == null ? "" : t).replace(/\r\n?/g, "\n");
   const basename = (p) => { const s = String(p == null ? "" : p); return s.slice(Math.max(s.lastIndexOf("/"), s.lastIndexOf("\\")) + 1); };
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -72,8 +74,12 @@
   function selectionOf(max) {
     if (!window.SassPick) return null;
     const name = (f) => (typeof f === "string" && f ? fileName(f) : f);
-    return SassPick.view({ max, fileName: name });
+    const sel = SassPick.view({ max, fileName: name });
+    // lines of NVRTC's preview say so, as the pane's chip does for the person
+    const why = sel && previewWhy(shownArtifact());
+    return why ? Object.assign(sel, { preview: why }) : sel;
   }
+  const shownArtifact = () => (window.AppLive && AppLive.artifact ? (AppLive.artifact() || {}).data : null) || null;
   function codeNow(p) {
     const le = LE();
     const w = le && le.workingTexts ? le.workingTexts({ project: true }) : null;
@@ -216,7 +222,7 @@
     // the first publication after the agent's last change: a base from it on has no change of the agent's after it to
     // replay (setSince). A reload carries it on from the extra file (resumeFrom). `an` is the agent's last change as the
     // publication saw it, so a change that lands while it is written moves it at the next one, and it never goes back.
-    // A result written during that write saw the same change, so the earlier of the two is first (round 3).
+    // A result written during that write saw the same change, so the earlier of the two is first.
     if (p.agentSeq == null || an > (p.agentN ?? -1)) { p.agentN = an; p.agentSeq = doc.seq; }
     else if (an === p.agentN && doc.seq < p.agentSeq) p.agentSeq = doc.seq;
     pruneVersions(p);
@@ -1268,6 +1274,8 @@
     refresh(p);
     if (p.builtVersion !== p.lastV)
       return { why: "the code now is not built, so its SASS is not on screen: ask for build in want first" };
+    const preview = previewWhy(shownArtifact());
+    if (preview) return { why: preview };
     const fn = A && A.func ? A.func() || null : null;
     let flow = null;
     // eslint-disable-next-line no-undef
@@ -1834,7 +1842,7 @@
     // for a folder picked for the first time, whatever the agent wrote while the page was away.
     if (held) {
       p.humanBase = held;
-      p.sinceAgent = String(x.since_agent || "").replace(/:\d+$/, "") || codeVersion(held);   // (a pre-#2115 token)
+      p.sinceAgent = String(x.since_agent || "").replace(/:\d+$/, "") || codeVersion(held);   // (an older token)
     }
     // with none, since_agent is still the code's version at the agent's last request, not the code the editor shows
     // before the folder's first read lands (attach)
@@ -1852,7 +1860,7 @@
     p.agentSeq = Number.isInteger(first) && first > 0 ? first : p.seq + 1;
     p.agentN = p.lastAgentN ?? 0;
     // the newest base before the reload stays the newest until the first publication, so a go that waited through the
-    // reload with it is answered (round 2)
+    // reload with it is answered
     if (typeof x.base === "string" && !p.base) {
       p.base = x.base;
       p.versions.set(x.base, { n: p.n, version: x.version, files: x.sources, at });

@@ -426,13 +426,13 @@
 /* the theme's button and text box, not the browser's grey ones: this widget may be
    hosted where only theme.css is loaded, so it styles its own controls; the jump button wears the panes' header face
    (toolbar.css button.jump-btn) */
-.st-ctl button:not(.jump-btn), .st-note button.st-more, button.st-keepall { box-sizing: border-box; font: inherit; min-height: 24px; padding: 2px 10px; cursor: pointer;
+.st-ctl button:not(.jump-btn), .st-note button.st-more, button.st-keepall, button.st-later { box-sizing: border-box; font: inherit; min-height: 24px; padding: 2px 10px; cursor: pointer;
   color: var(--fg); background: var(--panel); border: 1px solid var(--border); border-radius: 6px; }
 /* inside a line of text: the line's own height, so the facts around it do not move */
-button.st-keepall { min-height: 0; padding: 0 8px; line-height: 14px; vertical-align: 1px; }
-.st-ctl button:not(.jump-btn):hover:not(:disabled), .st-note button.st-more:hover:not(:disabled), button.st-keepall:hover { border-color: var(--accent); color: var(--accent); }
+button.st-keepall, button.st-later { min-height: 0; padding: 0 8px; line-height: 14px; vertical-align: 1px; }
+.st-ctl button:not(.jump-btn):hover:not(:disabled), .st-note button.st-more:hover:not(:disabled), button.st-keepall:hover, button.st-later:hover { border-color: var(--accent); color: var(--accent); }
 .st-ctl button:disabled, .st-ctl select:disabled, .st-ctl input:disabled, .st-note button.st-more:disabled { opacity: .45; cursor: default; }
-.st-ctl button:focus-visible, .st-note button.st-more:focus-visible, button.st-keepall:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.st-ctl button:focus-visible, .st-note button.st-more:focus-visible, button.st-keepall:focus-visible, button.st-later:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .st-ctl input:not([type="checkbox"]) { color: var(--fg); background: var(--bg2); border: 1px solid var(--border);
   border-radius: 6px; padding: 3px 7px; }
 .st-ctl input::placeholder { color: var(--muted2); }
@@ -569,6 +569,7 @@ button.st-keepall { min-height: 0; padding: 0 8px; line-height: 14px; vertical-a
     const noFetch = () => (typeof opts.noFetch === "function" && opts.noFetch()) || "";
     if (metaEl) metaEl.onclick = (e) => {
       if (e.target.closest(".st-keepall") && keepAll()) opts.onRecapture(OPTS.lost.keep_all);
+      if (e.target.closest(".st-later") && laterStep()) OutputPane.openOptions("sasstrace", { focus: "sasstrace.keep" });
     };
     let DOC = null, PAGE = null, ROWS = [], OPTS = {}, FMT = "auto", SEARCH = "", PIN = null;
     let busyStartedAt = 0;
@@ -978,6 +979,15 @@ button.st-keepall { min-height: 0; padding: 0 8px; line-height: 14px; vertical-a
     // The host passes `lost` with keep_all only for a capture it just made, and drops it (dropOffer) when the press
     // would capture something else.
     const keepAll = () => !!(DOC && OPTS.lost && OPTS.lost.keep_all && opts.onRecapture);
+    // a capture whose warps kept their first records and dropped later ones, on a page whose options offer the setting
+    // that changes it (a cpu-only or view-only serve hides it)
+    const laterStep = () => {
+      if (!(DOC && DOC.ring && DOC.ring.keep === "first" && !noFetch() && warpsOf().some((t) => t.lost > 0))) return false;
+      // a widget rendered without a page (the Node tests) has no window, so no options to open
+      const W = typeof window !== "undefined" ? window : {}, K = W.KSettings;
+      const spec = K && K.spec && K.spec("sasstrace.keep");
+      return !!(spec && K.visible && K.visible(spec) && W.OutputPane && W.OutputPane.openOptions);
+    };
     function metaLine() {
       if (typeof SeededBanner !== "undefined") { if (DOC && DOC.seeded) SeededBanner.note(DOC.seeded, "sasstrace"); else SeededBanner.retract("sasstrace"); }
       if (!DOC) return "";
@@ -997,6 +1007,11 @@ button.st-keepall { min-height: 0; padding: 0 8px; line-height: 14px; vertical-a
       // an address map keeps no ring (§3e)
       if (DOC.ring && !all && !DOC.addrmap) parts.push(`each warp keeps up to ${esc(group(DOC.ring.kept_per_warp ?? DOC.ring.slots))} ` +
         `records (${esc(kib(DOC.ring.bytes))})`);
+      // Kept the first records with no Keep all offer (every record would pass what a capture holds): the way to a
+      // later step, in the options' own words, with the button that opens them
+      if (!all && laterStep()) parts.push(`for a later step, keep the newest records or record fewer rows ` +
+        `<button type="button" class="st-later" title="Open the options: When a warp's records are full, Rows recorded">` +
+        `Change what it records…</button>`);
       // a set of warps (warps {blocks, in_block}) names its warps, since they are not one run
       // a set by SM's ids hold null for a ring no block took
       const ids = (w.ids || []).filter(i => i != null).sort((a, b) => a - b);

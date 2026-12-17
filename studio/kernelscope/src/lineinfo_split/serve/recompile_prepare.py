@@ -35,6 +35,8 @@ import os
 import time
 from typing import Optional, Tuple
 
+from rsi_core import forksafe
+
 from .. import library_sources, nvrtc_path, posted_tree, stages, versions
 from ..pipeline_rows import LibraryPolicy
 from ..names import artifact_name
@@ -904,7 +906,31 @@ def _prepass(cfg: _OpConfig, prep: dict, body: dict) -> Optional[Reply]:
             inline_sass_build.drop_staged_inline_sass(cfg, prep["name"])
             return 400, why
         err = _stale_prepass(cfg, prep, body, info)
+        if err is None and int(info.get("blocks") or 0) > 0:
+            _start_assembler_beside(prep["arch"])
     return err
+
+
+#: the archs whose assembler server this process started beside a build (_start_assembler_beside): once each
+_ASSEMBLER_BESIDE: set = forksafe.fresh(set())
+
+
+def _start_assembler_beside(arch: str) -> None:
+    """Start the inline-SASS engine's assembler server for ``arch`` on a thread, beside the compile, for a build
+    whose __sass__ blocks passed every check of the pre-pass: its patch binds with it, and a worker forked from the
+    warm parent has none of its own, so a new kernel's first patch started it inside its bind (0.8 s of bind
+    against 0.17 s for the second patch, on a 2-CPU box, measured 2026-12-17). It starts only where the engine is
+    resident (start_assembler), so it loads no schema beside the compile, once per process and arch, since the
+    server then runs, and as a worker's own assembler start (op_worker._prewarm_phases), never where warm-ups are
+    off (KERNELSCOPE_NO_PREWARM) or on a busy box (op_worker._box_busy). Never raises."""
+    from . import background_work
+    from .inline_sass_warm import start_assembler
+    from .op_worker import _box_busy
+    with contextlib.suppress(Exception):
+        if arch in _ASSEMBLER_BESIDE or os.environ.get("KERNELSCOPE_NO_PREWARM") or _box_busy():
+            return
+        _ASSEMBLER_BESIDE.add(arch)
+        background_work.start_warm_up("build-assembler", start_assembler, arch)
 
 
 def _unit_files(prep: dict, others: list):

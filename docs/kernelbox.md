@@ -191,7 +191,7 @@ before `config` to allow paid GPU jobs.
 - **The environment is already in use.** Each installation needs its own Modal environment.
   The full installation uses `cudaexplorer` and KernelBox alone uses `cudaexplorer-kbox`, so
   pick another name with `--env`.
-- **The first request is slow.** The router sleeps after a minute without requests, and the
+- **The first request is slow.** The router sleeps after three minutes without requests, and the
   first GPU request waits for a card. New installs use CPU memory snapshots to start workers
   faster. If snapshots cause trouble, install again with `--no-worker-snapshots`.
 - **Another installer is running.** Let it finish. If you stopped one yourself, its lock can
@@ -202,3 +202,10 @@ before `config` to allow paid GPU jobs.
 - **The client can't connect.** Run `info` and `verify` with the flags you installed with. If
   you deleted `cudaexplorer.json` or the header file, `tokens` restores them. Leave
   `installation.json` next to them.
+
+## Develop kernels on your own GPU
+
+On a Linux machine with an NVIDIA GPU, the `kbox` command reruns a kernel and checks it every time
+you save, runs folders of test files, and scores kernels against measured speed-of-light curves.
+[studio/kernelbox/README.md](../studio/kernelbox/README.md) explains how to set it up and lists the
+tutorial, the benchmark tasks and the precision and operator scripts that come with it.

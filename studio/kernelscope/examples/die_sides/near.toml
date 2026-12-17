@@ -1,0 +1,16 @@
+# Both buffers on side 0 — the SMs on that side read locally.
+# docs/LAUNCH_PLAN.md 1.5
+grid = [1024, 1, 1]
+block = [256, 1, 1]
+bench = { benchtime = 0.5, warmup = 10 }
+
+[places]
+src = "side0"
+dst = "side0"
+
+[args]
+# 64 Mi floats = 256 MiB: big enough to be a memory measurement, and far past
+# the 16 MiB chunk a stripe alternates between the two sides.
+src = { fill = "randn", n = 67108864, seed = 1, fast = true }
+dst = "float32;n=262144"
+n = 67108864

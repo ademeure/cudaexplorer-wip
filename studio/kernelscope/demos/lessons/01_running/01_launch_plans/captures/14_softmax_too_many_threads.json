@@ -1,0 +1,21 @@
+{
+ "call": {
+  "args": {
+   "function": "row_softmax",
+   "plan_name": "attn",
+   "source": "# The attn plan for row_softmax: the size attention meets, 64 rows of\n# scores (heads x queries), each over a 16384-token context. No [expected]:\n# the answer is a million numbers. Preview it before you run it.\ngrid = \"rows\"\nblock = \"threads\"\nsmem = \"cols * 4\"              # the whole row in shared memory\noutputs = [\"y\"]\n\n[dims]\nrows = 64\ncols = 16384\nthreads = 2048                 # 16 elements a thread\n\n[args]\nx = { fill = \"randn\", n = \"rows * cols\", std = 4.0 }   # the scores\ny = { fill = \"zero\", n = \"rows * cols\" }\ncols = \"cols\"\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "plan_broken",
+  "/error": "the plan does not evaluate (contract: 'block': block has 2048 threads (max 1024)) \u2014 not saved; the previous plan is untouched and stays active: runs use it",
+  "/saved": false,
+  "/stage": "contract"
+ },
+ "step": "softmax_too_many_threads",
+ "what": "the attn plan saved with threads = 2048: refused at the save, the old plan stays"
+}

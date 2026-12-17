@@ -63,14 +63,16 @@ def built_signature_facts(name, row, cubin_sha256):
 
 
 def _wire_args(args_spec: list, entry, *, ref: bool = False) -> list:
-    """args_spec for the item builder, buffers declared const marked read_only (role input).
+    """args_spec for the item builder, buffers declared const marked read_only (role input), with no
+    whole-buffer hash an output's mark asked for (run_digests.digest_outputs, which a plan's role can
+    fool).
 
     A copy. `ref`: a frozen reference cubin, whose signature only a C++ symbol
     vouches for; an extern "C" reference keeps every role unset."""
     ro = entry.get("read_only_params") if isinstance(entry, dict) else None
     if not ro or (ref and entry.get("params") is None):
         return args_spec
-    return [dict(a, read_only=True)
+    return [{k: v for k, v in a.items() if k != "digest"} | {"read_only": True}
             if (pi in ro and isinstance(a, dict) and a.get("kind") == "buffer"
                 and not a.get("hidden")) else a
             for pi, a in enumerate(args_spec)]

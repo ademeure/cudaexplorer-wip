@@ -1,0 +1,11 @@
+# Launch plan for staged_gemv: y = W x, where W is 224 x 4096 (row-major) and
+# x has 4096 floats. There are 32 blocks of 256 threads. Warp 0 of each block
+# stages x, and warps 1 to 7 own one row each.
+grid = 32
+block = 256
+readback = { y = 224 }
+
+[args]
+x = { fill = "randn", n = 4096, seed = 1 }
+W = { fill = "randn", n = 917504, seed = 2 }
+y = { fill = "zero", n = 224 }

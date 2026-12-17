@@ -23,6 +23,11 @@ LiveParts.status = function (S, T) {
       const held = document.activeElement;
       const hadFocus = !!held && held !== head && !!el.contains && el.contains(held);
       head.__html = html; head.innerHTML = html;
+      // which line is on screen, so a lifted compile error clears only the line it set (liveedit.liftOutdatedError)
+      if (typeof S !== "undefined" && S.DOC) {
+        S.DOC.statusSeq = (S.DOC.statusSeq || 0) + 1;
+        if (S.DOC.compileErrorSettling) S.DOC.compileErrorStatusSeq = S.DOC.statusSeq;
+      }
       // A new outcome retires the previous offer. Self-contained: the logic tests extract this function.
       if (el.querySelectorAll)
         el.querySelectorAll(".ed-conflict-act").forEach((n) => n.remove());
@@ -64,7 +69,7 @@ LiveParts.status = function (S, T) {
     setStatusHead(html, cls);
     setStatusBody("");
   }
-  // One short line, details folded (docs/ITERATE_UX.md §2); the toggle names its action in the markup
+  // One short line, details folded (studio/kernelscope/docs/LIVE_LOOP.md); the toggle names its action in the markup
   // (pageacts.js runs it), so it survives repaints.
   function foldHtml(inner) {
     if (!inner) return "";
@@ -1110,6 +1115,14 @@ LiveParts.status = function (S, T) {
     const was = S.DOC.compileError;
     S.DOC.compileError = v;
     S.DOC.compileErrorSource = v ? snapshot : null;
+    // the status line it came with: the one on screen now, or one set later in the same task (setStatusHead), as a
+    // build's result sets both, in either order; a later task's line (a newer failure) is not the error's
+    S.DOC.compileErrorStatusSeq = v ? S.DOC.statusSeq : null;
+    if (v) {
+      const doc = S.DOC;
+      doc.compileErrorSettling = true;
+      queueMicrotask(() => { doc.compileErrorSettling = false; });
+    }
     if (!v) S.DOC.inlineError = null;
     if (was || v) {
       try { document.dispatchEvent(new CustomEvent("kscope:compile-state")); }

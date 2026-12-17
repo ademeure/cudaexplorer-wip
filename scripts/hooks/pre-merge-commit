@@ -1,0 +1,5 @@
+#!/bin/sh
+# pre-merge-commit: a read-only primary checkout takes no merge commit (primary-read-only, installed beside
+# this hook). Git runs no pre-commit hook for a merge.
+guard="$(dirname "$0")/primary-read-only"
+[ ! -x "$guard" ] || exec "$guard" pre-merge-commit

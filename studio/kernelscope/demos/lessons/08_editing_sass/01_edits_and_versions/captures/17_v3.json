@@ -1,0 +1,131 @@
+{
+ "call": {
+  "args": {
+   "files": {
+    "08_editing_sass/01_edits_and_versions/edits_and_versions.cu": {
+     "$source": [
+      {
+       "new": "    const float4* x4 = reinterpret_cast<const float4*>(x);\n    float4* y4 = reinterpret_cast<float4*>(y);\n    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n / 4; i += stride) {\n        const float4 u = x4[i];\n        float4 w = y4[i];\n        w.x = a * u.x + w.x; w.y = a * u.y + w.y; w.z = a * u.z + w.z; w.w = a * u.w + w.w;\n        y4[i] = w;\n    }\n",
+       "old": "    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += stride)\n        y[i] = a * x[i] + y[i];\n"
+      },
+      {
+       "new": "    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n / 8; i += stride) {\n        const float4 u0 = x4[2 * i], u1 = x4[2 * i + 1];\n        float4 w0 = y4[2 * i], w1 = y4[2 * i + 1];\n        w0.x = a * u0.x + w0.x; w0.y = a * u0.y + w0.y; w0.z = a * u0.z + w0.z; w0.w = a * u0.w + w0.w;\n        w1.x = a * u1.x + w1.x; w1.y = a * u1.y + w1.y; w1.z = a * u1.z + w1.z; w1.w = a * u1.w + w1.w;\n        y4[2 * i] = w0;\n        y4[2 * i + 1] = w1;\n    }\n",
+       "old": "    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n / 4; i += stride) {\n        const float4 u = x4[i];\n        float4 w = y4[i];\n        w.x = a * u.x + w.x; w.y = a * u.y + w.y; w.z = a * u.z + w.z; w.w = a * u.w + w.w;\n        y4[i] = w;\n    }\n"
+      }
+     ]
+    }
+   },
+   "gpu_type": "RTX-PRO-6000",
+   "id": "lessons",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "08-01_edits_and_versions"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-18",
+ "reply": {
+  "/kernels": [
+   {
+    "function": "axpy",
+    "live_peak": 24,
+    "live_top": [
+     {
+      "file": "edits_and_versions.cu",
+      "line": 218,
+      "live": 24,
+      "text": "for (int i = blockIdx.x * blockDim.x + thread..."
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 220,
+      "live": 24,
+      "text": "float4 w0 = y4[2 * i], w1 = y4[2 * i + 1];"
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 221,
+      "live": 24,
+      "text": "w0.x = a * u0.x + w0.x; w0.y = a * u0.y + w0...."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 28,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "axpy"
+   },
+   {
+    "function": "pos_add",
+    "live_peak": 13,
+    "live_top": [
+     {
+      "file": "edits_and_versions.cu",
+      "line": 57,
+      "live": 13,
+      "text": "const float4 a = x[i]; // streamed: read once"
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 58,
+      "live": 11,
+      "text": "const float4 p = wpe[j]; // re-read once per ..."
+     },
+     {
+      "file": "edits_and_versions.cu",
+      "line": 59,
+      "live": 11,
+      "text": "y[i] = make_float4(a.x + p.x, a.y + p.y, a.z ..."
+     }
+    ],
+    "local_bytes": 0,
+    "local_mem": "none",
+    "registers": 18,
+    "shared_bytes": 0,
+    "stack_bytes": 0,
+    "symbol": "pos_add"
+   }
+  ],
+  "/version_id": "v_c7e835a0707ebac914764714",
+  "/vs_previous": {
+   "kernels": [
+    {
+     "function": "axpy",
+     "lines": [],
+     "live_lines": [
+      {
+       "delta": 24,
+       "file": "edits_and_versions.cu",
+       "line": 218,
+       "live": 24,
+       "text": "for (int i = blockIdx.x * blockDim.x + thread..."
+      },
+      {
+       "delta": 24,
+       "file": "edits_and_versions.cu",
+       "line": 220,
+       "live": 24,
+       "text": "float4 w0 = y4[2 * i], w1 = y4[2 * i + 1];"
+      },
+      {
+       "delta": 24,
+       "file": "edits_and_versions.cu",
+       "line": 221,
+       "live": 24,
+       "text": "w0.x = a * u0.x + w0.x; w0.y = a * u0.y + w0...."
+      }
+     ],
+     "live_peak": 3,
+     "registers": -6
+    }
+   ],
+   "version": "v_cb23e7a198d996b820567361"
+  }
+ },
+ "step": "v3",
+ "what": "version 3: two float4s an iteration (the loop unrolled by two)"
+}

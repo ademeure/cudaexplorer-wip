@@ -42,6 +42,7 @@ import hashlib
 import json
 import os
 import sys
+import tomllib
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -57,7 +58,7 @@ from .tutorial_bundle import (ARCHIVE, DEFAULT_KERNEL, ENDPOINT_ID_RE, FALLBACK_
     kernel_functions, load_bundle, min_sm, not_recorded_here, now_recorded_here, now_utc,
     offline_config, own_recording_only, parse_require, pick_captures, pick_recording,
     picked_recording, prior_source_path, put_data_file, read_config, read_json,
-    never_finished, read_offered, recorded_arches, redact_urls, redo_blocked, remap_ids,
+    never_finished, read_offered, recorded_arches, redact_urls, MODAL_ID_RE, redo_blocked, remap_ids,
     required_kinds, restore_hint, retry_tries, scrub_row, seeded_files_missing,
     set_build_record, set_measured_here, sha256_hex, sha256_text, standin_recordings, standin_shown, name_unused, seed_owns, seed_stamped, store_use, taken_reason, tar_xz, ledger_readable, take_aside, remove_if, create_new, toolkit_versions,
     trace_dump, TutorialError, twin_ops, has_twin, REF_STEP, ref_step_error, twin_source_sha, earlier_source, toolkit_mark, settle_unverified, upgrade_check,
@@ -309,6 +310,9 @@ class _Recording:
                 raise TutorialError("host_url", f"{m} still names an endpoint_id, as a field or in words",
                                     hint="the recording install's KernelBox endpoint stays out of a "
                                          "tutorial bundle")
+            if not m.endswith(".bin") and MODAL_ID_RE.search(data):
+                raise TutorialError("host_id", f"{m} still names a Modal call or container id",
+                                    hint="the recording account's Modal ids stay out of a tutorial bundle")
             if not m.endswith(".bin") and UUID_RE.search(data):
                 raise TutorialError("host_uuid", f"{m} still names a GPU UUID",
                                     hint="the bundle keeps the GPU model, never the card")
@@ -837,11 +841,13 @@ def _op(name: str):
 def build_kernel(cfg, kernel_dir, name: Optional[str] = None, run=None, rewrite=None) -> List[dict]:
     """Build one tutorial kernel through the serve's own op functions, in process:
     recompile, its patch, the reference its source states (REF_STEP, never pinned), then one plan per function
-    on the kernel, which its twin launches with. ``name``
+    on the kernel, which its twin launches with. A kernel whose plan sets [defines] or [sass_defines] also saves
+    its plans right after the first recompile and is compiled again before the patch, so both reach the build. ``name``
     builds it under another name (starting_kernels.py); the files are the directory's either
     way. ``run(op, body) -> (code, reply)`` sends each step another way, such as a serve's
     own dispatch, and ``rewrite(filename, text) -> text`` changes each file's text first (the
-    starting kernels' renames). Raises on a refusal."""
+    starting kernels' renames). A kernel built already whose saved plan sets defines builds the same way, since
+    its first recompile reads that plan (_saved_plan_defines). Raises on a refusal."""
     kernel_dir = Path(kernel_dir)
     name = name or kernel_dir.name
     rewrite = rewrite or (lambda filename, text: text)
@@ -852,14 +858,23 @@ def build_kernel(cfg, kernel_dir, name: Optional[str] = None, run=None, rewrite=
     recomp = {"name": name, "source": source, "need_ptx": False}
     if getattr(cfg, "force_arch", False) and getattr(cfg, "arch", None):
         recomp["arch"] = cfg.arch
+    plans = [(fn, rewrite(f"{fn}.toml", (kernel_dir / f"{fn}.toml").read_text(encoding="utf-8")))
+             for fn in kernel_functions(kernel_dir)]
+    # the twin launches with these too (serve/plan_names.py:plan_owner)
+    plan_steps = [("plan", {"name": name, "function": fn, "source": plan}) for fn, plan in plans]
     steps.append(("recompile", recomp))
+    if any(_plan_defines(plan) for _fn, plan in plans) or _saved_plan_defines(cfg, name):
+        # A plan's [defines] reach the compile, and its [sass_defines] the patch's #NAME rows, only once it is
+        # the kernel's plan, and a plan is saved on a built kernel: so build, save the plans, build again.
+        # A plan saved before sets them for the first build, so that one is built again too: an upgrade whose
+        # plans drop them, or the rollback of one that failed after saving its own.
+        steps += plan_steps + [("recompile", recomp)]
     steps += [(op, {"name": name}) for op in twin_ops(source)]
     if has_twin(source):
         steps.append((REF_STEP[0], {"name": name, **REF_STEP[1]}))
-    for fn in kernel_functions(kernel_dir):
-        plan = rewrite(f"{fn}.toml", (kernel_dir / f"{fn}.toml").read_text(encoding="utf-8"))
-        # the twin launches with these too (serve/plan_names.py:plan_owner)
-        steps.append(("plan", {"name": name, "function": fn, "source": plan}))
+    # last in every case, so the plans are recorded against the state the install ends on (serve/plan_versions.py),
+    # which a reset to "original" brings back with them
+    steps += plan_steps
     out, built = [], {}
     for op, body in steps:
         if op == "inline_sass":
@@ -875,6 +890,28 @@ def build_kernel(cfg, kernel_dir, name: Optional[str] = None, run=None, rewrite=
             raise TutorialError("build_failed", f"{name}: its reference did not build: {why}", op="ref_twin")
         out.append({"op": op, "elapsed_ms": reply.get("elapsed_ms")})
     return out
+
+
+def _saved_plan_defines(cfg, name: str) -> bool:
+    """Whether a plan the kernel ``name`` has saved sets [defines] or [sass_defines], which its next build reads.
+    False when ``cfg`` names no work dir, as for a build sent to a running serve."""
+    workdir = getattr(cfg, "workdir", None)
+    if not workdir:
+        return False
+    try:
+        return any(_plan_defines(p.read_text(encoding="utf-8")) for p in Path(workdir, name, "plans").glob("*.toml"))
+    except (OSError, ValueError):                # ValueError: a file that is not UTF-8 (its plan step refuses it)
+        return False
+
+
+def _plan_defines(plan: str) -> bool:
+    """Whether a TOML plan sets any [defines] or [sass_defines], which the build and the patch read from the
+    kernel's saved plan (build_kernel). A plan that does not parse says no: its plan step refuses it."""
+    try:
+        doc = tomllib.loads(plan)
+    except tomllib.TOMLDecodeError:
+        return False
+    return bool(doc.get("defines") or doc.get("sass_defines"))
 
 
 def _step_refused(name: str, op: str, code, reply) -> None:

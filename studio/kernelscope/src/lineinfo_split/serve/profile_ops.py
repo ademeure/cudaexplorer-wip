@@ -245,6 +245,11 @@ def _remembered_cut(cfg: _OpConfig, target: "_Target", args: "_Arguments", cubin
     from .server import public_switch
     if public_switch() or not plain_default(want, named):
         return None
+    # A tensor map's descriptor is not in args_signature, so beside an SM map, whose bytes the key leaves out, two
+    # descriptors would read as one workload: such a press is never held, as before.
+    if any(isinstance(e, dict) and e.get("pattern") in SM_MAP_FILLS for e in args.inputs or ()) and any(
+            isinstance(a, dict) and a.get("kind") == "tensor_map" for a in args.args_spec or ()):
+        return None
     sha = sha256_bytes(cubin.gated)
     workload = _workload_key(_launch_of(target, cubin, want), profile_diff.args_signature(args.args_spec),
                              {"resolved": args.inputs, "applied": True}, want.launch_count)
@@ -271,7 +276,14 @@ def _remembered_cut(cfg: _OpConfig, target: "_Target", args: "_Arguments", cubin
 
 
 def _workload_key(launch, args, inputs, launch_count) -> str:
-    """One workload as text, the same for a request's own values and a stored row's (lists, not tuples)."""
+    """One workload as text, the same for a request's own values and a stored row's (lists, not tuples). An SM map's
+    bytes are left out: they are the chip's, not the workload's, and a press asks before _prepared fills them in
+    (run.apply_sm_side), while its stored row signs them."""
+    resolved = (inputs or {}).get("resolved") if isinstance(inputs, dict) else None
+    maps = {e.get("param") for e in resolved or () if isinstance(e, dict) and e.get("pattern") in SM_MAP_FILLS}
+    if isinstance(args, list) and maps:
+        args = [{k: v for k, v in a.items() if k not in ("bytes", "bytes_sha16")}
+                if isinstance(a, dict) and a.get("i") in maps else a for a in args]
     return json.dumps({"launch": launch, "args": args, "input": inputs, "launch_count": launch_count},
                       sort_keys=True, default=str)
 

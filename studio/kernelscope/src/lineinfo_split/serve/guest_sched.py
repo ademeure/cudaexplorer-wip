@@ -1,5 +1,5 @@
 """The release's guest scheduler folder, ``<release>/guest_sched``: the scheduler's fast-load entries for every arch a
-guest may build inline SASS for, so that an arch lane of the guest serve loads its arch's scheduler warm. A warm load
+guest may build for, so that an arch lane of the guest serve loads its arch's scheduler warm. A warm load
 took 5.0 to 6.4 s and 705 to 868 MiB of RSS, while a cold one in the jail, which may write no cache, took 41 to 165 s
 (measured on the host, 2026-12-07; docs/VISITOR_PREVIEW.md "Inline SASS for another arch").
 
@@ -15,7 +15,7 @@ Stdlib only at import, because the self-host's release code imports it (docs/PUB
 """
 import os
 
-#: the arches a guest may name, those the SASS tools serve well: a plain build costs a worker about
+#: the arches a guest may name: a plain build costs a worker about
 #: 5 MiB more for each arch it built for, and the serve 3 MiB (measured on the host), so nothing caps them. The
 #: page lists the same ones (webui/browserkernel.js GUEST_ARCHES)
 GUEST_ARCHES = ("sm_89", "sm_90a", "sm_100a", "sm_103a", "sm_107a", "sm_120a")

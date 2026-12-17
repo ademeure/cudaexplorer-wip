@@ -393,14 +393,14 @@ def _emit_stages(record, cubin, arch, work, final, tmp_final):
     try:
         blocking, note = rdual.verify_barriers_gate(tmp_final)
     except Exception as exc:  # noqa: BLE001 - reason-coded below
-        _discard(tmp_final)   # rejected bytes never linger (codex G4)
+        _discard(tmp_final)   # rejected bytes never linger
         rdual.refuse(record, "schedule_gate_failed",
                       {"verify_barriers_error": repr(exc)})
         return record
     record["gates"]["scheduler"] = "verified"
     record["gates"]["verify_barriers"] = note
     if blocking != 0:
-        _discard(tmp_final)   # rejected bytes never linger (codex G4)
+        _discard(tmp_final)   # rejected bytes never linger
         rdual.refuse(record, "schedule_gate_failed",
                       {"verify_barriers_blocking": blocking, "note": note})
         return record

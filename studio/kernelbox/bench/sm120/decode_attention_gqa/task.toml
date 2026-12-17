@@ -1,0 +1,75 @@
+# decode_attention_gqa: a kbox climb task written as a KernelScope launch
+# plan (studio/kernelbox/docs/CLIMB.md, studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# q[B, HQ, 128] bf16, K[B, S, HKV, 128] bf16, V[B, S, HKV, 128] bf16
+# -> o[B, HQ, 128] bf16; q head h reads kv head h / (HQ / HKV); no mask
+# (every sequence has S cached tokens). K and V are drawn in full, never
+# `fast` tiles: a tiled fill repeats every 64 KiB, and a kernel could read
+# one tile and rebuild the rest from L2.
+
+grid = "B * HQ"
+block = 256
+outputs = ["o"]
+atol = 1e-4
+rtol = 0.01
+default_shape = "check_b2_s264"
+
+[dims]
+HQ = 64
+HKV = 8
+
+[args]
+q = { fill = "randn", n = "B * HQ * 128", seed = 71 }
+K = { fill = "randn", n = "B * S * HKV * 128", seed = 72 }
+V = { fill = "randn", n = "B * S * HKV * 128", seed = 73 }
+o = { fill = "zero", n = "B * HQ * 128" }
+B = "B"
+S = "S"
+HQ = "HQ"
+HKV = "HKV"
+scale = 0.08838834764831845     # 1 / sqrt(128)
+
+[shapes.check_b2_s264]
+B = 2
+S = 264
+
+[shapes.b1_s32768]
+target = true
+check = "args"
+B = 1
+S = 32768
+
+[shapes.b8_s4096]
+target = true
+check = "args"
+B = 8
+S = 4096
+
+[shapes.b4_s16384]
+target = true
+check = "args"
+B = 4
+S = 16384
+
+[task]
+name = "decode_attention_gqa"
+summary = "Decode attention: one query token per sequence against a bf16 KV cache, head dim 128, GQA 64 q heads on 8 kv heads (Llama-3-70B)"
+arch = "sm_120a"
+entry = "decode_attention_gqa"
+
+[task.check]
+reference = "ref.py:decode_attention_gqa"
+# No randn*1000: with q and K both scaled, scores reach ~1e6, where fp32
+# rounding of a dot product (~10) changes which keys matter. randn*8 gives
+# scores of std ~64: a nearly one-hot softmax that fp32 still resolves.
+input_variants = ["randn*8", "randn*0.001", "neg", "zeros", "rand"]
+variant_tol = { "randn*8" = { atol = 8e-4 }, "randn*0.001" = { atol = 1e-7 } }
+
+[task.sol]
+bytes = "2 * 2 * B * S * HKV * 128 + 2 * 2 * B * HQ * 128"
+flops = "4 * B * HQ * S * 128"
+peak_bw = "gddr7"
+peak_flops = "bf16_tc"
+
+[task.timing]
+benchtime = 0.2

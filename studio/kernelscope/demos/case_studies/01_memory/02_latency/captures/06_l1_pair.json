@@ -1,0 +1,41 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "chase_serial",
+    "shape": "l1"
+   },
+   "b": {
+    "function": "chase_interleaved",
+    "shape": "l1"
+   },
+   "bench": {
+    "benchtime": 0.3,
+    "l2_start": "warm"
+   },
+   "gpu_type": "L4",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/a/median_us": 366.33599549531937,
+  "/b/median_us": 131.071999669075,
+  "/gpu": {
+   "device": "L4",
+   "gpu_type": "L4",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -64.22649376212493,
+  "/timing/noise_pct": 0.05999219462948384
+ },
+ "step": "l1_pair",
+ "what": "four chains in flight against one at L1 (warm), in one dispatch on one board, the interleaved output held to the serial one"
+}

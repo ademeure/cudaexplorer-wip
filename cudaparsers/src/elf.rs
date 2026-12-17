@@ -300,7 +300,7 @@ impl ElfHeader {
         self.legacy_abi_version().map(|abiver| {
             format!(
                 "the cubin's ELF ABI version is {abiver}, which CUDA 12 and older write; such \
-                 cubins are read but not rewritten (#6444)"
+                 cubins are read but not rewritten"
             )
         })
     }

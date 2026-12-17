@@ -11,7 +11,7 @@ use std::os::raw::{c_char, c_int};
 use std::path::Path;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-// The entry points the Rust scheduler's cutover adds for verify callers, in their own file (lane 1).
+// The entry points the Rust scheduler's cutover adds for verify callers, in their own file.
 mod verify_surface;
 mod optimize;
 

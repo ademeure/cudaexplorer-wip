@@ -1,0 +1,48 @@
+{
+ "call": {
+  "args": {
+   "capture_mode": "hang",
+   "function": "absmax_scale",
+   "gpu_type": "RTX-PRO-6000",
+   "points": {
+    "skip": [
+     "0x3d0"
+    ]
+   },
+   "readback_bytes": 16777216,
+   "shape": "full",
+   "summary_only": true,
+   "wait_s": 600
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/counts": "31 of 122 points fired; 0 of 62 wait points measured",
+  "/brief/coverage": {
+   "by": "2176 never entered before the watchdog; 6016 reached no exit stamp",
+   "captured": 0,
+   "no_exit": 6016,
+   "pct": 0.0,
+   "total": 8192
+  },
+  "/brief/headline": "DEADLOCK+LIVELOCK: 5828 warps stuck in bar at 0x450; 107 warps spinning at sb_wait at 0x410; 47 warps spinning at sb_wait at 0x410 (2176 never started) [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>]",
+  "/launch": {
+   "block": [
+    1024,
+    1,
+    1
+   ],
+   "grid": [
+    256,
+    1,
+    1
+   ],
+   "shmem": 0
+  }
+ },
+ "step": "hang_capture",
+ "what": "256 blocks under capture_mode hang: where every warp is when the watchdog fires"
+}

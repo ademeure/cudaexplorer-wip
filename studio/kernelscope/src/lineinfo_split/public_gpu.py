@@ -4,8 +4,10 @@ A public serve (``KSCOPE_PUBLIC=1``) shares one GPU among its visitors, so each 
 carries KernelBox's whole-call deadline, ``gpu_task_timeout_s``, which any caller may lower and which
 stops the call there, its start-up and read-back included. The limit depends on the press's kind:
 ``KSCOPE_PUBLIC_GPU_CALL_MAX_S`` is a number of seconds for every kind, optionally followed by named
-kinds, as in ``20,sweep=30,run=10``. Unset, it is :data:`DEFAULT_LIMITS`. A private serve, and a
-visitor's page that runs on their own KernelBox (``rsi_core.mcp.relayed``), sends no deadline of its own.
+kinds, as in ``20,sweep=30,run=10``. Unset, it is :data:`DEFAULT_LIMITS`. The setting it replaced,
+``KSCOPE_PUBLIC_NCU_MAX_S``, is still the profile's limit when it names none. No limit goes above
+KernelBox's own deadline (:func:`kbox_deadline_s`). A private serve, and a visitor's page that runs
+on their own KernelBox (``rsi_core.mcp.relayed``), sends no deadline of its own.
 
 The op worker names each op's kind (:func:`set_kind`); a run, Perf or Power press is told apart by
 its items (:func:`call_limit`). A call cut at its deadline is re-raised with :data:`CUT_MARK` in
@@ -23,8 +25,9 @@ from rsi_core import mcp as _mcp
 from rsi_core.mcp import KboxMcpError
 
 LIMIT_ENV = "KSCOPE_PUBLIC_GPU_CALL_MAX_S"
-#: KernelBox refuses a deadline above its own, so a setting above this is clipped to it
-MOST_S = 240.0
+#: the setting LIMIT_ENV replaced, which held an NCU profile alone: a deployment that still sets it keeps that
+#: profile limit, unless LIMIT_ENV names one
+OLD_PROFILE_ENV = "KSCOPE_PUBLIC_NCU_MAX_S"
 #: the default limits in seconds: every kind not named gets "call"
 DEFAULT_LIMITS = {"call": 20.0, "run": 10.0, "perf": 15.0, "power": 25.0, "pair": 20.0, "sweep": 30.0,
                   "ktime": 30.0, "ktime_probe": 15.0, "hang": 10.0, "sass_trace": 20.0, "trace": 15.0,
@@ -46,45 +49,74 @@ CUT_RE = re.compile(CUT_MARK + r" \[(\w+) ([0-9]+(?:\.[0-9]+)?) s\]")
 #: the note a person reads in place of an error (five or six words); the limit is on hover
 CUT_SHORT = "Stopped at this server's GPU limit"
 
-_warned = [None]
+#: {setting's name: the bad value it last said it ignored}
+_warned: dict = {}
 
 
-def _parse(raw: str) -> Optional[dict]:
-    """The limits a setting names, or None when it is not of the form ``20,sweep=30``."""
-    out = dict(DEFAULT_LIMITS)
+def _seconds(text: str) -> Optional[float]:
+    """``text`` as a finite number of seconds of at least 1, else None."""
+    try:
+        seconds = float(text)
+    except ValueError:
+        return None
+    return seconds if math.isfinite(seconds) and seconds >= 1.0 else None
+
+
+def _parse(raw: str) -> Optional[tuple]:
+    """``(limits, names)``: the limits a setting gives and the kinds it names, or None when it is not of the
+    form ``20,sweep=30``."""
+    out, named = dict(DEFAULT_LIMITS), set()
     parts = [p.strip() for p in raw.split(",") if p.strip()]
     for i, part in enumerate(parts):
         name, _, value = part.rpartition("=")
         name = name.strip() or ("call" if i == 0 else "")
-        if name not in DEFAULT_LIMITS:
-            return None
-        try:
-            seconds = float(value)
-        except ValueError:
-            return None
-        if not math.isfinite(seconds) or seconds < 1.0:
+        seconds = _seconds(value)
+        if name not in DEFAULT_LIMITS or seconds is None:
             return None
         if i == 0 and not part.count("="):
             # a bare first number is every kind's limit, the named ones after it excepted
-            out = {k: min(seconds, MOST_S) for k in DEFAULT_LIMITS}
+            out = {k: seconds for k in DEFAULT_LIMITS}
         else:
-            out[name] = min(seconds, MOST_S)
-    return out
+            out[name] = seconds
+            named.add(name)
+    return out, named
+
+
+def _ignored(env: str, raw: str, why: str) -> None:
+    if _warned.get(env) != raw:
+        _warned[env] = raw
+        print(f"[kscope] {env}={raw!r} {why}", file=sys.stderr)
 
 
 def limits() -> dict:
-    """Every kind's limit in seconds, from :data:`LIMIT_ENV` (a bad value: the defaults, said once)."""
+    """Every kind's limit in seconds as this serve's settings give it: :data:`LIMIT_ENV`, and
+    :data:`OLD_PROFILE_ENV` for the profile when LIMIT_ENV names none (below a bare number of LIMIT_ENV only). A bad value of either sets nothing and is
+    said once. :func:`limit_s` holds each under KernelBox's own deadline."""
     raw = os.environ.get(LIMIT_ENV, "").strip()
-    if not raw:
-        return dict(DEFAULT_LIMITS)
-    parsed = _parse(raw)
-    if parsed is None:
-        if _warned[0] != raw:
-            _warned[0] = raw
-            print(f"[kscope] {LIMIT_ENV}={raw!r} is not of the form 20,sweep=30 (seconds of at least 1, "
-                  f"kinds {', '.join(DEFAULT_LIMITS)}), so the default limits hold", file=sys.stderr)
-        return dict(DEFAULT_LIMITS)
-    return parsed
+    parsed = _parse(raw) if raw else None
+    if raw and parsed is None:
+        _ignored(LIMIT_ENV, raw, f"is not of the form 20,sweep=30 (seconds of at least 1, kinds "
+                                 f"{', '.join(DEFAULT_LIMITS)}), so it sets no limit")
+    table, named = parsed or (dict(DEFAULT_LIMITS), set())
+    # a bare first number holds every kind, so the old setting may lower the profile's limit but never raise it
+    every_kind = parsed is not None and "=" not in raw.split(",")[0]
+    old = os.environ.get(OLD_PROFILE_ENV, "").strip()
+    if old and "profile" not in named:
+        seconds = _seconds(old)
+        if seconds is None:
+            _ignored(OLD_PROFILE_ENV, old, f"is not a number of seconds of at least 1, so the profile's limit "
+                                           f"stays {table['profile']:g} s")
+        else:
+            table["profile"] = min(seconds, table["profile"]) if every_kind else seconds
+    return table
+
+
+def kbox_deadline_s() -> float:
+    """KernelBox's own deadline for a whole call (``config.gpu_task_timeout_s`` of the cached capabilities, else its
+    default of 120 s). It refuses a longer deadline from a caller who is not its admin, and holds an admin's call
+    longer than a private serve's, so no public limit goes above it. Never a network call."""
+    from .mcp_bench import task_timeout_s
+    return task_timeout_s()
 
 
 def public_switch() -> bool:
@@ -114,11 +146,12 @@ def public() -> bool:
 
 
 def limit_s(kind: str) -> Optional[float]:
-    """The seconds one ``kind`` call may hold the GPU here, or None on a private serve."""
+    """The seconds one ``kind`` call may hold the GPU here, never above KernelBox's own deadline, or None on a
+    private serve."""
     if not public():
         return None
     table = limits()
-    return table.get(kind, table["call"])
+    return min(table.get(kind, table["call"]), kbox_deadline_s())
 
 
 # The kind of the op this worker runs now: process-wide (an op's helper threads share it), and a

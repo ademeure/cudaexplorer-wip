@@ -1,4 +1,4 @@
-"""exact_fast: exact_safe plus throughput-only stall lowering (lane AGGR).
+"""exact_fast: exact_safe plus throughput-only stall lowering.
 
 ``lower`` lowers a finished exact_safe stall only where a silicon-proven pipe
 throttle, not a dependency, explains it. tools/stall/EXACT_FAST.md states the
@@ -117,7 +117,7 @@ def _fence_root(root):
 
 def is_fence(text, hi=None):
     """True when ``text`` is a fence: a CONTROL root, no mnemonic or no parse. ptxas 13.5 adds two
-    fences that no root names (CUDA_13_5_TRANSITION.md at tag archive-tier1-20261129 section 1): a ``NOP`` that carries
+    fences that no root names: a ``NOP`` that carries
     a scoreboard wait (seen only with ``hi``, the row's high control word; without it the text
     cannot tell), and a ``UIADD3`` that writes ``URZ`` and no predicate (``UIADD3 URZ, UPT, UPT, ...``: PTX 9.5's
     ``trace.mark``; one that writes a predicate is a compare, not a mark). A row that never

@@ -1,0 +1,7 @@
+# the redux quantizer by opcode: one CREDUX.MAXABS.F32, no shuffles
+# sass_range {"function": "mxfp8_redux", "opcodes": true}
+# recorded 2026-10-18 (sm_103a build)
+
+idx 0 -> 36, both included (the UI's #1 -> #37) · 37 insns · 134 stall cy · SB waits 1 global load · 8 other · bank +3 cy on 3 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: LDC.64 3 · EXIT 2 · IADD3 2 · IMAD 2 · IMAD.MOV.U32 2 · IMAD.WIDE 2 · LDC 2 · LDCU.64 2 · LEA.HI.X.SX32 2 · STG.E.U8 2 · CREDUX.MAXABS.F32 1 · F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C 1 · FMUL 1 · IMAD.U32 1 · ISETP.GE.AND 1 · ISETP.GE.OR 1 · LDCU 1 · LDG.E.CONSTANT 1 · LOP3.LUT 1 · S2R 1 · S2UR 1 · SHF.R.S32.HI 1 · SHF.R.U32.HI 1 · STG.E 1 · VIADD 1 · VIMNMX.U32 1

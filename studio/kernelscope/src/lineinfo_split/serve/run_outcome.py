@@ -489,8 +489,11 @@ def _outcome(reply: dict) -> Optional[dict]:
         # a later same_as needs some output's whole-buffer digest (run_digests.check_request)
         hashed = (any(isinstance(d, str) and d for d in digs.values())
                   if isinstance(digs, dict) and digs else not _selected(reply))
+        # a run that kept some digests and not others: a later same_as names the outputs it kept, or the
+        # null ones leave it "incomplete" after its GPU time
+        only = bool(isinstance(digs, dict) and any(d is None for d in digs.values()))
         return _bench_held(_same_as(o, reply.get("same_as"), reply.get("run_id"), hashed=hashed,
-                                    selected=_selected(reply)), reply)
+                                    selected=_selected(reply), only=only), reply)
     # expected first: same_as can turn it into a fail, never an unknown into a pass
     _o = _expected_outcome(o, evs, top)
     sa = reply.get("same_as")
@@ -686,13 +689,26 @@ def _bench_held(o: dict, reply: dict) -> dict:
 _SAME_AS_STATE = {"identical": "pass", "differ": "fail", "incomplete": "unknown"}
 
 
-def _same_as(o: dict, sa, run_id, hashed: bool = True, selected: bool = False) -> dict:
+def _same_as(o: dict, sa, run_id, hashed: bool = True, selected: bool = False, only=None) -> dict:
     """A single run without expected outputs: ``same_as`` (serve/run_digests.py)
     is its verdict (identical pass, differ fail, incomplete unknown); without
     one it ``ran`` and the note says how to judge a later run, which needs this
     run's whole-buffer digests (``hashed``: some output kept one; ``selected``: its
-    storage kept only the selected elements, which "full" would not)."""
+    storage kept only the selected elements, which "full" would not; ``only``: some
+    digests are null, so a later same_as names the outputs it kept)."""
     st = sa.get("state") if isinstance(sa, dict) else None
+    if isinstance(sa, dict) and sa.get("auto"):
+        # same_as "auto": the last comparable run, never one known to be right, so the state stays "ran"
+        # (no claim) and the note says "same as" or "changed", and names the outputs it could not compare
+        rid, left = sa.get("run_id"), list(sa.get("not_compared") or [])
+
+        def names(ns):
+            return ", ".join(ns[:3]) + (f" and {len(ns) - 3} more" if len(ns) > 3 else "")
+        tail = f"; {names(left)} not compared" if left else ""
+        o["note"] = ({"identical": f"same outputs as the last run {rid}{tail}; not a check that they are right",
+                      "differ": f"outputs changed since the last run {rid}: {names(sa.get('differ') or [])}{tail}",
+                      }.get(st) or f"not compared with an earlier run: {sa.get('why') or st}{tail}")[:200]
+        return o
     if st in _SAME_AS_STATE:
         o["state"] = _SAME_AS_STATE[st]
         o["differ"] = len(sa.get("differ") or [])
@@ -701,6 +717,11 @@ def _same_as(o: dict, sa, run_id, hashed: bool = True, selected: bool = False) -
         o["note"] = f"outputs vs run {sa.get('run_id')}"
     elif isinstance(sa, dict):
         o["note"] = f"same_as not judged: {sa.get('why') or st}"[:80]
+    elif isinstance(run_id, str) and hashed and only:
+        # no list: a whole-volume input carries a digest too, and a list cut at 200 characters would pass a
+        # change in the names it left out
+        o["note"] = (f"no expected; a later run's same_as: {run_id} with same_as_outputs naming the outputs "
+                     f"whose digests it kept judges it")
     elif isinstance(run_id, str) and hashed:
         o["note"] = f"no expected; a later run's same_as: {run_id} judges it"
     elif isinstance(run_id, str) and selected:

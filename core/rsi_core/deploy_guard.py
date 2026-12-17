@@ -1,4 +1,4 @@
-"""The two rules every Modal deploy entry point keeps (docs/modal/STUDIO.md, "Deploy guards").
+"""The two rules every Modal deploy entry point keeps.
 Rule A: name the environment (--env, or MODAL_ENVIRONMENT; main only by --env main), never Modal's
 default, which once redeployed the live app in main 19 times. Rule B: a checkout with tracked
 changes refuses unless --allow-dirty; the release records do not count.
@@ -82,7 +82,7 @@ def modal_first_label(source: str, label: str) -> str:
     hash." "The overlong subdomain label is truncated to 56 characters, and then joined by a dash to the
     hash prefix." The same page's example keeps 39 characters before its hash, so the guide does not
     settle the rule alone: every check built on this refuses when Modal's address differs from it, rather
-    than guess (docs/modal/STUDIO.md, "Web addresses")."""
+    than guess."""
     first = f"{source}--{label}".lower()
     if len(first) > MODAL_LABEL_MAX:
         digest = hashlib.sha256(first.encode()).hexdigest()

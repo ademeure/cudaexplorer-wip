@@ -1,0 +1,61 @@
+{
+ "call": {
+  "args": {
+   "copy_from": "fp8_dequant",
+   "function": "fp8_dequant",
+   "plan_name": "uniform",
+   "source": "[args]\nq = { fill = \"e4m3_uniform\", n = \"rows * cols\", dtype = \"uint8\" }\nsexp = { fill = \"ue8m0\", n = \"ceil_div(rows, blk) * ceil_div(cols, blk)\", lo = 120, hi = 134 }\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/copied_from": {
+   "format": "toml",
+   "function": "fp8_dequant",
+   "merged": [
+    "args"
+   ],
+   "name": "lessons__01-01_launch_plans_7bb89476"
+  },
+  "/plan_name": "uniform",
+  "/plans": [
+   {
+    "evaluated": true,
+    "format": "toml",
+    "hash8": "10c8303f",
+    "name": "main",
+    "path": "<path>"
+   },
+   {
+    "evaluated": true,
+    "format": "toml",
+    "hash8": "8f933d6e",
+    "name": "known",
+    "path": "<path>"
+   },
+   {
+    "evaluated": true,
+    "format": "toml",
+    "hash8": "c82b7fc6",
+    "name": "uniform",
+    "path": "<path>"
+   }
+  ],
+  "/resolved/args/0/fill": {
+   "pattern": "e4m3_uniform",
+   "seed": 1
+  },
+  "/resolved/args/1/fill": {
+   "hi": 134,
+   "lo": 120,
+   "pattern": "ue8m0",
+   "seed": 1
+  },
+  "/source": "# Launch plan \"main\" for fp8_dequant (docs/LAUNCH_PLAN.md 1.3): DeepSeek-style FP8\n# weights, E4M3 codes with one power-of-two (ue8m0) scale per 128 x 128 block.\n# q and sexp are the two halves of one random quantized weight: the same seed, pair,\n# std, lo/hi and layout, so code * 2^(e - 127) is a draw of N(0, 0.02).\n# q is a const unsigned* (4 codes per load): dtype = \"uint8\" counts it in codes.\ngrid = \"(ceil_div(cols / 4, 256), rows, 1)\"\nblock = 256\nbench = { benchtime = 0.2 }\n\n[dims]\nrows = 512\ncols = 4096\nblk = 128\n\n[args]\nq = { fill = \"e4m3_uniform\", n = \"rows * cols\", dtype = \"uint8\" }\nsexp = { fill = \"ue8m0\", n = \"ceil_div(rows, blk) * ceil_div(cols, blk)\", lo = 120, hi = 134 }\ny = { fill = \"zero\", n = \"rows * cols\" }\nrows = \"rows\"\ncols = \"cols\"\nblk = \"blk\"\n"
+ },
+ "step": "fp8_copy",
+ "what": "a third plan, copied from main with two fills replaced: plan_name and copy_from"
+}

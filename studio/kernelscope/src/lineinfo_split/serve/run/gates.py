@@ -578,7 +578,7 @@ def _compare_twin_refusal(refusal, name, pj, body, pid, applied):
     of one): compare's side 0 would be the pre-pass marker twin. It names that cause, echoes the
     patch_id sent and names the run of ``applied`` alone, which is accepted (_runs); when
     ``applied`` is refused itself, ``refusal``, the plain one, names what runs. It names no compare
-    against a reference, which may still be refused (fix round 6, ruling 1: the pin may be the marker
+    against a reference, which may still be refused (the pin may be the marker
     twin itself, or the plan or a pinned predicate may refuse it), but says that side 0 is the original
     only because no 'ref' was sent. The MCP run description and help say how 'ref' compares."""
     code_, payload = refusal

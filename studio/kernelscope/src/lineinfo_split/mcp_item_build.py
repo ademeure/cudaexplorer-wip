@@ -236,7 +236,7 @@ def _inline_only() -> bool:
     dry run, the readback preview), so they never ask the KernelBox, nor start a refresh behind
     the answer. A price on a KernelBox that stages (:func:`assuming` UNKNOWN_CAPS, one way an
     undecided storage may go) sets a cached storeless answer aside, since the run reads the
-    KernelBox's mode again and may find it staging (finding 2): only this
+    KernelBox's mode again and may find it staging: only this
     process's own mode keeps everything inline there."""
     from . import abi
     if abi.caps_cache_only():

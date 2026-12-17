@@ -55,9 +55,30 @@ GPU hour, and everything scales to zero when idle. The [Modal guide](docs/modal.
 You need a clone and [uv](https://docs.astral.sh/uv/getting-started/installation/). The
 servers listen only on your computer and are meant for one trusted user. Ctrl+C stops them.
 
-### Just the ISA Viewer, on a Mac or Linux
+### The IDE and the ISA Viewer, on Linux or a Mac
 
-This needs no GPU, CUDA or account.
+```sh
+uv run local.py
+```
+
+This starts the IDE at http://127.0.0.1:8764/ and the ISA Viewer at http://127.0.0.1:8765/,
+and opens the IDE in your browser. The first start builds what it needs and takes a few
+minutes. Later starts take seconds.
+
+- **x86-64 Linux** needs [CUDA 13.5.37](docs/local.md#install-cuda-13537), which you can
+  install without root next to another version. With a supported NVIDIA GPU and a kernel that
+  [can sandbox it](docs/local.md#landlock), the IDE runs your kernels. Otherwise it compiles
+  them and shows the SASS.
+- **An Apple silicon Mac** needs a [Modal](https://modal.com/) account, because NVIDIA's
+  compiler only runs on Linux. The first start signs you in and puts the compiler in a small
+  container there, which bills a few cents an hour while you build and stops when you do.
+  To run kernels too, add a KernelBox with `uv run deploy.py --kernelbox-only`.
+
+The first line it prints says what it chose and how to choose something else.
+
+### Just the ISA Viewer
+
+This needs no GPU, CUDA or account, on any computer.
 
 ```sh
 uv run local.py --viewer
@@ -66,30 +87,19 @@ uv run local.py --viewer
 Open http://127.0.0.1:8765/ a second or two later. You can look up every instruction and
 search 33,751 compiled kernels.
 
-### The editor, on a Mac or Linux
+### Everything else
 
-`uv run local.py` opens a CUDA and SASS editor with saved revisions and comparisons at
-http://127.0.0.1:8764/. It can't compile on a Mac, because NVIDIA's compiler doesn't run
-there. To build and run kernels from a Mac, use [Modal](#deploy-your-own-on-modal), or
-start the IDE on your own Linux machine as described below, and open it from the Mac with
-`python3 local.py --ssh your-server`.
+The [local guide](docs/local.md) covers [opening a Linux server's IDE over SSH](docs/local.md#open-the-linux-ui-over-ssh),
+[working offline](docs/local.md#prepare-once-and-work-offline), the
+[GPU requirements](docs/local.md#run-on-a-dedicated-gpu-server), [the Mac](docs/local.md#run-the-ide-on-a-mac)
+and a small [offline editor](docs/local.md#edit-and-compare-files-offline).
 
-### The whole IDE, on Linux with an NVIDIA GPU
+### A studio for several people, on your own Linux box
 
-You need x86-64 Linux and [CUDA 13.5.37](docs/local.md#install-cuda-13537), which you can
-install without root next to another version.
-
-```sh
-export CUDA_HOME=/usr/local/cuda-13.5   # or wherever you installed it
-uv run local.py --gpu                   # or --cpu to compile and inspect without a GPU
-```
-
-The first start builds the tools and downloads PyTorch, so give it several minutes. Then
-open the IDE at http://127.0.0.1:8764/ and the ISA Viewer at http://127.0.0.1:8765/.
-`--gpu` also starts both MCP servers. Check the
-[GPU requirements](docs/local.md#run-on-a-dedicated-gpu-server) first.
-
-The [local guide](docs/local.md) has the details.
+To run CUDA Explorer for a group, with sign-in, invites, a workspace for each person and
+one shared GPU queue, install the self-hosted studio as a systemd user service. The
+[self-hosting guide](docs/self-hosting.md) covers building a bundle, installing it,
+inviting people, putting TLS in front, updating, backing up and removing it.
 
 ## The rest of the documentation
 
@@ -103,6 +113,11 @@ The [uarch wiki](uarch-wiki/README.md) holds what we measured about how Blackwel
 instructions, and [agent-wiki](agent-wiki/README.md) pairs a dense version for agents ([agent-wiki/uarch](agent-wiki/uarch/README.md))
 with a Pure-SASS and Warp Timeline optimization playbook ([agent-wiki/playbook](agent-wiki/playbook/01-sol-architecture.md)).
 AI coding agents working in this repository start from [AGENTS.md](AGENTS.md).
+
+[torch-graph](torchgraph/README.md) is the PyTorch side: it captures a model's aten graphs as editable
+Python, dumps each op's tensors to HDF5 for KernelBox and NumScope, draws the graph, and has recipes for
+nanoGPT and llm.c. The servers use only its light reader, so PyTorch comes with the `torch` extra:
+`pip install -e 'torchgraph[torch]'`.
 
 If you'd like to help, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 

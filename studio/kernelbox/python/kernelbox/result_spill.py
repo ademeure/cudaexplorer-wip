@@ -1,8 +1,13 @@
 """Bounded GPU result handoff through the task-store volume (run_harness: a per-call ephemeral
 volume, read through its API).
 
-A Modal container with ``block_network`` or ``restrict_modal_access`` cannot upload a spawned
-call's return past 8 KiB, whole return included, to Modal's blob storage, so large strings become
+A Modal container with ``block_network`` or ``restrict_modal_access`` cannot upload a return to
+Modal's blob storage, and Modal uploads one there past its inline limit: 8 KiB, whole return
+included, for a spawned call, and 2 MiB for a SYNC call, which the router makes whenever the GPU
+app is of its own build (_gpu_client._start_call). The router sends a SYNC call's budget with it
+(the GPU method's ``reply_budget``, SYNC_SPILL_BUDGET_BYTES); a call without one has
+SPILL_BUDGET_BYTES. A reply within its budget goes inline and writes nothing. Past it, large
+strings become
 ``kbox/result-ref@1`` references, and when those alone exceed the cap one
 ``kbox/result-manifest@1`` names them. The server validates every advertised size before reading a
 body, checks bytes and SHA-256, and runs the whole-batch acceptance callback before deleting
@@ -39,10 +44,14 @@ MANIFEST_KIND = "kbox/result-manifest@1"
 ERROR_KIND = "kbox/result-spill-error@1"
 INLINE_KIND = "kbox/result-inline-zlib@1"
 _INLINE_MAX_BYTES = 8192
+# A SYNC call's inline limit, modal._utils.blob_utils.MAX_OBJECT_SIZE_BYTES (2 MiB in modal 1.5.4 and
+# 1.5.5); its spill budget keeps a margin below it for the serializer's framing.
+SYNC_INLINE_MAX_BYTES = 2 * 1024 * 1024
+SYNC_SPILL_BUDGET_BYTES = SYNC_INLINE_MAX_BYTES - 64 * 1024
 _INLINE_EXPANDED_MAX = 128 * 1024
 _MAX_MANIFEST_BYTES = 128 * 1024
 _MAX_ITEMS = 64
-# Result-string bytes one batch may return inline, all strings together.
+# Result-string bytes one spawned call's batch may return inline, all strings together.
 SPILL_BUDGET_BYTES = int(os.environ.get("KBOX_RESULT_SPILL_BYTES", "7600"))
 _PER_ENTRY_OVERHEAD = 16
 # The container commits on exit, which can land after the result (under a second, live). Router
@@ -136,9 +145,10 @@ def _utf8_size(value: str) -> int:
 def spill_results(results: list, *, root: Optional[str] = None,
                   budget: Optional[int] = None):
     """Spill the largest strings first; a manifest bounds the final envelope. ``budget`` is a
-    target and cannot relax Modal's hard cap; what cannot fit becomes a small explicit error,
-    and the files the spill wrote before it failed are removed, since no reply names them.
-    The spill is one call of the returns store, so no spilled string evicts another."""
+    target (``_limits``) and cannot relax Modal's hard cap; what cannot fit becomes a small
+    explicit error, and the files the spill wrote before it failed are removed, since no reply
+    names them. The spill is one call of the returns store, so no spilled string evicts
+    another."""
     from .returns_store import scope
     with scope():
         return _spill_results(results, root=root, budget=budget)
@@ -148,13 +158,24 @@ def _sizes(results: list) -> list:
     return [(_utf8_size(r) if isinstance(r, str) else 0) + _PER_ENTRY_OVERHEAD for r in results]
 
 
-def would_spill(results) -> bool:
-    """Whether ``spill_results(results)`` would write anything: a batch of strings and nulls past
-    the inline budget. A batch it refuses whole writes nothing."""
+def _limits(budget=None) -> tuple:
+    """(the inline budget, Modal's hard cap) for a call's ``budget``: a budget past a spawned
+    call's 8 KiB cap is a SYNC call's (the router sends one only with a SYNC call), held to
+    SYNC_SPILL_BUDGET_BYTES under the 2 MiB cap. None, or anything but a positive int, is a
+    spawned call's SPILL_BUDGET_BYTES, held under 8 KiB whatever KBOX_RESULT_SPILL_BYTES says."""
+    valid = isinstance(budget, int) and not isinstance(budget, bool) and budget > 0
+    if valid and budget > _INLINE_MAX_BYTES:
+        return min(budget, SYNC_SPILL_BUDGET_BYTES), SYNC_INLINE_MAX_BYTES
+    return min(int(budget if valid else SPILL_BUDGET_BYTES), _INLINE_MAX_BYTES), _INLINE_MAX_BYTES
+
+
+def would_spill(results, *, budget=None) -> bool:
+    """Whether ``spill_results(results, budget=budget)`` would write anything: a batch of strings
+    and nulls past the inline budget. A batch it refuses whole writes nothing."""
     if not isinstance(results, list) or len(results) > _MAX_ITEMS \
             or any(r is not None and not isinstance(r, str) for r in results):
         return False
-    budget = min(int(SPILL_BUDGET_BYTES), _INLINE_MAX_BYTES)
+    budget, _cap = _limits(budget)
     # the serialized size only for a batch small enough that the sum says nothing
     return sum(_sizes(results)) > budget or _serialized_size(results) > budget
 
@@ -171,7 +192,7 @@ def inline_zlib(results: list) -> dict | None:
     if len(raw) > _INLINE_EXPANDED_MAX:
         return None
     reply = {"kind": INLINE_KIND, "data": zlib.compress(raw, level=1)}
-    if _serialized_size(reply) <= min(int(SPILL_BUDGET_BYTES), _INLINE_MAX_BYTES):
+    if _serialized_size(reply) <= _limits()[0]:     # a spawned call's budget
         return reply
     return None
 
@@ -196,14 +217,12 @@ def unpack_inline_zlib(reply: dict) -> list[str]:
     return strings
 
 
-def _spill_results(results: list, *, root: Optional[str], budget: Optional[int]):
+def _spill_results(results: list, *, root: Optional[str], budget):
     if not isinstance(results, list) or len(results) > _MAX_ITEMS:
         return {"kind": ERROR_KIND, "error": f"result batch must contain at most {_MAX_ITEMS} items"}
     if any(r is not None and not isinstance(r, str) for r in results):
         return {"kind": ERROR_KIND, "error": "result batch entries must be strings or null"}
-    if budget is None:
-        budget = SPILL_BUDGET_BYTES
-    budget = min(int(budget), _INLINE_MAX_BYTES)
+    budget, cap = _limits(budget)
     base = root or _root()
     written = []                            # this spill's files, removed if it fails
 
@@ -232,7 +251,9 @@ def _spill_results(results: list, *, root: Optional[str], budget: Optional[int])
         new_size = len(ref.encode("utf-8")) + _PER_ENTRY_OVERHEAD
         total += new_size - sizes[i]
         sizes[i] = new_size
-    if total <= _MAX_MANIFEST_BYTES and _serialized_size(out) <= _INLINE_MAX_BYTES:
+    # Within the cap the list goes as it is. A spawned call's 8 KiB cap kept its total under the
+    # manifest's 128 KiB too; a SYNC call's inline list may be larger, since it needs no manifest.
+    if _serialized_size(out) <= cap:
         return out
     # 64 references alone exceed 8 KiB: the manifest keeps the ordered list on the volume behind
     # one reference. A dict, so an old resolver cannot mistake it for a one-result list.
@@ -247,21 +268,24 @@ def _spill_results(results: list, *, root: Optional[str], budget: Optional[int])
             raise ValueError("task-store volume could not retain the result manifest")
         written.append(json.loads(ref)["file"])
         envelope = {**json.loads(ref), "kind": MANIFEST_KIND, "items": len(out)}
-        if _serialized_size(envelope) > _INLINE_MAX_BYTES:
+        if _serialized_size(envelope) > cap:
             raise ValueError("result manifest reference exceeds the transport limit")
         return envelope
     except (TypeError, ValueError) as exc:
         return failed(str(exc))
 
 
-def mark_spill_end(out, epoch: float, split: Optional[dict] = None):
+def mark_spill_end(out, epoch: float, split: Optional[dict] = None,
+                   cap: Optional[int] = None):
     """A warm container's spilled reply ``out`` with ``spill_end_epoch`` set to ``epoch`` on its
     manifest or on its first reference: when its spill and the commit after it ended, which the
     router takes as the function's end (_gpu_client._dispatch_batch), because the spilled results
     were stamped before them. ``split`` (seconds by part, _modal_committer._spill_reply) goes
     beside it as ``spill_split`` when the reply has room for both, else the end alone. A reply the
-    mark would push past the inline cap, by its serialized size as spill_results judged it, goes
-    as it was."""
+    mark would push past its call's inline ``cap`` (``_limits``; None is a spawned call's), by
+    its serialized size as spill_results judged it, goes as it was."""
+    if cap is None:
+        cap = _INLINE_MAX_BYTES
     marks = [{"spill_end_epoch": round(epoch, 4)}]
     if split:
         marks.insert(0, {**marks[0], "spill_split": dict(split)})
@@ -269,7 +293,7 @@ def mark_spill_end(out, epoch: float, split: Optional[dict] = None):
         if out.get("kind") != MANIFEST_KIND:
             return out
         return next((m for m in ({**out, **mark} for mark in marks)
-                     if _serialized_size(m) <= _INLINE_MAX_BYTES), out)
+                     if _serialized_size(m) <= cap), out)
     if not isinstance(out, list):
         return out
     for i, item in enumerate(out):
@@ -279,8 +303,7 @@ def mark_spill_end(out, epoch: float, split: Optional[dict] = None):
                 marked = list(out)
                 marked[i] = json.dumps({**ref, **mark})
                 # still a reference (parse_ref reads one of at most 1 KiB), and within the cap
-                if parse_ref(marked[i]) is not None and \
-                        _serialized_size(marked) <= _INLINE_MAX_BYTES:
+                if parse_ref(marked[i]) is not None and _serialized_size(marked) <= cap:
                     return marked
             return out
     return out
@@ -609,7 +632,7 @@ def commit_spill(out, volume):
         return out
     if volume is None:
         return {"kind": ERROR_KIND,
-                "error": "result exceeds the 8 KiB inline cap and no per-call "
+                "error": "result exceeds its call's inline budget and no per-call "
                          "spill volume was passed (deploy the router and the "
                          "GPU classes together)"}
     try:

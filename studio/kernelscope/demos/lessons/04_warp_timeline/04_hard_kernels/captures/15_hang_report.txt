@@ -1,0 +1,202 @@
+# the digest's hang section: each group of warps, the wait it never left, its lanes
+# ktime_report {"format": "both", "function": "absmax_scale", "run_id": "rn_d2561b9d87ff6cfd75393ae4"}
+# recorded 2026-10-16 (sm_120a build)
+
+# absmax_scale on RTX-PRO-6000 [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>] (sm_120a), grid 256x1x1 block 1024x1x1, hang capture, L2 start unconfirmed
+6016 warp record(s) of 8192; SM clock unknown
+headline: DEADLOCK+LIVELOCK: 5828 warps stuck in bar at 0x450; 107 warps spinning at sb_wait at 0x410; 47 warps spinning at sb_wait at 0x410 (2176 never started) [NVIDIA RTX PRO 6000 Blackwell Server Edition <board>]
+points: 31 of 122 points fired; 0 of 62 wait points measured; on 6016 warp(s); 1 shard(s)
+note: 3 wait producers are in another block than their wait: each comes before the wait in program order, which suggests it feeds the wait but does not prove it (the producer is a best match), and each such wait's point note names its own. They are producer #62 (0x3d0) for the wait at #65; producer #63 (0x3e0) for the wait at #66; producer #156 (0x9b0) for the wait at #157
+note: producer #62 (0x3d0) on barrier 5 for the wait at #199 was found by the CFG dataflow: it arms the barrier on a path a scan in program order does not follow (an earlier loop iteration, or a branch around an earlier wait)
+note: 15 row(s) are unreachable from #1 (trailing padding or dead code) and got no point: a capture there cannot fire
+56 more note(s): the JSON form (--json) has them all
+
+## hang: DEADLOCK+LIVELOCK (outcome hang, the watchdog stopped it after 2.0 s); warps: progressing 188, stuck 5828, never_started 2176
+5828 warps stuck in bar at 0x450 (BAR.SYNC.DEFER_BLOCKING 0x0), none of their 186496 lanes left
+107 warps spinning at sb_wait at 0x410 (ISETP.GE.U32.AND P1, PT, R9, R12, PT), none of their 3424 lanes left
+47 warps spinning at sb_wait at 0x410 (ISETP.GE.U32.AND P1, PT, R9, R12, PT), none of their 1504 lanes left
+14 warps spinning at sb_wait at 0x400 (ATOMG.E.OR.STRONG.GPU PT, R9, desc[UR6][R10.64], RZ), none of their 448 lanes left
+12 warps spinning at region at 0x3f0 (YIELD), none of their 384 lanes left
+8 warps spinning at sb_wait at 0x400 (ATOMG.E.OR.STRONG.GPU PT, R9, desc[UR6][R10.64], RZ), none of their 256 lanes left
+live reads 3
+
+## per-point waits (the engine's numbers over the captured warps; share = median wait / median warp time; min / mean over the stored warps when they are all the engine measured; span = a bracket's or block's own cycles)
+ id  row      pc    min    med    mean    p95    max  share  waiting instruction  <-  producer
+  0  200   0xc80      -      -       -      -      -      -  sb_wait: ENDCOLLECTIVE
+  1  209   0xd10      -      -       -      -      -      -  sb_wait: ENDCOLLECTIVE
+  2  216   0xd80      -      -       -      -      -      -  sb_wait: ENDCOLLECTIVE
+  3  223   0xdf0      -      -       -      -      -      -  sb_wait: ENDCOLLECTIVE
+  4  230   0xe60      -      -       -      -      -      -  sb_wait: ENDCOLLECTIVE
+  5    0     0x0      -      -       -      -      -      -  entry: LDC R1, c[0x0][0x37c]
+  6  174   0xae0      -      -       -      -      -      -  exit: @P0 EXIT
+  7  192   0xc00      -      -       -      -      -      -  exit: EXIT
+  8   64   0x400      -      -       -      -      -      -  sb_wait: ATOMG.E.OR.STRONG.GPU PT, R9, desc[UR6][R10.64], RZ
+  9   65   0x410      -      -       -      -      -      -  sb_wait: ISETP.GE.U32.AND P1, PT, R9, R12, PT
+ 10  113   0x710      -      -       -      -      -      -  sb_wait: IMAD.WIDE.U32 R10, R5, 0x4, R10  [pre stamp at 0x710 (before) not stored: a reuse window is live there]
+ 11  114   0x720      -      -       -      -      -      -  sb_wait: FMNMX R9, R14, R9, !PT
+ 12  137   0x890      -      -       -      -      -      -  sb_wait: IMAD.WIDE.U32 R12, R5, 0x10, R12  [pre stamp at 0x890 (before) not stored: a reuse window is live there]
+ 13  138   0x8a0      -      -       -      -      -      -  sb_wait: FMNMX R24, R24, R9, !PT
+ 14  139   0x8b0      -      -       -      -      -      -  sb_wait: FMNMX R24, R24, R15, !PT
+ 15  140   0x8c0      -      -       -      -      -      -  sb_wait: FMNMX R24, R24, R17, !PT
+ 16  198   0xc60      -      -       -      -      -      -  sb_wait: WARPSYNC.COLLECTIVE R13, 0xc90  [the waiter is a branch target: post stamp only]
+ 17  156   0x9c0      -      -       -      -      -      -  sb_wait: FMNMX R11, R11, R12, !PT  [the waiter is a branch target: post stamp only]
+ 18   14    0xe0      -      -       -      -      -      -  sb_wait: SHF.R.U32.HI R7, RZ, 0x5, R5
+ 19   17   0x110      -      -       -      -      -      -  sb_wait: FADD R14, |R3|, -RZ
+ 20   19   0x130      -      -       -      -      -      -  sb_wait: FMNMX R8, R4, |R3|, !PT
+ 21   21   0x150      -      -       -      -      -      -  sb_wait: FMNMX R11, R8, R11, !PT
+ 22   23   0x170      -      -       -      -      -      -  sb_wait: FMNMX R10, R11, R4, !PT
+ 23   28   0x1c0      -      -       -      -      -      -  sb_wait: FMNMX R13, R10, R13, !PT
+ 24   31   0x1f0      -      -       -      -      -      -  sb_wait: FMNMX R15, R13, R12, !PT
+ 25   36   0x240      -      -       -      -      -      -  sb_wait: SHFL.BFLY PT, R11, R10, 0x10, 0x1f
+ 26   37   0x250      -      -       -      -      -      -  sb_wait: FMNMX R11, R11, R10, !PT
+ 27   39   0x270      -      -       -      -      -      -  sb_wait: FMNMX R12, R11, R12, !PT
+ 28   41   0x290      -      -       -      -      -      -  sb_wait: FMNMX R13, R12, R13, !PT
+ 29   43   0x2b0      -      -       -      -      -      -  sb_wait: FMNMX R14, R13, R14, !PT
+ 30   45   0x2d0      -      -       -      -      -      -  sb_wait: FMNMX R15, R14, R15, !PT
+ 31   57   0x390      -      -       -      -      -      -  sb_wait: LDC.64 R10, c[0x0][0x390]
+ 32  148   0x940      -      -       -      -      -      -  sb_wait: FMNMX R0, R0, R9, !PT
+ 33  150   0x960      -      -       -      -      -      -  sb_wait: FMNMX R5, R0, R5, !PT
+ 34  152   0x980      -      -       -      -      -      -  sb_wait: FMNMX R10, R5, R10, !PT
+ 35  154   0x9a0      -      -       -      -      -      -  sb_wait: FMNMX R11, R10, R11, !PT
+ 36  163   0xa30      -      -       -      -      -      -  sb_wait: SHFL.BFLY PT, R5, R0, 0x10, 0x1f
+ 37  164   0xa40      -      -       -      -      -      -  sb_wait: FMNMX R5, R5, R0, !PT
+ 38  166   0xa60      -      -       -      -      -      -  sb_wait: FMNMX R4, R5, R4, !PT
+ 39  168   0xa80      -      -       -      -      -      -  sb_wait: FMNMX R7, R4, R7, !PT
+ 40  170   0xaa0      -      -       -      -      -      -  sb_wait: FMNMX R10, R7, R10, !PT
+ 41  172   0xac0      -      -       -      -      -      -  sb_wait: FMNMX R6, R10, R9, !PT
+ 42    7    0x70      -      -       -      -      -      -  sb_wait: IMAD R2, R9, R5, R0
+ 43    8    0x80      -      -       -      -      -      -  sb_wait: ISETP.GE.AND P0, PT, R2, UR4, PT
+ 44   10    0xa0      -      -       -      -      -      -  sb_wait: @!P0 IMAD.WIDE R6, R2, 0x4, R6
+ 45   11    0xb0      -      -       -      -      -      -  sb_wait: @!P0 LDG.E.CONSTANT R3, desc[UR6][R6.64]
+ 46   15    0xf0      -      -       -      -      -      -  sb_wait: ULEA UR4, UR5, UR4, 0x18
+ 47   50   0x320      -      -       -      -      -      -  sb_wait: IMAD.WIDE.U32 R10, R9, 0x4, R10
+ 48   60   0x3c0      -      -       -      -      -      -  sb_wait: ISETP.EQ.U32.AND P1, PT, R12, UR5, PT
+ 49   72   0x480      -      -       -      -      -      -  sb_wait: ISETP.GE.U32.AND P1, PT, R0, UR4, PT
+ 50  107   0x6b0      -      -       -      -      -      -  sb_wait: IMAD.WIDE.U32 R10, R0, 0x4, R10
+ 51  122   0x7a0      -      -       -      -      -      -  sb_wait: IMAD.WIDE.U32 R12, R0, 0x4, R10  [pre stamp at 0x7a0 (before) not stored: a reuse window is live there]
+ 52  190   0xbe0      -      -       -      -      -      -  sb_wait: IMAD.WIDE R2, R2, 0x4, R4
+ 53   81   0x510      -      -       -      -      -      -  sb_wait: MUFU.RCP R14, R14
+ 54   83   0x530      -      -       -      -      -      -  sb_wait: IADD R10, R14, 0xffffffe
+ 55   85   0x550      -      -       -      -      -      -  sb_wait: MOV R10, RZ
+ 56   86   0x560      -      -       -      -      -      -  sb_wait: IADD R16, RZ, -R11
+ 57  178   0xb20      -      -       -      -      -      -  sb_wait: FFMA R5, -R6, R0, 1
+ 58  183   0xb70      -      -       -      -      -      -  sb_wait: @!P0 BRA 0xbb0  [the waiter is control flow (BRA): pre stamp only]
+ 59  276  0x1140      -      -       -      -      -      -  sb_wait: FFMA R11, R8, R9, 1
+ 60   33   0x210      -      -       -      -      -      -  bar: BAR.SYNC.DEFER_BLOCKING 0x0
+ 61   46   0x2e0      -      -       -      -      -      -  bar: BAR.SYNC.DEFER_BLOCKING 0x0
+ 62   69   0x450      -      -       -      -      -      -  bar: BAR.SYNC.DEFER_BLOCKING 0x0
+ 63  159   0x9f0      -      -       -      -      -      -  bar: BAR.SYNC.DEFER_BLOCKING 0x0
+ 64  173   0xad0      -      -       -      -      -      -  bar: BAR.SYNC.DEFER_BLOCKING 0x0
+ 65   63   0x3f0      -      -       -      -      -      -  region: YIELD  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 66  108   0x6c0      -      -       -      -      -      -  region: LDG.E.STRONG.GPU R14, desc[UR6][R10.64]  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 67  123   0x7b0      -      -       -      -      -      -  region: IMAD.WIDE.U32 R14, R22, 0x4, R10.reuse  [capture after the target row (the slot before it is skipped by inbound branches); one stamp at 0x7b0 (after) not stored: a reuse window is live there]
+ 68  199   0xc70      -      -       -      -      -      -  region: SHFL.BFLY P2, R12, R0, R14, R15  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 69  207   0xcf0      -      -       -      -      -      -  region: WARPSYNC.COLLECTIVE R13, 0xd20  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 70  208   0xd00      -      -       -      -      -      -  region: SHFL.BFLY P2, R12, R0, R14, R15  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 71  214   0xd60      -      -       -      -      -      -  region: WARPSYNC.COLLECTIVE R13, 0xd90  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 72  215   0xd70      -      -       -      -      -      -  region: SHFL.BFLY P2, R12, R0, R14, R15  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 73  221   0xdd0      -      -       -      -      -      -  region: WARPSYNC.COLLECTIVE R13, 0xe00  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 74  222   0xde0      -      -       -      -      -      -  region: SHFL.BFLY P2, R12, R0, R14, R15  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 75  228   0xe40      -      -       -      -      -      -  region: WARPSYNC.COLLECTIVE R13, 0xe70  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 76  229   0xe50      -      -       -      -      -      -  region: SHFL.BFLY P2, R12, R0, R14, R15  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 77   48   0x300      -      -       -      -      -      -  region: LDC.64 R10, c[0x0][0x388]
+ 78   67   0x430      -      -       -      -      -      -  region: WARPSYNC.ALL  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 79   68   0x440      -      -       -      -      -      -  region: LDCU UR4, c[0x0][0x370]  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 80   74   0x4a0      -      -       -      -      -      -  region: I2F.U32.RP R14, R5
+ 81  104   0x680      -      -       -      -      -      -  region: LDC.64 R10, c[0x0][0x388]
+ 82  116   0x740      -      -       -      -      -      -  region: BSYNC B1  [partial coverage: row is control flow AND a branch target; taken entries skip the stamp]
+ 83  117   0x750      -      -       -      -      -      -  region: @!P2 BRA 0x8f0  [partial coverage: row is control flow AND a branch target; taken entries skip the stamp]
+ 84  118   0x760      -      -       -      -      -      -  region: LDC.64 R10, c[0x0][0x388]
+ 85  143   0x8f0      -      -       -      -      -      -  region: BSYNC B0  [partial coverage: row is control flow AND a branch target; taken entries skip the stamp]
+ 86  144   0x900      -      -       -      -      -      -  region: UMOV UR5, 0xffffffff  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 87  147   0x930      -      -       -      -      -      -  region: SHFL.BFLY PT, R0, R9, 0x10, 0x1f
+ 88  158   0x9e0      -      -       -      -      -      -  region: @!P1 STS [R6], R11  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 89  175   0xaf0      -      -       -      -      -      -  region: MUFU.RCP R0, R6
+ 90  184   0xb80      -      -       -      -      -      -  region: MOV R4, 0xba0
+ 91  187   0xbb0      -      -       -      -      -      -  region: NOP  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 92  189   0xbd0      -      -       -      -      -      -  region: LDC.64 R4, c[0x0][0x398]  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 93  193   0xc10      -      -       -      -      -      -  region: HFMA2 R14, -RZ, RZ, 0, 9.5367431640625e-07  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 94  201   0xc90      -      -       -      -      -      -  region: BSYNC B0  [partial coverage: row is control flow AND a branch target; taken entries skip the stamp]
+ 95  202   0xca0      -      -       -      -      -      -  region: MOV R0, R12  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 96  210   0xd20      -      -       -      -      -      -  region: HFMA2 R14, -RZ, RZ, 0, 2.384185791015625e-07  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 97  217   0xd90      -      -       -      -      -      -  region: HFMA2 R14, -RZ, RZ, 0, 1.1920928955078125e-07  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 98  224   0xe00      -      -       -      -      -      -  region: HFMA2 R14, -RZ, RZ, 0, 5.9604644775390625e-08  [capture after the target row (the slot before it is skipped by inbound branches)]
+ 99  231   0xe70      -      -       -      -      -      -  region: BRA 0x9c0  [partial coverage: row is control flow AND a branch target; taken entries skip the stamp]
+100  232   0xe80      -      -       -      -      -      -  region: SHF.R.U32.HI R5, RZ, 0x17, R6  [capture after the target row (the slot before it is skipped by inbound branches)]
+101  243   0xf30      -      -       -      -      -      -  region: FSETP.GTU.FTZ.AND P0, PT, |R3|, +INF , PT
+102  248   0xf80      -      -       -      -      -      -  region: LOP3.LUT P0, RZ, R6, 0x7fffffff, R3, 0xc8, !PT
+103  250   0xfa0      -      -       -      -      -      -  region: FSETP.NEU.FTZ.AND P1, PT, |R3|.reuse, +INF , PT
+104  254   0xfe0      -      -       -      -      -      -  region: LOP3.LUT P1, RZ, R3, 0x7fffffff, RZ, 0xc0, !PT
+105  257  0x1010      -      -       -      -      -      -  region: LOP3.LUT P1, RZ, R6, 0x7fffffff, RZ, 0xc0, !PT
+106  260  0x1040      -      -       -      -      -      -  region: ISETP.GE.AND P0, PT, R7, RZ, PT
+107  267  0x10b0      -      -       -      -      -      -  region: LEA R7, R13, 0xc0800000, 0x17  [capture after the target row (the slot before it is skipped by inbound branches)]
+108  289  0x1210      -      -       -      -      -      -  region: ISETP.GT.AND P0, PT, R9, 0xfe, PT
+109  291  0x1230      -      -       -      -      -      -  region: ISETP.GE.AND P0, PT, R9, 0x1, PT
+110  293  0x1250      -      -       -      -      -      -  region: ISETP.GE.AND P0, PT, R9, -0x18, PT
+111  296  0x1280      -      -       -      -      -      -  region: FFMA.RZ R0, R10.reuse, R8.reuse, R11.reuse
+112  318  0x13e0      -      -       -      -      -      -  region: LOP3.LUT R3, R3, 0x80000000, RZ, 0xc0, !PT  [capture after the target row (the slot before it is skipped by inbound branches)]
+113  321  0x1410      -      -       -      -      -      -  region: IMAD R3, R6, 0x800000, R3  [capture after the target row (the slot before it is skipped by inbound branches)]
+114  322  0x1420      -      -       -      -      -      -  region: NOP  [capture after the target row (the slot before it is skipped by inbound branches)]
+115  324  0x1440      -      -       -      -      -      -  region: BRA 0x14d0  [partial coverage: row is control flow AND a branch target; taken entries skip the stamp]
+116  325  0x1450      -      -       -      -      -      -  region: LOP3.LUT R3, R6, 0x80000000, R3, 0x48, !PT  [capture after the target row (the slot before it is skipped by inbound branches)]
+117  328  0x1480      -      -       -      -      -      -  region: LOP3.LUT R3, R6, 0x80000000, R3, 0x48, !PT  [capture after the target row (the slot before it is skipped by inbound branches)]
+118  330  0x14a0      -      -       -      -      -      -  region: MUFU.RSQ R3, -QNAN  [capture after the target row (the slot before it is skipped by inbound branches)]
+119  332  0x14c0      -      -       -      -      -      -  region: FADD.FTZ R3, R3, R0  [capture after the target row (the slot before it is skipped by inbound branches)]
+120  333  0x14d0      -      -       -      -      -      -  region: NOP  [capture after the target row (the slot before it is skipped by inbound branches)]
+121  335  0x14f0      -      -       -      -      -      -  region: HFMA2 R5, -RZ, RZ, 0, 0  [capture after the target row (the slot before it is skipped by inbound branches)]
+pred (model) column: refused: the capture has no SASS block or bracket point: nothing to predict
+
+## median warp timeline (cycles from the warp's entry; each point at the median of its first stamp over the warps that fired it)
+     at   wait    p95  share   row      pc  point
+      0                          0     0x0  entry: LDC R1, c[0x0][0x37c]
+    147                          7    0x70  sb_wait: IMAD R2, R9, R5, R0
+    488                          8    0x80  sb_wait: ISETP.GE.AND P0, PT, R2, UR4, PT
+    752                         10    0xa0  sb_wait: @!P0 IMAD.WIDE R6, R2, 0x4, R6
+    959                         11    0xb0  sb_wait: @!P0 LDG.E.CONSTANT R3, desc[UR6][R6.64]
+   1433                         14    0xe0  sb_wait: SHF.R.U32.HI R7, RZ, 0x5, R5
+   1606                         15    0xf0  sb_wait: ULEA UR4, UR5, UR4, 0x18
+   1760                         17   0x110  sb_wait: FADD R14, |R3|, -RZ
+   3493                         19   0x130  sb_wait: FMNMX R8, R4, |R3|, !PT
+   3579                         21   0x150  sb_wait: FMNMX R11, R8, R11, !PT
+   3674                         23   0x170  sb_wait: FMNMX R10, R11, R4, !PT
+   3778                         28   0x1c0  sb_wait: FMNMX R13, R10, R13, !PT
+   3891                         31   0x1f0  sb_wait: FMNMX R15, R13, R12, !PT
+ 3989.5                         33   0x210  bar: BAR.SYNC.DEFER_BLOCKING 0x0
+ 5021.5                         36   0x240  sb_wait: SHFL.BFLY PT, R11, R10, 0x10, 0x1f
+   5248                         37   0x250  sb_wait: FMNMX R11, R11, R10, !PT
+   5445                         39   0x270  sb_wait: FMNMX R12, R11, R12, !PT
+   5687                         41   0x290  sb_wait: FMNMX R13, R12, R13, !PT
+   5925                         43   0x2b0  sb_wait: FMNMX R14, R13, R14, !PT
+   6157                         45   0x2d0  sb_wait: FMNMX R15, R14, R15, !PT
+   6357                         46   0x2e0  bar: BAR.SYNC.DEFER_BLOCKING 0x0
+   6535                         48   0x300  region: LDC.64 R10, c[0x0][0x388]
+ 6641.5                         67   0x430  region: WARPSYNC.ALL
+   6675                         50   0x320  sb_wait: IMAD.WIDE.U32 R10, R9, 0x4, R10
+   6741                         68   0x440  region: LDCU UR4, c[0x0][0x370]
+   7841                         57   0x390  sb_wait: LDC.64 R10, c[0x0][0x390]
+   7889                         60   0x3c0  sb_wait: ISETP.EQ.U32.AND P1, PT, R12, UR5, PT
+5897881310.5                         65   0x410  sb_wait: ISETP.GE.U32.AND P1, PT, R9, R12, PT (loop 63: the last firing)
+5897881337.5                         63   0x3f0  region: YIELD (loop 63: the last firing)
+5897881361.5                         64   0x400  sb_wait: ATOMG.E.OR.STRONG.GPU PT, R9, desc[UR6][R10.64], RZ (loop 63: the last firing)
+never fired on any warp: points [0, 1, 2, 3, 4, 6, 7, 10, 11, 12, 13, 14]
+fired, but no stamp this timeline can place: points [62] (their numbers are in the per-point table)
+
+## warps over time: skipped (the capture has no time base (warps[].t0_ns and summary.clock_ghz: timebase on))
+
+## load returns: skipped (the capture has no time base (warps[].t0_ns and summary.clock_ghz: timebase on))
+
+## speed
+bandwidth: the capture has no grid span (no time base or no timed warp)
+
+## occupancy accounting: skipped: the capture has no time base (warps[].t0_ns and summary.clock_ghz: timebase on)
+
+## shards (the launches that measured the points: anchor drift = the anchors' shift against shard 0, residual = the alignment error into shard 0's frame)
+shard 0: 122 points
+
+## warnings (the engine's codes; the lens notes carry each text)
+attribution x2 (informational): Some producers could not be attributed; rows 61, 64, 62, 65, 155, 156, 198. The wait is measured. Its producer is a best match or unknown; read the point's own note.
+coverage x45 (informational): Some rows or warps cannot be measured; rows 0, 185, 336; points [65, 78, 79, 66, 82, 83, 67, 85, 86, 17, 88, 58]. Those rows got no point or those warps report nothing. The other numbers stand.
+registers x1 (informational): How the stamps were placed in registers. Nothing to do. This records the register plan the run used.
+not_measured x4 (informational): Some points were left out; points [10, 51, 67, 12]. Free registers or lower the point count (quick mode, skip) to fit them; a point with no window even planned alone needs registers freed at its rows.
+
+(any other question, warp by warp and firing by firing: lineinfo-split ktime-sql DOC "SELECT ..." or /mcp ktime_query {run_id, sql})

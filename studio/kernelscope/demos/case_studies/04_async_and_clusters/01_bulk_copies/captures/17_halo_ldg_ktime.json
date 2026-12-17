@@ -1,0 +1,44 @@
+{
+ "call": {
+  "args": {
+   "function": "halo_ldg",
+   "gpu_type": "RTX-PRO-6000",
+   "quick": true,
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "every warp",
+   "captured": 8192,
+   "pct": 100.0,
+   "total": 8192
+  },
+  "/brief/top_waits": [
+   "STS [R25], R4 (0x3e0) <- @P0 LDG.E.CONSTANT R4, desc[UR6][R2.64] (line 363 of bulk_copies.cu): median 1456 cy",
+   "LDG.E.CONSTANT R0, desc[UR6][R2.64] (0x80) <- join of 2 producers: LDCU.64 0x10, LDC.64 0x20 (lines 90, 357 of bulk_copies.cu): median 187 cy, 3.5% of the median warp",
+   "ULEA UR4, UR5, UR4, 0x18 (0x220) <- S2UR UR5, SR_CgaCtaId (line 363 of bulk_copies.cu): median 37 cy, 0.7% of the median warp"
+  ],
+  "/brief/warp_lifetime_median_cy": 5333,
+  "/launch": {
+   "block": [
+    64,
+    8,
+    1
+   ],
+   "grid": [
+    16,
+    32,
+    1
+   ],
+   "shmem": 0
+  }
+ },
+ "step": "halo_ldg_ktime",
+ "what": "the bounds-checked filter's Warp Timeline at check"
+}

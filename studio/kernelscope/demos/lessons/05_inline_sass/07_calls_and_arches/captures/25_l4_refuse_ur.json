@@ -1,0 +1,39 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "dequant_i8_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/code": "REFUSED_BIND",
+  "/detail": {
+   "code": "hidden_desc_ur",
+   "detail": {
+    "arch": "sm_89",
+    "block": 1,
+    "hidden_desc_units": [
+     "UR4",
+     "UR5"
+    ],
+    "units": [
+     "UR4"
+    ]
+   },
+   "error": "line 282: dequant_i8_sass block 1 instance 0: line 282: UMOV names UR4, which the function's global-memory ops read as their hidden descriptor on sm_89 (decoded from the instruction words). The fix: use a scratch class (UV*) or another free uniform register",
+   "line": 282,
+   "raw_error": "line 282: dequant_i8_sass block 1 instance 0: line 282: UMOV names UR4, which the function's global-memory ops read as their hidden descriptor on sm_89 (decoded from the instruction words). The fix: use a scratch class (UV*) or another free uniform register",
+   "sha_a": "7a199067d688ae60e396f75c11552ac790f06c89393c70ea324004aac04ae6a0",
+   "stage": "bind"
+  },
+  "/error": "Inline SASS in 05_inline_sass/07_calls_and_arches/calls_and_arches.cu on line 282: The inline SASS operands could not be matched to the compiled registers. dequant_i8_sass block 1 instance 0: line 282: UMOV names UR4, which the function's global-memory ops read as their hidden descriptor on sm_89 (decoded from the instruction words). The fix: use a scratch class (UV*) or another free uniform register. Check the block and build again.",
+  "/ok": false,
+  "/stage": "bind"
+ },
+ "step": "l4_refuse_ur",
+ "what": "a row that writes the descriptor pair refuses (hidden_desc_ur)"
+}

@@ -1,0 +1,15 @@
+# why the load bracket is not empty: the LDG.E.128 waits on scoreboard 5 (the pos load) before it issues
+# sass_deps {"function": "spline_eval", "idx": 17}
+# recorded 2026-10-16 (sm_120a build)
+
+sass_deps lessons__05-04_timing_a_block_d5fbeec4 spline_eval p2: [17] LDG.E.128.CONSTANT R12, desc[UR6][R6.64] (the UI's #18); [idx] is 0-based
+reads R6 <- [16] IMAD.WIDE R6, R3, 0x10, R6
+reads R7 <- [16] IMAD.WIDE R6, R3, 0x10, R6
+reads UR6 <- [9] LDCU.64 UR6, c[0x0][0x358]
+reads UR7 <- [9] LDCU.64 UR6, c[0x0][0x358]
+writes R12 -> [20] FFMA R5, R3, R4, R12
+writes R13 -> [19] FFMA R3, R3, R4, R13
+writes R14 -> [18] FFMA R3, R15, R4, R14
+writes R15 -> [18] FFMA R3, R15, R4, R14
+waits sb5 <- [15] LDG.E.CONSTANT R4, desc[UR6][R4.64] (write barrier)
+sets sb5 (write barrier) -> [18] FFMA R3, R15, R4, R14

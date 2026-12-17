@@ -37,8 +37,8 @@ How it is proven:
 - The scheduler of record's findings on the edited rows are the input's, dependency by dependency and
   no shorter, and its check finished.
 - The kernel's ``.nv.info`` tables still hold (``rsi_core.nvinfo_tables``), and every byte of the cubin
-  outside the function's rows is the input's, but the reuse bits of a stale .reuse flag: by the
-  ruling of 2026-12-04 the edit clears those in the kernel and in any section a launch may run with it, each
+  outside the function's rows is the input's, but the reuse bits of a stale .reuse flag: the edit
+  clears those in the kernel and in any section a launch may run with it, each
   cleared word reads as the same row without its .reuse, and the reply names each by function and row.
 """
 from __future__ import annotations
@@ -459,7 +459,7 @@ def _splice_text(kernel_text: str, fn, edited_function_text: str):
         if m.group(1).upper() == "NEW":
             raise _refuse("size_change", f"line {k} adds a row ([NEW]): the in-place edit keeps the "
                                          f"function's size, and a grown function needs the moved "
-                                         f"placement (#5097 step 2)")
+                                         f"placement")
         pc = int(m.group(1), 16)
         if not lo <= pc < hi or pc not in pristine:
             raise _refuse("outside_function", f"line {k} names row [0x{pc:x}], which is not a row of "
@@ -475,7 +475,7 @@ def _splice_text(kernel_text: str, fn, edited_function_text: str):
     missing = sorted(set(pristine) - set(seen))
     if missing:
         raise _refuse("size_change", "the text deletes row(s) " + ", ".join("[0x%x]" % p for p in missing[:8])
-                      + ": the in-place edit keeps the function's size (#5097 step 2)")
+                      + ": the in-place edit keeps the function's size")
     return "\n".join(lines[:a] + new_lines + lines[b:]) + "\n"
 
 
@@ -1327,8 +1327,7 @@ def _check_writes(changed, ftexts, btexts, forg, fn, rw):
         if extra:
             raise _refuse("new_write", f"[0x{fn.offset + forg[p]:x}] ({ftexts[p].strip()!r}) writes "
                                        f"{', '.join(extra)}, which the row it replaces did not: a caller may "
-                                       f"keep a value there across the call (interprocedural liveness, "
-                                       f"#5097 step 3)")
+                                       f"keep a value there across the call (interprocedural liveness)")
 
 
 #: roots whose only effect is on registers and predicates, so their order against other rows is the
@@ -1534,7 +1533,7 @@ def cmd_textedit_function(a):
                      ("--allow-hazard", getattr(a, "allow_hazard", False)),
                      ("--allow-fence-reorder", getattr(a, "allow_fence_reorder", False))):
         if on:
-            return _session.refuse(f"error: {flag} does not combine with --function yet (#5097)", rc=2,
+            return _session.refuse(f"error: {flag} does not combine with --function yet", rc=2,
                                    file=sys.stderr)
     if a.dump_only:
         text, info = dump_function_text(a.cubin, a.function, ctrl=bool(getattr(a, "ctrl", False)))

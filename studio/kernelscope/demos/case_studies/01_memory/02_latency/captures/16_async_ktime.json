@@ -1,0 +1,1166 @@
+{
+ "call": {
+  "args": {
+   "function": "conv1d_cp_async",
+   "gpu_type": "L4",
+   "l2_start": "warm",
+   "quick": true,
+   "register_mode": "lower-occupancy",
+   "shape": "serial",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief/headline": "wait at BAR.SYNC.DEFER_BLOCKING (0x1650) \u2014 median 48 cy, last firing (38 of 39 wait points measured) \u2014 loops \"last\": 98.0% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\" or \"ring\u2026",
+  "/brief/top_waits": [
+   "BAR.SYNC.DEFER_BLOCKING 0x0 (0x1650) <- the CTA's other warps (barrier BAR.SYNC.DEFER_BLOCKING (0x1650)): median 48 cy",
+   "FFMA R37, R15, R40, R26 (0xe60) <- join of 3 producers: LDS at 0xdf0, 0xe00, 0xe10 (line 63 of latency.cu): median 33 cy",
+   "BAR.SYNC.DEFER_BLOCKING 0x0 (0xdb0) <- the CTA's other warps (barrier BAR.SYNC.DEFER_BLOCKING (0xdb0)): median 29 cy"
+  ],
+  "/brief/warp_lifetime_median_cy": 61340.5,
+  "/points": [
+   {
+    "classes": [
+     "global-load",
+     "shared-load"
+    ],
+    "fired": 192,
+    "hidden": 59688.5,
+    "id": 0,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0xe20",
+    "producer": "LDG.E.CONSTANT R5, [R6.64]",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 361,
+    "producer_pc": "0x750",
+    "producer_texts": [
+     "LDG.E.CONSTANT R5, [R6.64]",
+     "LDG.E.128.CONSTANT R12, [R12.64]",
+     "LDS R26, [R31.X4]"
+    ],
+    "producers": 3,
+    "row": 226,
+    "scope": "last_firing",
+    "text": "FFMA R26, R12, R26, R5",
+    "total": 59688.5,
+    "warps": 192
+   },
+   {
+    "fired": 192,
+    "id": 1,
+    "kind": "entry",
+    "pc": "0x0",
+    "row": 0,
+    "text": "IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28]",
+    "warps": 192
+   },
+   {
+    "fired": 0,
+    "id": 2,
+    "kind": "exit",
+    "note": "guarded EXIT: it falls through when the guard is false, so the epilogue must carry the same guard",
+    "pc": "0x780",
+    "row": 120,
+    "text": "@!P3 EXIT",
+    "warps": 192
+   },
+   {
+    "fired": 192,
+    "id": 3,
+    "kind": "exit",
+    "pc": "0x1670",
+    "row": 359,
+    "text": "EXIT",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "store"
+    ],
+    "fired": 192,
+    "id": 4,
+    "kind": "sb_wait",
+    "loop": "last",
+    "note": "demoted to single: waiter at 0x9b0 is control flow (BRA): pre-only stamp",
+    "pc": "0x9b0",
+    "producer": "STG.E [R30.64], R41",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1580",
+    "producer_texts": [
+     "STG.E [R30.64], R41",
+     "STG.E [R26.64], R43",
+     "STG.E [R28.64], R37",
+     "STG.E [R32.64], R39"
+    ],
+    "producers": 4,
+    "row": 155,
+    "text": "@P3 BRA 0xd00",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 48,
+    "hidden": 11,
+    "id": 5,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 59,
+    "med": 28.5,
+    "n": 48,
+    "p95": 59,
+    "pc": "0xc00",
+    "producer": "@!P0 LDGSTS.E.BYPASS.128 [R27], [R30.64], P3",
+    "producer_class": "tma",
+    "producer_file": "latency.cu",
+    "producer_line": 342,
+    "producer_pc": "0xbd0",
+    "producer_texts": [
+     "@!P0 LDGSTS.E.BYPASS.128 [R27], [R30.64], P3",
+     "@!P1 LDGSTS.E.BYPASS.128 [R29], [R32.64], P4"
+    ],
+    "producers": 2,
+    "row": 192,
+    "scope": "last_firing",
+    "text": "IMNMX R27, RZ, R9, !PT",
+    "total": 38.5,
+    "warps": 192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 192,
+    "hidden": 731,
+    "id": 6,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 15,
+    "med": 1,
+    "n": 192,
+    "p95": 15,
+    "pc": "0xd10",
+    "producer": "@!P0 LDGSTS.E.BYPASS.128 [R27], [R30.64], P3",
+    "producer_class": "tma",
+    "producer_file": "latency.cu",
+    "producer_line": 342,
+    "producer_pc": "0xbd0",
+    "producer_texts": [
+     "@!P0 LDGSTS.E.BYPASS.128 [R27], [R30.64], P3",
+     "@!P1 LDGSTS.E.BYPASS.128 [R29], [R32.64], P4",
+     "LDGSTS.E.BYPASS.128 [R29], [R26.64], P3"
+    ],
+    "producers": 3,
+    "row": 209,
+    "scope": "last_firing",
+    "text": "IADD3 R26, R11, -0x1, RZ",
+    "total": 732,
+    "warps": 192
+   },
+   {
+    "classes": [
+     "shared-load"
+    ],
+    "fired": 192,
+    "id": 7,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 3,
+    "med": 0,
+    "n": 192,
+    "p95": 3,
+    "pc": "0xe30",
+    "producer": "LDS R27, [R31.X4+0x100]",
+    "producer_class": "smem",
+    "producer_file": "latency.cu",
+    "producer_line": 60,
+    "producer_pc": "0xdd0",
+    "row": 227,
+    "scope": "last_firing",
+    "text": "FFMA R29, R13, R27, R26",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "shared-load"
+    ],
+    "fired": 192,
+    "id": 8,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 10,
+    "med": 3,
+    "n": 192,
+    "p95": 10,
+    "pc": "0xe40",
+    "producer": "LDS R33, [R31.X4+0x200]",
+    "producer_class": "smem",
+    "producer_file": "latency.cu",
+    "producer_line": 60,
+    "producer_pc": "0xde0",
+    "row": 228,
+    "scope": "last_firing",
+    "text": "FFMA R26, R14, R33, R29",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "shared-load"
+    ],
+    "fired": 192,
+    "id": 9,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 37,
+    "med": 33,
+    "n": 192,
+    "p95": 37,
+    "pc": "0xe60",
+    "producer": "LDS R40, [R31.X4+0x300]",
+    "producer_class": "smem",
+    "producer_file": "latency.cu",
+    "producer_line": 63,
+    "producer_pc": "0xdf0",
+    "producer_texts": [
+     "LDS R40, [R31.X4+0x300]",
+     "LDS R30, [R31.X4+0x400]",
+     "LDS R32, [R31.X4+0x500]"
+    ],
+    "producers": 3,
+    "row": 230,
+    "scope": "last_firing",
+    "text": "FFMA R37, R15, R40, R26",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "shared-load"
+    ],
+    "fired": 192,
+    "id": 10,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x10e0",
+    "producer": "LDS R38, [R31.X4+0x600]",
+    "producer_class": "smem",
+    "producer_file": "latency.cu",
+    "producer_line": 63,
+    "producer_pc": "0xfc0",
+    "row": 270,
+    "scope": "last_firing",
+    "text": "FFMA R37, R15, R38, R37",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "store"
+    ],
+    "fired": 192,
+    "id": 11,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 7,
+    "med": 3,
+    "n": 192,
+    "p95": 6,
+    "pc": "0x1170",
+    "producer": "STG.E [R26.64], R41",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1050",
+    "row": 279,
+    "scope": "last_firing",
+    "text": "IADD3 R26, P4, R28, UR8, RZ",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "store"
+    ],
+    "fired": 192,
+    "id": 12,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 8,
+    "med": 0,
+    "n": 192,
+    "p95": 8,
+    "pc": "0x11f0",
+    "producer": "STG.E [R28.64], R45",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1180",
+    "row": 287,
+    "scope": "last_firing",
+    "text": "FFMA R29, R13, R32, R30",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "shared-load",
+     "other"
+    ],
+    "fired": 192,
+    "id": 13,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 10,
+    "med": 2,
+    "n": 192,
+    "p95": 6,
+    "pc": "0x1210",
+    "producer": "LDS R44, [R31.X4+0xa00]",
+    "producer_class": "smem",
+    "producer_file": "latency.cu",
+    "producer_line": 63,
+    "producer_pc": "0x11c0",
+    "producer_texts": [
+     "LDS R44, [R31.X4+0xa00]",
+     "MUFU.EX2 R43, R39"
+    ],
+    "producers": 2,
+    "row": 289,
+    "scope": "last_firing",
+    "text": "FFMA R39, R12, R32, R5",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "shared-load",
+     "other",
+     "store"
+    ],
+    "fired": 192,
+    "id": 14,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 20,
+    "med": 2.5,
+    "n": 192,
+    "p95": 11,
+    "pc": "0x1240",
+    "producer": "LDS R40, [R31.X4+0x700]",
+    "producer_class": "smem",
+    "producer_file": "latency.cu",
+    "producer_line": 63,
+    "producer_pc": "0x1100",
+    "producer_texts": [
+     "LDS R40, [R31.X4+0x700]",
+     "MUFU.EX2 R43, R39",
+     "STG.E [R26.64], R33"
+    ],
+    "producers": 3,
+    "row": 292,
+    "scope": "last_firing",
+    "text": "@!P3 FMUL R43, R43, R43",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "shared-load"
+    ],
+    "fired": 192,
+    "id": 15,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x12e0",
+    "producer": "LDS R42, [R31.X4+0x800]",
+    "producer_class": "smem",
+    "producer_file": "latency.cu",
+    "producer_line": 63,
+    "producer_pc": "0x1160",
+    "producer_texts": [
+     "LDS R42, [R31.X4+0x800]",
+     "LDS R44, [R31.X4+0xa00]"
+    ],
+    "producers": 2,
+    "row": 302,
+    "scope": "last_firing",
+    "text": "FFMA R37, R13, R42.reuse, R32",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "store"
+    ],
+    "fired": 192,
+    "id": 16,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x1460",
+    "producer": "STG.E [R26.64], R29",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1340",
+    "row": 326,
+    "scope": "last_firing",
+    "text": "FADD R29, R32, 1",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 192,
+    "hidden": 49.5,
+    "id": 17,
+    "kind": "sb_wait",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x430",
+    "producer": "LDGSTS.E.BYPASS.128 [R15], [R22.64], P3",
+    "producer_class": "tma",
+    "producer_file": "latency.cu",
+    "producer_line": 342,
+    "producer_pc": "0x3e0",
+    "row": 67,
+    "share": 0.0,
+    "text": "IADD3 R15, R5, R3, RZ",
+    "total": 49.5,
+    "warps": 192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 48,
+    "hidden": 46,
+    "id": 18,
+    "kind": "sb_wait",
+    "max": 0,
+    "med": 0,
+    "n": 48,
+    "p95": 0,
+    "pc": "0x5c0",
+    "producer": "LDGSTS.E.BYPASS.128 [R15], [R22.64], P3",
+    "producer_class": "tma",
+    "producer_file": "latency.cu",
+    "producer_line": 342,
+    "producer_pc": "0x3e0",
+    "producer_texts": [
+     "LDGSTS.E.BYPASS.128 [R15], [R22.64], P3",
+     "LDGSTS.E.BYPASS.128 [R15], [R22.64], P3"
+    ],
+    "producers": 2,
+    "row": 92,
+    "share": 0.0,
+    "text": "LOP3.LUT R15, R21, 0xfffffff0, RZ, 0xc0, !PT",
+    "total": 46,
+    "warps": 192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 192,
+    "hidden": 46.5,
+    "id": 19,
+    "kind": "sb_wait",
+    "max": 7,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x750",
+    "producer": "LDGSTS.E.BYPASS.128 [R15], [R22.64], P3",
+    "producer_class": "tma",
+    "producer_file": "latency.cu",
+    "producer_line": 342,
+    "producer_pc": "0x3e0",
+    "producer_texts": [
+     "LDGSTS.E.BYPASS.128 [R15], [R22.64], P3",
+     "LDGSTS.E.BYPASS.128 [R15], [R22.64], P3",
+     "LDGSTS.E.BYPASS.128 [R5], [R22.64], P3"
+    ],
+    "producers": 3,
+    "row": 117,
+    "share": 0.0,
+    "text": "LDG.E.CONSTANT R5, [R6.64]",
+    "total": 46.5,
+    "warps": 192
+   },
+   {
+    "classes": [
+     "global-load"
+    ],
+    "fired": 192,
+    "hidden": 54,
+    "id": 20,
+    "kind": "sb_wait",
+    "max": 16,
+    "med": 1,
+    "n": 192,
+    "p95": 1,
+    "pc": "0x790",
+    "producer": "LDG.E.CONSTANT R5, [R6.64]",
+    "producer_class": "vmem",
+    "producer_file": "latency.cu",
+    "producer_line": 361,
+    "producer_pc": "0x750",
+    "row": 121,
+    "share": 0.0,
+    "text": "LOP3.LUT R20, R20, 0x3ffffff0, RZ, 0xc0, !PT",
+    "total": 55,
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 21,
+    "kind": "sb_wait",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0xc0",
+    "producer": "S2R R4, SR_CTAID.Z",
+    "producer_class": "sreg",
+    "producer_file": "latency.cu",
+    "producer_line": 362,
+    "producer_pc": "0x10",
+    "row": 12,
+    "share": 0.0,
+    "text": "IMAD.WIDE.U32 R2, R4, c[0x0][0x180], RZ",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 22,
+    "kind": "sb_wait",
+    "max": 22,
+    "med": 8.5,
+    "n": 192,
+    "p95": 16,
+    "pc": "0xf0",
+    "producer": "S2R R10, SR_TID.X",
+    "producer_class": "sreg",
+    "producer_file": "latency.cu",
+    "producer_line": 359,
+    "producer_pc": "0x50",
+    "row": 15,
+    "share": 0.0001,
+    "text": "ISETP.GT.AND P0, PT, R10, 0x22f, PT",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 23,
+    "kind": "sb_wait",
+    "max": 2,
+    "med": 0,
+    "n": 192,
+    "p95": 2,
+    "pc": "0x100",
+    "producer": "S2R R0, SR_CTAID.X",
+    "producer_class": "sreg",
+    "producer_file": "latency.cu",
+    "producer_line": 359,
+    "producer_pc": "0x90",
+    "row": 16,
+    "share": 0.0,
+    "text": "IMAD.SHL.U32 R18, R0, 0x40, RZ",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 24,
+    "kind": "sb_wait",
+    "max": 8,
+    "med": 0,
+    "n": 192,
+    "p95": 6,
+    "pc": "0x130",
+    "producer": "S2R R35, SR_CTAID.Y",
+    "producer_class": "sreg",
+    "producer_file": "latency.cu",
+    "producer_line": 364,
+    "producer_pc": "0xb0",
+    "row": 19,
+    "share": 0.0,
+    "text": "IMAD R5, R35, R16, -0x3",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 25,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 5,
+    "med": 3,
+    "n": 192,
+    "p95": 5,
+    "pc": "0xf90",
+    "producer": "MUFU.EX2 R38, R39",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0xf50",
+    "row": 249,
+    "scope": "last_firing",
+    "text": "@!P3 FMUL R38, R38, R38",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 26,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 11,
+    "med": 8,
+    "n": 192,
+    "p95": 11,
+    "pc": "0x1010",
+    "producer": "MUFU.RCP R42, R39",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0xfe0",
+    "row": 257,
+    "scope": "last_firing",
+    "text": "FMUL R41, R37, R42",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 27,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 1,
+    "med": 1,
+    "n": 192,
+    "p95": 1,
+    "pc": "0x1080",
+    "producer": "MUFU.EX2 R43, R28",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1000",
+    "row": 264,
+    "scope": "last_firing",
+    "text": "@!P3 FMUL R43, R43, R43",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 28,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 1,
+    "med": 0,
+    "n": 192,
+    "p95": 1,
+    "pc": "0x10c0",
+    "producer": "MUFU.EX2 R40, R44",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1030",
+    "row": 268,
+    "scope": "last_firing",
+    "text": "@!P4 FMUL R40, R40, R40",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 29,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x1140",
+    "producer": "MUFU.RCP R42, R43",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x10b0",
+    "row": 276,
+    "scope": "last_firing",
+    "text": "FMUL R45, R29, R42",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 30,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x11b0",
+    "producer": "MUFU.RCP R44, R44",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1120",
+    "row": 283,
+    "scope": "last_firing",
+    "text": "FMUL R33, R33, R44",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 31,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 21,
+    "med": 16,
+    "n": 192,
+    "p95": 18,
+    "pc": "0x12b0",
+    "producer": "MUFU.RCP R28, R43",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x12a0",
+    "row": 299,
+    "scope": "last_firing",
+    "text": "FMUL R29, R37, R28",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 32,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x1440",
+    "producer": "MUFU.EX2 R32, R30",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x13e0",
+    "row": 324,
+    "scope": "last_firing",
+    "text": "@!P3 FMUL R32, R32, R32",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 33,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x1480",
+    "producer": "MUFU.EX2 R40, R39",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1410",
+    "row": 328,
+    "scope": "last_firing",
+    "text": "@!P4 FMUL R40, R40, R40",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 34,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x14d0",
+    "producer": "MUFU.EX2 R42, R41",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1430",
+    "row": 333,
+    "scope": "last_firing",
+    "text": "@!P5 FMUL R42, R42, R42",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 35,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 4,
+    "med": 0,
+    "n": 192,
+    "p95": 4,
+    "pc": "0x14f0",
+    "producer": "MUFU.EX2 R31, R43",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1470",
+    "row": 335,
+    "scope": "last_firing",
+    "text": "@!P6 FMUL R31, R31, R31",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 36,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x1540",
+    "producer": "MUFU.RCP R29, R29",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x14c0",
+    "row": 340,
+    "scope": "last_firing",
+    "text": "FMUL R41, R28, R29",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 37,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x15b0",
+    "producer": "MUFU.RCP R40, R40",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1500",
+    "row": 347,
+    "scope": "last_firing",
+    "text": "FMUL R43, R33, R40",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 38,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x15e0",
+    "producer": "MUFU.RCP R42, R42",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1550",
+    "row": 350,
+    "scope": "last_firing",
+    "text": "FMUL R37, R37, R42",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "other"
+    ],
+    "fired": 192,
+    "id": 39,
+    "kind": "sb_wait",
+    "loop": "last",
+    "max": 0,
+    "med": 0,
+    "n": 192,
+    "p95": 0,
+    "pc": "0x1630",
+    "producer": "MUFU.RCP R39, R39",
+    "producer_class": "alu",
+    "producer_file": "latency.cu",
+    "producer_line": 65,
+    "producer_pc": "0x1590",
+    "row": 355,
+    "scope": "last_firing",
+    "text": "FMUL R39, R38, R39",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "barsync"
+    ],
+    "fired": 192,
+    "id": 40,
+    "kind": "bar",
+    "loop": "last",
+    "max": 33,
+    "med": 29,
+    "n": 192,
+    "p95": 33,
+    "pc": "0xdb0",
+    "row": 219,
+    "scope": "last_firing",
+    "text": "BAR.SYNC.DEFER_BLOCKING 0x0",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "barsync"
+    ],
+    "fired": 192,
+    "id": 41,
+    "kind": "bar",
+    "loop": "last",
+    "max": 81,
+    "med": 48,
+    "n": 192,
+    "p95": 79,
+    "pc": "0x1650",
+    "row": 357,
+    "scope": "last_firing",
+    "text": "BAR.SYNC.DEFER_BLOCKING 0x0",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 42,
+    "kind": "region",
+    "loop": "last",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x9a0",
+    "row": 154,
+    "text": "ISETP.GE.AND P3, PT, R11, R36, PT",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 43,
+    "kind": "region",
+    "loop": "last",
+    "pc": "0x9c0",
+    "row": 156,
+    "text": "@!P0 IMNMX R29, RZ, R17, !PT",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 48,
+    "id": 44,
+    "kind": "region",
+    "loop": "last",
+    "note": "partial coverage: row is control flow AND a branch target, so taken entries skip the stamp",
+    "pc": "0xcf0",
+    "row": 207,
+    "text": "BSYNC B0",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 45,
+    "kind": "region",
+    "loop": "last",
+    "note": "shared capture: the single stamp rides a neighbour's (one CS2R, one word); capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0xd00",
+    "row": 208,
+    "text": "LDGDEPBAR",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 46,
+    "kind": "region",
+    "pc": "0x2b0",
+    "row": 43,
+    "text": "LOP3.LUT R23, R17, 0xfffffff0, RZ, 0xc0, !PT",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 47,
+    "kind": "region",
+    "note": "partial coverage: row is control flow AND a branch target, so taken entries skip the stamp",
+    "pc": "0x3f0",
+    "row": 63,
+    "text": "BSYNC B0",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 48,
+    "kind": "region",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x400",
+    "row": 64,
+    "text": "BSSY B0, 0x5a0",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 49,
+    "kind": "region",
+    "pc": "0x420",
+    "row": 66,
+    "text": "LOP3.LUT R14, R20, 0xfffffff0, RZ, 0xc0, !PT",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 50,
+    "kind": "region",
+    "note": "partial coverage: row is control flow AND a branch target, so taken entries skip the stamp",
+    "pc": "0x590",
+    "row": 89,
+    "text": "BSYNC B0",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 51,
+    "kind": "region",
+    "note": "capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x5a0",
+    "row": 90,
+    "text": "BSSY B0, 0x740",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 48,
+    "id": 52,
+    "kind": "region",
+    "note": "partial coverage: row is control flow AND a branch target, so taken entries skip the stamp",
+    "pc": "0x730",
+    "row": 115,
+    "text": "BSYNC B0",
+    "warps": 192
+   },
+   {
+    "classes": [
+     "branch"
+    ],
+    "fired": 192,
+    "id": 53,
+    "kind": "region",
+    "note": "shared capture: the single stamp rides a neighbour's (one CS2R, one word); capture after target row (before-slot skipped by inbound branches)",
+    "pc": "0x740",
+    "row": 116,
+    "text": "ISETP.GE.AND P3, PT, R16, 0x20, PT",
+    "warps": 192
+   }
+  ]
+ },
+ "step": "async_ktime",
+ "what": "where a cp.async warp waits, one CTA per SM"
+}

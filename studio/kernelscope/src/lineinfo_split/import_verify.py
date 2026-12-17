@@ -47,6 +47,7 @@ import traceback
 from typing import Dict, List, Optional, Tuple
 
 from rsi_core.elf_sections import sections as elf_sections
+from rsi_core.io import atomic_write_bytes
 
 from . import import_ptxas
 
@@ -629,6 +630,9 @@ _KINDS = ("kernels", "code", "registers", "attributes", "constants", "symbols", 
 # the kinds another build of the same PTX can change: ptxas 13.4 does not always build the same
 # words, so only these are worth another build
 _RETRY_KINDS = ("code", "registers")
+# The kinds whose builds can differ from the import in their words, so two builds of the same kind can differ in how many
+# instructions differ, and a tie between them goes to the closer one.
+_WORD_KINDS = ("kernels", "code")
 
 
 def _kind_of(name: str) -> str:
@@ -787,6 +791,16 @@ def instructions_differ(se, a: bytes, b: bytes) -> Tuple[int, int]:
     return differ, total
 
 
+def _differing(se, cubin: bytes, rebuilt: bytes) -> Optional[Tuple[int, int]]:
+    """:func:`instructions_differ`, or None when it cannot count. The count is the page's words and the tie-break
+    between two code mismatches; it never changes the answer."""
+    try:
+        return instructions_differ(se, cubin, rebuilt)
+    except Exception:
+        traceback.print_exc()
+        return None
+
+
 def _rebuild(ptxas: str, argv: List[str], ptx: str, work_dir: str,
              pass_fds: Tuple[int, ...] = (), timeout: float = PTXAS_TIMEOUT_S) -> Tuple[bytes, str]:
     """The ``ptxas`` the check picked on ``ptx`` in a private directory under ``work_dir``: the
@@ -864,6 +878,14 @@ def _match(se, cubin: bytes, facts: _Facts, note: dict, argv: List[str], dsl: Op
     recorded in the verdict store and ``out`` names the options. Otherwise :class:`Unverified` says
     why, after the build that differed least, or the first refusal when no option set builds."""
     best = refused = None
+    counts: Dict[str, Optional[Tuple[int, int]]] = {}
+
+    def differing(build: bytes) -> Optional[Tuple[int, int]]:
+        # each distinct build is counted once, however often ptxas builds it again
+        key = _sha(build)
+        if key not in counts:
+            counts[key] = _differing(se, cubin, build)
+        return counts[key]
     for opts in option_sets(argv, dsl):
         for _ in range(BUILDS_PER_SET):
             if time.time() - started > CHECK_BUDGET_S:
@@ -891,6 +913,13 @@ def _match(se, cubin: bytes, facts: _Facts, note: dict, argv: List[str], dsl: Op
             rank = _KINDS.index(diffs[0][0])
             if best is None or rank > best[0]:
                 best = (rank, diffs, said, rebuilt)
+            elif rank == best[0] and diffs[0][0] in _WORD_KINDS and rebuilt != best[3]:
+                # the build that differs in fewer instructions is the closer one, and the one a public serve runs; a
+                # build the same as the kept one is not counted here, since its count is the kept one's: that count
+                # runs once after the loop, not inside it, where it can take seconds of the builds' budget
+                now, kept = differing(rebuilt), differing(best[3])
+                if now is not None and (kept is None or now[0] < kept[0]):
+                    best = (rank, diffs, said, rebuilt)
             if diffs[0][0] not in _RETRY_KINDS:
                 break       # the words match: another build changes nothing else
     if best is None:
@@ -899,10 +928,9 @@ def _match(se, cubin: bytes, facts: _Facts, note: dict, argv: List[str], dsl: Op
     out["_ours"] = rebuilt          # the build closest to the import: what a public serve runs (check's keep)
     detail = _clip("; ".join(d for _k, d, _n in diffs), 600)
     out["differs_in"] = diffs[0][0]
-    try:
-        out["instructions"] = dict(zip(("differ", "of"), instructions_differ(se, cubin, rebuilt)))
-    except Exception:           # the count is only the page's words: it never changes the answer
-        traceback.print_exc()
+    counted = differing(rebuilt)
+    if counted:
+        out["instructions"] = dict(zip(("differ", "of"), counted))
     if diffs[0][0] in _RETRY_KINDS and _KNOB_IGNORED.search(said):
         raise Unverified("its PTX sets ptxas knobs %s does not take" % (
             "this server's ptxas" if whose == "this server's build" else
@@ -944,12 +972,10 @@ def check(cubin: bytes, ptx: Optional[str], arch: str, *, work_dir: str,
     rebuilt = out.pop("_ours", None)
     if keep and rebuilt is not None:
         try:
-            with open(keep + ".part", "wb") as f:
-                f.write(rebuilt)
-            os.replace(keep + ".part", keep)
+            atomic_write_bytes(keep, rebuilt)
             out["ours"] = {"cubin_sha256": _sha(rebuilt), "used": out["ptxas"].get("used"),
                            "rule": out["ptxas"].get("rule")}
-        except OSError as e:
+        except (OSError, ValueError) as e:     # ValueError: rsi_core.io refuses a temp-like name for keep
             out["ours_error"] = str(e)
         if "ours" in out and out["state"] != "verified":
             _record_ours(rebuilt, arch, out["ptxas"].get("used"))
@@ -1196,6 +1222,9 @@ def _page_words(result: dict, why: str) -> Tuple[str, str]:
         if n.get("differ"):
             return "Rebuilds differently", "Our ptxas %s builds %d of %d instructions differently from this PTX." % (
                 used, n["differ"], n.get("of", 0))
+        if kind in _WORD_KINDS and not n:
+            # the words differ and could not be counted (instructions_differ raised): nothing is called the same
+            return "Rebuilds differently", "Our ptxas %s builds this PTX differently." % used
         what = {"kernels": "other kernels", "code": "other code sections"}.get(kind, "other " + _WHAT.get(kind, kind))
         return "Rebuilds differently", "Our ptxas %s builds the same instructions from this PTX, with %s." % (used, what)
     if why == "no PTX in the import":

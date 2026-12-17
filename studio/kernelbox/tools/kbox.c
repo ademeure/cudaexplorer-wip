@@ -152,8 +152,25 @@ static void print_main_help(void) {
         "See docs/clients.md for GPU requests and batches.\n\n"
         "The native launcher uses Python with KernelBox and its dependencies installed.\n"
         "  kbox COMMAND --help\n"
-        "  kbox version\n"
-        "Commands: run, profile, sass, mcp, compileiq, doctor, quickrun, climb, stress\n",
+        "  kbox <test_file.py> [options]   The same as kbox iterate <test_file.py>\n"
+        "  kbox version\n\n"
+        "Commands:\n"
+        "  iterate    Rerun a test file's run() on every save and check it (local GPU)\n"
+        "  batch      Run every test file in a directory, or a reference-kernel registry\n"
+        "  run        Run one cubin on a GPU across the KernelBox MCP boundary\n"
+        "  profile    Profile one cubin with Nsight Compute across the boundary\n"
+        "  sass       Edit SASS in cubins and A/B two cubins\n"
+        "  mcp        Run the MCP server on stdio (--selftest probes the boundary)\n"
+        "  compileiq  Tune ptxas heuristics with GPU feedback\n"
+        "  doctor     Check the environment and print the exports that fix it\n"
+        "  quickrun   Run the six-argument QuickRun kernel convention\n"
+        "  climb      Score candidate kernels against a task's measured speed of light\n"
+        "  stress     Check a candidate bit for bit against a reference under load\n\n"
+        "Examples, from studio/kernelbox:\n"
+        "  kbox iterate examples/dev/test_tutorial_01_basics.py\n"
+        "  kbox iterate examples/dev/test_scale.py --once --bench\n"
+        "  kbox batch examples/dev/\n"
+        "  kbox batch -r kernelbox.ref_kernels.registry --seeds 10\n",
         VERSION);
 }
 
@@ -184,8 +201,7 @@ static void prepend_local_package(const char *rel, const char *init) {
 }
 
 /* Run `python -m <module> ARGS...` with the source tree's python/ first on
- * PYTHONPATH when kbox runs from a checkout (the prefer-local rule the
- * tools/ launchers get from _kbox_bootstrap): a venv whose editable install
+ * PYTHONPATH when kbox runs from a checkout (prefer-local): a venv whose editable install
  * points at another checkout must not serve this one's code. The kerneltools
  * library beside KernelBox (studio/kerneltools/python) comes right after it,
  * for the same reason, so it is prepended first. */
@@ -238,6 +254,8 @@ int main(int argc, char **argv) {
         const char *cmd;
         const char *module;
     } commands[] = {
+        {"iterate",   "kernelbox.iterate_cli"},
+        {"batch",     "kernelbox.batch_cli"},
         {"run",       "kernelbox.remote_run"},
         {"profile",   "kernelbox.profile_cli"},
         {"sass",      "kernelbox.sassedit"},
@@ -252,6 +270,9 @@ int main(int argc, char **argv) {
         if (strcmp(argv[1], commands[i].cmd) == 0)
             return exec_module(commands[i].module, argc, argv, 2);
     }
+    size_t len = strlen(argv[1]);       /* kbox test.py is kbox iterate test.py */
+    if (len > 3 && strcmp(argv[1] + len - 3, ".py") == 0)
+        return exec_module("kernelbox.iterate_cli", argc, argv, 1);
     fprintf(stderr, "Unsupported command. Run uv run cx.py --help from the checkout root.\n\n");
     print_main_help();
     return 1;

@@ -1,0 +1,668 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Adding across CTAs: atomics, the bulk reducer, a cluster",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "build reply: registers, shared memory",
+    "run {same_as} on nondeterministic outputs",
+    "h5_diff with tolerance and ULPs",
+    "plan shapes, each kernel its own grid",
+    "bench_pair: two kernels timed in one dispatch, in ABBA rounds",
+    "bench_pair outputs \"same\" within the plan's tolerance",
+    "bench_pair vouch \"same\": b's outputs compared with a's at the check shape, by each side's own cubin, untimed, in the same dispatch",
+    "ktime points: barriers only"
+  ],
+  "hardware": [
+    "float atomics (REDG.E.ADD.F32.FTZ.RN)",
+    "cp.reduce.async.bulk .add.f32 (UBLKRED)",
+    "fence.proxy.async, bulk groups",
+    "non-associative float sums",
+    "thread block clusters (__cluster_dims__)",
+    "distributed shared memory (mapa, ld.shared::cluster)",
+    "barrier.cluster (UCGABAR_ARV, UCGABAR_WAIT)",
+    "latency-bound vs bandwidth-bound reductions"
+  ],
+  "steps": [
+    {
+      "id": "sums_build",
+      "what": "the target's build: each kernel's registers and shared memory",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels"
+        ]
+      }
+    },
+    {
+      "id": "atomic_sass",
+      "what": "the atomic split-K by opcode: four REDG per thread",
+      "tool": "sass_range",
+      "args": {
+        "function": "splitk_atomic",
+        "opcodes": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "atomic_first",
+      "what": "the atomic split-K at check: y's digest",
+      "tool": "run",
+      "args": {
+        "function": "splitk_atomic",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "atomic_again",
+      "what": "the same run again, held to the first: the float sums came out differently",
+      "tool": "run",
+      "args": {
+        "function": "splitk_atomic",
+        "same_as": {
+          "$from": "atomic_first",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "differ"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome/state",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "bulk_sass",
+      "what": "the bulk split-K by opcode: one UBLKRED, its proxy fence, its bulk-group wait",
+      "tool": "sass_range",
+      "args": {
+        "function": "splitk_bulk",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/UBLKRED.G.S.ADD.F32.RN",
+          "equals": 1
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "bulk_first",
+      "what": "the bulk split-K at check, held to the first atomic run: different bits again",
+      "tool": "run",
+      "args": {
+        "function": "splitk_bulk",
+        "same_as": {
+          "$from": "atomic_first",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "differ"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome/state",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "bulk_vs_atomic",
+      "what": "h5_diff of the bulk run's y against the atomic run's: within atol 1e-3 + rtol 1e-5, and how many ULPs apart",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "atomic_first",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "bulk_first",
+          "at": "/h5_path"
+        },
+        "atol": 0.001,
+        "rtol": 1e-05,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/exact",
+          "/max_abs",
+          "/max_rel",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "atomic_vs_atomic",
+      "what": "h5_diff of the two atomic runs: the same size of disagreement",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "atomic_first",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "atomic_again",
+          "at": "/h5_path"
+        },
+        "atol": 0.001,
+        "rtol": 1e-05,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/exact",
+          "/max_abs",
+          "/max_rel",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "shallow_pair",
+      "what": "atomics against the bulk reducer at shallow (8192 CTAs, 1024 adds into every output), in one dispatch, the bulk kernel's y held to the atomic kernel's within the plan's tolerance",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "splitk_atomic",
+          "shape": "shallow"
+        },
+        "b": {
+          "function": "splitk_bulk",
+          "shape": "shallow"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "in": [
+            "FASTER",
+            "SLOWER",
+            "PARITY"
+          ]
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "deep_pair",
+      "what": "the same pair at deep (256 CTAs, 128 MB of W), where reading W is the whole job",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "splitk_atomic",
+          "shape": "deep"
+        },
+        "b": {
+          "function": "splitk_bulk",
+          "shape": "deep"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "PARITY"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "row_sass",
+      "what": "one CTA per row by opcode",
+      "tool": "sass_range",
+      "args": {
+        "function": "rmsnorm_row",
+        "opcodes": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "row_check",
+      "what": "one CTA per row at check (20 rows): the reference",
+      "tool": "run",
+      "args": {
+        "function": "rmsnorm_row",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome/state",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "cluster_sass",
+      "what": "the cluster RMSNorm by opcode: two cluster barriers and eight loads from other CTAs' shared memory",
+      "tool": "sass_range",
+      "args": {
+        "function": "rmsnorm_cluster",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/UCGABAR_ARV",
+          "equals": 2
+        },
+        {
+          "at": "/opcodes/UCGABAR_WAIT",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "cluster_check",
+      "what": "the cluster RMSNorm at check, held to one CTA per row",
+      "tool": "run",
+      "args": {
+        "function": "rmsnorm_cluster",
+        "same_as": {
+          "$from": "row_check",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "in": [
+            "identical",
+            "differ"
+          ]
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as",
+          "/outcome/state",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "cluster_vs_row",
+      "what": "h5_diff of the cluster's y against one CTA per row's, within 1e-5, in ULPs",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "row_check",
+          "at": "/h5_path"
+        },
+        "dataset_a": "out_y",
+        "path_b": {
+          "$from": "cluster_check",
+          "at": "/h5_path"
+        },
+        "atol": 1e-05,
+        "rtol": 1e-05,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/allclose",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/exact",
+          "/max_abs",
+          "/max_rel",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "b1_pair",
+      "what": "one CTA a row against the cluster at batch 1 (one row of 16384) in one dispatch, 32 chained launches a sample from a warm L2, so the timer's step is far under the gap; the cluster's y held to one CTA a row's",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "rmsnorm_row",
+          "shape": "b1"
+        },
+        "b": {
+          "function": "rmsnorm_cluster",
+          "shape": "b1"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 32
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/launch_differs",
+          "/outputs/compare"
+        ]
+      }
+    },
+    {
+      "id": "b1_64k_pair",
+      "what": "the same pair at one row of 65536, timed the same way",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "rmsnorm_row",
+          "shape": "b1_64k"
+        },
+        "b": {
+          "function": "rmsnorm_cluster",
+          "shape": "b1_64k"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 32
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/launch_differs",
+          "/outputs/compare"
+        ]
+      }
+    },
+    {
+      "id": "batch_pair",
+      "what": "the same pair at batch 4096, where one CTA a row already fills the GPU, with a vouch that runs both kernels' own cubins at the check shape in the same dispatch and compares b's outputs with a's there, since only the first row of y is read back at batch and the two sums differ past it",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "rmsnorm_row",
+          "shape": "batch"
+        },
+        "b": {
+          "function": "rmsnorm_cluster",
+          "shape": "batch"
+        },
+        "outputs": "same",
+        "bench": true,
+        "vouch": {
+          "shape": "check"
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "SLOWER"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/vouch/same",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/timing/vouched",
+          "/timing/vouch_caveat",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/vouch",
+          "/timing/launch_differs"
+        ]
+      }
+    },
+    {
+      "id": "cluster_ktime_b1",
+      "what": "the cluster's Warp Timeline at b1, barrier points only: the waits at the two cluster barriers",
+      "tool": "ktime",
+      "args": {
+        "function": "rmsnorm_cluster",
+        "shape": "b1",
+        "quick": true,
+        "summary_only": true,
+        "points": {
+          "kinds": [
+            "entry",
+            "exit",
+            "bar"
+          ]
+        },
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "cluster_ktime_batch",
+      "what": "the same at batch, where 4096 clusters share the GPU",
+      "tool": "ktime",
+      "args": {
+        "function": "rmsnorm_cluster",
+        "shape": "batch",
+        "quick": true,
+        "summary_only": true,
+        "points": {
+          "kinds": [
+            "entry",
+            "exit",
+            "bar"
+          ]
+        },
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    }
+  ]
+}

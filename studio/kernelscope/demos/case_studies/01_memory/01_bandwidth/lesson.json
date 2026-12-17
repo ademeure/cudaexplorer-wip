@@ -1,0 +1,560 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "What a bandwidth number means: the L2, start states and sectors",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "bench l2_start: warm, full-clean, full-dirty",
+    "sol (share of the DRAM roof)",
+    "plan shapes",
+    "plan [sweep] product + sweep",
+    "two kernels in one file + run {same_as} and bench_pair outputs \"same\"",
+    "bench_pair: one dispatch, ABBA rounds, bench launches per sample",
+    "named plan with exact [expected] (a host model)",
+    "bench_pair work: \"differs\" and a vouch at a named check plan"
+  ],
+  "hardware": [
+    "48 MB write-back L2",
+    "DRAM roof (300 GB/s)",
+    "128-bit vector loads (LDG.E.128)",
+    "32-byte sectors and coalescing",
+    "whole-sector write-back",
+    "array of structs vs struct of arrays"
+  ],
+  "steps": [
+    {
+      "id": "scalar_sass",
+      "what": "the scalar spelling: forty 4-byte loads (LDG.E.CONSTANT) in the 4x unrolled loop",
+      "tool": "sass_range",
+      "args": {
+        "function": "residual_add_scalar",
+        "opcodes": true,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 40
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "scalar_big",
+      "what": "510 MiB moved from a full-clean L2: the time, and sol's share of the 300 GB/s DRAM roof",
+      "tool": "run",
+      "args": {
+        "function": "residual_add_scalar",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "bytes": 534773760
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/sol",
+          "/benchmark/l2_start"
+        ]
+      }
+    },
+    {
+      "id": "vec4_sass",
+      "what": "the float4 spelling: ten 16-byte loads and five 16-byte stores",
+      "tool": "sass_range",
+      "args": {
+        "function": "residual_add_vec4",
+        "opcodes": true,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDG.E.128.CONSTANT",
+          "equals": 10
+        },
+        {
+          "at": "/opcodes/STG.E.128",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "big_pair",
+      "what": "float4 against scalar at 510 MiB from a full-clean L2, in one dispatch on one board, the float4 output held to the scalar one",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "residual_add_scalar",
+          "shape": "big"
+        },
+        "b": {
+          "function": "residual_add_vec4",
+          "shape": "big"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "SLOWER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "sweep_clean",
+      "what": "the sweep from a full-clean L2 (the bench's default): twelve sizes in one dispatch",
+      "tool": "sweep",
+      "args": {
+        "function": "residual_add_vec4",
+        "bench": true,
+        "limit": 12
+      },
+      "expect": [
+        {
+          "at": "/aggregate/points",
+          "equals": 12
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "sweep_warm",
+      "what": "the same sweep from a warm L2: the kernel's own previous launch left its arrays there",
+      "tool": "sweep",
+      "args": {
+        "function": "residual_add_vec4",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm"
+        },
+        "limit": 12
+      },
+      "expect": [
+        {
+          "at": "/aggregate/points",
+          "equals": 12
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "sweep_dirty",
+      "what": "the same sweep from a full-dirty L2: every line it brings in first evicts a dirty one",
+      "tool": "sweep",
+      "args": {
+        "function": "residual_add_vec4",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "full-dirty"
+        },
+        "limit": 12
+      },
+      "expect": [
+        {
+          "at": "/aggregate/points",
+          "equals": 12
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "scalar_fits",
+      "what": "36 MiB moved from a warm L2: the scalar kernel's time when its bytes are close",
+      "tool": "run",
+      "args": {
+        "function": "residual_add_scalar",
+        "shape": "fits",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm"
+        },
+        "sol": {
+          "bytes": 37748736
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/sol",
+          "/benchmark/l2_start"
+        ]
+      }
+    },
+    {
+      "id": "vec4_fits",
+      "what": "the float4 kernel at 36 MiB from a warm L2: sol past 100% of the DRAM roof, and the same output",
+      "tool": "run",
+      "args": {
+        "function": "residual_add_vec4",
+        "shape": "fits",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm"
+        },
+        "sol": {
+          "bytes": 37748736
+        },
+        "same_as": {
+          "$from": "scalar_fits",
+          "at": "/run_id"
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/same_as/state",
+          "equals": "identical"
+        },
+        {
+          "at": "/timing/sol/achieved_gbps",
+          "min": 600
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/same_as/state",
+          "/brief/time_us",
+          "/timing/median_us",
+          "/timing/sol",
+          "/benchmark/l2_start"
+        ]
+      }
+    },
+    {
+      "id": "fits_pair",
+      "what": "float4 against scalar at 36 MiB from a warm L2, 20 launches a sample so the timer's step cannot hide the gap",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "residual_add_scalar",
+          "shape": "fits"
+        },
+        "b": {
+          "function": "residual_add_vec4",
+          "shape": "fits"
+        },
+        "outputs": "same",
+        "bench": {
+          "benchtime": 0.3,
+          "l2_start": "warm",
+          "launches": 20
+        }
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "aos_fields_sass",
+      "what": "AoS read field by field: seven 4-byte loads and six 4-byte stores",
+      "tool": "sass_range",
+      "args": {
+        "function": "step_aos_fields",
+        "opcodes": true,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDG.E",
+          "equals": 7
+        },
+        {
+          "at": "/opcodes/STG.E",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "aos_vec4_sass",
+      "what": "AoS read as two float4: two 16-byte loads and two 16-byte stores",
+      "tool": "sass_range",
+      "args": {
+        "function": "step_aos_vec4",
+        "opcodes": true,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDG.E.128",
+          "equals": 2
+        },
+        {
+          "at": "/opcodes/STG.E.128",
+          "equals": 2
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "aos_pair",
+      "what": "AoS read as two float4 against AoS read field by field, 8M particles, the float4 step held to the field step's whole array",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "step_aos_fields"
+        },
+        "b": {
+          "function": "step_aos_vec4"
+        },
+        "outputs": "same",
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "SLOWER"
+        },
+        {
+          "at": "/outputs/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state"
+        ]
+      }
+    },
+    {
+      "id": "soa_sass",
+      "what": "SoA: one 4-byte load per array (inv_m on the read-only path) and six stores",
+      "tool": "sass_range",
+      "args": {
+        "function": "step_soa",
+        "opcodes": true,
+        "format": "json"
+      },
+      "expect": [
+        {
+          "at": "/opcodes/LDG.E",
+          "equals": 6
+        },
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 1
+        },
+        {
+          "at": "/opcodes/STG.E",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/insns",
+          "/opcodes"
+        ]
+      }
+    },
+    {
+      "id": "aos_check",
+      "what": "eight hand-picked particles in AoS, judged against the exact host model",
+      "tool": "run",
+      "args": {
+        "function": "step_aos_vec4",
+        "plan": "check",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/expected_verdict"
+        ]
+      }
+    },
+    {
+      "id": "soa_check",
+      "what": "the same eight particles in SoA, judged against the same host model",
+      "tool": "run",
+      "args": {
+        "function": "step_soa",
+        "plan": "check",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/expected_verdict"
+        ]
+      }
+    },
+    {
+      "id": "soa_pair",
+      "what": "SoA against AoS on one board, with work: \"differs\" and a vouch: each side's own cubin also runs its check plan's eight particles in the same dispatch, so the pair can call",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "step_aos_fields"
+        },
+        "b": {
+          "function": "step_soa"
+        },
+        "outputs": "each",
+        "work": "differs",
+        "vouch": {
+          "plan": "check"
+        },
+        "bench": true
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/vouch/a/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/vouch/b/state",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/timing/work_differs",
+          "/timing/work_caveat",
+          "/timing/vouched",
+          "/timing/vouch_caveat",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/vouch"
+        ]
+      }
+    }
+  ]
+}

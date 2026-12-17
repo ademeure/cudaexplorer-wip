@@ -123,21 +123,20 @@ def check(page, studio, viewer):
     page.locator("#sass a.op-isa[data-opcode=FMUL]").first.wait_for()
     page.locator("#fwBtn").click()
     assert page.locator("#fwAgentOn").is_checked()
-    assert page.locator("#fwAgentMode").input_value() == "cheap"
-    assert page.evaluate('KSettings.get("pair.allow")') == ""
+    assert page.locator("#fwAgentMode").input_value() == "fast"
+    assert page.evaluate('KSettings.get("pair.allow")') == "time, ktime, ncu, sass_trace, cuda_trace"
     assert page.locator("#fwKinds").is_hidden()
     assert "CPU" in page.locator("#fwPairModeNote").inner_text()
 
     # A saved GPU choice must survive a CPU visit without permitting a GPU request.
-    page.locator("#fwAgentMode").select_option("fast")
+    page.locator("#fwAgentMode").select_option("cheap")
     page.evaluate('KSettings.set("pair.allow", "time")')
     page.reload(wait_until="domcontentloaded")
     page.wait_for_function(ready)
     page.locator("#fwBtn").click()
     assert page.evaluate('KSettings.get("pair.allow")') == "time"
     assert page.locator("#fwKinds").is_hidden()
-    assert page.locator("#fwAgentMode").input_value() == "fast"
-    page.locator("#fwAgentMode").select_option("cheap")
+    assert page.locator("#fwAgentMode").input_value() == "cheap"
     with page.expect_response(studio + "api/page_settings") as event:
         page.get_by_role("button", name="Pair in a folder").first.click()
     assert event.value.ok and event.value.json()["rows"] > 0

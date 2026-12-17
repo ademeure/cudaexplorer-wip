@@ -122,13 +122,14 @@ def _direct_target(text, a2i):
 
 
 def _resume(texts, roots, a2i, tgt, fragment=False, landings=None, noreturn=None):
-    """``(pairing, noreturn traps)``: bsync_pairs_traps over this module's
+    """``(pairing, noreturn traps, own)``: bsync_pairs_traps over this module's
     branch targets: a resolved BRA/JMP goes to ``tgt``, a jump table to its
     proven landings, any other indirect or unresolved transfer anywhere. The
     landings are taken edges before an unreached block is seeded, so a case's
     BSYNC pairs (tma_ring G1). ``noreturn``: traps proven elsewhere, which end
-    their path here unproven (barrier_flow.bsync_pairs), or the context's for
-    these texts (``given_traps``)."""
+    their path here unproven, or the context's for these texts
+    (``given_traps``). ``own``: the callees whose own BSSY / BSYNC regions the
+    pairing confirmed (``own_sync_callees``)."""
     if noreturn is None and _TRAPS.get():
         noreturn = _TRAPS.get().get(function_key(texts))
     proven = proven_landings(texts, roots, a2i, landings)
@@ -137,12 +138,8 @@ def _resume(texts, roots, a2i, tgt, fragment=False, landings=None, noreturn=None
     anywhere = {i for i, r in enumerate(roots)
                 if (indirect(r) and i not in proven)
                 or (r in ("BRA", "JMP") and tgt[i] is None)}
-    if noreturn is not None:
-        from barrier_flow import bsync_pairs
-        return (bsync_pairs(roots, texts, a2i.get, taken, anywhere, fragment=fragment,
-                            noreturn=noreturn), frozenset(noreturn))
     return bsync_pairs_traps(roots, texts, a2i.get, taken, anywhere,
-                             fragment=fragment)
+                             fragment=fragment, noreturn=noreturn)
 
 
 def _targets(texts, addrs, metas):
@@ -202,6 +199,23 @@ def _noreturn_traps(texts, addrs, metas, fragment, landings):
         return frozenset()
     return _resume(texts, roots, a2i, tgt, fragment=fragment,
                    landings=landings)[1]
+
+
+def own_sync_callees(texts, addrs, metas, fragment=False, landings=None):
+    """The callee entries whose own BSSY / BSYNC regions the pairing confirmed, which a
+    ReturnProof of these rows may read so (barrier_flow.ReturnProof ``own_syncs``). Kept for
+    the scope."""
+    return _bf.kept(lambda: _kept_key("own_sync_callees", texts, addrs, metas, fragment, landings),
+                    lambda: _own_sync_callees(texts, addrs, metas, fragment, landings),
+                    lambda got: type(got)(got))
+
+
+def _own_sync_callees(texts, addrs, metas, fragment, landings):
+    a2i, roots, tgt = _targets(texts, addrs, metas)
+    if "CALL" not in roots:
+        return frozenset()
+    return _resume(texts, roots, a2i, tgt, fragment=fragment,
+                   landings=landings)[2]
 
 
 Unknown = namedtuple("Unknown", "rows rets calls closed bsync abs_returns unproven")
@@ -1043,7 +1057,11 @@ def _unknown_transfers(texts, addrs, metas, cfg, landings, fragment):
     # a proven jump table's landing is another way into a callee, or past a bake (as the pairing reads it).
     # The transfers no row names (``rows``) are not handed over: they make the function loose or leave
     # callee_xfer set below, so none of its RETs is counted as staying, whatever the proof says
-    proof = ReturnProof(roots, texts, a2i.get, jumps=proven)
+    # and the traps the CFG ends end the proof's paths too, as they end the walk below (a callee
+    # laid right below another's trap is no part of it)
+    proof = ReturnProof(roots, texts, a2i.get, jumps=proven,
+                        noreturn=noreturn_traps(texts, addrs, metas, fragment, proven),
+                        own_syncs=own_sync_callees(texts, addrs, metas, fragment, proven))
     for f, cs in callers.items():
         todo, seen = [c.block_of[f]], set()
         while todo:
@@ -1286,8 +1304,8 @@ def build_cfg(texts, addrs, metas, stats=None, fragment=False, landings=None):
     leaders.update(w for wl in own.values() if wl is not None
                    for w in wl[0::2])
     # BSYNC idx -> (resume target idxs, unresolved); every target is a leader
-    resume, trap = _resume(texts, roots, a2i, tgt, fragment=fragment,
-                           landings=landings)
+    resume, trap, _own = _resume(texts, roots, a2i, tgt, fragment=fragment,
+                                 landings=landings)
     # a trap ptxas's layout proves never returns ends its path (CFG.md "Traps")
     leaders.update(i + 1 for i in trap if i + 1 < n)
     # a CALL whose callee never returns ends its path too (CFG.md "Traps"); a CALL ends

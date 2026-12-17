@@ -1,0 +1,27 @@
+# Persistent 8 GiB read benchmark. mode: 0=all SMs/both buffers,
+# 1=70+70 SMs/both buffers, 2=70+70 SMs/local buffer (default).
+# B300: 58 registers/thread x 1024 threads permit exactly one resident block/SM.
+# Re-check occupancy before changing block size, compilation, or GPU.
+grid = "num_sms"
+block = [1024,1,1]
+smem = 4
+cooperative = true
+bench = { benchtime = 0.25, warmup = 5 }
+readback = { a0 = 0, a1 = 0, out = 16, sm_side = 256, audit = 256 }
+[dims]
+nbytes = 4294967296
+[args]
+a0 = { fill = "randbytes", n = "nbytes", fast = true, seed = 42 }
+a1 = { fill = "randbytes", n = "nbytes", fast = true, seed = 43 }
+sm_side = { fill = "sm_side" }
+out = { fill = "zeros", n = 262152 }
+audit = "uint32;n=256"
+n_vec = "nbytes / 32"
+magic = 7640891576956012809
+mode = 2
+audit_enabled = 0
+[places]
+a0 = "side0"
+a1 = "side1"
+[expected]
+out = { h5 = "no_store_ref.h5", dataset = "out" }

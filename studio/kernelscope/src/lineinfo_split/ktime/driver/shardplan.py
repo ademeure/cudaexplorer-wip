@@ -531,7 +531,7 @@ def _plan_final_shards(points, facts, shards_pts, *, rp_all, kit_units, exit_uni
                 if (not batch and len(fresh) > room > len(named_fresh) and len(plain) > 1):
                     # THE OVERFLOW BATCH: more points lost their home than launches remain,
                     # so solo retries surely lose some; one batch of the unnamed ones keeps
-                    # more (dsv4_experts: 312 points in 5 launches against 273 in 8). A named
+                    # more (a large MoE expert kernel: 312 points in 5 launches against 273 in 8). A named
                     # point keeps its solo slot (KT-008).
                     batch = plain
                     twice += named_fresh
@@ -982,7 +982,7 @@ def _settle_shard_facts(points, final_shards, *, emitted: bool = False):
 
 
 def immediate_latency_warning(points, shards, facts, latency: str) -> List[str]:
-    """#4994 item 2: the plan warnings for the wait points whose total latency ``latency`` asked
+    """The plan warnings for the wait points whose total latency ``latency`` asked
     for and whose D8 immediate ring keeps no producer stamp (regplan._place_producer plans none
     for them). A point has a producer row only where the latency mode wants its total
     (points.py), so those are exactly the totals the ring drops. One warning names the points
@@ -1084,7 +1084,7 @@ def immediate_note(stored, n_loop: int, rest: Optional[str], entry_scratch: bool
 
 
 def _wait_lost(q, pp) -> tuple:
-    """#4994: ``(cause, stamp side)`` when the measuring shard kept one stamp of wait point
+    """``(cause, stamp side)`` when the measuring shard kept one stamp of wait point
     ``q``, so its exposed wait is not measured; ``(None, None)`` otherwise. A cause no site
     recorded is "one_stamp", and a shared-memory ring's arrival stamp is "ring_arrival"."""
     if q.kind not in WAIT_KINDS or shape_of(pp) != SHAPE_SINGLE:
@@ -1463,7 +1463,7 @@ def _measured_refit(points, capacity: int, max_shards: int, fit_and_plan,
     """THE MEASURED REFIT (D6): the fitter's capacity is the full plan's homes, which early runs
     may not reach. When a shard's plan leaves points homeless and a launch is left, cut once
     more at the largest capacity giving one more run, from the points as they were before the
-    first fit, and keep the better plan (dsv4_experts: every point in 4 launches with 173
+    first fit, and keep the better plan (a large MoE expert kernel: every point in 4 launches with 173
     couriers instead of 5 launches with 222).
     -> ``(points, warnings, (shards, ring_lost, runs), fit_info)`` of the plan kept."""
     pristine = copy.deepcopy(points) if refit else None

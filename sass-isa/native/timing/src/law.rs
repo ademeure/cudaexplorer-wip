@@ -144,7 +144,7 @@ fn int_float_cmp(i: i64, f: f64) -> Option<Ordering> {
 /// is beyond 64 bits, which libtiming does not hold.
 /// Python's round(x, 4): the four-place decimal nearest x's exact binary value, ties to even, as Rust's
 /// fixed-precision formatting rounds it. Scaling by 10000 and rounding rounds twice: 4 / 16000 is a hair above
-/// 0.00025 and scales to exactly 2.5, which goes to even, 0.0002 where Python gives 0.0003 (#6069).
+/// 0.00025 and scales to exactly 2.5, which goes to even, 0.0002 where Python gives 0.0003.
 fn py_round4(x: f64) -> f64 {
     format!("{x:.4}").parse().unwrap_or(x)
 }
@@ -1626,7 +1626,7 @@ pub fn resolve_own(
             "cy/op/SMSP"
         };
         // Python divides a cadence, and the peak by it: one that is set but not a number raises there, and a bool
-        // is 0 or 1 (#6069)
+        // is 0 or 1
         if cad.as_ref().map_or(false, |c| c.truthy() && !matches!(c, Value::Int(_) | Value::Float(_))) {
             return Err(law_refusal("a pipe-map rule's cadence that is not a number"));
         }

@@ -1,0 +1,59 @@
+{
+ "call": {
+  "args": {
+   "capture_mode": "direct",
+   "function": "sgemm_8x8",
+   "loops": "immediate",
+   "warps": {
+    "cta_ranges": [
+     [
+      0,
+      7
+     ]
+    ]
+   }
+  },
+  "tool": "ktime_check"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/facts/log_k": {
+   "all_warps": 512,
+   "basis": "plan",
+   "loop_points": 32,
+   "max": 4096,
+   "note": "K entries per warp, shared by every loop point the log records (a pre and a post stamp take two a firing); whether that is short depends on trip counts no check knows: a run that overflows says so and names the range from the firings it saw",
+   "overflow": "ring",
+   "requested_warps": 4096
+  },
+  "/facts/record_bytes": {
+   "all_warps": 2293792,
+   "basis": "plan",
+   "budget": 8388608,
+   "build": "dual copy",
+   "discard_slots": 2,
+   "fits": true,
+   "fixed_words_per_warp": 94,
+   "record_path": "ur",
+   "requested_basis": "plan",
+   "requested_warps": 2231008,
+   "warp_slots": {
+    "all_warps": 512,
+    "requested_warps": 64
+   },
+   "warps": {
+    "cta_ranges": [
+     [
+      0,
+      7
+     ]
+    ]
+   }
+  },
+  "/summary": "no blocker found: a build should plan and run"
+ },
+ "step": "sgemm_check_log",
+ "what": "the firing log's size: K entries per warp for the whole grid, and for 8 CTAs"
+}

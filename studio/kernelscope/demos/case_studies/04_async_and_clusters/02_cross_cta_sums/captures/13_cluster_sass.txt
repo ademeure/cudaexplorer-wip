@@ -1,0 +1,7 @@
+# the cluster RMSNorm by opcode: two cluster barriers and eight loads from other CTAs' shared memory
+# sass_range {"function": "rmsnorm_cluster", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 468, both included (the UI's #1 -> #469) · 469 insns + 15 labels · 1301 stall cy · SB waits 15 global load · 63 other (15 with no earlier setter) · bank +1 cy on 1 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FMUL 44 · FADD 42 · UMOV 32 · IADD.64 25 · MOV 25 · IADD 24 · FFMA 21 · BRA 18 · IMAD 18 · LDG.E.128.CONSTANT 15 · ISETP.NE.U32.AND 13 · LEA 12 · LOP3.LUT 12 · LEA.HI.X 10 · ULEA 10 · LDCU.64 9 · S2UR 9 · LD.E 8 · SHF.R.S32.HI 8 · UIADD3 8 · UPRMT 8 · LDS.128 7 · HFMA2 6 · IMAD.SHL.U32 6 · ISETP.GE.U32.AND 6 · SHF.L.U64.HI 5 · SHFL.BFLY 5 · STG.E.128 5 · S2R 4 · EXIT 3 · IABS 3 · ISETP.GE.AND 3 · LDC 3 · STS 3 · BAR.SYNC.DEFER_BLOCKING 2 · CCTL.IVALL 2 · CGAERRBAR 2 · ERRBAR 2 · FSETP.GEU.AND 2 · IMAD.HI.U32 2 · LDS 2 · LEA.HI 2 · MEMBAR.ALL.GPU 2 · MUFU.RCP 2 · SHF.R.U32.HI 2 · UCGABAR_ARV 2 · UCGABAR_WAIT 2 · BSSY.RECONVERGENT 1 · BSYNC.RECONVERGENT 1 · F2I.FTZ.U32.TRUNC.NTZ 1 · FSEL 1 · I2F.RP 1 · I2FP.F32.S32 1 · IMAD.WIDE.U32 1 · ISETP.GT.U32.AND 1 · ISETP.NE.AND 1 · LDCU 1 · MUFU.RSQ 1 · NOP 1 · USHF.L.U32 1

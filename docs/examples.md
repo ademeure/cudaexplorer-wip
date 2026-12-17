@@ -8,7 +8,7 @@ In an inline SASS example, the reference is the code in the `else` block.
 
 ## What a new workspace holds
 
-A new workspace starts with up to eleven examples. Each one opens with a comment that
+A new workspace starts with up to eighteen examples. Each one opens with a comment that
 says what to try. An example written for a newer GPU than yours is left out. On your own
 Linux machine, `local.py` starts with one of them. Add `--demos` for all.
 
@@ -18,12 +18,19 @@ Linux machine, `local.py` starts with one of them. Add `--demos` for all.
 | `base_sass` | One SASS instruction at a time on edge cases such as `-0`, `inf` and `nan` | `sm_90` |
 | `demo_scoreboards` | Every control word written by hand: stalls, scoreboards and waits | `sm_80` |
 | `demo_registers` | Register banks, an aligned group of four, operand reuse and last use | `sm_80` |
+| `base_microbenchmark` | Time one instruction with the SM clock, in a template you change | `sm_80` |
 | `base_multifile` | Two `.cu` files and a shared header in the SASS line info | any |
 | `demo_inline_sass` | Inline SASS basics on a small matrix multiply, chapter by chapter. Follow a tile through the register banks. | `sm_90` |
+| `demo_softmax_rows` | A row softmax that refines one reciprocal per row with two fused operations | `sm_80` |
+| `demo_crash_hang_debug` | A histogram that faults and a grid-wide reduction that hangs, captured and found | any |
 | `demo_sass_editor` | Reorder the additions in a compiled row sum, then go back with History | `sm_100` |
 | `demo_cuda_sass_trace` | A cross-entropy loss that returns `inf`, found with a CUDA trace and a SASS trace | any |
 | `demo_warp_timeline` | Where each warp of a decode attention kernel waits, such as between a load and its use | any |
+| `demo_raw_sass` | A hand-written 128-bit instruction word and the warnings it gets. Build only. | `sm_120` |
+| `demo_pipes_perf` | Exponentials moved between `MUFU.EX2` and the FMA pipes, timed for each split | any |
 | `demo_plans_timing` | Launch plans and timing for a memory-bound RMSNorm. Opens first on Turing. | any |
+| `demo_tensor_core_profiling` | A tensor core tile against scalar multiply-adds, with profiling | `sm_80` |
+| `demo_tma_ring_timeline` | Tile transfers overlapping the math of the previous tile, in a warp timeline | `sm_90` |
 | `demo_triton_dsl` | A Triton kernel's imported binary, for inspection | `sm_103a`, `sm_120a` |
 
 **New kernel** offers many more, and fresh copies of these. Which ones you see depends
@@ -181,8 +188,35 @@ plans. New kernel also has fresh copies of the `demo_` lessons in a new workspac
 | [Pipes inside the SM](../studio/kernelscope/demos/tutorial/pipes/pipes.cu) | Move exponentials between `MUFU.EX2` and a polynomial on the FMA pipes, then time each split. | any |
 | [Tensor cores](../studio/kernelscope/demos/tutorial/mma_tile/mma_tile.cu) | Compare the scalar and tensor core paths, and check the instruction counts with profiling on. | `sm_80` |
 | [TMA ring](../studio/kernelscope/demos/tutorial/tma_ring/tma_ring.cu) | Find where a tile transfer overlaps the math on the previous tile. | `sm_90` |
+| [Find a bug](../studio/kernelscope/demos/tutorial/bug_hunt/bug_hunt.cu) | Find the warp behind an illegal address 16 GiB past a histogram, then the wait a hung warp never left. Every pane opens on a recording, so no step needs a GPU. | any |
 | [Crashes and hangs](../studio/kernelscope/demos/tutorial/crash_hang_debug/crash_hang_debug.cu) | Capture the fault on a padding id and the hang in a grid-wide reduction. | any |
 | [Llama 3.2 1B decode in SASS](../studio/kernelscope/demos/starting/llama1b_b200_sass/llama1b_b200_sass.cu) | A whole decode step in one `__sass__` block, with synthetic weights. Create **Llama 3.2 1B decode in CUDA** too, pin it with **ref**, and compare them on a B200. | `sm_100a`, `sm_103a` |
+
+## Take a course
+
+Two longer courses ship as CUDA Explorer projects, listed under **Lessons** in the project
+picker once they are installed.
+
+* The [lessons](../studio/kernelscope/demos/lessons/README.md) teach CUDA Explorer one feature
+  at a time, in ten parts: launch plans and runs, reading SASS, the CUDA and SASS traces, the
+  warp timeline, inline SASS up to whole GELU and RMSNorm kernels, a lab of measurements only
+  SASS can make, SASS editing, output accuracy, and projects.
+* The [case studies](../studio/kernelscope/demos/case_studies/README.md) put a baseline kernel
+  and a faster one side by side, and measure why one wins: bandwidth and latency, instruction
+  cost, register banks, atomics, tails, bulk copies and clusters, number formats and the
+  tensor cores.
+
+Each lesson keeps the tool replies it walks through in its `captures/` folder, recorded on
+the GPU its header names, so you can read it without a GPU. The published images leave the
+courses out. On your own Linux machine, start with `uv run local.py --cpu --courses` (or
+`--gpu`), which builds both projects once before the studio starts and keeps them, and any
+edits to them, on later starts. The installer can also install, check or re-record one
+lesson against a running studio; its README explains how.
+
+The [DRAM bandwidth gallery](../studio/kernelscope/demos/dram_bandwidth/README.md) holds tuned
+read, write, copy, scale and triad kernels, with B200 and B300 readers that place their
+buffers on one side of the chip. Its `install.py --base URL` adds them to a running studio
+through its HTTP interface (by default `http://127.0.0.1:8321`).
 
 ## Create a short example
 
@@ -210,3 +244,10 @@ they're under **Examples**, each source next to its `.toml` plan.
 | [Find a deliberate arithmetic error](../studio/kernelscope/demos/inline_sass/demo16_trace.cu) | The first comparison should **fail**. Trace the second block in lane 0 and lane 1. |
 | [Trace two CUDA implementations](../studio/kernelscope/demos/inline_sass/demo17_trace_diff.cu) | Trace lane 0, where the product almost cancels 32. Compare `f` in block 1 before the final sum hides the rounding difference. Block 2 should agree. |
 | [Time plain CUDA with `__clk__`](../studio/kernelscope/demos/inline_sass/demo18_clk.cu) | Compare the two counts in `ticks`, then switch to `__frcp_rn`. How many cycles does the IEEE reciprocal add? On an RTX PRO 6000 the counts went from 21 and 130 to 21 and 493. The `__frcp_rn` build is labelled unverified, and **Logs** says why. Needs `sm_90`. |
+
+## Larger projects
+
+[studio/kernelscope/examples](../studio/kernelscope/examples/README.md) holds bigger worked projects that a Linux
+studio can install with one command each: llm.c's GPT-2 training kernels and microbenchmarks with a launch plan for
+every kernel, nanochat's block kernels, and four FP8 and FP4 decode kernels. Two smaller ones show a two-die GPU's
+near and far memory sides and a grouped GEMV.

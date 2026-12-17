@@ -558,6 +558,10 @@ _AGENT_KEY_RE = re.compile(rb'("agent"\s*:\s*)"[^"\\]*"')
 # the recorder's endpoint by its keyed digest (saved_endpoint.py), which names the recording
 # install's KernelBox, as a record's field and as the words a saved error names it by: the field
 # ships as null and the words without the digest, and tutorial.check_no_host_data refuses either left
+# a Modal object's id (a function call fc-..., a container ta-..., an app ap-...): two letters, a dash and a 26-letter
+# ULID. It names one call or container of the recording account, so it ships as "<redacted>", as measured/ does
+MODAL_ID_RE = re.compile(rb'\b(?:fc|ta|ap|fu|im|in|sb)-[0-9A-Z]{26}\b')
+_MODAL_ID_STR_RE = re.compile(rb'"' + MODAL_ID_RE.pattern + rb'"')
 _ENDPOINT_ID_KEY_RE = re.compile(rb'("endpoint_id"\s*:\s*)"[^"\\]*"')
 _ENDPOINT_WORDS_RE = re.compile(saved_endpoint.WORDS_RE.pattern.encode())
 ENDPOINT_ID_RE = re.compile(rb'"endpoint_id"\s*:\s*"|' + _ENDPOINT_WORDS_RE.pattern)
@@ -666,8 +670,8 @@ def board_problems(seen, gpu: Optional[dict] = None) -> List[str]:
 
 def redact_urls(data: bytes, groups=()) -> Tuple[bytes, int]:
     """``data`` (JSON bytes) with URL strings, ``uuid`` / ``gpu_uuid`` values, the board
-    groups in tags, an old label's ``!`` ("H100!"), a box's name as its ``boundary`` or ``agent`` and an
-    ``endpoint_id`` redacted; everything else byte for byte. Live URLs and host names stay out of the repo, and the bundle is in the repo.
+    groups in tags, an old label's ``!`` ("H100!"), a box's name as its ``boundary`` or ``agent``, an
+    ``endpoint_id`` and a Modal object's id redacted; everything else byte for byte. Live URLs and host names stay out of the repo, and the bundle is in the repo.
     Returns the URL count."""
     out, n = _URL_STR_RE.subn(json.dumps(REDACTED_URL).encode(), data)
     out = _UUID_KEY_RE.sub(lambda m: m.group(1) + json.dumps(REDACTED_UUID).encode(), out)
@@ -676,6 +680,7 @@ def redact_urls(data: bytes, groups=()) -> Tuple[bytes, int]:
     out = _BOUNDARY_KEY_RE.sub(rb'\1"local"', out)
     out = _AGENT_KEY_RE.sub(rb'\1"kscope"', out)
     out = _ENDPOINT_ID_KEY_RE.sub(rb'\1null', out)
+    out = _MODAL_ID_STR_RE.sub(b'"<redacted>"', out)
     out = _ENDPOINT_WORDS_RE.sub(b"a KernelBox endpoint", out)
     for g in sorted(set(groups) | board_groups(data)):
         e = re.escape(g)

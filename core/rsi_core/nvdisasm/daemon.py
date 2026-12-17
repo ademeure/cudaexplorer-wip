@@ -1,4 +1,14 @@
-"""The warm paths: the nvfs fork server and its two-pipe mode (NVDISASM_WARM)."""
+"""The warm paths: the nvfs fork server and its two-pipe mode (NVDISASM_WARM).
+
+Only raw instruction words (--binary) run warm. A whole listing of an ELF cubin always runs cold,
+because nvdisasm's ELF mode leaves no point at which a warm process could be handed another input.
+It reads the whole input twice (fopen, fseek, ftell, fread, fclose) in its first millisecond, then
+builds the tables for the architecture that the ELF names, and makes no further file call until it
+writes the listing. A second call of its main() in the same process builds the tables again. That
+start-up is nvdisasm's own CPU work, 250 to 300 ms for sm_100a and 360 to 450 ms for sm_120a
+depending on the host, and neither page faults (64 MiB in 5 to 7 ms), the allocator (1.6% of the
+cycles) nor glibc's huge-page and malloc tunables shorten it. All of this was measured with LD_PRELOAD probes in
+the Modal studio container (gVisor, CUDA 13.5) on 2026-12-17."""
 from __future__ import annotations
 
 import atexit
@@ -70,8 +80,10 @@ def _run_bytes(binp, flags, data, warm, run, ready_only=False) -> tuple:
             raise
 
 
-#: core/native/nvdisasm_forkserver, beside the rsi_core package. Its build.sh makes the binaries.
-FORKSERVER = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+#: core/native/nvdisasm_forkserver, beside the rsi_core package. Its build.sh makes the binaries. The path
+#: is the package's real one: a serve's worker imports rsi_core through sass-isa/tools/rsi_core, a symlink,
+#: and the folder beside that link holds no fork server, so its word calls all ran cold.
+FORKSERVER = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))),
                           "native", "nvdisasm_forkserver")
 
 

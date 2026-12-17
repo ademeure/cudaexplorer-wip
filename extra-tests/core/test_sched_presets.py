@@ -1,5 +1,4 @@
-"""rsi_core.sched_presets: the one table of scheduling presets every package reads
-(docs/sched/SCHED_MODES.md, decided 2026-10-18)."""
+"""rsi_core.sched_presets: the one table of scheduling presets every package reads."""
 import pytest
 
 from rsi_core import sched_presets as sp

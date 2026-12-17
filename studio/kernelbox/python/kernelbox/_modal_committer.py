@@ -855,10 +855,11 @@ def _commit_now(committer, asked=None) -> dict:
     return {"status": got["outcome"]["status"], "seconds": took}
 
 
-def _spill_reply(results: list, *, accept_zlib=False):
-    """A warm call's reply: ``results`` as they are when they fit Modal's inline cap, else spilled
-    to the task store (kernelbox.result_spill) and committed before the reply leaves, because a
-    warm container has no exit commit after each call. The spilled results were stamped before
+def _spill_reply(results: list, *, budget=None, accept_zlib=False):
+    """A warm call's reply: ``results`` as they are when they fit the call's inline ``budget``
+    (the GPU method's ``reply_budget``, kernelbox.result_spill), else spilled to the task store
+    (kernelbox.result_spill) and committed before the reply leaves, because a warm container has
+    no exit commit after each call. The spilled results were stamped before
     the spill, so the reply says when the spill and its commit ended (``mark_spill_end``), and the
     router takes that as the function's end and shows the time after the stamps as
     ``task_store_spill_s``.
@@ -877,12 +878,13 @@ def _spill_reply(results: list, *, accept_zlib=False):
     that fits, travels compressed inline, or that spill_results refuses whole in words, writes
     nothing, so it needs no commit of its own, and the head stores' commit begins at once. The mark also
     carries where the spill's time went (``spill_split``: the wait for a commit in flight, the
-    writing, the commit)."""
-    from .result_spill import (_spilled_anything, inline_zlib, mark_spill_end, spill_results,
-                               would_spill)
-    if not would_spill(results):
+    writing, the commit). ``accept_zlib`` lets a reply past a spawned call's budget travel
+    compressed inline instead (``inline_zlib``); a SYNC call's budget is past anything it packs."""
+    from .result_spill import (_limits, _spilled_anything, inline_zlib, mark_spill_end,
+                               spill_results, would_spill)
+    if not would_spill(results, budget=budget):
         _release_reply_hold()
-        return spill_results(results)
+        return spill_results(results, budget=budget)
     if accept_zlib:
         inline = inline_zlib(results)
         if inline is not None:
@@ -896,7 +898,7 @@ def _spill_reply(results: list, *, accept_zlib=False):
         if not free:
             committer.release_reply_hold()
             return _spill_unavailable(committer.commit_in_flight())
-        out = spill_results(results)
+        out = spill_results(results, budget=budget)
         t_written = time.monotonic()
         asked = committer.ask() if _spilled_anything(out) else None
         committer.release_reply_hold()      # the spill's own hold still keeps commits off
@@ -904,7 +906,7 @@ def _spill_reply(results: list, *, accept_zlib=False):
     t_end = time.monotonic()
     split = {"hold_s": round(t_held - t0, 3), "write_s": round(t_written - t_held, 3),
              "commit_s": round(t_end - t_written, 3)}
-    return mark_spill_end(out, time.time(), split=split)
+    return mark_spill_end(out, time.time(), split=split, cap=_limits(budget)[1])
 
 
 def _release_reply_hold() -> None:
@@ -926,7 +928,7 @@ def _spill_unavailable(age) -> dict:
     print(f"[trusted_gpu] a reply past the inline cap was not spilled: a task-store commit {why}",
           file=sys.stderr)
     return {"kind": ERROR_KIND, "error_code": "spill_unavailable", "retryable": True,
-            "error": (f"spill_unavailable: the batch ran, but its reply is past the 8 KiB inline "
+            "error": (f"spill_unavailable: the batch ran, but its reply is past the inline "
                       f"cap and was not written to the task store, because a task-store commit "
                       f"{why}, and a commit takes the mount away from a file being written. Run "
                       f"it again.")}

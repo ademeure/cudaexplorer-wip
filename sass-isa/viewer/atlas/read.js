@@ -711,7 +711,7 @@ export class AtlasRead {
   verifyButton(kind) {
     const el = (...args) => this.lifecycle.element(makeEl, ...args);
     return el('button', { type: 'button', class: (kind === 'chip' ? 'at-chip btn' : 'at-btn') + ' at-ask',
-      title: 'build an encoding of this form printing these modifiers and ask nvdisasm (CUDA 13.4) what it says',
+      title: 'build an encoding of this form printing these modifiers and ask nvdisasm what it says',
       onclick: () => this.verify() }, '⚡ ask nvdisasm');
   }
   paintAsk() {
@@ -721,7 +721,7 @@ export class AtlasRead {
       b.classList.toggle('busy', busy);
       b.disabled = !!why;
       b.setAttribute('aria-busy', String(busy));
-      b.title = why || (busy ? 'asking nvdisasm…' : `build an encoding of ${this.form.vk} printing ${this.cur.head} and ask nvdisasm (CUDA 13.4) what it says`);
+      b.title = why || (busy ? 'asking nvdisasm…' : `build an encoding of ${this.form.vk} printing ${this.cur.head} and ask nvdisasm what it says`);
     }
     for (const out of this.root.querySelectorAll('.at-verify-slot')) {
       if (out._st !== st || out._pending !== busy) { out.replaceChildren(...(st ? [this.verifyBox(st)] : [])); out._st = st; out._pending = busy; }

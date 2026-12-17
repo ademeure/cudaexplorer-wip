@@ -1,5 +1,5 @@
 /* timeline_ux.css: the Timeline's marks and capture settings, the SASS history chip and the first-run orientation. Lines 3685 to 3998 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
-/* ==== lane t2 (KernelScope UX round 4): the Timeline's marks and brackets ====
+/* ==== the Timeline's marks and brackets ====
    The two new timeline colours, declared for the SASS pane (the ⚑ column,
    the lit rows) the way the latency palette above is: ktimeline.js declares
    the identical pair for a bare host, and tests/test_ktime_ui.py pins the
@@ -27,7 +27,7 @@
   text-overflow: ellipsis; white-space: nowrap; }
 #outputPane .op-verdict:has(> .op-vcore) > .op-stale { flex: none; margin-left: .6ch; }
 
-/* ===== lane t3 (KernelScope UX round 4): the Timeline's capture settings: the Advanced fold with the actions on
+/* ===== the Timeline's capture settings: the Advanced fold with the actions on
    its line, the ⚑ marks toggle and its list, the Custom… list's opcode globs and "Save as type", and the Capture
    types editor in Settings (kttypes.js). */
 /* no loop in the kernel: its loop rows rest */
@@ -130,6 +130,10 @@
 #outputPane .lx-kt-planmarks { height: 20px; padding: 0 6px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
   color: var(--warn); }
 #outputPane .lx-kt-planmarklist b { color: var(--fg); font-weight: 600; }
+/* the plan line's chip for a plan that records fewer warps than the grid has; its reason on hover */
+#outputPane .lx-kt-warpchip { display: inline-block; line-height: 20px; padding: 0 6px; border: 1px solid var(--warn);
+  border-radius: 3px; color: var(--warn); cursor: help;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
 /* Settings › Timeline › Capture types (kttypes.js): a list of the types,
    built in first; the editor opens under the row it edits */
 .ktt-host { margin: 0 0 10px; }
@@ -169,7 +173,7 @@
 .ktt-foot { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
 .ktt-undo { color: var(--muted); }
 
-/* ==== lane p1 (KernelScope UX round 4): the SASS history chip ====
+/* ==== the SASS history chip ====
    The chip is as wide as its words. sassedit.js keeps a long stack to its
    ends (the first patch, one "…" for the middle, the two newest), so the
    active patch and the "+N branches" count always show whole; the 18ch cap

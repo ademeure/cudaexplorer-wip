@@ -1,0 +1,22 @@
+{
+ "call": {
+  "args": {
+   "header": "row_shapes",
+   "scope": "shared",
+   "source": "# row_shapes.py: one rule for every row-softmax plan's launch.\ndef softmax_state(rows, cols):\n    threads = min(1024, 32 * -(-cols // (32 * 16)))   # about 16 elements a thread\n    return {\"grid\": rows, \"block\": threads, \"smem\": cols * 4, \"outputs\": [\"y\"],\n            \"args\": {\"x\": {\"fill\": \"randn\", \"n\": rows * cols, \"std\": 4.0},\n                     \"y\": {\"fill\": \"zero\", \"n\": rows * cols}, \"cols\": cols}}\n"
+  },
+  "tool": "plan_header"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "plan_trust",
+  "/error": "the plan header row_shapes.py: local python execution is reserved for the local-human principal on a loopback connection \u2014 this request's principal is 'unknown'; write the plan as toml instead: a declarative plan is data and needs no trust \u2014 nothing was written",
+  "/hint": "write a TOML plan: [expected] takes literal values or an .h5 file; for a computed reference, build a reference kernel, run it, and judge the kernel with run {same_as: <its run_id>} (same inputs) or h5_diff on the two runs' buffers",
+  "/saved": false,
+  "/stage": "trust"
+ },
+ "step": "python_header_save",
+ "what": "an agent saves the header: refused, nothing written (python runs only for the local human)"
+}

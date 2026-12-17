@@ -176,7 +176,7 @@ fn append_in_place(cb: &mut Cubin, kernel: &str) -> Result<AppendedParam> {
             reason: format!(
                 "the cubin's ELF ABI version is {abiver}, which CUDA 12 writes, and the address \
                  space of a pointer parameter in such a cubin for sm_{POINTER_SPACE_FROM_SM} or \
-                 later (this one is sm_{sm}) has not been checked (#6444)"
+                 later (this one is sm_{sm}) has not been checked"
             ),
         });
     } else {

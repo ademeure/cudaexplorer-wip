@@ -1247,15 +1247,17 @@ function bindModifierGroupsOnce() {
   });
 }
 
-function operandLayout(v) {
-  // Registers renumbered by operand position, the synthesized @P0 stripped.
+// The variant's sample as HTML: registers renumbered by operand position, the synthesized @P0 stripped,
+// and each reserved or underived modifier marked as a placeholder, never a token to try.
+function colorizedSample(v) {
   if (!v?.sample_disasm) return '';
   const s = stripSassGuard(v.sample_disasm).replace(/;$/, '');
   const head = s.split(' ', 1)[0];
-  // A reserved modifier is a probe placeholder, never an example to try.
-  if (head.split('.').slice(1).some(t => isPlaceholderToken(t))) return '';
+  const headHtml = head.split('.').map((t, i) => (i > 0 && isPlaceholderToken(t)
+    ? `<span class="tok-rsv" title="A reserved or underived placeholder, not a real ISA token">${escapeHtml(t)}</span>`
+    : escapeHtml(t))).join('.');
   const tail = s.slice(head.length).trim();
-  if (!tail) return head;
+  if (!tail) return headHtml;
   const ops = [];
   let depth = 0, cur = '';
   for (const c of tail) {
@@ -1270,9 +1272,9 @@ function operandLayout(v) {
     // The canonical sample has all immediates at zero.
     out = out.replace(/(^|[\s,(\[+-])(0|0x0|0\.0|-0x0)(?=$|[\s,)\]+])/g,
                       (_, pre) => `${pre}0x${idx.toString(16)}`);
-    return out;
+    return escapeHtml(out);
   });
-  return `${head} ${renumbered.join(', ')}`;
+  return `${headHtml} ${renumbered.join(', ')}`;
 }
 
 function renderDescription(opName) {
@@ -1282,7 +1284,7 @@ function renderDescription(opName) {
 }
 
 export { bindCollapsibles, bindModifierGroupsOnce, bindModifierLandscapeHover, bindVariantMatrix,
-  buildModifierUsage, collectVariantGroups, operandLayout, derivedSentinelsForOperand,
+  buildModifierUsage, collectVariantGroups, colorizedSample, derivedSentinelsForOperand,
   ensureAttestObserved, ensureFlagCompat, factorCompleteModifierGroup, flagCompatFor, flagCompatSummary,
   groupBitsLabel, operandContainingGroup, renderDescription, renderMergedKeys, renderModifierGroups,
   renderModifierLandscape, renderModifierSurface, renderVariantMatrix, restoreMatrixState, usageMarkHtml,

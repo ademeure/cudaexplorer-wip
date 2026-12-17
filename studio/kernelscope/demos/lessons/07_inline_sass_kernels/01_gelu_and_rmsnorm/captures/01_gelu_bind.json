@@ -1,0 +1,358 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "gelu_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/atlas": {
+   "arch": "sm_120a",
+   "available": true,
+   "exact": 92,
+   "lines": [],
+   "rows": 92,
+   "schema_sha256": "094e658c76ef6ef6e1e013e64b89ccaa5d8cb3e74c558518360e1c73e3a99c8e"
+  },
+  "/instances": [
+   {
+    "async_holds": "none",
+    "auto_released": {
+     "R0": 30,
+     "R10": 31,
+     "R11": 31,
+     "R2": 2,
+     "R3": 2,
+     "R4": 30,
+     "R5": 30,
+     "R8": 31,
+     "R9": 31
+    },
+    "binders": {
+     "$g": {
+      "entry_regs": null,
+      "regs": [
+       "R8",
+       "R9",
+       "R10",
+       "R11"
+      ],
+      "role": "out",
+      "width": 128
+     },
+     "$i": {
+      "entry_regs": null,
+      "regs": [
+       "R0"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$x": {
+      "entry_regs": null,
+      "regs": [
+       "R2",
+       "R3"
+      ],
+      "role": "in",
+      "width": 64
+     },
+     "$y": {
+      "entry_regs": null,
+      "regs": [
+       "R4",
+       "R5"
+      ],
+      "role": "in",
+      "width": 64
+     }
+    },
+    "block": 0,
+    "desc_materialized": true,
+    "desc_ur": 56,
+    "function": "gelu_sass",
+    "index": 0,
+    "mapping": {
+     "$g": "R8,R9,R10,R11",
+     "$i": "R0",
+     "$x": "R2,R3",
+     "$y": "R4,R5",
+     "D_px": "R6",
+     "D_px.y": "R7",
+     "D_py": "R2",
+     "D_py.y": "R3",
+     "Q_t": "R12",
+     "Q_t.w": "R15",
+     "Q_t.y": "R13",
+     "Q_t.z": "R14",
+     "Q_u": "R16",
+     "Q_u.w": "R19",
+     "Q_u.y": "R17",
+     "Q_u.z": "R18",
+     "V_k0": "R2",
+     "V_k1": "R3"
+    },
+    "pool_source": {
+     "D_px": "entry",
+     "D_px.y": "entry",
+     "D_py": "released@2",
+     "D_py.y": "released@2",
+     "Q_t": "grown",
+     "Q_t.w": "grown",
+     "Q_t.y": "grown",
+     "Q_t.z": "grown",
+     "Q_u": "grown",
+     "Q_u.w": "grown",
+     "Q_u.y": "grown",
+     "Q_u.z": "grown",
+     "V_k0": "released@2",
+     "V_k1": "released@2"
+    },
+    "reconverge": null,
+    "regcount_after": 22,
+    "region": [
+     12,
+     26
+    ],
+    "region_origins": [
+     "0xc0",
+     "0x1a0"
+    ],
+    "released": {},
+    "rows": [
+     {
+      "control": null,
+      "note": "desc materialize",
+      "sass": "LDCU.64 UR56, c[0x0][0x358]",
+      "source_line": null,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "IMAD.WIDE R6, R0, 0x10, R2",
+      "source_line": 66,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "LDG.E.128.CONSTANT R12, desc[UR56][R6.64]",
+      "source_line": 67,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "MOV R2, 0x3f4c422a",
+      "source_line": 68,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "MOV R3, 0x3d122279",
+      "source_line": 69,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R16, R12, R12",
+      "source_line": 70,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R17, R13, R13",
+      "source_line": 71,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R18, R14, R14",
+      "source_line": 72,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R19, R15, R15",
+      "source_line": 73,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R16, R16, R3, R2",
+      "source_line": 74,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R17, R17, R3, R2",
+      "source_line": 75,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R18, R18, R3, R2",
+      "source_line": 76,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R19, R19, R3, R2",
+      "source_line": 77,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R16, R16, R12",
+      "source_line": 78,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R17, R17, R13",
+      "source_line": 79,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R18, R18, R14",
+      "source_line": 80,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R19, R19, R15",
+      "source_line": 81,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "MUFU.TANH R16, R16",
+      "source_line": 82,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "MUFU.TANH R17, R17",
+      "source_line": 83,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "MUFU.TANH R18, R18",
+      "source_line": 84,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "MUFU.TANH R19, R19",
+      "source_line": 85,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R12, R12, 0.5",
+      "source_line": 86,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R13, R13, 0.5",
+      "source_line": 87,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R14, R14, 0.5",
+      "source_line": 88,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FMUL R15, R15, 0.5",
+      "source_line": 89,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R8, R12, R16, R12",
+      "source_line": 90,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R9, R13, R17, R13",
+      "source_line": 91,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R10, R14, R18, R14",
+      "source_line": 92,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R11, R15, R19, R15",
+      "source_line": 93,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "IMAD.WIDE R2, R0, 0x10, R4",
+      "source_line": 94,
+      "source_sass": null
+     },
+     {
+      "control": null,
+      "note": null,
+      "sass": "STG.E.128 desc[UR56][R2.64], R8",
+      "source_line": 95,
+      "source_sass": null
+     }
+    ],
+    "scratch_reuse": true
+   }
+  ],
+  "/regcount": {
+   "gelu_sass": {
+    "after": 22,
+    "before": 14
+   }
+  },
+  "/sched/mode": "nvidia_mimicry"
+ },
+ "step": "gelu_bind",
+ "what": "the dry run: each binder's register, the scratch groups placed, the register count before and after"
+}

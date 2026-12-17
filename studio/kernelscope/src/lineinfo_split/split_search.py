@@ -1,8 +1,8 @@
 """The predict-first split search's decisions, without a compiler.
 
 verify._split_tree_verified publishes a split only after a full proof of exactly that tree. When the
-all-split proof shows different machine code, today's search bisected blindly. The 11-02 corpus
-(docs/plans/architecture/atlas4-design/split-search-proposal.md) showed that every diverging
+all-split proof shows different machine code, today's search bisected blindly. A corpus study
+showed that every diverging
 statement was one whose split applied one of five rewrites (split_emit.classify_xform), so the
 search now compiles one seeded wave: a proof of the tree that keeps every statement of those
 classes whole (anchor B, which held on every corpus case), beside fast trials that say where the

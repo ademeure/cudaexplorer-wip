@@ -106,7 +106,7 @@
   // to stay, and after a dropped method head a warning, since the numbers there are the method's.
   const NOTE_IDS = /\b(?:E\d{4}(?:\s+Part\s+[A-Z])?|KI-\d+|D\d{2,3}|R0\d{3}|G\d+[a-z]?|Batch\s+[A-Z])\b|\b\d{4}-\d{2}-\d{2}\b/;
   const NOTE_FILES = new RegExp([
-    /\.json\b|\.md\b|\.py\b|docs\/|analysis\/|rsi-records|\bwiki\b|README|KNOWN_(?:ISSUES|DEFECTS)|§|\bs(?:m|msp)__|(?:^|\s)_[a-z]\w*/.source,
+    /\.json\b|\.md\b|\.py\b|docs\/|analysis\/|\bwiki\b|README|KNOWN_(?:ISSUES|DEFECTS)|§|\bs(?:m|msp)__|(?:^|\s)_[a-z]\w*/.source,
     /\bCONFIRMED\b|\bModal\b|\d-launch|\blaunch(?:es)?\b|\bharness\b/.source,
     /\bproposals?\b|\bcampaign\b|\bcensus\b|\bintegrator\b|\bkernelgod\b|(?<!-)\blane(?:'s)?(?!s)\b|\bthe probes?\b/.source,
     /\bverda\b|\b(?:one|a|each) batch\b|\blends\b|\b(?:retired|ERRATUM|supersedes|superseded|withdrawn|Finding \d+)\b|\.txt\b|(?:^|[\s(])\/(?:mnt|home|tmp)\//.source,

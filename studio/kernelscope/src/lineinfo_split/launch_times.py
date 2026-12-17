@@ -70,7 +70,7 @@ WITHHELD_HINT = ("the per-launch times went with the median: KernelBox keeps no 
 def note_withheld(bench, timing) -> None:
     """``timing.launch_times`` = ``{withheld, hint}`` when the run's wire bench asked for every
     launch's time (``samples``) and the timing was withheld, so the reply says the per-launch
-    times are gone too and how to get them (kernel-lab 002 mk, a varying-input shape)."""
+    times are gone too and how to get them (an agent study met it on a varying-input shape)."""
     if not isinstance(bench, dict) or not isinstance(timing, dict) or not bench.get("samples"):
         return
     why = timing.get("timing_withheld")

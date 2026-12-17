@@ -170,6 +170,20 @@ def _artifact_function(path: str, function: str):
     return out
 
 
+def holds(cfg, path: Optional[str], gen) -> bool:
+    """Does the file at ``path`` hold the build ``gen`` names (artifact_slice._generation)?"""
+    from .artifact_slice import _generation
+    try:
+        return path is not None and _generation(cfg.data_dir, path, os.stat(path)) == gen
+    except OSError:
+        return False
+
+
+def _stale(name: str):
+    return refuse(409, "listing", "stale_listing", f"{name}'s stored build is not the one the page shows",
+                  hint="reload the kernel, or post the listing's rows")
+
+
 def load(cfg: _OpConfig, body: dict, op: str):
     """``(Listing, None)`` or ``(None, (http, payload))``."""
     name, err = _req_name(body)
@@ -187,13 +201,8 @@ def load(cfg: _OpConfig, body: dict, op: str):
     # a plain or demangled name reads its one mangled function (entries.resolve_among)
     apath = current_file(getattr(cfg, "data_dir", None), name)
     gen = body.get("generation")
-    if gen is not None:
-        from .artifact_slice import _generation
-        held = _generation(cfg.data_dir, apath, os.stat(apath)) if apath else None
-        if gen != held:
-            return None, refuse(409, "listing", "stale_listing",
-                                f"{name}'s stored build is not the one the page shows",
-                                hint="reload the kernel, or post the listing's rows")
+    if gen is not None and not holds(cfg, apath, gen):
+        return None, _stale(name)
     if apath:
         try:
             names = _artifact_function(apath, function)[3]
@@ -216,7 +225,9 @@ def load(cfg: _OpConfig, body: dict, op: str):
             return None, refusal
         pid = int(pj["stack"][-1]) if pj.get("stack") else 0
     if pid == 0:
-        path = current_file(getattr(cfg, "data_dir", None), name)
+        # a named generation is read from the file it was checked against, as in the serve a build may publish another
+        # meanwhile; without one, the current file, resolved after the patch state chose the base
+        path = apath if gen is not None else current_file(getattr(cfg, "data_dir", None), name)
         if path is None:
             return None, refuse(404, "request", "unknown_artifact",
                                 f"no artifact {name!r} in the data dir",
@@ -226,6 +237,8 @@ def load(cfg: _OpConfig, body: dict, op: str):
         except (OSError, ValueError) as e:
             return None, refuse(500, "artifact", "unreadable_artifact",
                                 f"artifact {name}.json is unreadable: {type(e).__name__}: {e}")
+        if gen is not None and not holds(cfg, path, gen):
+            return None, _stale(name)           # a plain file replaced while it was read
         if schema != ARTIFACT_SCHEMA:
             # versioned JSON fails closed
             return None, refuse(409, "artifact", "unsupported_schema",

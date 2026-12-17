@@ -470,7 +470,7 @@ def resolve_cubin_refs(payload: "dict[str, Any]") -> None:
     A missing blob raises "not found on the task-store volume", the phrase
     KernelScope's stale-staging retry matches. A corrupted blob raises "stale or
     overwritten staging", which the retry must not match: re-staging cannot heal
-    it (docs/KERNELBOX_OPEN_WORK.md)."""
+    it."""
     cubins = payload.get("cubins_b64") if isinstance(payload, dict) else None
     if not isinstance(cubins, list):
         return

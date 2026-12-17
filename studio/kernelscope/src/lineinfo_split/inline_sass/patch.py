@@ -2079,7 +2079,7 @@ def _publish_patch(res: PatchResult, applied: Any, applied_path: str,
                 # nor did one whose nvdisasm was missing, timed out or was cancelled
                 raise _CheckInterrupted(f"the oracle gate could not judge the bytes: {bad}")
             if bad:
-                raise InlineSassError("oracle", f"nvdisasm rejects the patched encoding: {bad}")
+                raise InlineSassError("oracle", f"{se.gate_refusal_words(bad)}: {bad}")
             source = "driver:no-gate-verdict"
         if publish:
             timings["oracle"] = round((time.perf_counter() - t0) * 1e3, 1)

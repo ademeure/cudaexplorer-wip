@@ -1,0 +1,119 @@
+# kbh06_sonic_moe_swiglu: KernelBench-Hard 06_sonic_moe_swiglu as a kbox
+# climb task (a KernelScope launch plan; studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# hidden[T*K, H] bf16 (rows already permuted to expert order),
+# expert_offsets[E+1] i32, W_gate and W_up [E, H, I] bf16
+# -> out[T*K, I] bf16 = silu(x @ Wg[e]) * (x @ Wu[e]) for the rows of expert e.
+# H and I are multiples of 8 (16-byte rows).
+
+grid = "(cdiv(T * K, 64) + E, cdiv(I, 64), 1)"
+block = 128
+outputs = ["out"]
+# upstream's 0.02 absolute is above most outputs (silu(g) * u of two
+# N(0, ~0.1) products: |o| <= ~0.04, median ~1e-3): an all-zero kernel would
+# pass. The absolute term is 1e-5; the relative one is upstream's.
+atol = 1e-5
+rtol = 0.02
+default_shape = "check_t128_h256_i128_e8_k2"
+
+[args]
+hidden = { fill = "randn", n = "T * K * H", seed = 601, std = 0.1 }
+expert_offsets = { fill = "offsets", n = "E + 1", total = "T * K" }
+W_gate = { fill = "randn", n = "E * H * I", seed = 602, std = 0.02 }
+W_up = { fill = "randn", n = "E * H * I", seed = 603, std = 0.02 }
+out = { fill = "zero", n = "T * K * I" }
+T_perm = "T * K"
+H = "H"
+I = "I"
+E = "E"
+
+# check shapes, on every variant: 8 experts of 32 rows; 6 experts with a
+# 64-wide tail tile (I = 200) and 4 routed rows a token; the target's T, K
+# and E (16384 rows over 64 experts) with H = 264, a tail of the 32-wide k
+# step, and I = 128, small enough to compare in full
+[shapes.check_t128_h256_i128_e8_k2]
+T = 128
+H = 256
+I = 128
+E = 8
+K = 2
+
+[shapes.check_t96_h512_i200_e6_k4]
+T = 96
+H = 512
+I = 200
+E = 6
+K = 4
+
+[shapes.check_t4096_h264_i128_e64_k4]
+T = 4096
+H = 264
+I = 128
+E = 64
+K = 4
+
+# KernelBench-Hard's three shapes (shapes.py)
+[shapes.t32768_h4096_i1536_e128_k8]
+target = true
+check = "args"
+T = 32768
+H = 4096
+I = 1536
+E = 128
+K = 8
+note = "sonic-moe's headline: 6.2 GB of inputs"
+
+[shapes.t4096_h2048_i1024_e64_k4]
+target = true
+check = "args"
+T = 4096
+H = 2048
+I = 1024
+E = 64
+K = 4
+
+[shapes.t16384_h2048_i4096_e64_k8]
+target = true
+check = "args"
+T = 16384
+H = 2048
+I = 4096
+E = 64
+K = 8
+note = "wide intermediate"
+
+[task]
+name = "kbh06_sonic_moe_swiglu"
+summary = "KernelBench-Hard 06: MoE up-projection, a grouped bf16 GEMM over experts' row ranges with a fused SwiGLU"
+arch = "sm_120a"
+entry = "kbh06_sonic_moe_swiglu"
+
+[task.check]
+reference = "ref.py:kbh06_sonic_moe_swiglu"
+fixed = ["W_gate", "W_up"]
+# KernelBench-Hard's numeric stress on the hidden states (x1e-2, x8 of its
+# 0.1), its ragged-routing case, and random routing with empty experts,
+# the last two built on the host (ref.py)
+input_variants = [
+  { variant = "randn*0.001", inputs = ["hidden"] },
+  { variant = "randn*0.8", inputs = ["hidden"] },
+  { name = "ragged", build = "ragged" },
+  { name = "skewed", build = "skewed" },
+]
+variant_tol = { "randn*0.001" = { atol = 1e-10, rtol = 0.05 }, "randn*0.8" = { atol = 1e-3, rtol = 0.05 }, ragged = { atol = 1e-4, rtol = 0.05 } }
+
+[task.sol]
+bytes = "T * K * H * 2 + E * H * I * 2 * 2 + T * K * I * 2 + (E + 1) * 4"
+flops = "2 * T * K * H * 2 * I"
+peak_bw = "gddr7"
+peak_flops = "bf16_tc"
+
+[task.timing]
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/hard/problems-rtxpro6000/06_sonic_moe_swiglu"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

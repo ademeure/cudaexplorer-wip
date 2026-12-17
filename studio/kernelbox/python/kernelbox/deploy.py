@@ -369,6 +369,19 @@ ENV_RC = 8
 ADDRESS_RC = 11
 
 
+def _check_sync_calls() -> None:
+    """The deploy's look at the one private Modal method the router's SYNC calls use
+    (_gpu_client.sync_call_starter; the router runs the deploy's Modal client). Without it the
+    router spawns every GPU call, which works, but a reply past 7,600 bytes goes through the task
+    store again, so the deploy says so and goes on."""
+    from kernelbox import _gpu_client
+    if _gpu_client.sync_call_starter() is None:
+        print(f"[deploy] WARNING: modal {modal.__version__} lacks the private "
+              "_Function._call_function_nowait the router's SYNC calls use, so this deploy's "
+              "router spawns every GPU call, and a reply past 7,600 bytes spills to the task "
+              "store (kernelbox._gpu_client.sync_call_starter)", file=sys.stderr, flush=True)
+
+
 def _live_router_url(env: str) -> "str | None":
     """The router's address as Modal serves it in ``env`` now (kernelbox.modal_shared.live_router_url)."""
     return modal_shared.live_router_url(env)
@@ -718,6 +731,7 @@ def main(argv=None) -> int:
         rc = _preflight_modal_bins(env, opts.expect_cuda_edit)
         if rc:
             return rc
+        _check_sync_calls()
         if cmd == "deploy-gpu":
             return _deploy_gpu_only(env)
         return _deploy_both(env, opts, registered)

@@ -1,0 +1,153 @@
+# kbh03_paged_attention: KernelBench-Hard 03_paged_attention as a kbox
+# climb task (a KernelScope launch plan; studio/kernelscope/docs/PLAN_TASKS.md).
+#
+# query[B, H, D] bf16, kv_cache[NB, P, Hkv, 2D] bf16 (K | V on the last
+# dim), block_table[B, pages] i32, seq_lens[B] i32 -> out[B, H, D] bf16
+# out[b, h] = softmax(q k^T / sqrt(D)) v over the first seq_lens[b] tokens
+# of row b's pages, kv head h / (H / Hkv). A holdout: it overlaps
+# decode_attention_gqa, so it tests transfer.
+
+grid = "B * H"
+block = 256
+outputs = ["out"]
+# upstream's 0.02 absolute is above every output here (|o| <= ~0.012 at q, KV
+# ~ N(0, 0.1)): an all-zero kernel would pass. The absolute term sits under
+# the outputs' median (~2e-3), the relative one is upstream's.
+atol = 1e-4
+rtol = 0.02
+default_shape = "check_b3_h8_l100"
+
+[dims]
+P = 16
+# pages per row, and KernelBench-Hard's pool: max(B * pages + 8, 64)
+pages = "cdiv(L, P)"
+NB = "max(B * pages + 8, 64)"
+
+[args]
+query = { fill = "randn", n = "B * H * D", seed = 301, std = 0.1 }
+kv_cache = { fill = "randn", n = "NB * P * Hkv * 2 * D", seed = 302, std = 0.1 }
+# distinct pages drawn from the pool: the table's gather is not contiguous
+block_table = { fill = "perm", n = "B * pages", seed = 303, pool = "NB", group = "B * pages" }
+seq_lens = { fill = "constant", n = "B", value = "L" }
+out = { fill = "zero", n = "B * H * D" }
+batch = "B"
+num_heads = "H"
+num_kv_heads = "Hkv"
+head_dim = "D"
+page_size = "P"
+max_pages = "pages"
+scale = 0.08838834764831845     # 1 / sqrt(128)
+
+# check shapes, on every variant: a 100-token row (a 4-token tail page),
+# head dim 64 with a 5-token tail, GQA 8 over 300 tokens
+[shapes.check_b3_h8_l100]
+B = 3
+H = 8
+Hkv = 2
+D = 128
+L = 100
+
+[shapes.check_b4_d64_l37]
+B = 4
+H = 16
+Hkv = 4
+D = 64
+L = 37
+args = { scale = 0.125 }
+
+[shapes.check_b2_h64_l300]
+B = 2
+H = 64
+Hkv = 8
+D = 128
+L = 300
+
+# KernelBench-Hard's five shapes (shapes.py)
+[shapes.b8_l1024]
+target = true
+check = "args"
+B = 8
+H = 32
+Hkv = 8
+D = 128
+L = 1024
+
+[shapes.b32_l2048]
+target = true
+check = "args"
+B = 32
+H = 32
+Hkv = 8
+D = 128
+L = 2048
+note = "server batched decode"
+
+[shapes.b4_h64_l4096]
+target = true
+check = "args"
+B = 4
+H = 64
+Hkv = 8
+D = 128
+L = 4096
+note = "GQA 64/8"
+
+[shapes.b16_l1535]
+target = true
+check = "args"
+B = 16
+H = 32
+Hkv = 8
+D = 128
+L = 1535
+note = "non-power-of-two length"
+
+[shapes.b8_d64_l2000]
+target = true
+check = "args"
+B = 8
+H = 16
+Hkv = 4
+D = 64
+L = 2000
+note = "head dim 64"
+args = { scale = 0.125 }
+
+[task]
+name = "kbh03_paged_attention"
+summary = "KernelBench-Hard 03: single-query paged attention decode, GQA, bf16 KV pages gathered through a block table"
+arch = "sm_120a"
+entry = "kbh03_paged_attention"
+holdout = true
+
+[task.check]
+reference = "ref.py:kbh03_paged_attention"
+# KernelBench-Hard's numeric stress (q and KV x1e-2, x8 of its 0.1), ragged
+# lengths, and two inputs built on the host (ref.py): `trap`, ragged
+# lengths with every slot a correct kernel never reads set to a finite
+# trap value, and `mask_probe`, KernelBench-Hard's short-sequence case
+# (q = K = 0, V = +1 valid and -1 masked: only an exact mask gives 1)
+input_variants = [
+  { variant = "randn*0.001", inputs = ["query", "kv_cache"] },
+  { variant = "randn*0.8", inputs = ["query", "kv_cache"] },
+  { name = "ragged", args = { seq_lens = { fill = "randint", n = "B", lo = 1, hi = "L", seed = 304 } } },
+  { name = "trap", build = "trap" },
+  { name = "mask_probe", build = "mask_probe" },
+]
+variant_tol = { "randn*0.001" = { atol = 1e-6, rtol = 0.05 }, "randn*0.8" = { atol = 1e-3, rtol = 0.05 } }
+
+[task.sol]
+bytes = "2 * B * L * Hkv * D * 2 + B * H * D * 2 * 2 + B * pages * 4 + B * 4"
+flops = "4 * B * H * L * D"
+peak_bw = "gddr7"
+peak_flops = "bf16_tc"
+
+[task.timing]
+benchtime = 0.2
+
+[task.provenance]
+repo = "https://github.com/Infatoshi/kernelbench.com"
+commit = "a575863d095c90ac8850866c2a4ae82c7ec80118"
+path = "benchmarks/hard/problems-rtxpro6000/03_paged_attention"
+license = "MIT"
+copyright = "Copyright (c) 2026 Elliot Arledge"

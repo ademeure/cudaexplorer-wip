@@ -6,7 +6,7 @@ On a two-L2-side GPU a kernel computes any address's side of buffer ``w`` from t
     page = (addr - (w_base & ~(2 MiB - 1))) >> 21
     side = page_side[page] ^ (__popc(addr & side_hash) & 1)
 
-KernelBox measures both per run on that run's buffers (docs/PAGE_SIDE.md); the serve only maps
+KernelBox measures both per run on that run's buffers (studio/kernelbox/docs/PAGE_SIDE.md); the serve only maps
 the fill onto run_cubin@1 / ncu_profile@1 seed forms (:func:`run_seed`, :func:`ncu_seed`),
 refuses what it can know up front (:func:`spec_refusal`, :func:`arch_refusal`), and verifies
 every result (:func:`check_result`), since an older worker ignores the seed form. A table row

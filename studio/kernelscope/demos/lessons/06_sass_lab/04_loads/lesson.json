@@ -1,0 +1,231 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Six ways to load a float, and the bandwidth each one gets on the L4",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "global loads in a __sass__ block on sm_89: desc[AUTO] and the hidden descriptor",
+    "LDG forms: .E, .64, .128, .CONSTANT, and offsets in the address",
+    "scratch groups (DV, QV) as 64- and 128-bit load destinations",
+    "scoreboards in the SASS dump: what each FADD waits on",
+    "six kernels in one file sharing a CUDA prologue",
+    "plan [sweep] over warps per SM, sweep {bench}",
+    "run {bench, sol} against the DRAM roof"
+  ],
+  "hardware": [
+    "Little's law for memory: bandwidth = bytes in flight / latency",
+    "coalesced warp-contiguous streaming",
+    "the read-only path (.CONSTANT)",
+    "the L4's 300 GB/s DRAM"
+  ],
+  "steps": [
+    {
+      "id": "patch",
+      "what": "six blocks of loads patched and proved on sm_89",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/verification",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "ld32_one_sass",
+      "what": "ld32_one's loop: one load, and the FADD that waits on its scoreboard",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "ld32_one",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sweep_ld32_one",
+      "what": "ld32_one, one 4-byte load in flight, at 4 to 48 warps an SM",
+      "tool": "sweep",
+      "args": {
+        "function": "ld32_one",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "sweep_ld64_one",
+      "what": "ld64_one, one 8-byte load in flight, at 4 to 48 warps an SM",
+      "tool": "sweep",
+      "args": {
+        "function": "ld64_one",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "sweep_ld128_one",
+      "what": "ld128_one, one 16-byte load in flight, at 4 to 48 warps an SM",
+      "tool": "sweep",
+      "args": {
+        "function": "ld128_one",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "sweep_ld128_one_nc",
+      "what": "ld128_one_nc, ld128_one through the read-only path, at 4 to 48 warps an SM",
+      "tool": "sweep",
+      "args": {
+        "function": "ld128_one_nc",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "ld128_two_sass",
+      "what": "ld128_two's loop: two 16-byte loads in flight before the first wait",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "ld128_two",
+        "dump_only": true,
+        "ctrl": {
+          "spans": true
+        }
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "sweep_ld32_four",
+      "what": "ld32_four, four 4-byte loads in flight, at 4 to 48 warps an SM",
+      "tool": "sweep",
+      "args": {
+        "function": "ld32_four",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "sweep_ld128_two",
+      "what": "ld128_two, two 16-byte loads in flight, at 4 to 48 warps an SM",
+      "tool": "sweep",
+      "args": {
+        "function": "ld128_two",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 5
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "roof",
+      "what": "ld128_two at the plan's 16 warps an SM, against the L4's DRAM roof",
+      "tool": "run",
+      "args": {
+        "function": "ld128_two",
+        "bench": true,
+        "sol": {
+          "bytes": 364904448
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/timing/sol"
+        ]
+      }
+    }
+  ]
+}

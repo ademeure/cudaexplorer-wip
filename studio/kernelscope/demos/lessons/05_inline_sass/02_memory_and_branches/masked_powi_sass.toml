@@ -1,0 +1,20 @@
+# Launch plan for masked_powi_sass (masked_powi_cuda and masked_powi_sass take the same
+# inputs, so their outputs compare): 1M elements, x^5 where the mask is 1;
+# where it is 0 the thread ends and y keeps its fill (-1.0), so the readback
+# shows which elements were skipped.
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 0
+rtol = 0
+bench = { benchtime = 0.2 }
+trace = { warp = 0 }
+
+[dims]
+n = 1048576
+
+[args]
+x = { fill = "randn", n = "n" }
+mask = { fill = "randint", n = "n", lo = 0, hi = 1, seed = 7 }
+y = { fill = "const", n = "n", value = -1.0 }
+p = 5
+n = "n"

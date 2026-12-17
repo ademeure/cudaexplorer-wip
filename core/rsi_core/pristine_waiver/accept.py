@@ -285,7 +285,7 @@ def _accept_two_rows(j: int, i: int, edited: Program, pristine: Program, edited_
     # the original's paths are asked again on purpose. With `regs` given (a one-row record) a failed
     # register reading is not cached, nor is a walk that met one (_pair_paths_one), so the second walk
     # retries it and a reading that now succeeds is cached for the checks below: one walk declined
-    # records that 47f013695b accepted when a reading failed and then recovered. Otherwise the second
+    # records that an earlier version accepted when a reading failed and then recovered. Otherwise the second
     # is the first's kept answer
     if all_rows is None or _pair_paths(pristine, j0, i0, regs) is None:
         return _no("a path between the two rows has an indirect transfer or call the control-flow "

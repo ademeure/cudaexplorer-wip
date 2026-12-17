@@ -1,0 +1,38 @@
+{
+ "call": {
+  "args": {
+   "capture_mode": "probe",
+   "function": "swiglu_gemv_early",
+   "gpu_type": "L4",
+   "probe": {
+    "ctas": 1376,
+    "events": 8,
+    "warps_per_cta": 8
+   },
+   "shape": "decode",
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "the request's warps filter {\"probe\":{\"ctas\":1376,\"warps_per_cta\":8}}",
+   "captured": 11008,
+   "pct": 100.0,
+   "total": 11008
+  },
+  "/brief/headline": "probe capture (a perturbed source-level build): 4 mark(s), 44032 events over 11008 warp(s); \"stage_x\" -> \"epilogue\": 140768 cy between the median last-firing arrivals; overhead x1.01 vs the original kernel (whole-kernel time); the SASS-level capture (omit capture_mode) costs less where it fits (sta\u2026",
+  "/brief/overhead": "overhead x1.01 (the original cubin's event time vs this probe build's)",
+  "/ktime/probe/capped_warps": 0,
+  "/ktime/probe/ctas": 1376,
+  "/ktime/probe/events": 8,
+  "/ktime/probe/warps_per_cta": 8,
+  "/run_id": "rn_a49bc9fbb77393961c001020",
+  "/summary/key_metrics/marks_timed": 4
+ },
+ "step": "early_probe",
+ "what": "the probe capture of the early-scales kernel, all 11008 warps"
+}

@@ -68,8 +68,9 @@ def drop_reuse(text: str) -> str:
 
 #: the line apply-project prints for each kernel whose .reuse flags its check cleared (the reported case; kerneltools'
 #: sassedit/reuse_cache.note_line), and one flag it lists
-_CLEARED_LINE = re.compile(r"cleared (\d+) \.reuse flag\(s\) in (.+?) that a later read could hit stale "
-                           r"\(#5908\): (.*)$")
+# (an older release's line also names an issue number before the colon)
+_CLEARED_LINE = re.compile(r"cleared (\d+) \.reuse flag\(s\) in (.+?) that a later read could hit stale"
+                           r"(?: \(#\d+\))?: (.*)$")
 _CLEARED_FLAG = re.compile(r"row (\d+) \S+ slot ([ABCD])(?: \(hand-written\))?")
 
 

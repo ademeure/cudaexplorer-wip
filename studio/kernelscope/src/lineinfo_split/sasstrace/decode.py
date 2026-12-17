@@ -9,7 +9,7 @@ mode): records in flight are named missing instead of refused.
 
 The ring loop and the guard scan run in libtracedec (native/tracedec, through _native.py) unless
 SASSTRACE_NATIVE says otherwise. Their Python twins stay as the legacy path (LEGACY), and they are
-main's code (b350ff15cb) unchanged, so the shadow modes compare the native path with main itself. The native
+the code from before the native path, unchanged, so the shadow modes compare the native path with it. The native
 path words its refusals and notes through the formatters here, in main's words, and both decoders return
 plain lists of Record.
 """

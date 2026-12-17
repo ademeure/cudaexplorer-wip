@@ -222,7 +222,7 @@ def _fewer_warps(cfg: _OpConfig, body: dict, publication: dict) -> Tuple[int, di
 
 
 # The code _ktime_impl answers its own caller, _fewer_warps, with where it picked what a request
-# that left the choice open runs as: nothing was planned, and no reply says it.
+# that left the choice open runs as (D23): nothing was planned, and no reply says it.
 PICKED = "ktime_picked"
 
 
@@ -253,11 +253,39 @@ def _pick(cap: _Capture, named: dict) -> Optional[dict]:
 
 def _picked(cfg: _OpConfig, body: dict, publication: dict, note: dict):
     """The request as :func:`_pick` picked it, the plan preview included -> ``(body, said, code,
-    payload)`` as :func:`_ring_to_direct` returns them. A check answers from one decode, so it
-    makes no count and describes the request as it is."""
+    payload)`` as :func:`_ring_to_direct` returns them. A full check never comes here: it checks
+    the request the pick chose on its own resolution (:func:`_picked_capture`)."""
     if note.get("picked") == "mbarrier":
         return _picked_mbarrier(cfg, body, publication, note)
     return _picked_direct(cfg, body, publication, note)
+
+
+def _picked_request(body: dict, note: dict) -> dict:
+    """The request a pick runs as: the mbarrier waits alone in Detailed's early + recent ring
+    (``modepick.MBARRIER_REQUEST``), or every point as direct capture with the last iteration."""
+    if note.get("picked") == "mbarrier":
+        from ..ktime.driver import modepick
+        asked = dict(modepick.MBARRIER_REQUEST)
+        kinds = asked.pop("kinds")
+        return dict(body, **asked, points=dict(body.get("points") or {}, kinds=kinds))
+    return dict(body, capture_mode="direct", loops="last")
+
+
+def _picked_capture(cfg: _OpConfig, cap: _Capture, named: dict, note: dict,
+                    default_budget: bool, check) -> _Capture:
+    """The capture of the request the pick chose (:func:`_picked_request`), on ``cap``'s own
+    resolution and arguments: its launch, plan, held cubin and signature are the ones the count
+    read. A full check of a request that leaves the mode open checks this, so its blockers are
+    those of the capture the button starts, and it resolves its launch, plan and
+    arguments once: a second resolution would evaluate the plan again, under a new deadline,
+    could lose a one-time answer the first took, or read a cubin rebuilt meanwhile. Limit:
+    points.marks and points.sass_blocks expand again."""
+    picked = _picked_request(named, note)
+    if not default_budget:
+        picked = ktime_request.direct_request(picked)
+    changed = {k: v for k, v in picked.items() if named.get(k) != v}
+    body = dict(cap.target.resolution.body, **changed)
+    return _prepare(cfg, body, ktime_request.capture_options(body), False, check, base=cap)
 
 
 def _picked_mbarrier(cfg: _OpConfig, body: dict, publication: dict, note: dict):
@@ -266,10 +294,7 @@ def _picked_mbarrier(cfg: _OpConfig, body: dict, publication: dict, note: dict):
     on the same waits, and its note says both. A capture that only needs fewer warps keeps the
     pick (:func:`_on_the_warps_that_fit`), and one that ran is the reply, as in :func:`_as_direct`.
     Where the pick refuses before it runs and no fewer warps would do, the request runs as it is."""
-    from ..ktime.driver import modepick
-    asked = dict(modepick.MBARRIER_REQUEST)
-    kinds = asked.pop("kinds")
-    ring = dict(body, **asked, points=dict(body.get("points") or {}, kinds=kinds))
+    ring = _picked_request(body, note)
     code, got = _ktime_impl(cfg, ring, publication, fallback=note)
     ring, said, code, got = _ring_to_direct(cfg, ring, publication, code, got, picked=note)
     if _refused_before_it_ran(got):
@@ -280,7 +305,7 @@ def _picked_mbarrier(cfg: _OpConfig, body: dict, publication: dict, note: dict):
 def _picked_direct(cfg: _OpConfig, body: dict, publication: dict, note: dict):
     """The request for every point as direct capture with the last iteration. Where direct capture
     refuses before it runs, the request runs as Detailed."""
-    direct = dict(body, capture_mode="direct", loops="last")
+    direct = _picked_request(body, note)
     said, code, payload, refused = _as_direct(cfg, direct, publication, note)
     if not refused:
         return direct, said, code, payload
@@ -527,6 +552,9 @@ class _Capture:
     readback_cut: Optional[dict] = None  # the fewer warps it records (_fewer_warps)
     capture_fallback: Optional[dict] = None     # what it runs as that was not asked (_picked)
     budget_raised: bool = False         # no budget named: direct capture's own (direct_request)
+    # the arguments as _arguments read them, before this request's own blockers were added
+    # (_picked_capture builds another capture on them)
+    entry_args: Optional[_Arguments] = None
 
 
 @_pristine.request_scoped
@@ -539,7 +567,8 @@ def _ktime_impl(cfg: _OpConfig, body: dict, publication: dict,
     it says of a request that did not ask for this direct capture. ``default_budget``
     (:func:`_under_the_default`): a direct capture that names no budget keeps the default one.
     ``pick``: where the request leaves the choice open, PICKED is answered in place of a capture
-    that :func:`_pick` would run otherwise."""
+    or plan preview that :func:`_pick` would run otherwise; a full check checks the picked request
+    itself (:func:`_picked_capture`)."""
     t_op = time.monotonic()
     plan_only, check, body = ktime_request.request_mode(body)
     stages.progress("resolving", "launch, args and inputs")
@@ -549,9 +578,18 @@ def _ktime_impl(cfg: _OpConfig, body: dict, publication: dict,
     cap = _prepare(cfg, body, ktime_request.capture_options(body), plan_only, check)
     from ..ktime import preflight as _kpre
     with _kpre.probe_known(_probe_known(cfg, cap)):
+        # a full check makes the capture's count and checks what it picks, on this one resolution;
+        # the fast check answers from one decode in seconds, and names no points
+        t_count = time.monotonic()
+        instead = _pick(cap, named) if pick and check is not True else None
+        # the check's target leaves the count out, which a capture makes too, so its census and
+        # planner keep their share
+        counted = time.monotonic() - t_count
         if check:
-            return _check_reply(cfg, cap, started=t_op, full=check == "full")
-        instead = _pick(cap, named) if pick else None
+            if instead is not None:
+                cap = _picked_capture(cfg, cap, named, instead, default_budget, check)
+            return _check_reply(cfg, cap, started=t_op + counted, full=check == "full",
+                                fallback=instead)
         if instead is not None:
             return 200, {"ok": False, "code": PICKED, "detail": instead}
         run_refusal, count, outputs_cut = _readback_floor(cap, plan_only)
@@ -613,13 +651,24 @@ def _probe_known(cfg: _OpConfig, cap: _Capture) -> Optional[str]:
 
 
 def _prepare(cfg: _OpConfig, body: dict, opts: CaptureOptions, plan_only: bool,
-             check: bool) -> _Capture:
-    """Resolve the request into one capture, refusing in the order the phases run."""
-    target, body = _resolve_target(cfg, body, opts, plan_only, check)
+             check: bool, base: Optional[_Capture] = None) -> _Capture:
+    """Resolve the request into one capture, refusing in the order the phases run. ``base``:
+    a capture already prepared, whose resolution (launch, plan, held cubin) and arguments this
+    request shares, ``body`` being its resolved body (:func:`_picked_capture`). The arguments
+    read neither the mode nor the points, and reading them again would read the cubin's
+    signature again."""
+    if base is None:
+        target, body = _resolve_target(cfg, body, opts, plan_only, check)
+    else:
+        target = base.target
     shape = ktime_request.run_shape(body, opts.capture_mode)
     selection, body = _selection(cfg, target, body)
     timeout_s = ktime_request.dispatch_timeout(body, opts.capture_mode)
-    args = _arguments(cfg, target, body, check)
+    entry_args = _arguments(cfg, target, body, check) if base is None else base.entry_args
+    # this request's own lists: its blockers, and an import's [param_bytes] row, which
+    # _gated_cubin appends to the signature in place (run/entry.py:apply_plan_param_bytes)
+    args = replace(entry_args, args_spec=list(entry_args.args_spec), meta=list(entry_args.meta),
+                   blockers=list(entry_args.blockers))
     cubin = _gated_cubin(cfg, target, args, shape.cooperative)
     # a probe capture recompiles the source and times only its __mark__ stores, never a SASS row's wait
     refusal = (None if opts.capture_mode == "probe" else
@@ -682,7 +731,7 @@ def _prepare(cfg: _OpConfig, body: dict, opts: CaptureOptions, plan_only: bool,
     return _Capture(body=body, opts=opts, shape=shape, timeout_s=timeout_s, target=target,
                     args=args, cubin=cubin, stack_version=stack_version, defines=defines,
                     subject=subject, planning=planning, vouched=_vouch(cfg, target, cubin),
-                    time_bench=time_bench, time_note=time_note)
+                    time_bench=time_bench, time_note=time_note, entry_args=entry_args)
 
 
 def _resolve_target(cfg: _OpConfig, body: dict, opts: CaptureOptions, plan_only: bool,
@@ -992,10 +1041,12 @@ def _gated_inline_chain(patches: dict, top: int, gated: bytes) -> bool:
 
 
 def _check_reply(cfg: _OpConfig, cap: _Capture, *, started: float,
-                 full: bool = False) -> Tuple[int, dict]:
+                 full: bool = False, fallback: Optional[dict] = None) -> Tuple[int, dict]:
     """``ktime {check: true}``: the blockers one decode of the rows shows, CPU only, in seconds
     (the fast check; its ``cut`` names the rest); ``check: "full"`` adds the structural facts,
-    liveness, census and the planner, bounded.
+    liveness, census and the planner, bounded. ``fallback``: the mode the serve picked for a
+    request that left the choice open (:func:`_picked_capture`), which the reply says as a
+    capture's does.
 
     ``ok`` false is the op's refusal shape (code ``ktime_check_blocked``) with every blocker in
     ``blockers``; the check's target counts from the op's start, its evaluation of a stale TOML
@@ -1032,7 +1083,7 @@ def _check_reply(cfg: _OpConfig, cap: _Capture, *, started: float,
                                    started=started, fast=not full)
     stages.phase_end()
     out = {**cap.subject, "ok": bool(result["ok"]), "stage": "ktime-check", **result,
-           "elapsed_ms": _ms(t0)}
+           "elapsed_ms": _ms(t0), **({"capture_fallback": fallback} if fallback else {})}
     if not result["ok"]:
         out["code"] = "ktime_check_blocked"
         out["error"] = result["summary"]
@@ -1292,7 +1343,9 @@ def _plan_preview(cfg: _OpConfig, cap: _Capture, run_refusal) -> Reply:
     if args.pack_note:
         payload["pack_note"] = args.pack_note
     if cap.capture_fallback:
-        payload["capture_fallback"] = cap.capture_fallback
+        # what this plan keeps: the mbarrier pick whose waits the plan could not ring says so
+        from ..ktime.driver import modepick
+        payload["capture_fallback"] = modepick.planned_note(cap.capture_fallback, payload["plan"])
     return 200, payload
 
 
@@ -1655,10 +1708,13 @@ def _stamp_document(cfg: _OpConfig, cap: _Capture, measured: _Measured) -> dict:
     if cap.readback_cut:
         doc["readback_cut"] = cap.readback_cut
     if cap.capture_fallback:
-        # with this capture's own numbers on the hover, which the reply carries too (_persist)
+        # with this capture's own numbers on the hover, which the reply carries too (_persist),
+        # and what its plan kept (modepick.planned_note)
         from ..ktime import driver as _driver, report_counts
-        doc["capture_fallback"] = _driver.fallback_counted(cap.capture_fallback,
-                                                           report_counts.counts_of(doc))
+        from ..ktime.driver import modepick
+        note = modepick.planned_note(cap.capture_fallback,
+                                     getattr(measured.build, "plan_summary", None))
+        doc["capture_fallback"] = _driver.fallback_counted(note, report_counts.counts_of(doc))
     # a producer's line read off the split twin's table is the split copy's: the author's instead
     line_of = _user_lines(cfg, target.name, cap.args.symbol, target.look)
     user_producer_lines(doc, cubin.dispatched, cap.args.symbol, line_of)

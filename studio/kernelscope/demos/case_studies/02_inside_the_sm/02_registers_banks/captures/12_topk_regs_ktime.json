@@ -1,0 +1,47 @@
+{
+ "call": {
+  "args": {
+   "function": "topk_regs",
+   "gpu_type": "L4",
+   "l2_start": "warm",
+   "quick": true,
+   "shape": "l2",
+   "summary_only": true
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-18",
+ "reply": {
+  "/brief": {
+   "caveats": 6,
+   "counts": "11 of 11 points fired; 3 of 3 wait points measured",
+   "coverage": {
+    "by": "every warp",
+    "captured": 2048,
+    "pct": 100.0,
+    "total": 2048
+   },
+   "headline": "wait at FSETP.GT.AND (0x1a0) for LDG.E.CONSTANT (0x160) \u2014 median 251 cy exposed, last firing; 265 cy total from the producer's issue, 13 cy hidden under other work (3 of 3 wait points measured) \u2014 loops \"last\": 95.2% of warp life is in loop iterations this capture did not record (each loop point kep\u2026",
+   "loops_warning": "loops \"last\": 95.2% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\" or \"ring\" every firing",
+   "median_is": "one warp's entry-to-exit lifetime, not the kernel's time; compare the versions' run {bench: true} times",
+   "next": "ktime_report {run_id}: the digest; ktime_query {run_id, sql}: any per-warp question",
+   "overhead": "not measured: quick built no overhead control, so the overhead is modelled, not measured; duration_shard: true builds it (one more full build)",
+   "plan": {
+    "hash8": "81c68161",
+    "name": "main",
+    "shape": "l2"
+   },
+   "run_id": "rn_d24be6a1326088d2f9d0eb9d",
+   "top_waits": [
+    "FSETP.GT.AND P1, PT, R16, R9, PT (0x1a0) <- LDG.E.CONSTANT R16, [R2.64] (line 129 of registers_banks.cu): median 251 cy",
+    "IMAD R2, R2, c[0x0][0x0], R3 (0x380) <- join of 2 producers: S2R at 0x360, 0x370 (line 123 of registers_banks.cu): median 24 cy, 0.1% of the median warp",
+    "IMAD R2, R3, c[0x0][0x0], R2 (0x140) <- join of 2 producers: S2R at 0xd0, 0x100 (line 123 of registers_banks.cu): median 16 cy, 0.0% of the median warp"
+   ],
+   "warp_lifetime_median_cy": 40271
+  }
+ },
+ "step": "topk_regs_ktime",
+ "what": "the Warp Timeline of topk_regs at the l2 shape, warm"
+}

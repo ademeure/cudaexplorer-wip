@@ -1,0 +1,7 @@
+# B, the tanh GELU, by opcode: 4 MUFU.TANH, two 128-bit loads
+# sass_range {"function": "gelu_tanh", "opcodes": true}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 0 -> 61, both included (the UI's #1 -> #62) · 62 insns · 136 stall cy · SB waits 1 global load · 6 other · bank +10 cy on 10 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FMUL 20 · FADD 8 · FFMA 4 · MUFU.TANH 4 · IADD3 3 · S2R 3 · EXIT 2 · IADD3.X 2 · IMAD 2 · LDG.E.128.CONSTANT 2 · MOV 2 · IMAD.WIDE 1 · IMAD.WIDE.U32 1 · ISETP.GE.AND 1 · SHF.L.U32 1 · SHF.L.U64.HI 1 · SHF.R.S32.HI 1 · STG.E.128 1 · ULDC 1 · ULDC.64 1 · USHF.R.S32.HI 1

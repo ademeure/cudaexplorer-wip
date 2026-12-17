@@ -1,0 +1,63 @@
+{
+ "call": {
+  "args": {
+   "function": "swiglu_gemv",
+   "gpu_type": "L4",
+   "points": {
+    "kinds": [
+     "entry",
+     "exit"
+    ],
+    "marks": true
+   },
+   "register_mode": "lower-occupancy",
+   "shape": "decode",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "every warp",
+   "captured": 11008,
+   "pct": 100.0,
+   "total": 11008
+  },
+  "/brief/headline": "mark \"dot\" \u2192 \"epilogue\": 111868.5 cy between the median arrivals over 3 marks (1 not timed) [NVIDIA L4 <board>]",
+  "/brief/overhead": "overhead x1.00 (+564 cy) worst shard 0; exit block 35 rows, 85 cy measured (median, block_end - block_start)",
+  "/brief/warp_lifetime_median_cy": 117405.5,
+  "/run_id": "rn_a21f5d8335b140357f7655fb",
+  "/summary/key_metrics/marks": [
+   {
+    "kind": "mark",
+    "name": "stage_x",
+    "why": "not placed: the statement after it (line 93) emitted no instruction: folded or dead code"
+   },
+   {
+    "kind": "mark",
+    "med": 63,
+    "n": 11008,
+    "name": "dot"
+   },
+   {
+    "kind": "mark",
+    "med": 111907,
+    "n": 11008,
+    "name": "reduce"
+   },
+   {
+    "kind": "mark",
+    "med": 111931.5,
+    "n": 11008,
+    "name": "epilogue"
+   }
+  ],
+  "/summary/key_metrics/marks_timed": 3
+ },
+ "step": "gemv_detailed",
+ "what": "the default capture at decode: every warp of the real kernel stamped at the placed marks, with leave to add registers"
+}

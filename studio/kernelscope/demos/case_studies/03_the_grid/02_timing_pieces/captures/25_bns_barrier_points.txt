@@ -1,0 +1,19 @@
+# the measured waits between the two marks: the barrier's parts
+# ktime_query {"run_id": "rn_b5ebc3b17f1bb0444083a045", "sql": "SELECT p.row, p.kind, p.text, p.n, p.med, p.max FROM points p WHERE p.row >= (SELECT row FROM marks WHERE name = 'grid_sync') AND p.row < (SELECT row FROM marks WHERE name = 'phase2') AND p.med IS NOT NULL ORDER BY p.row"}
+# recorded 2026-10-19 (sm_89 build)
+
+row	kind	text	n	med	max
+98	sb_wait	LDS.64 R10, [R32.X8]	116	0	0
+103	sb_wait	FADD R15, R10, R12	116	20	22
+106	sb_wait	FADD R15, R15, R16	116	0	1
+109	sb_wait	FADD R8, R15, R8	116	2	13
+118	bar	BAR.SYNC 0x0	464	87	135
+119	sb_wait	IADD3 R8, R0, R9, RZ	464	0	0
+120	sb_wait	IADD3 R9, -R10, RZ, RZ	464	0	34
+131	sb_wait	IMAD.IADD R7, R3, 0x1, R8	58	0	0
+134	sb_wait	IADD3 R12, -R9, RZ, RZ	58	1	1
+141	sb_wait	ISETP.EQ.U32.AND P2, PT, R10, R11, PT	58	1	1
+145	sb_wait	LOP3.LUT R12, R12, UR6, RZ, 0xc0, !PT	58	24	24
+147	sb_wait	SHFL.IDX PT, R10, R11, R10, 0x1f	58	241	574
+148	sb_wait	IMAD R7, R7, R12, R10	58	25	25
+151	sb_wait	LOP3.LUT R11, R10, R7, RZ, 0x3c, !PT	58	158.5	191

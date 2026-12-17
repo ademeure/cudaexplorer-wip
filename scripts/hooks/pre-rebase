@@ -1,0 +1,4 @@
+#!/bin/sh
+# pre-rebase: a read-only primary checkout takes no rebase (primary-read-only, installed beside this hook).
+guard="$(dirname "$0")/primary-read-only"
+[ ! -x "$guard" ] || exec "$guard" pre-rebase

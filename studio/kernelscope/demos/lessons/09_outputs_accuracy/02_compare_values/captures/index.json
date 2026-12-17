@@ -1,0 +1,188 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "quantize_i8",
+     "gpu_type": "L4"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "01_trace_a.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "trace_a",
+   "what": "a CUDA trace of version A (the -127 clamp): every sub-expression's value on the 32 lanes of warp 0"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "09_outputs_accuracy/02_compare_values/compare_values.cu": {
+       "$source": [
+        {
+         "new": "fminf(fmaxf(v, -128.f), 127.f);    // all of int8: -128 .. 127",
+         "old": "fminf(fmaxf(v, -127.f), 127.f);    // symmetric: -127 .. 127"
+        }
+       ]
+      }
+     },
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "09-02_compare_values"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "02_edit_b.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "edit_b",
+   "what": "version B: this file posted with the clamp widened to -128 (one edit) and built"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "quantize_i8",
+     "gpu_type": "L4"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_trace_b.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "trace_b",
+   "what": "the same CUDA trace of version B"
+  },
+  {
+   "call": {
+    "args": {
+     "a": "v_b3a4a9dffccc8b1f40da950f",
+     "b": "v_55327efdf81e3b9b3f1a6718"
+    },
+    "tool": "compare"
+   },
+   "device": null,
+   "file": "04_compare.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "compare",
+   "what": "compare {a, b}: the two versions' SASS aligned row by row, each row's values A against B; the changed rows"
+  },
+  {
+   "call": {
+    "args": {
+     "a": "v_b3a4a9dffccc8b1f40da950f",
+     "b": "v_55327efdf81e3b9b3f1a6718",
+     "trace_a": "none",
+     "trace_b": "none"
+    },
+    "tool": "compare"
+   },
+   "device": null,
+   "file": "05_structural.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "structural",
+   "what": "the same compare with no traces (trace_a/trace_b: none): the SASS alignment alone"
+  },
+  {
+   "call": {
+    "args": {
+     "changed_only": false,
+     "comparison": "cmp_548d29613ec3619fb25234da",
+     "limit": 20
+    },
+    "tool": "comparison_get"
+   },
+   "device": null,
+   "file": "06_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "rows",
+   "what": "comparison_get: every aligned row, not only the changed ones (a page of 20)"
+  },
+  {
+   "call": {
+    "args": {
+     "changed_only": false,
+     "comparison": "cmp_548d29613ec3619fb25234da",
+     "format": "json",
+     "limit": 1,
+     "offset": 12
+    },
+    "tool": "comparison_get"
+   },
+   "device": null,
+   "file": "07_row_json.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "row_json",
+   "what": "comparison_get format json: row 12's metric in full, and the comparison's caveats and notes"
+  },
+  {
+   "call": {
+    "args": {
+     "comparison": "cmp_548d29613ec3619fb25234da",
+     "series": true
+    },
+    "tool": "comparison_get"
+   },
+   "device": null,
+   "file": "08_series.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "series",
+   "what": "comparison_get series: every value series of both sides, by source line"
+  },
+  {
+   "call": {
+    "args": {
+     "compare": true,
+     "detail": "standard",
+     "function": "quantize_i8",
+     "gpu_type": "L4",
+     "ref": "v_b3a4a9dffccc8b1f40da950f"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_verdict.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "verdict",
+   "what": "run {compare: true, ref: A}: the verdict over the whole output"
+  },
+  {
+   "call": {
+    "args": {
+     "a": "tr_1e48c3bfa1aefa7346e3",
+     "b": "tr_62d1c1f584dd66ded62a",
+     "store": false,
+     "threads": 4
+    },
+    "tool": "trace_diff"
+   },
+   "device": null,
+   "file": "10_trace_diff.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "trace_diff",
+   "what": "trace_diff of the two traces: per thread, per sub-expression"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "09-02_compare_values",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

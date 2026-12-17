@@ -136,7 +136,7 @@ def choose_kit(texts: Sequence[str], *, arch: str, regcount: int,
             "sasstrace_regcount",
             f"the kernel declares {regcount} registers (ceiling R{top}); the {profile} profile "
             f"needs {len(_fresh(r_lane, r_tmp, r_quad, r_addr))} fresh registers up to R{highest}, "
-            f"a declaration of {declared} > {regcount_mod.REG_MAX}. Fix: {regcount_fix(profile)}",
+            f"a declaration of {declared} > {regcount_mod.REG_MAX}. Fix: {regcount_fix()}",
             detail={"profile": profile, "base": regcount, "declared": declared})
     fresh = _fresh(r_lane, r_tmp, r_quad, r_addr)
     if syscalls and fresh and min(fresh) < SYSCALL_KEPT_R_FROM:
@@ -304,17 +304,18 @@ def warp_limits(base: int, declared: int, arch: str) -> Dict[str, int]:
             "after": regcount_mod.register_warp_limit(declared, arch)}
 
 
-def regcount_fix(profile: str) -> str:
-    """The way out of a kit whose registers do not fit, for ``profile``."""
-    if profile == PROFILE_VECTOR:
-        return ("profile 'ustgr' where the ISA has USTGR (4 fresh registers "
-                "instead of 7, slower stores), profile 'dead' on sm_100a, sm_103a or sm_120a (no fresh "
-                "register, but a row short of dead registers is not traced), or a kernel with "
-                "fewer live registers")
-    if profile == PROFILE_USTGR:
-        return ("profile 'dead' on sm_100a, sm_103a or sm_120a (no fresh register, but a row short of "
-                "dead registers is not traced), or a kernel with fewer live registers")
-    return "a kernel with fewer live registers"
+#: what each profile a register refusal may offer costs, in the refusal's words
+_WAY_WORDS = {PROFILE_USTGR: "profile 'ustgr' (4 fresh registers, slower stores)",
+              PROFILE_DEAD: "profile 'dead' (no fresh register, but a row short of dead registers is not traced)"}
+
+
+def regcount_fix(ways: Sequence[str] = ()) -> str:
+    """The way out of a kit whose registers do not fit: each profile in ``ways``, which the caller found
+    builds this launch, then a kernel with fewer live registers, which always does. A profile is never
+    offered unchecked: the arch may lack it, its own registers may not fit either, or, for a kernel that
+    took the held kit, it needs more uniform registers than the kernel leaves."""
+    words = [_WAY_WORDS[p] for p in ways] + ["a kernel with fewer live registers"]
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + ", or " + words[-1]
 
 
 def _threads(block) -> int:

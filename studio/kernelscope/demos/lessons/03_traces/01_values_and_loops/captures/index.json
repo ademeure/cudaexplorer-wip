@@ -1,0 +1,317 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "gpu_type": "L4",
+     "id": "lessons",
+     "target": "03-01_values_and_loops"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "01_softplus_build.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softplus_build",
+   "what": "the build splits the file into one operation per statement and proves the machine code identical"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "softplus",
+     "gpu_type": "L4",
+     "warp": 0
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "02_softplus_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "softplus_trace",
+   "what": "the CUDA trace of softplus, warp 0, stored under a trace id"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_2d7d463096aecba8beb4"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "03_softplus_matrix.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softplus_matrix",
+   "what": "the whole warp as a matrix, one row per firing of a part and one column per lane"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_2d7d463096aecba8beb4",
+     "lanes": "8-15",
+     "lines": "52-55"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "04_softplus_lanes_lines.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softplus_lanes_lines",
+   "what": "lanes 8 to 15 and the lines from the test to the store"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_2d7d463096aecba8beb4",
+     "lanes": "0-7",
+     "parts": "16-18"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "05_softplus_parts.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softplus_parts",
+   "what": "parts 16 to 18 (expf, log1pf and the division) on lanes 0 to 7"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "softplus",
+     "rows": false,
+     "top": 14
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "06_softplus_provenance.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softplus_provenance",
+   "what": "the kernel's SASS grouped by part, with the same part ids as the trace"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "json",
+     "id": "tr_2d7d463096aecba8beb4",
+     "lanes": "9-11",
+     "lines": "52-53"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "07_softplus_json.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softplus_json",
+   "what": "the test and the softplus line as JSON objects, for lanes 9 to 11"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "threads",
+     "id": "tr_2d7d463096aecba8beb4",
+     "lanes": "9,10"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "08_softplus_threads.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softplus_threads",
+   "what": "lane 9 (linear) and lane 10 (softplus), each lane's records in its own order"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_2d7d463096aecba8beb4",
+     "lanes": "8-15",
+     "limit": 3,
+     "offset": 8
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "09_softplus_page.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softplus_page",
+   "what": "a page of 3 instances from offset 8, and where the next page starts"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "softplus",
+     "limit": 3
+    },
+    "tool": "trace_list"
+   },
+   "device": null,
+   "file": "10_softplus_list.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softplus_list",
+   "what": "the stored traces of softplus, newest first"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_lse",
+     "gpu_type": "L4",
+     "warp": 0
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_loop_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "loop_trace",
+   "what": "the CUDA trace of row_lse, warp 0 (row 0), with every iteration of every part"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_9aaa210da296dd44f718",
+     "iter": "0,1,30",
+     "lanes": "0-3",
+     "lines": "222-223,225"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "12_loop_iterations.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "loop_iterations",
+   "what": "the loop body in iterations 0, 1 and 30, on lanes 0 to 3"
+  },
+  {
+   "call": {
+    "args": {
+     "device_iter_cap": 4,
+     "function": "row_lse",
+     "gpu_type": "L4",
+     "warp": 0
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "13_loop_capped.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "loop_capped",
+   "what": "device_iter_cap 4 keeps each part's first 4 firings per warp and counts the rest"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_434b21b2eae21a6446d9",
+     "lanes": "0-3",
+     "lines": "222,232"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "14_loop_capped_get.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "loop_capped_get",
+   "what": "the capped trace says what it dropped, and the merge loop is cut at 4 too"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_lse",
+     "kind": "trace",
+     "limit": 2
+    },
+    "tool": "trace_list"
+   },
+   "device": null,
+   "file": "15_loop_list.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "loop_list",
+   "what": "trace_list flags the capped trace device_cap"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_lse",
+     "gpu_type": "L4",
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_block_last.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "block_last",
+   "what": "the block trace with iters 1 keeps each thread's last firing of every point, on both sides"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_lse",
+     "gpu_type": "L4",
+     "iters": 31,
+     "scope": "block"
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_block_all.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "block_all",
+   "what": "the block trace with iters 31 keeps every firing and finds the first difference and its iteration"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_4f37f44d2b2c9b59f9dd",
+     "iter": "0-1",
+     "lanes": "5-8"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "18_block_sass_side.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "block_sass_side",
+   "what": "the first side (the __expf body) on lanes 5 to 8, iterations 0 and 1"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "row_lse",
+     "iter": "0-1",
+     "lanes": "5-8",
+     "side": "ref"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "19_block_ref_side.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "block_ref_side",
+   "what": "the else side (expf) on the same lanes and iterations"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "03-01_values_and_loops",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

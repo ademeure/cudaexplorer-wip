@@ -50,20 +50,26 @@
       title: `It builds and can be edited here, but this build runs only on ${what}, and none is offered here.` };
   }
   let last = null;
-  // the files elsewhere() marks, as the menus were last drawn: when rows were adopted, or the catalog last changed them
-  let awayDrawn = "";
-  const awayFiles = () => [...rows.values()].filter((r) => elsewhere(r)).map((r) => r.file).join("\n");
+  // the files elsewhere() marks and the badge each shows ("B200 only", or "edited" over it, with its hover), as the
+  // menus were last drawn: when rows were first adopted, or marks last changed
+  let awayDrawn = null;
+  const awayMarks = () => [...rows.values()].filter((r) => elsewhere(r)).map((r) => {
+    const b = badge(r.file);
+    return [r.file, b?.text, b?.title].join(" ");
+  }).join("\n");
   function adopt(subjects) {
     if (!dirtyWired && window.LiveEdit?.onDirty) {
       dirtyWired = true;
       LiveEdit.onDirty(() => { paint(); refreshPicker(); });
       document.addEventListener("kscope:compile-state", () => paint());
       // The GPU catalog says which GPUs this server offers (elsewhere), and it can land after the menus are drawn. When
-      // the kernels it marks change, the kernel menus are drawn again: the native select from a new index read, and an
-      // open picker once a row menu or category form in it has closed (a repaint closed the form and lost its typing).
+      // the kernels it marks change, the kernel menus are drawn again from the list the page holds (app_nav.js): the
+      // native select once it loses focus, and an open picker once a row menu or category form in it has closed (a
+      // repaint closed the form and lost its typing).
       window.Boundary?.onCatalog?.(() => {
         paint();
-        const away = awayFiles();
+        if (awayDrawn === null) return;              // a held catalog calls back at once, before any rows: adopt draws
+        const away = awayMarks();
         if (away === awayDrawn) return;
         awayDrawn = away;
         document.dispatchEvent(new CustomEvent("kscope:gpu-marks"));   // app_nav.js draws the menus again
@@ -95,7 +101,12 @@
         r.scope = p.id;
       rows.set(file, judged(Object.assign({ scope: p.id, file }, t)));
     }
-    awayDrawn = awayFiles();
+    // a read of the rows alone draws no menu, so marks it changes are drawn again as a catalog change's are, once the
+    // read's own adoption (archive, tags, tutorials: app_nav.js adoptSubjects) has finished
+    const away = awayMarks();
+    if (awayDrawn !== null && away !== awayDrawn)
+      setTimeout(() => document.dispatchEvent(new CustomEvent("kscope:gpu-marks")));
+    awayDrawn = away;
     paint();
   }
   // The stale items that a rebuild would help, in one scope or in all of them.

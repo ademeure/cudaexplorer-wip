@@ -1,0 +1,6 @@
+# question 4: how much of each warp's life is the loop (loop entry to the shuffle after it)
+# ktime_query {"run_id": "rn_3813621fa2ba8cc61e0bd6f0", "sql": "WITH a AS (SELECT warp, c1 FROM stamps WHERE home = 1 AND point = (SELECT id FROM points WHERE pc = '0xe0')), b AS (SELECT warp, c1 FROM stamps WHERE home = 1 AND point = (SELECT id FROM points WHERE pc = '0x200')) SELECT count(*) AS warps, min(b.c1 - a.c1) AS loop_min, median(b.c1 - a.c1) AS loop_med, max(b.c1 - a.c1) AS loop_max, median(w.cy) AS life_med, round(median((b.c1 - a.c1) * 1.0 / w.cy), 3) AS loop_share FROM a JOIN b USING (warp) JOIN warps w USING (warp)"}
+# recorded 2026-10-16 (sm_89 build)
+
+warps	loop_min	loop_med	loop_max	life_med	loop_share
+4096	771	58730	139758	60847	0.966

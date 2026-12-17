@@ -1,0 +1,60 @@
+{
+ "call": {
+  "args": {
+   "compare": true,
+   "detail": "standard",
+   "function": "quantize_i8",
+   "gpu_type": "L4",
+   "ref": "v_b3a4a9dffccc8b1f40da950f"
+  },
+  "tool": "run"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/output_head": {
+   "q": [
+    -22,
+    -67,
+    -40,
+    -128,
+    32,
+    -16,
+    69,
+    -21
+   ]
+  },
+  "/outcome": {
+   "differ": 1,
+   "n": 1,
+   "sampled": 0,
+   "state": "fail",
+   "worst": {
+    "abs": 1.0,
+    "name": "q"
+   }
+  },
+  "/verdict/evaluated/q": {
+   "checks": [
+    {
+     "key": "within_tol",
+     "observed": false,
+     "pass": false,
+     "source": "compare[]",
+     "threshold": true
+    }
+   ],
+   "identical": false,
+   "pass": false,
+   "read_back": 65536,
+   "role": "output",
+   "within_tol": false
+  },
+  "/verdict/reasons": [
+   "q: 3581 element(s) beyond the tolerance (atol 0, rtol 0; max_abs_diff 1 over 65536 sampled elements)"
+  ]
+ },
+ "step": "verdict",
+ "what": "run {compare: true, ref: A}: the verdict over the whole output"
+}

@@ -1,0 +1,37 @@
+{
+ "call": {
+  "args": {
+   "files": {
+    "04_async_and_clusters/01_bulk_copies/bulk_copies.cu": {
+     "$source": [
+      {
+       "new": "    const int x0 = blockIdx.x * TW - 1, y0 = blockIdx.y * TH - 1;\n    if (tx == 0 && ty == 0) {",
+       "old": "    const int x0 = blockIdx.x * TW - 4, y0 = blockIdx.y * TH - 1;\n    if (tx == 0 && ty == 0) {"
+      }
+     ]
+    }
+   },
+   "gpu_type": "RTX-PRO-6000",
+   "id": "case_studies",
+   "nvcc_flags": [
+    "--no-fast-math"
+   ],
+   "target": "04-01_bulk_copies"
+  },
+  "tool": "project_build"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-19",
+ "reply": {
+  "/ok": true,
+  "/write_back": {
+   "skipped": [],
+   "wrote": [
+    "04_async_and_clusters/01_bulk_copies/bulk_copies.cu"
+   ]
+  }
+ },
+ "step": "halo_x1_build",
+ "what": "this file with halo_tma's box starting at x - 1 instead of x - 4, built as a new version of the target"
+}

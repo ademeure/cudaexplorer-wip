@@ -39,7 +39,8 @@ from .modal_shared import (
     package_has_harness,
     switch_value,
     sweep_schedule_on,
-    add_cuda_toolkit,
+    CUDA_BASE,
+    finish_cuda_base,
     _add_cuda_toolkit_slim,
     _link_nvrtc_from_wheel,
     _add_kernelbox_gpu_runtime,
@@ -73,7 +74,7 @@ DEFAULT_GPU = normalize_gpu_label(
 DEFAULT_GPU_TIMEOUT = _env_int_mod(
     "KBOX_MODAL_GPU_TIMEOUT", 300, min_val=1, max_val=24 * 3600)
 # A trusted pool's idle window by default: one client's back-to-back requests find the container
-# still up. 5 s since the ruling of 2026-10-22 (10 s from 10-21; the replay of live's GPU ops
+# still up. 5 s (10 s before; the replay of live's GPU ops
 # kept 44% of them warm at 5 s against 45% at 10 s, because live's gaps are mostly under 1.5 s or
 # over 40 s; never 30 s by default). Longer is asked for: gpu_warm set or keep_warm_s.
 TRUSTED_GPU_SCALEDOWN = _env_int_mod(
@@ -104,16 +105,8 @@ _CUBIN_TTL_DAYS = _env_int_mod(
 
 
 
-_CUDA_BASE_IMAGE_DEFAULT = "nvidia/cuda:13.3.0-devel-ubuntu24.04"
-_CUDA_BASE_IMAGE = _os.environ.get("KBOX_CUDA_BASE_IMAGE", _CUDA_BASE_IMAGE_DEFAULT)
-
 # Each image is _modal_prebuilt.image(label, build): built, or pulled by digest.
-_CUDA_PULL_BLOCKERS = (
-    _CUDA_BASE_IMAGE != _CUDA_BASE_IMAGE_DEFAULT
-    and f"KBOX_CUDA_BASE_IMAGE={_CUDA_BASE_IMAGE} (the release builds on "
-        f"{_CUDA_BASE_IMAGE_DEFAULT})",
-    *_modal_prebuilt.set_knobs("KBOX_SASS_ASSEMBLER_DIR"),
-)
+_CUDA_PULL_BLOCKERS = _modal_prebuilt.set_knobs("KBOX_SASS_ASSEMBLER_DIR")
 
 
 def _sweep_schedule():
@@ -140,7 +133,7 @@ def _gpu_base():
     if _GPU_SLIM:
         return (modal.Image.from_registry(SLIM_BASE_REGISTRY)
                 .apt_install("build-essential"))
-    return (modal.Image.from_registry(_CUDA_BASE_IMAGE, add_python="3.12")
+    return (modal.Image.from_registry(CUDA_BASE, add_python="3.12")
             .apt_install("gcc", "make"))
 
 
@@ -183,7 +176,7 @@ _GPU_DEPS_STUBBED = (
 # keeps bumps off the torch layer.
 def _gpu_toolchain(deps):
     if not _GPU_SLIM:
-        return _pin_cuda_python_nvrtc(add_cuda_toolkit(deps))
+        return _pin_cuda_python_nvrtc(finish_cuda_base(deps))
     if package() == "fast":
         image = _link_nvrtc_from_wheel(_pin_cuda_python_nvrtc(
             _add_cuda_toolkit_slim(deps, gpu=True, trim=True)))
@@ -258,10 +251,7 @@ def _cpu_nvrtc_base():
             _add_cuda_toolkit_slim(modal.Image.from_registry(SLIM_BASE_REGISTRY))
             .pip_install("cuda-python", "numpy"))
     return _pin_cuda_python_nvrtc(
-        add_cuda_toolkit(
-            modal.Image.from_registry(
-                _CUDA_BASE_IMAGE,
-                add_python="3.12"))
+        finish_cuda_base(modal.Image.from_registry(CUDA_BASE, add_python="3.12"))
         .pip_install("cuda-python", "numpy"))
 
 
@@ -322,8 +312,9 @@ def _one_off_enter(self) -> None:
 def _single_use_call(self, kind: str, evaluate) -> list:
     """One call of a single-use class: ``evaluate()`` gives the results and the task-store
     reload's stamps (or None). The first result alone carries the function epochs, the reload
-    and mark_call's block, because a hardened container returns at most SPILL_BUDGET_BYTES
-    inline (kernelbox.result_spill) and a copy per item would push a batch onto the volume
+    and mark_call's block, because a hardened container returns at most its call's inline
+    budget (kernelbox.result_spill; SPILL_BUDGET_BYTES for a spawned call) and a copy per item
+    would push a batch onto the volume
     sooner. The block leaves out the host's driver version, a host detail that the timeline does
     not need and this class's less trusted callers should not see. The caller spills after
     this, so a spilled result keeps the stamps."""
@@ -369,8 +360,11 @@ class OneOffGpuEvaluator:
         _one_off_enter(self)
 
     # start_by and spawned_at: _gpu_cancel.refusal, the first line of every GPU method.
+    # reply_budget: the inline bytes the router's call allows its reply, sent with a SYNC call
+    # (kernelbox.result_spill, _gpu_client._start_call); a spawned call has none.
     @modal.method()
-    def run_batch(self, payloads_json: list, start_by=None, spawned_at=None) -> list:
+    def run_batch(self, payloads_json: list, start_by=None, spawned_at=None,
+                  reply_budget=None) -> list:
         refused = _gpu_cancel.refusal(payloads_json, start_by, spawned_at, read_mark=False)
         if refused is not None:
             return refused
@@ -382,10 +376,12 @@ class OneOffGpuEvaluator:
             reload = _maybe_reload_task_store(payloads_json)
             return evaluate_run_payloads_json(payloads_json), reload
         with scope():   # the spill never evicts the batch's own head returns
-            return spill_results(_single_use_call(self, "run_batch", evaluate))
+            return spill_results(_single_use_call(self, "run_batch", evaluate),
+                                 budget=reply_budget)
 
     @modal.method()
-    def profile_batch(self, payloads_json: list, start_by=None, spawned_at=None) -> list:
+    def profile_batch(self, payloads_json: list, start_by=None, spawned_at=None,
+                      reply_budget=None) -> list:
         """ncu_profile@1 payloads; an NCU-capable workspace grants counters without sudo."""
         refused = _gpu_cancel.refusal(payloads_json, start_by, spawned_at, read_mark=False)
         if refused is not None:
@@ -395,7 +391,8 @@ class OneOffGpuEvaluator:
         def evaluate():
             from kernelbox.ncu_run import evaluate_ncu_payloads_json
             return evaluate_ncu_payloads_json(payloads_json), None
-        return spill_results(_single_use_call(self, "profile_batch", evaluate))
+        return spill_results(_single_use_call(self, "profile_batch", evaluate),
+                             budget=reply_budget)
 
 
 if package_has_harness():
@@ -417,7 +414,7 @@ if package_has_harness():
 
         @modal.method()
         def run_batch(self, payloads_json: list, spill_volume=None, start_by=None,
-                      spawned_at=None) -> list:
+                      spawned_at=None, reply_budget=None) -> list:
             refused = _gpu_cancel.refusal(payloads_json, start_by, spawned_at, read_mark=False)
             if refused is not None:
                 return refused
@@ -435,7 +432,7 @@ if package_has_harness():
                 results = run_harness_batch_isolated(
                     payloads_json, timeout_s=budget,
                     ext_cache_root=_HARNESS_SPILL_ROOT)
-                out = spill_results(results, root=_HARNESS_SPILL_ROOT)
+                out = spill_results(results, root=_HARNESS_SPILL_ROOT, budget=reply_budget)
                 from kernelbox.harness_ext_cache import asked_for, wrote_entries
                 if spill_volume is not None and asked_for(payloads_json) \
                         and wrote_entries(_HARNESS_SPILL_ROOT):
@@ -661,8 +658,9 @@ class TrustedGpu:
     """Warm JSON-only evaluator, never posted Python; keep-warm is explicit and bounded. One
     container runs several callers' cubins in turn, so it reaches no network. It keeps Modal's API,
     which its pool's Dicts, its volume reloads and commits and its stop request use, but its
-    network block stops the blob upload of a large return, so a reply past 8 KiB spills to the
-    task store (docs/HARNESS_SECURITY.md, "The warm trusted class")."""
+    network block stops the blob upload of a large return, so a reply past its call's inline
+    budget (``reply_budget``, kernelbox.result_spill) spills to the task store
+    (docs/HARNESS_SECURITY.md, "The warm trusted class")."""
 
     if GPU_MEMORY_SNAPSHOT:
         @modal.enter(snap=True)
@@ -718,7 +716,7 @@ class TrustedGpu:
     # together, however many there are (_gpu_cancel.one_per_item), and the router reads a retired
     # container's refusal before it resolves anything (_gpu_cancel.retired_refusal).
     @modal.method()
-    def run_batch(self, payloads_json: list, start_by=None, spawned_at=None, *,
+    def run_batch(self, payloads_json: list, start_by=None, spawned_at=None, reply_budget=None, *,
                   accept_zlib=False) -> list | dict:
         with self._idle_stop.input(spawned_at) as call:   # a boot input (an empty batch) too
             refused = _trusted_refusal(self, payloads_json, start_by, spawned_at)
@@ -732,7 +730,7 @@ class TrustedGpu:
             with scope(), _committer().reply_follows():
                 out = _trusted_run_batch_impl(
                     payloads_json, container=mark_call(self, "run_batch", boot=not payloads_json))
-                return _spill_reply(out, accept_zlib=accept_zlib)
+                return _spill_reply(out, budget=reply_budget, accept_zlib=accept_zlib)
 
     # Only a caller the MCP boundary trusts profiles here (_gpu_client.
     # trusted_profile_batch_on_modal_gpu); the guard cleans up after each batch and retires a
@@ -742,8 +740,8 @@ class TrustedGpu:
     # vouches"). No TypeError leaves its body, because the router reads Modal's binding failure, a
     # TypeError, as an older build (_gpu_client._older_build_error).
     @modal.method()
-    def profile_batch(self, payloads_json: list, start_by=None, spawned_at=None, *,
-                      warm_guard: int) -> list:
+    def profile_batch(self, payloads_json: list, start_by=None, spawned_at=None,
+                      reply_budget=None, *, warm_guard: int) -> list:
         try:
             with self._idle_stop.input(spawned_at) as call:
                 refused = (_warm_profile_guard.refuse_version(payloads_json, warm_guard)
@@ -757,7 +755,7 @@ class TrustedGpu:
                     lambda: _trusted_profile_batch_impl(payloads_json, container=container),
                     retire=self._retirement.retire, pool=self._worker_pool)
                 # spilled as run_batch's reply is, after the guard stamped its verdict on each result
-                return _spill_reply(out)
+                return _spill_reply(out, budget=reply_budget)
         except TypeError as exc:
             raise RuntimeError(f"the warm profile failed: TypeError: {exc}") from exc
 
@@ -774,7 +772,7 @@ def _trusted_refusal(gpu, payloads_json: list, start_by, spawned_at) -> "list | 
 
 
 # Keep-warm changes the autoscaler pool; windows are recorded until a redeploy. A client may ask
-# for 0..GPU_WARM_MAX_S seconds (ruling, 2026-10-22: 10 min at most, and no 30 s floor), and anything
+# for 0..GPU_WARM_MAX_S seconds (10 min at most, and no 30 s floor), and anything
 # else is refused by name, never clamped.
 GPU_WARM_STATE_DICT = "kbox-gpu-warm"
 # The window bounds a request may ask for, its refusal and its check live in _gpu_warm, which a

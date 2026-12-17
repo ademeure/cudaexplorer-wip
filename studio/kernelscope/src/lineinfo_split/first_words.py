@@ -1,10 +1,11 @@
 """The words of KernelScope's first messages to a person, which its owner edits in one file, webui/first_words.md.
 
 The file holds one section per message, each under a line ``# <heading>`` whose heading is one of MESSAGES. The
-Welcome's section is the Welcome dialog's own format (docs/WELCOME.md), which webui/welcome.js reads whole. Every other
-section is a few ``key: value`` lines, a line ``---``, then its text: paragraphs, **bold**, `code` and [a link](url),
-and for the sign-in dialog one ``:::name`` block per kind of preview. Lines before the first section are the file's own
-notes and show nowhere. docs/FIRST_WORDS.md says where each message shows.
+Welcome's section is the Welcome dialog's own format (docs/WELCOME.md), which webui/welcome.js reads whole, and so is
+the Public introduction's, the Welcome of www.cudaexplorer.com, which a button in the Welcome shows in its place.
+Every other section is a few ``key: value`` lines, a line ``---``, then its text: paragraphs, **bold**, `code` and
+[a link](url), and for the sign-in dialog one ``:::name`` block per kind of preview. Lines before the first section
+are the file's own notes and show nowhere. docs/FIRST_WORDS.md says where each message shows.
 
 Two readers share this module. The serve puts the About's and the sign-in dialog's words in every index.html it
 serves, as JSON (shell_tag, read by webui/first_words.js), so they cost the page no request and a visitor preview's
@@ -29,11 +30,17 @@ PATH = Path(__file__).resolve().parents[2] / "webui" / NAME
 #: each message: its heading in the file -> (its name in code, the keys its head must give, the blocks its text holds)
 MESSAGES = {
     "Welcome": ("welcome", (), ()),
+    "Public introduction": ("public-introduction", (), ()),
     "About": ("about", ("title",), ()),
     "Login page": ("login", ("title",), ()),
     "Sign in to do this": ("sign-in", ("title", "refused", "refused-invite", "stopped", "stopped-invite"),
                            ("preview", "compile-only")),
 }
+#: the messages in the Welcome's own format, which welcome.js reads whole
+WELCOMES = ("Welcome", "Public introduction")
+#: a message a file may leave out: an operator's copy from before it was added still reads, and its Welcome has no
+#: button to the public introduction
+OPTIONAL = ("Public introduction",)
 _HEADING = re.compile(r"# (%s)[ \t]*" % "|".join(re.escape(h) for h in MESSAGES))
 _KEY = re.compile(r"([a-z][a-z-]*)[ \t]*:[ \t]*(.*)")
 _BLOCK = re.compile(r":::[ \t]*([a-z][a-z-]*)[ \t]*")
@@ -55,7 +62,7 @@ def split(text: str) -> dict:
             sections[name] = []
         elif name is not None:
             sections[name].append(line)
-    missing = [h for h in MESSAGES if h not in sections]
+    missing = [h for h in MESSAGES if h not in sections and h not in OPTIONAL]
     if missing:
         raise FirstWordsError("the file has no " + " and no ".join(f"'# {h}' line" for h in missing))
     return {h: "\n".join(lines).strip("\n") + "\n" for h, lines in sections.items()}
@@ -135,10 +142,10 @@ def _message(heading: str, text: str) -> dict:
 
 
 def parse(text: str) -> dict:
-    """Every message of the file's ``text``, by its name in code: the Welcome as ``{"text": its section}``, each other
-    as _message reads it. FirstWordsError when one is missing or does not read."""
+    """Every message of the file's ``text``, by its name in code: each of WELCOMES as ``{"text": its section}``, each
+    other as _message reads it. FirstWordsError when one is missing or does not read."""
     sections = split(text)
-    return {MESSAGES[h][0]: {"text": t} if h == "Welcome" else _message(h, t) for h, t in sections.items()}
+    return {MESSAGES[h][0]: {"text": t} if h in WELCOMES else _message(h, t) for h, t in sections.items()}
 
 
 _MEMO: dict = {}

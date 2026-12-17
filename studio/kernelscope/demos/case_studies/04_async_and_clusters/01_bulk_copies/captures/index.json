@@ -1,0 +1,544 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "gpu_type": "RTX-PRO-6000",
+     "id": "case_studies",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "04-01_bulk_copies"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "01_kv_build.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "kv_build",
+   "what": "the target's build: each kernel's registers and shared memory"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "kv_scores_ldg",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "02_kv_ldg_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "kv_ldg_sass",
+   "what": "the plain gather by opcode: one LDG.E.128 for the keys, inside a loop that is not unrolled"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "kv_scores_ldg",
+     "gpu_type": "RTX-PRO-6000",
+     "quick": true,
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "03_kv_ldg_ktime.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "kv_ldg_ktime",
+   "what": "the plain gather's Warp Timeline at check: a wait per key"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "kv_scores_bulk",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "04_kv_bulk_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "kv_bulk_sass",
+   "what": "the bulk gather by opcode: one UBLKCP, one expect_tx, one mbarrier wait, inside an ELECT loop"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "kv_scores_ldg"
+     },
+     "b": {
+      "function": "kv_scores_bulk"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 32
+     },
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "05_kv_check_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "kv_check_pair",
+   "what": "the bulk gather against the plain one at check (64 CTAs), in one dispatch on one board, 32 chained launches a sample, the bulk scores held to the plain ones"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "kv_scores_bulk",
+     "gpu_type": "RTX-PRO-6000",
+     "quick": true,
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "06_kv_bulk_ktime.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "kv_bulk_ktime",
+   "what": "the bulk gather's Warp Timeline at check: one mbarrier wait"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "kv_scores_ldg",
+      "shape": "wide"
+     },
+     "b": {
+      "function": "kv_scores_bulk",
+      "shape": "wide"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 32
+     },
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "07_kv_wide_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "kv_wide_pair",
+   "what": "the same pair at wide (512 CTAs), 32 chained launches a sample"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "kv_scores_ldg",
+     "gpu_type": "RTX-PRO-6000",
+     "shape": "big",
+     "sol": {
+      "bytes": 270532608,
+      "gbps": 1541
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "08_kv_ldg_big.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "kv_ldg_big",
+   "what": "the plain gather at big (8192 CTAs, 256 MB of keys), timed with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "kv_scores_bulk",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_ebd3c638fac519962cce7b81",
+     "shape": "big",
+     "sol": {
+      "bytes": 270532608,
+      "gbps": 1541
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "09_kv_bulk_big.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "kv_bulk_big",
+   "what": "the bulk gather at big, held to the plain one, timed with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "kv_scores_ldg",
+      "shape": "big"
+     },
+     "b": {
+      "function": "kv_scores_bulk",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "10_kv_big_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "kv_big_pair",
+   "what": "the same pair at big (8192 CTAs, 256 MB of keys), one launch a sample from a clean L2"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "kv_scores_ldg_unrolled",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "11_unrolled_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "unrolled_sass",
+   "what": "the unrolled plain gather by opcode: all 16 key loads"
+  },
+  {
+   "call": {
+    "args": {
+     "columns": [
+      "bif"
+     ],
+     "dump_only": true,
+     "function": "kv_scores_ldg"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "12_ldg_bif.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "ldg_bif",
+   "what": "the plain gather's global-load bytes in flight per warp, row by row: one key at a time"
+  },
+  {
+   "call": {
+    "args": {
+     "columns": [
+      "bif"
+     ],
+     "dump_only": true,
+     "function": "kv_scores_ldg_unrolled"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "13_unrolled_bif.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "unrolled_bif",
+   "what": "the unrolled gather's bytes in flight per warp, row by row"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "kv_scores_ldg"
+     },
+     "b": {
+      "function": "kv_scores_ldg_unrolled"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 32
+     },
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "14_unrolled_ldg_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "unrolled_ldg_pair",
+   "what": "the unrolled plain gather against the plain one at check, 32 chained launches a sample, held to its scores"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "kv_scores_bulk"
+     },
+     "b": {
+      "function": "kv_scores_ldg_unrolled"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 32
+     },
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "15_unrolled_bulk_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "unrolled_bulk_pair",
+   "what": "the unrolled plain gather against the bulk one at check, 32 chained launches a sample"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "halo_ldg",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "16_halo_ldg_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "halo_ldg_sass",
+   "what": "the bounds-checked halo by opcode: the four edge tests"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "halo_ldg",
+     "gpu_type": "RTX-PRO-6000",
+     "quick": true,
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "17_halo_ldg_ktime.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "halo_ldg_ktime",
+   "what": "the bounds-checked filter's Warp Timeline at check"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "halo_tma",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "18_halo_tma_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "halo_tma_sass",
+   "what": "the TMA halo by opcode: one UTMALDG.2D and no edge test"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "halo_tma",
+     "source": "# Launch plan for halo_tma (docs/LAUNCH_PLAN.md): the same filter as halo_ldg,\n# with the image read through a tensor map (section 1.7). The kernel has no\n# pointer to the image, so [buffers] declares img, with the same fill as\n# halo_ldg's img. img_map describes it: 2-D, W x H floats, rows W * 4 bytes\n# apart, a 72 x 10 box. KernelBox encodes the map against img's buffer at\n# launch.\n#   check (the default shape): 1024 x 256; every output is read back.\n#   big: 8192 x 8192, 256 MB each way.\ngrid = \"(W / 64, H / 8, 1)\"\nblock = [64, 8, 1]\natol = 0\nrtol = 0\nreadback = { out = 262144 }\nbench = { benchtime = 0.3 }\ntrace = { warp = 0 }\n\n[buffers]\nimg = { dtype = \"float32\", fill = \"randn\", n = \"W * H\", seed = 5 }\n\n[dims]\nW = 1024\nH = 256\n\n[args]\nimg_map = { tensor_map = \"img\", dtype = \"float32\", global_dim = [\"W\", \"H\"], global_strides = [\"W * 4\"], box_dim = [66, 10] }\nw = { fill = \"randn\", n = 9, seed = 7 }\nout = { fill = \"zero\", n = \"W * H\" }\nW = \"W\"\nH = \"H\"\n\n[shapes.check]\nW = 1024\n\n[shapes.big]\nW = 8192\nH = 8192\n"
+    },
+    "tool": "plan"
+   },
+   "device": null,
+   "file": "19_halo_tma_box66.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "halo_tma_box66",
+   "what": "a 66-wide box (the halo exactly): refused by the plan, because a box row must be a multiple of 16 bytes"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "halo_ldg"
+     },
+     "b": {
+      "function": "halo_tma"
+     },
+     "bench": {
+      "benchtime": 0.3,
+      "l2_start": "warm",
+      "launches": 32
+     },
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "20_halo_check_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "halo_check_pair",
+   "what": "the TMA filter against the bounds-checked one at check, 32 chained launches a sample: both times, out held to out, and no call, because the work key counts a tensor map where the other side has a buffer"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "halo_tma",
+     "gpu_type": "RTX-PRO-6000",
+     "quick": true,
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "21_halo_tma_ktime.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "halo_tma_ktime",
+   "what": "the TMA filter's Warp Timeline at check: one mbarrier wait"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "halo_ldg",
+     "gpu_type": "RTX-PRO-6000",
+     "shape": "big",
+     "sol": {
+      "bytes": 536870912,
+      "gbps": 1541
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "22_halo_ldg_big.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "halo_ldg_big",
+   "what": "the bounds-checked filter at big (8192 x 8192), timed with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "halo_tma",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_84cff59e1dc5532bed69e0a6",
+     "same_as_outputs": [
+      "out"
+     ],
+     "shape": "big",
+     "sol": {
+      "bytes": 536870912,
+      "gbps": 1541
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "23_halo_tma_big.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "halo_tma_big",
+   "what": "the TMA filter at big, held to the bounds-checked one, timed with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "halo_ldg",
+      "shape": "big"
+     },
+     "b": {
+      "function": "halo_tma",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "24_halo_big_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "halo_big_pair",
+   "what": "the same pair at big (8192 x 8192), one launch a sample from a clean L2, and no call for the same reason"
+  },
+  {
+   "call": {
+    "args": {
+     "files": {
+      "04_async_and_clusters/01_bulk_copies/bulk_copies.cu": {
+       "$source": [
+        {
+         "new": "    const int x0 = blockIdx.x * TW - 1, y0 = blockIdx.y * TH - 1;\n    if (tx == 0 && ty == 0) {",
+         "old": "    const int x0 = blockIdx.x * TW - 4, y0 = blockIdx.y * TH - 1;\n    if (tx == 0 && ty == 0) {"
+        }
+       ]
+      }
+     },
+     "gpu_type": "RTX-PRO-6000",
+     "id": "case_studies",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "04-01_bulk_copies"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "25_halo_x1_build.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "halo_x1_build",
+   "what": "this file with halo_tma's box starting at x - 1 instead of x - 4, built as a new version of the target"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "halo_tma",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": null,
+   "file": "26_halo_x1_run.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "halo_x1_run",
+   "what": "the x - 1 box on the GPU: the TMA faults, so the run is refused"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "04-01_bulk_copies",
+ "recorded": "2026-10-19",
+ "schema": "kscope-lesson-captures@1"
+}

@@ -1,0 +1,40 @@
+{
+ "call": {
+  "args": {
+   "as": "hex",
+   "detail": "full",
+   "format": "table",
+   "function": "nvfp4_quant_hw",
+   "gpu_type": "RTX-PRO-6000",
+   "lanes": [
+    3
+   ],
+   "opcode": [
+    "LDG",
+    "FMUL",
+    "F2FP"
+   ],
+   "plan": "edge",
+   "warps": {
+    "count": 1,
+    "first": 0
+   }
+  },
+  "tool": "sass_trace"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/sasstrace/summary": {
+   "headline": "100 record(s) from 1 of 1 warp(s), 100 slot(s) over 80 rows",
+   "lost": 0,
+   "records": 100,
+   "slots": 100,
+   "warps_seen": 1
+  },
+  "/text": "warp 0: 44 of 44 matching record(s) (100 held) from offset 0\n  seq  row     pc dest      exec          l3  sass\n   14   12   0xc0 R12   0x0000001f  0x40c00000  LDG.E.128.CONSTANT R12, desc[UR6][R20.64]\n   15   12   0xc0 R13   0x0000001f  0x7fc00000  LDG.E.128.CONSTANT R12, desc[UR6][R20.64]\n   16   12   0xc0 R14   0x0000001f  0xffc00000  LDG.E.128.CONSTANT R12, desc[UR6][R20.64]\n   17   12   0xc0 R15   0x0000001f  0x7f800000  LDG.E.128.CONSTANT R12, desc[UR6][R20.64]\n   18   13   0xd0 R4    0x0000001f  0xff800000  LDG.E.128.CONSTANT R4, desc[UR6][R20.64+0x10]\n   19   13   0xd0 R5    0x0000001f  0x3f800000  LDG.E.128.CONSTANT R4, desc[UR6][R20.64+0x10]\n   20   13   0xd0 R6    0x0000001f  0xbf800000  LDG.E.128.CONSTANT R4, desc[UR6][R20.64+0x10]\n   21   13   0xd0 R7    0x0000001f  0x42c80000  LDG.E.128.CONSTANT R4, desc[UR6][R20.64+0x10]\n   22   14   0xe0 R8    0x0000001f  0x00000000  LDG.E.128.CONSTANT R8, desc[UR6][R20.64+0x20]\n   23   14   0xe0 R9    0x0000001f  0x40000000  LDG.E.128.CONSTANT R8, desc[UR6][R20.64+0x20]\n   24   14   0xe0 R10   0x0000001f  0x40400000  LDG.E.128.CONSTANT R8, desc[UR6][R20.64+0x20]\n   25   14   0xe0 R11   0x0000001f  0x40800000  LDG.E.128.CONSTANT R8, desc[UR6][R20.64+0x20]\n   26   15   0xf0 R16   0x0000001f  0x40a00000  LDG.E.128.CONSTANT R16, desc[UR6][R20.64+0x30]\n   27   15   0xf0 R17   0x0000001f  0x40c00000  LDG.E.128.CONSTANT R16, desc[UR6][R20.64+0x30]\n   28   15   0xf0 R18   0x0000001f  0xc0c00000  LDG.E.128.CONSTANT R16, desc[UR6][R20.64+0x30]\n   29   15   0xf0 R19   0x0000001f  0x3f000000  LDG.E.128.CONSTANT R16, desc[UR6][R20.64+0x30]\n   48   34  0x220 R0    0x0000001f  0x7f800000  FMUL R0, R0, R23\n   49   35  0x230 R0    0x0000001f  0x0000007e  F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C R0, RZ, R0, RZ\n   52   37  0x250 R3    0x0000000f  0x00005f00  @P0 F2FP.F16.E4M3.UNPACK_B R3, R3\n   55   40  0x280 R20   0x0000000f  0x3fe00000  @P0 FMUL R20, R20, UR5\n   59   43  0x2b0 R21   0x0000001f  0x405b6db8  FMUL R21, R12, R3.reuse\n   60   44  0x2c0 R22   0x0000001f  0x7fffffff  FMUL R22, R13, R3.reuse\n   61   45  0x2d0 R10   0x0000001f  0x3fdb6db8  FMUL R10, R10, R3.reuse\n   64   47  0x2f0 R11   0x0000001f  0x40124925  FMUL R11, R11, R3.reuse\n   65   48  0x300 R14   0x0000001f  0x7fffffff  FMUL R14, R14, R3.reuse\n   66   49  0x310 R15   0x0000001f  0x7f800000  FMUL R15, R15, R3.reuse\n   67   50  0x320 R4    0x0000001f  0xff800000  FMUL R4, R4, R3.reuse\n   68   51  0x330 R5    0x0000001f  0x3f124925  FMUL R5, R5, R3.reuse\n   69   52  0x340 R6    0x0000001f  0xbf124925  FMUL R6, R6, R3.reuse\n   70   53  0x350 R7    0x0000001f  0x4264924a  FMUL R7, R7, R3.reuse\n   71   54  0x360 R18   0x0000001f  0xc05b6db8  FMUL R18, R18, R3.reuse\n   72   55  0x370 R19   0x0000001f  0x3e924925  FMUL R19, R19, R3.reuse\n   73   56  0x380 R8    0x0000001f  0x00000000  FMUL R8, R8, R3.reuse\n   74   57  0x390 R9    0x0000001f  0x3f924925  FMUL R9, R9, R3.reuse\n   75   58  0x3a0 R16   0x0000001f  0x4036db6e  FMUL R16, R16, R3.reuse\n   76   59  0x3b0 R17   0x0000001f  0x405b6db8  FMUL R17, R17, R3\n   77   60  0x3c0 R10   0x0000001f  0x00000043  F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C R10, R11, R10, RZ\n   78   61  0x3d0 R14   0x0000001f  0x00000077  F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C R14, R15, R14, RZ\n   79   62  0x3e0 R4    0x0000001f  0x0000001f  F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C R4, R5, R4, RZ\n   80   63  0x3f0 R6    0x0000001f  0x00000079  F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C R6, R7, R6, RZ\n   81   64  0x400 R18   0x0000001f  0x0000001d  F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C R18, R19, R18, RZ\n   82   65  0x410 R8    0x0000001f  0x00000020  F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C R8, R9, R8, RZ\n   86   69  0x450 R21   0x0000001f  0x00000075  F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C R21, R22, R21, RZ\n   89   71  0x470 R16   0x0000001f  0x00000055  F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C R16, R17, R16, RZ\n"
+ },
+ "step": "hw_nan_trace",
+ "what": "the SASS trace of lane 3 (block 3: 6, NaN, -NaN, inf, -inf) on the edge plan: the loads, the multiplies and the converts, as hex"
+}

@@ -6,6 +6,8 @@
 import argparse
 from pathlib import Path
 import re
+import sys
+from urllib.parse import urlencode
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -240,7 +242,8 @@ def check(page, url, *, assembly=False):
 
     open_tab("timing")
     page.locator(".tl-q").fill("FFMA")
-    expect(page.locator(".tl-row").first).to_contain_text("FFMA", timeout=60_000)
+    # The page keeps every row and hides the ones the filter leaves out.
+    expect(page.locator(".tl-row:visible").first).to_contain_text("FFMA", timeout=60_000)
     page.locator(".tl-q").fill("HFMA2")
     row = page.locator(".tl-row").filter(has_text="fixed_overrides.values.HFMA2.lat")
     expect(row.locator("td").first).to_contain_text("HFMA2 latency within its pipe")
@@ -340,8 +343,14 @@ def main():
     with sync_playwright() as driver:
         browser = getattr(driver, args.browser).launch(headless=True)
         page = browser.new_page(viewport={"width": 1440, "height": 920}, service_workers="block")
+        url = f"http://127.0.0.1:{args.port}/"
+        # on a Mac, uv run local.py --viewer makes a key at each start, and its address with the key answers with the
+        # cookie every later request needs (core/rsi_core/launch_key.py), which the page's request context keeps
+        key = Path.home() / f".config/cudaexplorer/viewer-{args.port}/launch-key"
         try:
-            check(page, f"http://127.0.0.1:{args.port}/", assembly=args.assembly)
+            if sys.platform == "darwin" and key.exists():
+                assert page.request.get(url + "?" + urlencode({"launch_key": key.read_text().strip()})).ok
+            check(page, url, assembly=args.assembly)
         finally:
             browser.close()
     print("Offline viewer checks passed on", args.browser, "(including assembly and decode)" if args.assembly else "")

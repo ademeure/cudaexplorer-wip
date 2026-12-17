@@ -310,8 +310,8 @@ OWNER_ONLY_SETTING = "library_text_owner_only"
 #: With nothing stored, the toolkit's own headers. Each carries NVIDIA's notice that "reproduction
 #: or disclosure of the Licensed Deliverables to any third party without the express written consent
 #: of NVIDIA is prohibited". Attachment A of the toolkit's licence (section 2.6 of EULA.txt) lists a
-#: few of them (cuda_fp16, cuda_fp8, cuda_occupancy) as distributable with an application, and the
-#: owner ruled on 2026-11-11 that none is shown. CCCL (BSD-3, Apache-2.0) and CUTLASS (BSD-3-Clause)
+#: few of them (cuda_fp16, cuda_fp8, cuda_occupancy) as distributable with an application, and none is
+#: shown. CCCL (BSD-3, Apache-2.0) and CUTLASS (BSD-3-Clause)
 #: are open source and shown to everyone.
 OWNER_ONLY_DEFAULT = frozenset({TOOLKIT})
 

@@ -48,13 +48,18 @@ def exclude_pathspecs() -> tuple:
 PUBLISHED_RECORDS = (KBOX_RECORD, STUDIO_RECORD)
 
 
-#: What stays on the user's computer: the guides, the tests and the commands that run there. deploy.py
-#: never sends these to an image, so a release's images still fit after one of them changes.
-LOCAL_FOLDERS = (".github/", "docs/", "tests/", "extra-tests/", "uarch-wiki/", "agent-wiki/",
+#: What stays on the user's computer: the guides, the tests and the commands that run there. Nothing an image
+#: runs reads them, so the tree digest ignores them and a release's images still fit after one of them changes.
+#: deploy.py's KernelBox and studio images leave them out, but the hosted studio image (studio/cloud/_app_image.py)
+#: copies the tree through _repo_ignore and carries most of them, where nothing imports or runs them.
+#: The test runner (testing/) and units.toml, which only it and the docs tools read, are among them.
+LOCAL_FOLDERS = (".github/", "docs/", "tests/", "extra-tests/", "testing/", "uarch-wiki/", "agent-wiki/",
                  "measured/uarch-wiki-raw/", "examples/", "scripts/editor/")
 LOCAL_FILES = frozenset({
-    ".gitignore", ".gitattributes", "AGENTS.md", "README.md", "CONTRIBUTING.md", "FAQ.md", "SECURITY.md",
+    ".gitignore", ".gitattributes", "AGENTS.md", "README.md", "CONTRIBUTING.md", "FAQ.md", "SECURITY.md", "units.toml",
     "deploy.py", "local.py", "cx.py", "scripts/check_install.py", "scripts/clients.py", "scripts/dedicated.py",
+    "scripts/docs.py", "scripts/contract_smoke.py", "scripts/python_floor.py", "scripts/pin_audit.py",
+    "scripts/tree_scan_lint.py",
     "scripts/repin_assembler.py", "scripts/publish_images.py", "scripts/modal_account.py", "scripts/serve.py", "scripts/worker_access.py"})
 
 

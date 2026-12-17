@@ -1,0 +1,126 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "scale_shift_sass"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/atlas": {
+   "arch": "sm_120a",
+   "available": true,
+   "exact": 19,
+   "lines": [
+    {
+     "also": [
+      "IADD3.X"
+     ],
+     "block": 1,
+     "differs": [
+      "missing Pd (predicate); nvdisasm prints PT when unused",
+      "missing Pd2 (predicate); nvdisasm prints PT when unused"
+     ],
+     "head": "IADD3",
+     "info": [
+      "scratch registers read as registers of their file: V_c01, V_k"
+     ],
+     "line": 206,
+     "text": "IADD3 V_c01, V_c01, V_k, RZ",
+     "verdict": "guess"
+    }
+   ],
+   "rows": 20,
+   "schema_sha256": "094e658c76ef6ef6e1e013e64b89ccaa5d8cb3e74c558518360e1c73e3a99c8e"
+  },
+  "/instances": [
+   {
+    "async_holds": "none",
+    "auto_released": {
+     "R2": 1,
+     "R4": 1,
+     "R6": 1
+    },
+    "binders": {
+     "$b": {
+      "entry_regs": null,
+      "regs": [
+       "R6"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$r": {
+      "entry_regs": null,
+      "regs": [
+       "R5"
+      ],
+      "role": "out",
+      "width": 32
+     },
+     "$s": {
+      "entry_regs": null,
+      "regs": [
+       "R4"
+      ],
+      "role": "in",
+      "width": 32
+     },
+     "$v": {
+      "entry_regs": null,
+      "regs": [
+       "R2"
+      ],
+      "role": "in",
+      "width": 32
+     }
+    },
+    "block": 0,
+    "desc_materialized": false,
+    "desc_ur": null,
+    "function": "scale_shift_sass",
+    "index": 0,
+    "mapping": {
+     "$b": "R6",
+     "$r": "R5",
+     "$s": "R4",
+     "$v": "R2"
+    },
+    "pool_source": {},
+    "reconverge": null,
+    "regcount_after": null,
+    "region": [
+     43,
+     52
+    ],
+    "region_origins": [
+     "0x2b0",
+     "0x340"
+    ],
+    "released": {},
+    "rows": [
+     {
+      "control": null,
+      "note": null,
+      "sass": "FFMA R5, R2, R4, R6",
+      "source_line": 65,
+      "source_sass": null
+     }
+    ],
+    "scratch_reuse": true
+   }
+  ],
+  "/regcount": {
+   "scale_shift_sass": {
+    "after": null,
+    "before": 13
+   }
+  },
+  "/sched/mode": "nvidia_mimicry"
+ },
+ "step": "ffma_bind",
+ "what": "the dry run: each binder's register and the row the block will become"
+}

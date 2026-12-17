@@ -1,0 +1,46 @@
+# Launch plan for wave_tail: `items` options, PATHS = 4096 paths each, one
+# CTA of 1024 threads per work unit. split cuts each option into split
+# units (1, 2 or 4), so grid = items * split CTAs, each running the
+# grid-stride loop once.
+#   wave (the default shape): 58 options = one CTA per SM, one wave.
+#   tail: 59 options: one CTA more than the GPU holds at once.
+#   tail_split4: 59 options cut in 4: 236 CTAs of a quarter of the work.
+#   tail_persistent: 59 options, split 1, grid = num_sms: 58 CTAs loop.
+#   tail_persistent_split4: the same 58 CTAs loop over 236 quarter units.
+#   [sweep]: items around one and two waves, split 1 and 4.
+grid = "items * split"
+block = 1024
+bench = { benchtime = 0.3 }
+
+[dims]
+items = 58
+split = 1
+
+[args]
+strike = { fill = "randint", n = "items", lo = -40000, hi = 40000, seed = 7 }
+count = { fill = "zero", n = "items" }
+items = "items"
+split = "split"
+
+[shapes.wave]
+items = 58
+
+[shapes.tail]
+items = 59
+
+[shapes.tail_split4]
+items = 59
+split = 4
+
+[shapes.tail_persistent]
+items = 59
+grid = "num_sms"
+
+[shapes.tail_persistent_split4]
+items = 59
+split = 4
+grid = "num_sms"
+
+[sweep]
+points = []
+product = { items = [29, 57, 58, 59, 87, 116, 117], split = [1, 4] }

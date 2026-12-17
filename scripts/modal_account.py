@@ -12,6 +12,8 @@ import os
 
 import shlex
 
+import subprocess
+
 import sys
 
 import tempfile
@@ -30,6 +32,29 @@ def check_token() -> None:
         return
     raise Refused(f"no Modal token on this machine: run `{shlex.quote(sys.executable)} -m modal token new` (or "
                   "`modal token new` with your own Modal client), then this command again")
+
+def sign_in() -> None:
+    """Open Modal's sign-in page, then start this program again so that it loads the new account.
+    deploy.py and local.py share the sign-in, which Modal keeps in ~/.modal.toml."""
+    if not sys.stdin.isatty() or os.environ.get("CUDAEXPLORER_SIGNED_IN"):
+        raise SystemExit("Sign in to Modal with uv run deploy.py login and try again.")
+    print("Sign in to Modal to continue.", flush=True)
+    login()
+    os.execve(sys.executable, [sys.executable, *sys.argv], dict(os.environ, CUDAEXPLORER_SIGNED_IN="1"))
+
+def login() -> None:
+    if subprocess.run([sys.executable, "-I", "-m", "modal", "token", "new"]).returncode:
+        raise SystemExit("Modal sign-in did not finish. Run uv run deploy.py login to try again.")
+
+def call(function, *args):
+    """``function.remote(*args)``. Modal can refuse the first calls in an environment that is only seconds old."""
+    import modal
+    for wait in (3, 6, 12):
+        try:
+            return function.remote(*args)
+        except modal.exception.PermissionDeniedError:
+            time.sleep(wait)
+    return function.remote(*args)
 
 def workspace_name() -> str:
     """The Modal workspace this machine's token is for: the token files are kept per workspace,
@@ -80,12 +105,15 @@ def complete(data: dict) -> bool:
         return False
     return bool(data.get("cpu_only")) or bool(_token(data, *MCP[1][1]) and _token(data, "kbox_url"))
 
-def conf_dir(workspace: str, env: str) -> Path:
-    """~/.config/cudaexplorer/<workspace>/<env>. A relative XDG_CONFIG_HOME is ignored, as the
-    XDG spec says, because Claude Code runs the header helper from another directory."""
+def config_root() -> Path:
+    """~/.config/cudaexplorer. A relative XDG_CONFIG_HOME is ignored, as the XDG spec says,
+    because Claude Code runs the header helper from another directory."""
     x = os.environ.get("XDG_CONFIG_HOME") or ""
-    base = Path(x) if os.path.isabs(x) else Path.home() / ".config"
-    return base / "cudaexplorer" / workspace / env
+    return (Path(x) if os.path.isabs(x) else Path.home() / ".config") / "cudaexplorer"
+
+def conf_dir(workspace: str, env: str) -> Path:
+    """config_root()/<workspace>/<env>, where an installation's record and tokens live."""
+    return config_root() / workspace / env
 
 def _write_new_600(conf: Path, stem: str, text: str) -> Path:
     """``text`` at <stem>.txt, or under a new name when that one is taken, mode 600: os.link

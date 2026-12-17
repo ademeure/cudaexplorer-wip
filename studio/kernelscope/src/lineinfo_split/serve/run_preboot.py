@@ -1,8 +1,8 @@
 """Start a Run's GPU while its build compiles, when ``KSCOPE_RUN_PREBOOT=1`` (off by default).
 
 A Run on a Modal GPU with no container up waits for one to be placed, restored and started after
-its build: a cold B300 Run took a median of 8.4 s against 2.5 s warm on the shared app
-(docs/plans/MODAL_COLD_START.md). ktime and the traces already ask for their GPU while they build
+its build: a cold B300 Run took a median of 8.4 s against 2.5 s warm on the shared app.
+ktime and the traces already ask for their GPU while they build
 (ktime/preboot.py); this does the same for a Run, with the same boot and the same rules: the trusted
 posture only, a named GPU type, a boundary whose cached capabilities offer ``gpu_warm_boot``, every
 failure silent, and ``KTIME_GPU_PREBOOT=0`` still turns every boot off. The boot's thread runs in a copy
@@ -96,7 +96,7 @@ ENV = "KSCOPE_RUN_PREBOOT"           # read by its literal name below (the env r
 # than that while it bills the whole minute; no page build went past 53 s in six days of the live
 # serve's call log.
 HOLD_S = 60.0
-# A cold B300 Run's wait for its container (8.4 s cold against 2.5 s warm, docs/plans/MODAL_COLD_START.md).
+# A cold B300 Run's wait for its container (8.4 s cold against 2.5 s warm).
 # L4's is longer, so an early run's boot that clears this bar clears L4's too.
 COLD_START_S = 5.9
 

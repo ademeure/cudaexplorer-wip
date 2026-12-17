@@ -1,0 +1,562 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "FP8 mma.sync on Ada: fragments, rate, and how the sum rounds",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "sass_range opcode counts",
+    "A/B kernels in one file",
+    "plan shapes",
+    "quantized fills (e4m3_randn)",
+    "run outputs in .h5",
+    "h5_diff with ULPs",
+    "bench with sol in flops",
+    "bench_pair outputs \"same\" with a vouch at a named plan",
+    "ktime (Warp Timeline)"
+  ],
+  "hardware": [
+    "mma.sync m16n8k32 e4m3 (QMMA.16832.F32.E4M3.E4M3)",
+    "mma fragment layouts",
+    "FP8 e4m3 format",
+    "cvt e4m3x2 to f16x2 (F2FP.F16.E4M3.UNPACK_B)",
+    "tensor-core accumulation precision",
+    "promotion to f32 every 128 of K"
+  ],
+  "steps": [
+    {
+      "id": "ffma_rows",
+      "what": "the reference's SASS by opcode: the decode (F2FP, HADD2.F32) beside the FFMAs",
+      "tool": "sass_range",
+      "args": {
+        "function": "fp8_tile_ffma",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/FFMA",
+          "equals": 64
+        },
+        {
+          "at": "/opcodes/F2FP.F16.E4M3.UNPACK_B",
+          "equals": 20
+        },
+        {
+          "at": "/opcodes/HADD2.F32",
+          "equals": 40
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "ffma_run",
+      "what": "the reference at the check shape: all of C is stored in the run's .h5",
+      "tool": "run",
+      "args": {
+        "function": "fp8_tile_ffma",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/outcome/state",
+          "equals": "ran"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "qmma_rows",
+      "what": "the tensor-core kernel's SASS by opcode: QMMA.16832.F32.E4M3.E4M3 and the 32-bit loads that feed it",
+      "tool": "sass_range",
+      "args": {
+        "function": "fp8_tile_qmma",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/QMMA.16832.F32.E4M3.E4M3",
+          "equals": 12
+        },
+        {
+          "at": "/opcodes/LDG.E.CONSTANT",
+          "equals": 36
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "qmma_run",
+      "what": "the tensor-core kernel at the check shape, on the same A and B",
+      "tool": "run",
+      "args": {
+        "function": "fp8_tile_qmma",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/digests/A",
+          "equals": "49b9b44550021ce2"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "qmma_diff",
+      "what": "h5_diff of the QMMA output against the FFMA reference: within atol 1000, and how far in ULPs",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "ffma_run",
+          "at": "/h5_path"
+        },
+        "dataset_a": "C",
+        "path_b": {
+          "$from": "qmma_run",
+          "at": "/h5_path"
+        },
+        "atol": 1000.0,
+        "rtol": 0,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/n",
+          "equals": 262144
+        },
+        {
+          "at": "/allclose",
+          "equals": true
+        },
+        {
+          "at": "/mean_abs",
+          "min": 10,
+          "max": 40
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/max_abs",
+          "/mean_abs",
+          "/max_rel",
+          "/exact",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "ffma_big",
+      "what": "the reference at the big shape, timed, with sol in flops",
+      "tool": "run",
+      "args": {
+        "function": "fp8_tile_ffma",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "flops": 34359738368
+        },
+        "detail": "standard",
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/timing/median_us",
+          "min": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/time_us",
+          "/brief/cv_frac",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "qmma_big",
+      "what": "the tensor-core kernel at the big shape, timed, with sol in flops",
+      "tool": "run",
+      "args": {
+        "function": "fp8_tile_qmma",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "flops": 34359738368
+        },
+        "detail": "standard",
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/timing/median_us",
+          "min": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/time_us",
+          "/brief/cv_frac",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "qmma_pair",
+      "what": "QMMA against the FFMA reference at 2048 x 2048 x 4096 in one dispatch on one board: the timed window of C held to a's within the accumulator's bound at K = 4096 (b's named plan \"pair\"), and a vouch that runs each side's own cubin at the check shape, all of C read back, within atol 1000 (b's named plan \"vouch\"); the timed outputs come back unverified, so the call stands on the vouch",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "fp8_tile_ffma",
+          "shape": "big"
+        },
+        "b": {
+          "function": "fp8_tile_qmma",
+          "shape": "big",
+          "plan": "pair"
+        },
+        "outputs": "same",
+        "vouch": {
+          "a": {
+            "shape": "check"
+          },
+          "b": {
+            "plan": "vouch"
+          }
+        },
+        "bench": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/vouch/same",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/vouched",
+          "/timing/vouch_caveat",
+          "/vouch"
+        ]
+      }
+    },
+    {
+      "id": "qmma_ktime_check",
+      "what": "ktime {check: true}, CPU only: the default capture finds no register free to the exit at this kernel's 48, and names the fix",
+      "tool": "ktime",
+      "refusal": true,
+      "args": {
+        "check": true,
+        "function": "fp8_tile_qmma",
+        "shape": "big",
+        "quick": true
+      },
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "ktime_check_blocked"
+        },
+        {
+          "at": "/blockers/0/code",
+          "equals": "ktime_no_budget"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/code",
+          "/blockers/0/code",
+          "/blockers/0/why",
+          "/facts/registers/declared"
+        ]
+      }
+    },
+    {
+      "id": "qmma_ktime",
+      "what": "the Warp Timeline of the big shape, with register_mode lower-occupancy: what the QMMAs wait for",
+      "tool": "ktime",
+      "args": {
+        "function": "fp8_tile_qmma",
+        "shape": "big",
+        "quick": true,
+        "summary_only": true,
+        "wait_s": 300,
+        "register_mode": "lower-occupancy"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/brief/coverage/captured",
+          "equals": 8192
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/brief/headline",
+          "/brief/warp_lifetime_median_cy",
+          "/brief/coverage",
+          "/brief/top_waits"
+        ]
+      }
+    },
+    {
+      "id": "promote_rows",
+      "what": "the promoting kernel's SASS by opcode: the same QMMAs, plus the FADDs of the promotion",
+      "tool": "sass_range",
+      "args": {
+        "function": "fp8_tile_qmma_promote",
+        "opcodes": true
+      },
+      "expect": [
+        {
+          "at": "/opcodes/QMMA.16832.F32.E4M3.E4M3",
+          "equals": 16
+        },
+        {
+          "at": "/opcodes/FADD",
+          "equals": 16
+        }
+      ],
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "promote_run",
+      "what": "the promoting kernel at the check shape",
+      "tool": "run",
+      "args": {
+        "function": "fp8_tile_qmma_promote",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/digests/B",
+          "equals": "e70308ceebb3a500"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests",
+          "/brief/output_head"
+        ]
+      }
+    },
+    {
+      "id": "promote_diff",
+      "what": "h5_diff of the promoted output against the FFMA reference",
+      "tool": "h5_diff",
+      "args": {
+        "path_a": {
+          "$from": "ffma_run",
+          "at": "/h5_path"
+        },
+        "dataset_a": "C",
+        "path_b": {
+          "$from": "promote_run",
+          "at": "/h5_path"
+        },
+        "atol": 1000.0,
+        "rtol": 0,
+        "worst_k": 3
+      },
+      "expect": [
+        {
+          "at": "/n",
+          "equals": 262144
+        },
+        {
+          "at": "/allclose",
+          "equals": true
+        },
+        {
+          "at": "/mean_abs",
+          "max": 15
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/n",
+          "/allclose",
+          "/failed_elements",
+          "/atol",
+          "/rtol",
+          "/max_abs",
+          "/mean_abs",
+          "/max_rel",
+          "/exact",
+          "/worst",
+          "/ulp"
+        ]
+      }
+    },
+    {
+      "id": "promote_big",
+      "what": "the promoting kernel at the big shape, timed",
+      "tool": "run",
+      "args": {
+        "function": "fp8_tile_qmma_promote",
+        "shape": "big",
+        "bench": true,
+        "sol": {
+          "flops": 34359738368
+        },
+        "detail": "standard",
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        },
+        {
+          "at": "/timing/median_us",
+          "min": 1
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/launch",
+          "/brief/time_us",
+          "/brief/cv_frac",
+          "/timing/median_us",
+          "/timing/iters",
+          "/timing/sol"
+        ]
+      }
+    },
+    {
+      "id": "promote_pair",
+      "what": "the promoting QMMA kernel against the plain one at the big shape in one dispatch, vouched the same way; its timed outputs are unverified too",
+      "tool": "bench_pair",
+      "args": {
+        "a": {
+          "function": "fp8_tile_qmma",
+          "shape": "big"
+        },
+        "b": {
+          "function": "fp8_tile_qmma_promote",
+          "shape": "big",
+          "plan": "pair"
+        },
+        "outputs": "same",
+        "vouch": {
+          "a": {
+            "shape": "check"
+          },
+          "b": {
+            "plan": "vouch"
+          }
+        },
+        "bench": true,
+        "wait_s": 300
+      },
+      "expect": [
+        {
+          "at": "/timing/call",
+          "equals": "FASTER"
+        },
+        {
+          "at": "/timing/vouched",
+          "equals": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "at": "/vouch/same",
+          "equals": "pass"
+        },
+        {
+          "at": "/gpu/same_gpu",
+          "equals": true
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/call",
+          "/timing/delta_pct",
+          "/timing/noise_pct",
+          "/a/median_us",
+          "/b/median_us",
+          "/gpu",
+          "/outputs/state",
+          "/timing/vouched",
+          "/timing/vouch_caveat",
+          "/vouch"
+        ]
+      }
+    }
+  ]
+}

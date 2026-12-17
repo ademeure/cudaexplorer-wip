@@ -634,7 +634,7 @@ MANAGE_SCHEMAS: Dict[str, dict] = {
                                         "function_in_kernel for now when it carries a vsass or an "
                                         "import_format that is not empty, false, zero or null, as does "
                                         "such a check of text whose allocation needs a register count "
-                                        "its kernel does not declare (#5097, #5283)."),
+                                        "its kernel does not declare."),
                     "dump_only": _k("boolean", "return the text, write nothing; with a patch active "
                                     "above the base, that patch, read only", default=False,
                                     note="The reply's state names the node and its cubin sha256. "

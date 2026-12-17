@@ -1,0 +1,40 @@
+{
+ "call": {
+  "args": {
+   "a": {
+    "function": "kv_scores_ldg"
+   },
+   "b": {
+    "function": "kv_scores_bulk"
+   },
+   "bench": {
+    "benchtime": 0.3,
+    "l2_start": "warm",
+    "launches": 32
+   },
+   "gpu_type": "RTX-PRO-6000",
+   "outputs": "same"
+  },
+  "tool": "bench_pair"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/a/median_us": 6.026499904692173,
+  "/b/median_us": 3.7189999129623175,
+  "/gpu": {
+   "device": "RTX PRO 6000 Blackwell Server Edition",
+   "gpu_type": "RTX-PRO-6000",
+   "gpu_uuid": "<board>",
+   "items": 8,
+   "same_gpu": true
+  },
+  "/outputs/state": "pass",
+  "/timing/call": "FASTER",
+  "/timing/delta_pct": -38.49540613557306,
+  "/timing/noise_pct": 1.0662040277835747
+ },
+ "step": "kv_check_pair",
+ "what": "the bulk gather against the plain one at check (64 CTAs), in one dispatch on one board, 32 chained launches a sample, the bulk scores held to the plain ones"
+}

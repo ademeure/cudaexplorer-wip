@@ -6,7 +6,7 @@ under-specified key serves a wrong cubin, so :func:`memo_key` refuses a material
 missing any of ``KEY_FIELDS``. A hit still runs the transactional republish tail
 (patch reset, pinned-cubin swap), because the stale-patch invariant is about disk
 state, not about whether nvcc ran. ``focus`` stays in the key although no build
-is focused today: rsi-records:studio/kernelscope/docs/FOCUS_STUDY.md showed focus changes the kept kernel's code.
+is focused today: measurements showed that focus changes the kept kernel's code.
 
 The memo, its scan records and its digest sidecar live in the kernel's own work directory
 ``W/<name>/`` (:func:`kernel_dir`), so they go with the kernel. Every function here that takes a
@@ -161,11 +161,26 @@ def memoizable(nvcc_flags: Optional[List[str]]) -> Tuple[bool, str]:
     return True, ""
 
 
+_IMPL_SEALED: List[str] = []
+
+
 def impl_digest() -> str:
     """Content digest of the package's own ``.py`` sources.
 
     ``__version__`` never moves across code changes, so it alone would replay
-    yesterday's splitter output; this revalidates per build by stat."""
+    yesterday's splitter output; this revalidates per build by stat, except in a
+    sealed image (KBOX_IDENTITY_WATCH=sealed, which only an image sets), whose files
+    cannot change: there it walks and stats the package's ~700 files once per process."""
+    sealed = os.environ.get("KBOX_IDENTITY_WATCH", "").strip().lower() == "sealed"
+    if sealed and _IMPL_SEALED:
+        return _IMPL_SEALED[0]
+    digest = _impl_digest_now()
+    if sealed:
+        _IMPL_SEALED[:] = [digest]
+    return digest
+
+
+def _impl_digest_now() -> str:
     pkg = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     def _files():
@@ -611,8 +626,11 @@ class BesideScan:
     """device_closure() of a one-file build on a thread beside its compile, with the sha256 of
     each file in the source's directory as the scan read it (serve/tree_record.py).
     A file written at or after ``t0``, when the request began, may hold bytes the compile did not
-    read, so the scan says so instead of answering. ``cancel``: the build's stop, which kills the
-    scan's nvcc (:func:`device_closure`)."""
+    read, so the scan says so instead of answering. It starts with the request, beside the
+    compile and never after it: a file the compile read that is gone before the scan reaches it
+    leaves no trace in its answer, and only starting together keeps that window as short as the
+    compile's own read of the file (docs/perf/EDIT_LOOP.md, section 12). ``cancel``: the build's
+    stop, which kills the scan's nvcc (:func:`device_closure`)."""
 
     def __init__(self, src_path: str, *, arch: str, nvcc_flags: Optional[List[str]],
                  includes: Optional[List[str]], root: Optional[str], t0: float, cancel=None):
@@ -623,6 +641,9 @@ class BesideScan:
             return self._cancel.is_set() or (cancel is not None and cancel())
 
         def _run():
+            if stopped():
+                self._out = (None, "the device-pass dependency scan was stopped by a cancel")
+                return
             try:
                 self._out = self._scan(src_path, arch, nvcc_flags, includes, root, t0, stopped)
             except Exception as e:               # noqa: BLE001 — said, never guessed past
@@ -761,8 +782,11 @@ class AsyncDepScan:
     """:func:`dependency_digest` on a background thread, for a request whose
     source bytes were never recorded: it is a miss, so only the record step
     needs the scan. A scan unfinished at ``result()`` reads as a failed scan
-    (memo off), never as a wrong key. ``cancel``: the build's stop, which kills
-    the scan's nvcc (:func:`dependency_digest`)."""
+    (memo off), never as a wrong key. It starts with the request, beside the
+    compile, as :class:`BesideScan` does and for its reason: a header the
+    compile read that is removed before the scan reaches it is missing from
+    the rows, and no check after the scan can see it. ``cancel``: the build's
+    stop, which kills the scan's nvcc (:func:`dependency_digest`)."""
 
     def __init__(self, src_path: str, *, root: Optional[str], arch: str,
                  nvcc_flags: Optional[List[str]], opt_ptxas: str = "-O3",
@@ -784,6 +808,10 @@ class AsyncDepScan:
 
         def _run():
             from .. import stages
+            if stopped():
+                self._scan = DepScan(None, "the background nvcc dependency scan was stopped by a "
+                                     "cancel, so this build is not memoized")
+                return
             with stages.span("deps:beside"):   # beside the build, so stage_lines never compares it
                 scan = dependency_digest(
                     src_path, root=root, arch=arch, nvcc_flags=nvcc_flags,
@@ -1175,7 +1203,7 @@ def record_scan(workdir: str, fp: str, *, rows: Optional[List[List[str]]],
         cfgs = side["configs"]
         cfgs.pop(sig, None)
         # rows are what this code's scan resolved, so another code's record must not replay
-        # them (77977fb961 changed which file a "link/.." dependency names)
+        # them (a code change once moved which file a "link/.." dependency names)
         code = code_identity.record(os.path.dirname(path))
         if code is None:
             return

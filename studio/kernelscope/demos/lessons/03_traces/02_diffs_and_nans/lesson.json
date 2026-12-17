@@ -1,0 +1,488 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Where two versions part, and where a NaN is born",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "trace_explain against a reference trace",
+    "trace_diff: per-thread divergence, stored as tdiff@1",
+    "two kernels of one file paired part by part",
+    "changed parts, the first divergence, one-sided records",
+    "trace_list kind all",
+    "nan_inf: the first NaN or Inf and its part",
+    "trace_explain alone: every NaN and Inf part",
+    "the ! marks in trace_get",
+    "[expected] verdicts: nan and inf counts",
+    "named plans (@drifted) and plan shapes",
+    "A/B kernels in one file",
+    "bench with sol",
+    "sass_provenance of one part, by opcode"
+  ],
+  "hardware": [
+    "f32 range: expf overflows above 88.72",
+    "IEEE inf and NaN rules",
+    "MUFU.EX2 and its range reduction",
+    "warp shuffle reductions (SHFL.BFLY)"
+  ],
+  "steps": [
+    {
+      "id": "conv_trace_old",
+      "what": "the CUDA trace of A, the kernel with the bug (warp 0 is channel 0, t = 0 to 31)",
+      "tool": "trace",
+      "args": {
+        "function": "causal_conv1d",
+        "warp": 0
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/threads",
+          "equals": 32
+        },
+        {
+          "at": "/kernels/0/overflow",
+          "equals": false
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/version_id",
+          "/kernels/0/records",
+          "/kernels/0/total",
+          "/kernels/0/threads",
+          "/kernels/0/warp"
+        ]
+      }
+    },
+    {
+      "id": "conv_old_cond",
+      "what": "A's boundary test, iteration by iteration: lanes 0 to 3 each skip the tap that reads x[c][0]",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "conv_trace_old",
+          "at": "/kernels/0/id"
+        },
+        "lines": "68",
+        "lanes": "0-7"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "conv_trace_new",
+      "what": "the CUDA trace of B, the fixed kernel, on the same inputs",
+      "tool": "trace",
+      "args": {
+        "function": "causal_conv1d_fixed",
+        "warp": 0
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/threads",
+          "equals": 32
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/version_id",
+          "/kernels/0/records",
+          "/kernels/0/total",
+          "/kernels/0/threads",
+          "/kernels/0/warp"
+        ]
+      }
+    },
+    {
+      "id": "conv_explain",
+      "what": "trace_explain of B's trace against A's: what changed, the first value that differs, and each diverging thread",
+      "tool": "trace_explain",
+      "args": {
+        "id": {
+          "$from": "conv_trace_new",
+          "at": "/kernels/0/id"
+        },
+        "against": {
+          "$from": "conv_trace_old",
+          "at": "/kernels/0/id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/mode",
+          "equals": "diff"
+        }
+      ],
+      "capture": {
+        "text": "/markdown"
+      }
+    },
+    {
+      "id": "conv_new_first_pass",
+      "what": "B's first iteration on lanes 0 to 3, where lane 0 now runs the accumulate (the records only B has)",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "conv_trace_new",
+          "at": "/kernels/0/id"
+        },
+        "lines": "112-113",
+        "lanes": "0-3",
+        "iter": "0"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "conv_diff",
+      "what": "trace_diff of A's and B's traces: the same comparison thread by thread, stored as a tdiff@1",
+      "tool": "trace_diff",
+      "args": {
+        "a": {
+          "$from": "conv_trace_old",
+          "at": "/kernels/0/id"
+        },
+        "b": {
+          "$from": "conv_trace_new",
+          "at": "/kernels/0/id"
+        },
+        "threads": 6
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "conv_list",
+      "what": "trace_list kind all: the stored diff and B's traces, newest first",
+      "tool": "trace_list",
+      "args": {
+        "function": "causal_conv1d_fixed",
+        "kind": "all",
+        "limit": 3
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "naive_healthy",
+      "what": "healthy logits: the naive loss passes the plan's float64 [expected] losses",
+      "tool": "run",
+      "args": {
+        "function": "xent_naive",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests/loss",
+          "/expected_verdict/outputs/loss/max_abs",
+          "/expected_verdict/outputs/loss/n_diff",
+          "/expected_verdict/outputs/loss/first_diffs"
+        ]
+      }
+    },
+    {
+      "id": "naive_drifted",
+      "what": "drifted logits (plan @drifted): the naive loss is NaN or Inf in every row",
+      "tool": "run",
+      "args": {
+        "function": "xent_naive",
+        "plan": "drifted",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "fail"
+        },
+        {
+          "at": "/expected_verdict/outputs/loss/nonfinite_mismatch",
+          "equals": 16
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/expected_verdict/outputs/loss/nan",
+          "/expected_verdict/outputs/loss/inf",
+          "/expected_verdict/outputs/loss/nonfinite_mismatch",
+          "/expected_verdict/outputs/loss/n_bad",
+          "/outputs/2/values"
+        ]
+      }
+    },
+    {
+      "id": "naive_trace_w1",
+      "what": "the CUDA trace of warp 1 (row 1) on the drifted logits, where nan_inf names the first value that is not finite",
+      "tool": "trace",
+      "args": {
+        "function": "xent_naive",
+        "plan": "drifted",
+        "warp": 1
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/nan_inf/first/line",
+          "equals": 225
+        },
+        {
+          "at": "/kernels/0/nan_inf/first/text",
+          "equals": "expf(x[j])"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/records",
+          "/kernels/0/total",
+          "/kernels/0/warp",
+          "/kernels/0/nan_inf"
+        ]
+      }
+    },
+    {
+      "id": "naive_explain_w1",
+      "what": "trace_explain of that trace: the verdict and every part that held a NaN or an Inf, with counts",
+      "tool": "trace_explain",
+      "args": {
+        "id": {
+          "$from": "naive_trace_w1",
+          "at": "/kernels/0/id"
+        }
+      },
+      "expect": [
+        {
+          "at": "/mode",
+          "equals": "single"
+        }
+      ],
+      "capture": {
+        "text": "/markdown"
+      }
+    },
+    {
+      "id": "naive_lines_w1",
+      "what": "warp 1 from the warp sum to the loss: the label's exp, inf / inf = NaN, and the loss",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "naive_trace_w1",
+          "at": "/kernels/0/id"
+        },
+        "lines": "227-230",
+        "lanes": "0-3"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "naive_trace_w0",
+      "what": "the same trace of warp 0 (row 0), whose label logit is below 88.72",
+      "tool": "trace",
+      "args": {
+        "function": "xent_naive",
+        "plan": "drifted",
+        "warp": 0
+      },
+      "expect": [
+        {
+          "at": "/kernels/0/nan_inf/first/line",
+          "equals": 225
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/nan_inf"
+        ]
+      }
+    },
+    {
+      "id": "naive_lines_w0",
+      "what": "warp 0 from the warp sum to the loss: finite / inf = 0, and -log 0 = +inf",
+      "tool": "trace_get",
+      "args": {
+        "id": {
+          "$from": "naive_trace_w0",
+          "at": "/kernels/0/id"
+        },
+        "lines": "227-230",
+        "lanes": "0-3"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "lse_drifted",
+      "what": "log-sum-exp on the drifted logits passes the same [expected] losses",
+      "tool": "run",
+      "args": {
+        "function": "xent_lse",
+        "plan": "drifted",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/expected_verdict/outputs/loss/max_abs",
+          "/expected_verdict/outputs/loss/nan",
+          "/expected_verdict/outputs/loss/inf"
+        ]
+      }
+    },
+    {
+      "id": "lse_trace",
+      "what": "the CUDA trace of xent_lse on the drifted logits, with no NaN or Inf anywhere",
+      "tool": "trace",
+      "args": {
+        "function": "xent_lse",
+        "plan": "drifted",
+        "warp": 1
+      },
+      "capture": {
+        "keep": [
+          "/kernels/0/id",
+          "/kernels/0/records",
+          "/kernels/0/total",
+          "/kernels/0/overflow"
+        ]
+      }
+    },
+    {
+      "id": "lse_explain",
+      "what": "trace_explain of the fix's trace: the verdict",
+      "tool": "trace_explain",
+      "args": {
+        "id": {
+          "$from": "lse_trace",
+          "at": "/kernels/0/id"
+        }
+      },
+      "capture": {
+        "keep": [
+          "/mode",
+          "/verdict"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/verdict",
+          "equals": "OK \u2014 kernel completed, no NaN/Inf and nothing to diff (supply --against for a comparison)"
+        }
+      ]
+    },
+    {
+      "id": "lse_healthy",
+      "what": "healthy logits: log-sum-exp passes too, with another digest than the naive loss",
+      "tool": "run",
+      "args": {
+        "function": "xent_lse",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome",
+          "/digests/loss",
+          "/expected_verdict/outputs/loss/max_abs",
+          "/expected_verdict/outputs/loss/n_diff",
+          "/expected_verdict/outputs/loss/first_diffs"
+        ]
+      }
+    },
+    {
+      "id": "lse_bench_naive",
+      "what": "the time of the naive loss on the batch shape (4096 rows, 64 MB of logits)",
+      "tool": "run",
+      "args": {
+        "function": "xent_naive",
+        "shape": "batch",
+        "bench": true,
+        "sol": {
+          "bytes": 67108864
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/timing/sol/spec/sol_pct",
+          "min": 40
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/median_us",
+          "/timing/cv",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "lse_bench",
+      "what": "the time of log-sum-exp on the batch shape, two passes over each row",
+      "tool": "run",
+      "args": {
+        "function": "xent_lse",
+        "shape": "batch",
+        "bench": true,
+        "sol": {
+          "bytes": 67108864
+        },
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/timing/sol/spec/sol_pct",
+          "min": 40
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/timing/median_us",
+          "/timing/cv",
+          "/timing/sol/achieved_gbps",
+          "/timing/sol/spec"
+        ]
+      }
+    },
+    {
+      "id": "lse_sass_expf",
+      "what": "what one expf costs: the SASS rows of the part expf(x[j] - m), by opcode",
+      "tool": "sass_provenance",
+      "args": {
+        "function": "xent_lse",
+        "key": "p:138",
+        "opcodes": true,
+        "format": "text"
+      },
+      "capture": {
+        "text": "/text"
+      }
+    }
+  ]
+}

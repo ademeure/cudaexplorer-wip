@@ -1,0 +1,10 @@
+# Launch plan for histogram_crash (docs/LAUNCH_PLAN.md): ONE block of 256
+# normal values into 64 bins. About 2% of normal values are below -2, so a
+# few lanes fault (all 256 above -2 has odds of about 1 in 400).
+grid = [1, 1, 1]
+block = [256, 1, 1]
+smem = 0
+
+[args]
+x = { fill = "randn", n = 256 }
+hist = { fill = "zero", n = 64 }

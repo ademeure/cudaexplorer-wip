@@ -142,7 +142,7 @@ def plan_define_layers(cfg, name: str, project_of=None, infile=None,
     """``(layers, unread)``: the defines of every main plan a build of ``name`` compiles for, and the
     plans that could not be read, as ``{plan, why}``. A plan left from a kernel the source no longer
     defines still counts until it is deleted: telling a plan's kernel from the source text alone drops the
-    plans of template, namespaced and header kernels (review round 2), and a conflict names the plan.
+    plans of template, namespaced and header kernels, and a conflict names the plan.
     ``infile`` is the build's ``#plan`` blocks by kernel name (plan_infile_layer.scan_texts); None reads
     the sidecars the build in force left. Only a layer's ``cpp`` reaches nvcc; its ``sass`` serves the
     check that no C++ reads a SASS define, for which ``named`` adds the artifact's named plans'

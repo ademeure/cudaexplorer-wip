@@ -1,0 +1,52 @@
+{
+ "call": {
+  "args": {
+   "function": "rmsnorm_cluster",
+   "gpu_type": "RTX-PRO-6000",
+   "points": {
+    "kinds": [
+     "entry",
+     "exit",
+     "bar"
+    ]
+   },
+   "quick": true,
+   "shape": "batch",
+   "summary_only": true,
+   "wait_s": 300
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-19",
+ "reply": {
+  "/brief/coverage": {
+   "by": "the read-back budget kept CTAs 0..10921",
+   "captured": 87376,
+   "pct": 33.3,
+   "total": 262144
+  },
+  "/brief/top_waits": [
+   "UCGABAR_WAIT (0xf80) <- the CTA's other warps (barrier UCGABAR_WAIT (0xf80)): median 514 cy, 6.9% of the median warp",
+   "UCGABAR_WAIT (0x1440) <- the CTA's other warps (barrier UCGABAR_WAIT (0x1440)): median 457 cy, 6.2% of the median warp",
+   "BAR.SYNC.DEFER_BLOCKING 0x0 (0x910) <- the CTA's other warps (barrier BAR.SYNC.DEFER_BLOCKING (0x910)): median 223 cy, 3.0% of the median warp"
+  ],
+  "/brief/warp_lifetime_median_cy": 7428,
+  "/launch": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "grid": [
+    8,
+    4096,
+    1
+   ],
+   "shmem": 0
+  }
+ },
+ "step": "cluster_ktime_batch",
+ "what": "the same at batch, where 4096 clusters share the GPU"
+}

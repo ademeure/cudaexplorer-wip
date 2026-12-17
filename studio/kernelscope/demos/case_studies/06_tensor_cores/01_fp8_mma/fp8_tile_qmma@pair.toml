@@ -1,0 +1,47 @@
+# Named plan "pair" for fp8_tile_qmma: fp8_tile_qmma.toml with a tolerance on C
+# for qmma_pair's timed side at shape big, where the 1024 values of C read back
+# (the first half of row 0) are held to fp8_tile_ffma's. That window only keeps
+# the timed outputs from disagreeing: the pair reports them "unverified", and
+# its call stands on the vouch. The tolerance comes from a model, not from a
+# documented guarantee. The model: the tensor core's FP8 accumulator keeps
+# about 14 significant bits of its running sum and drops the rest, so each QMMA
+# (32 of K) can lose up to 2^-13 of the running sum, and the losses add up over
+# the QMMAs of a dot product: |error| <= (QMMAs) x 2^-13 x max |running sum|.
+# Its source: DeepSeek-V3's measurement on Hopper (arXiv:2412.19437, section
+# 3.3.2). NVIDIA publishes no figure for sm_89, and the L4 is Ada, so the
+# figure is borrowed, and it was checked against this lesson's L4 data in the
+# record's .h5 files: every one of the 262,144 QMMA errors at the check shape
+# is within 0.88 of its element's bound, and in the big window within 0.25. At
+# shape big the bound is (4096 / 32) x 2^-13 x 836,958 = 13,077.5, where
+# 836,958 is the largest running sum in the window, computed in float64 from
+# this plan's own fills; the f32 FFMA reference adds at most 0.17. The check
+# shape gives at most 16 x 2^-13 x 446,996 = 873, which covers its h5_diff's
+# 439, and the big window's largest error in the .h5 files is 1,857.9. So atol
+# is 13,078, the model's bound. Tolerances are literals, so this plan is for
+# shape big only, and the vouch runs fp8_tile_qmma@vouch.toml.
+grid = "(N / 64, M / 64, 1)"
+block = 256
+readback = { C = "judged" }
+bench = { benchtime = 0.3 }
+tol = { C = { atol = 13078, rtol = 0 } }
+
+[dims]
+M = 512
+N = 512
+K = 512
+judged = 262144
+
+[args]
+A = { fill = "e4m3_randn", n = "M * K", dtype = "uint8", cols = "K", seed = 41 }
+B = { fill = "e4m3_randn", n = "N * K", dtype = "uint8", cols = "K", seed = 42 }
+C = { fill = "zero", n = "M * N" }
+K = "K"
+
+[shapes.check]
+M = 512
+
+[shapes.big]
+M = 2048
+N = 2048
+K = 4096
+judged = 1024

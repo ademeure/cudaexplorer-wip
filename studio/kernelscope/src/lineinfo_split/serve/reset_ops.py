@@ -15,7 +15,11 @@ built (whole, not a scoped inline-SASS apply) from the shipped source is marked 
 used, and when there is none the shipped tutorial is built again, its build record,
 source and inline SASS, and a failed step puts the previous state back. Resetting a
 tutorial to its original also puts back the shipped plans, build record and
-reference twin where they differ; one that cannot be put back is a warning.
+reference twin where they differ; one that cannot be put back is a warning. A
+starting kernel copied from a tutorial under its own name (demo_raw_sass from
+tutorial/raw_sass, starting_kernels.py) gets that tutorial's files back the same
+way, as its install wrote them, so a plan saved while it stood on its original never
+comes back as the original's; its original is never built again.
 """
 from __future__ import annotations
 
@@ -23,7 +27,7 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from ..names import twin_name
 from .look_measure import kept_verify, verify_of
@@ -49,6 +53,39 @@ def _tutorial_dir(name: str) -> Optional[Path]:
         return None
 
 
+class _Shipped(NamedTuple):
+    """The release's files a target's original was built from: those of ``dir``, each read through
+    ``rewrite(filename, text)`` as the install that built it read them."""
+    dir: Path
+    rewrite: Callable[[str, str], str] = lambda filename, text: text
+
+    def text(self, filename: str) -> str:
+        return self.rewrite(filename, (self.dir / filename).read_text(encoding="utf-8"))
+
+
+def _starting_shipped(name: str) -> Optional[_Shipped]:
+    """The directory the starting kernel ``name`` was built from (tutorial/raw_sass for demo_raw_sass,
+    starting_kernels.py), its files as the workspace got them (person_copy); None for any other name, and for a
+    template or a DSL's build."""
+    from .. import starting_kernels
+    todo = list(starting_kernels.listed().values())
+    own = next((r for r in todo if r.name == name), None)
+    if own is None or own.source is None or own.builds or not (own.source / f"{own.source.name}.cu").is_file():
+        return None
+    return _Shipped(own.source, lambda filename, text: starting_kernels.person_copy(todo, own, filename, text))
+
+
+def _original_files(cfg, name: str, state: str) -> Optional[_Shipped]:
+    """The files ``name``'s original ``state`` was built from: its tutorial's, else those of the starting kernel
+    it was copied from while ``state`` is built from them (a starting kernel is never upgraded, so a newer
+    release's files are not its original's), or None."""
+    d = _tutorial_dir(name)
+    if d is not None:
+        return _Shipped(d)
+    shipped = _starting_shipped(name)
+    return shipped if shipped is not None and state in _shipped_states(cfg, name, shipped) else None
+
+
 def _held(data_dir: str, desc: dict) -> bool:
     """Does the version still hold its bytes (not thinned, not deleted)?"""
     from ..versions import resource_path
@@ -61,38 +98,82 @@ def _whole_apply(lin: dict) -> bool:
     return not lin.get("function") and not lin.get("unpatched_functions")
 
 
-def _shipped_state(cfg, name: str, d: Path) -> Optional[str]:
-    """The newest state of ``name`` built from the shipped source of ``d``: its whole
-    inline-SASS apply when the tutorial applies one, else the source build; None if none."""
+def _shipped_plans(shipped: _Shipped) -> Dict[str, str]:
+    """``{function: the shipped plan's TOML text}``, as the install that built the original read it."""
+    from ..tutorial_bundle import kernel_functions
+    return {fn: shipped.text(f"{fn}.toml") for fn in kernel_functions(shipped.dir)}
+
+
+def _shipped_defines(shipped: _Shipped) -> Optional[Dict[str, Optional[str]]]:
+    """The C++ defines the shipped plans' ``[defines]`` give the build, name -> value text, or None when a
+    shipped plan does not read (then no build can be shown to be the original's)."""
+    from .. import plan_eval
+    from ..plan_defines import read_plan_defines
+    out: Dict[str, Optional[str]] = {}
+    for text in _shipped_plans(shipped).values():
+        try:
+            out.update(read_plan_defines(plan_eval.load_toml_state(text)).cpp)
+        except (plan_eval.PlanError, ValueError):
+            return None
+    return out
+
+
+def _built_with(v: dict, defines: Dict[str, Optional[str]]) -> bool:
+    """Whether version ``v``'s build compiled exactly ``defines``: its build block records the whole -D set, so a
+    build with one more define (a header's NDEBUG, say) is not the original either."""
+    from ..plan_defines import token_pairs
+    build = v.get("build") if isinstance(v.get("build"), dict) else {}
+    return token_pairs(build.get("defines")) == defines
+
+
+def _shipped_states(cfg, name: str, shipped: _Shipped) -> List[str]:
+    """The held states of ``name`` built from the shipped source with the shipped plans' defines, newest first:
+    each whole inline-SASS apply when the tutorial applies one, else each source build. The defines count because
+    a plan's ``[defines]`` reach nvcc: raw_sass built with the int4 limits its plan suggests has the shipped
+    source and the shipped inline SASS, and is still not the original."""
     from ..tutorial_bundle import sha256_hex, twin_ops
     from .history_ops import _target_versions
-    src = (d / f"{d.name}.cu").read_text(encoding="utf-8")
+    src = shipped.text(f"{shipped.dir.name}.cu")
     sha = sha256_hex(src.encode("utf-8"))
+    defines = _shipped_defines(shipped)
+    if defines is None:
+        return []
     vs = [v for v in _target_versions(cfg.data_dir, name) if _held(cfg.data_dir, v)]
     bases = [v for v in vs if (v.get("lineage") or {}).get("kind") == "source-build"
-             and (v.get("hashes") or {}).get("source_sha256") == sha]
-    if not bases:
-        return None
+             and (v.get("hashes") or {}).get("source_sha256") == sha and _built_with(v, defines)]
     if "inline_sass" not in twin_ops(src):
-        return bases[0]["id"]
+        return [b["id"] for b in bases]
     ids = {b["id"] for b in bases}
-    for v in vs:                                  # newest first
-        lin = v.get("lineage") or {}
-        if lin.get("kind") == "inline-sass" and _whole_apply(lin) and (
-                lin.get("base_version_id") in ids or lin.get("parent_id") in ids):
-            return v["id"]
-    return None
+    return [v["id"] for v in vs if (v.get("lineage") or {}).get("kind") == "inline-sass"
+            and _whole_apply(v["lineage"]) and (v["lineage"].get("base_version_id") in ids
+                                                or v["lineage"].get("parent_id") in ids)]
+
+
+def _plan_file(cfg, name: str, function: str) -> Optional[Tuple[str, str]]:
+    """``(text, format)`` of ``name``'s main plan of ``function`` where the plan op keeps it, or None."""
+    from .plan_files import _artifact_subject, plan_format_of, plan_paths
+    try:
+        sub = _artifact_subject(cfg, {"name": name}, function, None)
+        fmt = plan_format_of(sub, with_layer=False)
+        if fmt is None:
+            return None
+        with open(plan_paths(sub, fmt)[0], encoding="utf-8") as f:
+            return f.read(), fmt
+    except Exception:                               # noqa: BLE001 — no plan reads as none
+        return None
 
 
 def _plan_text(cfg, name: str, function: str) -> Optional[str]:
     """The text of ``name``'s main plan of ``function`` where the plan op keeps it, or None."""
-    from .plan_files import _artifact_subject, plan_paths
-    try:
-        path = plan_paths(_artifact_subject(cfg, {"name": name}, function, None))[0]
-        with open(path, encoding="utf-8") as f:
-            return f.read()
-    except Exception:                               # noqa: BLE001 — no plan reads as none
+    got = _plan_file(cfg, name, function)
+    return got[0] if got else None
+
+
+def _plan_saved(code, rep) -> Optional[str]:
+    """Why a plan op's reply is not a save of a plan that evaluates, or None."""
+    if (rep or {}).get("ok") and not (rep or {}).get("broken"):
         return None
+    return str((rep or {}).get("error") or (rep or {}).get("eval") or f"HTTP {code}")
 
 
 def _put_build(cfg, name: str, want: Optional[dict]) -> Optional[str]:
@@ -113,24 +194,19 @@ def _build_differs(cfg, name: str, want: Optional[dict]) -> bool:
     return build_key(cur) != build_key(want)
 
 
-def _restore_shipped(cfg, name: str, d: Path) -> List[dict]:
-    """Put back the shipped plans, build record and reference twin of tutorial ``d`` where
+def _restore_shipped(cfg, name: str, shipped: _Shipped) -> List[dict]:
+    """Put back the shipped plans, build record and reference twin of ``shipped`` where
     ``name``'s differ -> what was put back, each ``{what, ok, why?}``."""
     from ..tutorial import _op
-    from ..tutorial_bundle import (artifact_source_sha, has_twin, kernel_build,
-                                   kernel_functions, states_its_ref, twin_source_sha)
+    from ..tutorial_bundle import artifact_source_sha, has_twin, kernel_build, states_its_ref, twin_source_sha
     done = []
 
     def note(what, rep_or_why):
-        if isinstance(rep_or_why, tuple):
-            code, rep = rep_or_why
-            why = None if (rep or {}).get("ok") and not (rep or {}).get("broken") else str(
-                (rep or {}).get("error") or (rep or {}).get("eval") or f"HTTP {code}")
-        else:
-            why = rep_or_why
+        why = _plan_saved(*rep_or_why) if isinstance(rep_or_why, tuple) else rep_or_why
         done.append({"what": what, "ok": why is None, **({"why": why[:300]} if why else {})})
 
-    src = (d / f"{d.name}.cu").read_text(encoding="utf-8")
+    d = shipped.dir
+    src = shipped.text(f"{d.name}.cu")
     build = kernel_build(d)
     if _build_differs(cfg, name, build):
         note("build settings", _put_build(cfg, name, build))
@@ -138,8 +214,7 @@ def _restore_shipped(cfg, name: str, d: Path) -> List[dict]:
         want = twin_source_sha(src, d.name)
         if want and artifact_source_sha(cfg.data_dir, twin_name(name)) != want:
             note("reference twin", _op("inline_sass_ref")(cfg, {"name": name}))
-    for fn in kernel_functions(d):
-        plan = (d / f"{fn}.toml").read_text(encoding="utf-8")
+    for fn, plan in _shipped_plans(shipped).items():
         # the twin launches with the kernel's plan (serve/plan_names.py:plan_owner)
         if _plan_text(cfg, name, fn) == plan:
             continue
@@ -149,10 +224,20 @@ def _restore_shipped(cfg, name: str, d: Path) -> List[dict]:
     return done
 
 
-def _rebuild_shipped(cfg, name: str, d: Path, here: Optional[dict]) -> Tuple[int, dict]:
-    """Build the shipped tutorial again under ``name``: its build record, source and inline
-    SASS. A failed step puts the previous build record and state back (checkout from the
-    previous state's frozen bytes) -> a reply naming the new working state."""
+def _rebuild_shipped(cfg, name: str, d: Path, here: Optional[dict], actor=None) -> Tuple[int, dict]:
+    """Build the shipped tutorial again under ``name``: its build record, source, plans and inline SASS, in the
+    order tutorial.build_kernel installs it. A plan's ``[defines]`` reach nvcc only once the plan is saved, and a
+    plan is judged against a built kernel, so a person's plan that differs from the shipped one is replaced after a
+    first recompile and the kernel is compiled again: the original is never built with the person's values, and
+    the shipped plans are recorded against the new build, never against the state the reset leaves (whose own plans
+    a later checkout of it puts back, serve/plan_versions.py). A failed step puts the previous build record, plans
+    and state back (checkout from the previous state's frozen bytes) -> a reply naming the new working state.
+
+    The state it starts from is starred as ``before reset MM-DD`` before the first step, since a process that dies
+    between the steps leaves an intermediate build whose plan is the shipped one, and only the star then leads back.
+    A save that lands between the two compiles stops the reset (source_stamps.unless_saved), and a build whose
+    defines are not exactly the shipped plans' (a main plan of a function the source no longer has adds its own) is
+    refused rather than taken for the original."""
     from ..tutorial import _op
     from ..tutorial_bundle import kernel_build, launch_build, twin_ops
     from .checkout_ops import _op_checkout, expect_now, working_state
@@ -172,6 +257,15 @@ def _rebuild_shipped(cfg, name: str, d: Path, here: Optional[dict]) -> Tuple[int
     except OSError:
         src_before = None
     source_stamps.begin(None)           # only the recompile below may have written the file
+    shipped_plans = _shipped_plans(_Shipped(d))
+    # {function: (text, format) or None}: each plan as the reset found it, for an undo the checkout does not cover
+    plans_before = {fn: _plan_file(cfg, name, fn) for fn in shipped_plans}
+    if here and here.get("state"):
+        from . import bookmarks
+        try:
+            bookmarks.star_before_reset(cfg.data_dir, actor, name, here["state"])
+        except Exception:                           # noqa: BLE001 — the star is a way back, not the reset
+            pass
 
     def undo(why: str, code: str = "rebuild_failed", save_kept: bool = False) -> Tuple[int, dict]:
         lost = []
@@ -189,6 +283,9 @@ def _rebuild_shipped(cfg, name: str, d: Path, here: Optional[dict]) -> Tuple[int
                         atomic_write_bytes(src_path, src_before)
                         source_stamps.record(mine, src_path, src_before)
         now = working_state(cfg, name)
+        if now.get("state") and not (here and here.get("state")):
+            lost.append(f"{name} stays on the build {_short(now['state'])} this reset made, as it had no state "
+                        "before to go back to")
         if here and here.get("state") and now.get("state") != here["state"]:
             if saved:
                 return _saved_during_reset(cfg, name, why, moved_build, old_build)
@@ -206,6 +303,17 @@ def _rebuild_shipped(cfg, name: str, d: Path, here: Optional[dict]) -> Tuple[int
             w = _put_build(cfg, name, old_build)
             if w:
                 lost.append(f"the previous build settings did not come back ({w})")
+        for fn, before in plans_before.items():
+            # only a plan still as this op wrote it: a checkout above put back the previous state's own
+            if _plan_text(cfg, name, fn) != shipped_plans[fn] or (before and before[0] == shipped_plans[fn]):
+                continue
+            if before is None:
+                lost.append(f"the shipped plan of {fn} stays, as {name} had none before")
+                continue
+            w = _plan_saved(*_op("plan")(cfg, {"name": name, "function": fn, "source": before[0],
+                                                "format": before[1]}))
+            if w:
+                lost.append(f"the previous plan of {fn} did not come back ({w})")
         out = {"ok": False, "stage": "reset", "code": code, "name": name,
                "error": f"the shipped {name} did not build again: {why}"}
         if lost:
@@ -224,11 +332,35 @@ def _rebuild_shipped(cfg, name: str, d: Path, here: Optional[dict]) -> Tuple[int
     # the mode the state it replaces was asked for, so a person who builds verbatim gets a verbatim
     # original back (look_measure.kept_verify); none known, the serve's default
     mode = kept_verify(cfg.data_dir, name)
-    code, rep = _op("recompile")(cfg, {"name": name, "source": src, "need_ptx": False,
-                                       **({"verify": mode} if mode is not None else {})})
+    body = {"name": name, "source": src, "need_ptx": False, **({"verify": mode} if mode is not None else {})}
+    code, rep = _op("recompile")(cfg, body)
     if not (rep or {}).get("ok"):
         return undo(f"recompile refused (HTTP {code}): {(rep or {}).get('error')}",
                     save_kept=(rep or {}).get("code") == source_stamps.CODE)
+    replaced = [fn for fn, plan in shipped_plans.items() if _plan_text(cfg, name, fn) != plan]
+    from . import plan_versions
+    rows_before = plan_versions.ledger(cfg.workdir, name)
+    for fn in replaced:
+        w = _plan_saved(*_op("plan")(cfg, {"name": name, "function": fn, "source": shipped_plans[fn],
+                                            "format": "toml"}))
+        if w:
+            return undo(f"its shipped plan of {fn} was refused ({w})")
+    if replaced:
+        # now with the shipped plans' defines, over the text the first compile wrote and nothing saved since
+        with source_stamps.unless_saved(name, source_stamps.stamps_here()) as guard:
+            code, rep = _op("recompile")(cfg, body)
+        if guard.saved is not None:
+            return _saved_during_reset(cfg, name, "a save landed between its two compiles", moved_build, old_build)
+        if not (rep or {}).get("ok"):
+            return undo(f"recompile refused (HTTP {code}): {(rep or {}).get('error')}",
+                        save_kept=(rep or {}).get("code") == source_stamps.CODE)
+        # the build the original is made from keeps the shipped plan as its newest row
+        _keep_own_plan_rows(cfg, name, rows_before, shipped_plans, keep_out={working_state(cfg, name).get("state")})
+    extra = _defines_beyond_shipped(cfg, name, _Shipped(d))
+    if extra:
+        return undo(f"its build took defines the shipped plans do not set ({extra}), from a main plan of a function "
+                    f"its source no longer has; delete that plan, or reset to a state id",
+                    code="original_defines_differ")
     if "inline_sass" in twin_ops(src):
         code, rep = _op("inline_sass")(cfg, {"name": name, "expect": expect_now(cfg, name)})
         if not (rep or {}).get("ok"):
@@ -260,6 +392,45 @@ def _rebuild_shipped(cfg, name: str, d: Path, here: Optional[dict]) -> Tuple[int
     return 200, out
 
 
+def _keep_own_plan_rows(cfg, name: str, rows_before: dict, shipped_plans: Dict[str, str], keep_out=()) -> None:
+    """After the reset saved the shipped plans and compiled again: a first compile that reproduced a state the person
+    already had (only their plan differed, and a version's id comes from its content) got the shipped plan as that
+    state's newest plan row, so a later checkout of it would bring the shipped plan back. Its own newest row goes in
+    again, unless that state is in ``keep_out``: the second compile made it again, so it is the original, whose plan
+    is the shipped one. The shipped save is found by its own row (the shipped text, new since ``rows_before``), as a
+    full ledger drops its oldest row on each append and a count would miss it."""
+    from . import plan_versions
+    shipped = {plan_versions._sha(text) for text in shipped_plans.values()}
+    again = {}
+    for key, rows in plan_versions.ledger(cfg.workdir, name).items():
+        old = rows_before.get(key) or []
+        saves = [r for r in rows if r not in old and r.get("sha") in shipped and r.get("why") == "saved"]
+        state = saves[-1].get("for") if saves else None
+        own = plan_versions.plan_of(old, state) if state and state not in keep_out else None
+        if own is not None and own.get("sha") not in shipped:
+            again[key] = dict(own, why="kept over the reset's shipped plan")
+    if again:
+        try:
+            plan_versions._append(cfg.workdir, name, again)
+        except OSError:
+            pass
+
+
+def _defines_beyond_shipped(cfg, name: str, shipped: _Shipped) -> Optional[str]:
+    """The defines by which the build in force differs from the shipped plans' (``NAME=value, ...``), from its
+    build request in the kernel's index row, or None when they are the same or nothing says."""
+    from .import_ops import index_row
+    from ..plan_defines import token_pairs
+    want = _shipped_defines(shipped)
+    got = ((index_row(cfg.data_dir, name) or {}).get("build_request") or {}).get("defines")
+    if want is None or not isinstance(got, list):
+        return None
+    built = token_pairs(got)
+    diff = [f"{n}={v}" if v is not None else n for n, v in built.items() if want.get(n, object()) != v]
+    diff += [f"{n} unset" for n in want if n not in built]
+    return ", ".join(diff) or None
+
+
 def _saved_during_reset(cfg, name: str, why: str, moved_build: bool, old_build) -> Tuple[int, dict]:
     """A failed step of the reset after its rebuild wrote ``<name>.cu`` and a save landed over it, or
     a change of its time alone, which the save lock counts as a save:
@@ -286,8 +457,8 @@ def _parent(cfg, land: str, name: str) -> str:
 
 
 def _resolve(cfg, name: str, land: str, to: str):
-    """``to`` as ``(state, label, tutorial dir)``, or ``(None, refusal, None)``. A state
-    of None with a tutorial dir means: build the shipped tutorial again."""
+    """``to`` as ``(state, label, shipped files or None)``, or ``(None, refusal, None)``. A state
+    of None with shipped files means: build the shipped tutorial again."""
     from . import agent_copy, bookmarks
     actor = getattr(cfg, "actor", None)
     base = _parent(cfg, land, name)
@@ -299,19 +470,22 @@ def _resolve(cfg, name: str, land: str, to: str):
         mark = next((m for m in marks if m["state"] == to and m["label"]), None)
         return to, (mark["label"] if mark else None), None
     if to == bookmarks.ORIGINAL:
+        d = _tutorial_dir(base)
         st = bookmarks.original_of(cfg.data_dir, base)
         if st is not None:
             from .history_ops import _target_versions
             v = next((v for v in _target_versions(cfg.data_dir, base) if v["id"] == st), None)
-            if v is not None and _held(cfg.data_dir, v):
-                return st, to, _tutorial_dir(base)
-        d = _tutorial_dir(base)
+            # a tutorial's mark counts only while it names a build of the shipped files: a reset of an older
+            # release marked the newest build of the shipped source whatever its defines (raw_sass built for int4)
+            if v is not None and _held(cfg.data_dir, v) and (
+                    d is None or st in _shipped_states(cfg, base, _Shipped(d))):
+                return st, to, _original_files(cfg, base, st)
         if d is not None:
-            st = _shipped_state(cfg, base, d)
+            st = next(iter(_shipped_states(cfg, base, _Shipped(d))), None)
             if st is not None and agent_copy.agent_id(actor) is None:
                 # a shared mark on the person's target is the person's write, never an agent's
                 bookmarks.set_original(cfg.data_dir, base, st)
-            return st, to, d
+            return st, to, _Shipped(d)
     for n in names:
         st, hits = bookmarks.find(cfg.data_dir, actor, n, to)
         if st is not None:
@@ -713,8 +887,8 @@ def _op_reset(cfg, body: dict) -> Tuple[int, dict]:
     if taken is not None:
         return 409, {"ok": False, "stage": "reset", "code": "copy_name_taken",
                      "name": land, "nothing_changed": True, "error": "Nothing changed: " + taken}
-    state, label, tdir = _resolve(cfg, name, land, to)
-    if state is None and tdir is None:
+    state, label, shipped = _resolve(cfg, name, land, to)
+    if state is None and shipped is None:
         code, out = label
         out["nothing_changed"] = True
         return code, out
@@ -729,8 +903,8 @@ def _op_reset(cfg, body: dict) -> Tuple[int, dict]:
         out = {"ok": True, "stage": "done", "op": "reset", "name": land, "state": state,
                "unchanged": True, "working": ws,
                "note": f"{land} is already at {label or _short(state)}"}
-        if tdir is not None:
-            out["restored"] = _restore_shipped(cfg, land, tdir)
+        if shipped is not None:
+            out["restored"] = _restore_shipped(cfg, land, shipped)
             bad = [r for r in out["restored"] if not r["ok"]]
             if bad:
                 out["warnings"] = [f"{r['what']} was not put back: {r.get('why')}" for r in bad]
@@ -746,7 +920,7 @@ def _op_reset(cfg, body: dict) -> Tuple[int, dict]:
             bad = expect_guard(cfg, name, expect, ws)
             if bad is not None:
                 return bad
-        code, out = _rebuild_shipped(cfg, name, tdir, ws)
+        code, out = _rebuild_shipped(cfg, name, shipped.dir, ws, actor=actor)
         if out.get("ok") and out.get("version_id"):
             try:
                 bookmarks.set_original(cfg.data_dir, name, out["version_id"])
@@ -760,13 +934,14 @@ def _op_reset(cfg, body: dict) -> Tuple[int, dict]:
         # a tutorial's original puts its shipped plans back below (_restore_shipped)
         code, out = _op_checkout(cfg, {"name": name, "version_id": state,
                                        **({"expect": expect} if expect is not None else {})},
-                                 plans_back=tdir is None)
+                                 plans_back=shipped is None)
     if not (isinstance(out, dict) and out.get("ok")):
         if isinstance(out, dict):
             out.setdefault("nothing_changed", True)
         return code, out
     landed = out.get("name") or land
-    # only now: a refused reset leaves no star behind, and never another reset's
+    # only now: a refused reset leaves no star behind, and never another reset's, except a rebuild of the original,
+    # which stars where you were before its first step (_rebuild_shipped)
     before = None
     if here:
         try:
@@ -781,8 +956,8 @@ def _op_reset(cfg, body: dict) -> Tuple[int, dict]:
     out["op"] = "reset"
     out["via"] = "reset"
     out["reset"] = {"to": to, "state": state, "label": label, "before": before}
-    if tdir is not None:
-        restored = _restore_shipped(cfg, landed, tdir)
+    if shipped is not None:
+        restored = _restore_shipped(cfg, landed, shipped)
         if restored:
             out["reset"]["restored"] = restored
         bad = [r for r in restored if not r["ok"]]

@@ -14,7 +14,7 @@ from . import artifact_parse
 from . import calllog
 from . import checkout_ops as _checkout_ops
 from . import gpu_ops as _gpu_ops
-from . import build_watch, exptree, phased
+from . import build_watch, exptree, phased, reply_columns
 from . import run_pending as _run_pending
 from . import textedit as _textedit
 from . import undo_list as _undo_list
@@ -785,6 +785,17 @@ class DispatchMixin:
             soon = _release_notice.refusal_for(self, gpu and not _drain.passes(op_name, body))
             if soon is not None:
                 return 503, soon
+            # The page's ask for the SASS pane's column answers in a phased build's reply (serve/reply_columns.py):
+            # taken off the body here, so the op never sees it, and answered here in the serve process, where the
+            # page's own reads of a posted listing run. Anywhere else (MCP, an unphased build) the op refuses the key.
+            columns = None
+            if (op_name == "recompile" and isinstance(body, dict) and reply_columns.KEY in body
+                    and body.get("phased") is True and not getattr(request, "via_mcp", False)):
+                body = dict(body)
+                columns = body.pop(reply_columns.KEY)
+                why = reply_columns.ask_error(columns)
+                if why is not None:
+                    return 400, {"ok": False, "stage": "request", "code": "bad_request", "error": why}
             with database.operation(), (_gpu_ops.in_flight(getattr(request, "actor", None)) if gpu
                                         else contextlib.nullcontext()):
                 t_build = time.monotonic()
@@ -801,6 +812,9 @@ class DispatchMixin:
                 from .guest_build import plain_failure, remember
                 code, payload = plain_failure(code, payload)
                 remember(body, code, payload)
+            if columns is not None and code == 200:
+                reply_columns.attach(self._op_config(request.actor, request.from_loopback, None,
+                                                     via_mcp=request.via_mcp), columns, payload)
             from ..items import family
             if isinstance(payload, dict) and payload.get("code") == phased.BUILD_UNADMITTED \
                     and request.unadmitted is not None and family.kernel_ok(payload.get("name")):
@@ -1125,7 +1139,20 @@ class DispatchMixin:
         if answer is None:
             # The worker's lane or a capacity slot was taken after the check, so the read
             # stays here rather than wait behind that op.
-            return self._dispatch_in_serve(op_name, fn, body, request, wait)
+            answer = self._dispatch_in_serve(op_name, fn, body, request, wait)
+            if answer is not None:
+                return answer
+            # it handed its request back too (op_reads.hand_back): the lanes answer it as a plain request. The warm
+            # attempt's run has ended, so until the lanes register this one a cancel finds the request waiting.
+            if isinstance(request.admission, dict):
+                with self._lanes_lock:
+                    request.admission["registered"] = False
+            request.slot_wait_s = None
+            t_lanes = time.monotonic()          # a person's noted wait is this queue's, not the serve read's
+            answer = self._dispatch_on_lanes(op_name, fn, dict(body), request, wait,
+                                             lane_seq, queued_run, gate, fast_run_mark)
+            if request.signed_person and answer is not None:
+                _note_person_queue(srv, request, answer, time.monotonic() - t_lanes)
         # a run's .h5 that holds a glimpse gets its full buffers now, off the reply path
         from .h5_fetch import after_op
         after_op(srv.workdir, answer[1])

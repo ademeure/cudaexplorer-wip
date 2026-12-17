@@ -1,0 +1,149 @@
+{
+ "call": {
+  "args": {
+   "dry_run": true,
+   "function": "bias_residual_sass_alias"
+  },
+  "tool": "inline_sass"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-11-28",
+ "reply": {
+  "/instances/0/binders": {
+   "$o": {
+    "entry_regs": null,
+    "regs": [
+     "R20",
+     "R21",
+     "R22",
+     "R23"
+    ],
+    "role": "out",
+    "width": 128
+   },
+   "$pb": {
+    "entry_regs": null,
+    "regs": [
+     "R16",
+     "R17"
+    ],
+    "role": "in",
+    "width": 64
+   },
+   "$v": {
+    "entry_regs": null,
+    "regs": [
+     "R4",
+     "R5",
+     "R6",
+     "R7"
+    ],
+    "role": "in",
+    "width": 128
+   },
+   "$w": {
+    "entry_regs": null,
+    "regs": [
+     "R8",
+     "R9",
+     "R10",
+     "R11"
+    ],
+    "role": "inout",
+    "width": 128
+   }
+  },
+  "/instances/0/desc_materialized": false,
+  "/instances/0/desc_ur": 8,
+  "/instances/0/mapping": {
+   "$o": "R20,R21,R22,R23",
+   "$pb": "R16,R17",
+   "$v": "R4,R5,R6,R7",
+   "$w": "R8,R9,R10,R11",
+   "Q_bias": "R24",
+   "Q_bias.w": "R27",
+   "Q_bias.y": "R25",
+   "Q_bias.z": "R26"
+  },
+  "/instances/0/pool_source": {
+   "Q_bias": "grown",
+   "Q_bias.w": "grown",
+   "Q_bias.y": "grown",
+   "Q_bias.z": "grown"
+  },
+  "/instances/0/rows": [
+   {
+    "control": null,
+    "note": null,
+    "sass": "LDG.E.128 R24, desc[UR8][R16.64]",
+    "source_line": 180,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R20, R4, R24",
+    "source_line": 181,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R21, R5, R25",
+    "source_line": 182,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R22, R6, R26",
+    "source_line": 183,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R23, R7, R27",
+    "source_line": 184,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R8, R8, R20",
+    "source_line": 185,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R9, R9, R21",
+    "source_line": 186,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R10, R10, R22",
+    "source_line": 187,
+    "source_sass": null
+   },
+   {
+    "control": null,
+    "note": null,
+    "sass": "FADD R11, R11, R23",
+    "source_line": 188,
+    "source_sass": null
+   }
+  ],
+  "/regcount": {
+   "bias_residual_sass_alias": {
+    "after": 30,
+    "before": 26
+   }
+  }
+ },
+ "step": "alias_bind",
+ "what": "the alias kernel's dry run: alias binders as 128-bit quads, and desc[AUTO] reusing the function's own descriptor"
+}

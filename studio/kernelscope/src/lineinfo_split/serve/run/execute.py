@@ -522,6 +522,28 @@ _PENDING_NOTE = ("pending-apply run: catalogued nothing — the oracle verdict d
                  "identity")
 
 
+def _auto_same_as(prepared, kernel: str, digests: dict, ikey, iprints, run_id) -> dict:
+    """same_as "auto"'s block: the outputs this run hashed whole against the last comparable run's
+    (run_digests.auto_baseline), marked ``auto`` with that run's patch and time and the outputs it could
+    not compare (``not_compared``), or state "none" and why when there is none. Inputs are never
+    compared, only their prints matched. It says "same as" or "changed", never that the outputs are
+    right."""
+    hashed, unhashed = run_digests.output_cover(_wire_args(prepared.args, prepared.entry), prepared.params,
+                                                digests)
+    measured = run_digests.has_measured_input(prepared.args)
+    row, why = run_digests.auto_baseline(prepared.cfg.data_dir, kernel, prepared.function, hashed, iprints,
+                                         ikey, run_id=run_id, measured=measured)
+    cover = {"not_compared": unhashed} if unhashed else {}
+    if row is None:
+        return {"auto": True, "state": run_digests.NO_BASELINE, "why": why, **cover}
+    out = run_digests.same_as_verdict({"run_id": row.get("id")}, row, digests, ikey,
+                                      missing_why=f"{row.get('id')} recorded no output digests",
+                                      probes=probe_names(prepared.args, prepared.params), outputs=hashed,
+                                      inputs=iprints, measured=measured)
+    return dict(out, auto=True, **cover,
+                **{k: row[k] for k in ("patch_id", "created_at") if row.get(k) is not None})
+
+
 def _work_key(prepared):
     """pair_verdict.work_key of the args this run sent (each buffer's element type and
     starting fill, each scalar's value), which its ledger rows are matched on. None when it
@@ -1715,10 +1737,15 @@ def finish_dispatched(s: _Sent, results):
             _marks.enter_context(h5_in_flight(prepared.cfg, (_rid,)))
         _power_rec = _keep_power(prepared, payload, _rid, _power_items([rr], None, ("run",)))
 
-        if isinstance(prepared.resolution.body.get("same_as"), str):
+        _same_as = prepared.resolution.body.get("same_as")
+        if _same_as == run_digests.AUTO:
+            # the last comparable run, only where the plan's [expected] does not judge this one
+            if payload.get("expected_verdict") is None:
+                payload["same_as"] = _auto_same_as(prepared, subject.name, _dig, _ikey, _iprints, _rid)
+        elif isinstance(_same_as, str):
             # before the record and the ledger: outcome reads it, and a differ is no win
             payload["same_as"] = run_digests.same_as_block(
-                prepared.cfg.data_dir, prepared.resolution.body["same_as"], _dig, _ikey,
+                prepared.cfg.data_dir, _same_as, _dig, _ikey,
                 position_salted=run_digests.position_salted(prepared.args, prepared.params),
                 probes=probe_names(prepared.args, prepared.params),
                 outputs=prepared.resolution.body.get("same_as_outputs"), inputs=_iprints,

@@ -1,0 +1,455 @@
+{
+ "arch": "sm_120a",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "nvfp4_quant_sw",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "01_sw_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "sw_rows",
+   "what": "the software encoder by opcode: the compares (FSETP) and the adds that count them"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "nvfp4_quant_hw",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "02_hw_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "hw_rows",
+   "what": "the hardware encoder by opcode: 8 E2M1 converts, one per pair, and 1 E4M3 convert for the scale"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "nvfp4_quant_sw",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "03_sw_run.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "sw_run",
+   "what": "the software encoder at the check shape: the digests of q and sf"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "nvfp4_quant_hw",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_64134edbfc1f4c2bfe31642c"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "04_hw_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "hw_same_as",
+   "what": "the hardware encoder held to the software one, bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "nvfp4_quant_sw",
+     "gpu_type": "RTX-PRO-6000",
+     "plan": "edge",
+     "readback": "all"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "05_sw_edge.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "sw_edge",
+   "what": "the software encoder on the edge plan: ties, saturation, NaN, infinity and zeros"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "nvfp4_quant_hw",
+     "gpu_type": "RTX-PRO-6000",
+     "plan": "edge",
+     "readback": "all",
+     "same_as": "rn_4d669009c37db43281962286"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "06_hw_edge.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "hw_edge",
+   "what": "the hardware encoder on the edge plan, held to the software one"
+  },
+  {
+   "call": {
+    "args": {
+     "as": "hex",
+     "detail": "full",
+     "format": "table",
+     "function": "nvfp4_quant_hw",
+     "gpu_type": "RTX-PRO-6000",
+     "lanes": [
+      3
+     ],
+     "opcode": [
+      "LDG",
+      "FMUL",
+      "F2FP"
+     ],
+     "plan": "edge",
+     "warps": {
+      "count": 1,
+      "first": 0
+     }
+    },
+    "tool": "sass_trace"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "07_hw_nan_trace.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "hw_nan_trace",
+   "what": "the SASS trace of lane 3 (block 3: 6, NaN, -NaN, inf, -inf) on the edge plan: the loads, the multiplies and the converts, as hex"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "nvfp4_quant_sw",
+     "gpu_type": "RTX-PRO-6000",
+     "shape": "big",
+     "sol": {
+      "bytes": 306184192
+     },
+     "wait_s": 300
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "08_sw_big.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "sw_big",
+   "what": "the software encoder at the big shape, timed, with sol in bytes"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "nvfp4_quant_hw",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_5e90f47c4a0bcf141cccafe7",
+     "shape": "big",
+     "sol": {
+      "bytes": 306184192
+     },
+     "wait_s": 300
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "09_hw_big.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "hw_big",
+   "what": "the hardware encoder at the big shape, timed, and held to the software one by digest"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "nvfp4_quant_sw",
+      "shape": "big"
+     },
+     "b": {
+      "function": "nvfp4_quant_hw",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "10_quant_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "quant_pair",
+   "what": "the hardware encoder against the software one at the big shape, in one dispatch on one board, its q and sf held to the software one's"
+  },
+  {
+   "call": {
+    "args": {
+     "capture": "both",
+     "detail": "standard",
+     "function": "nvfp4_roundtrip",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "11_rt_run.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "rt_run",
+   "what": "the round trip at 1M values, storing the input as well as the output"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 1.0,
+     "dataset_a": "x",
+     "dataset_b": "y",
+     "path_a": "case_studies__06-02_nvfp4_ea420779/runs/rn_58c180d8172f8d6186c4ab0d.h5",
+     "rtol": 0,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "12_rt_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "rt_diff",
+   "what": "h5_diff of the decoded y against the input x, in one run's file"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 8,
+     "dataset": "y",
+     "path": "case_studies__06-02_nvfp4_ea420779/runs/rn_58c180d8172f8d6186c4ab0d.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "13_rt_zeros.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "rt_zeros",
+   "what": "h5_stats of y: how many values the quantizer flushed to zero"
+  },
+  {
+   "call": {
+    "args": {
+     "dataset_a": "x",
+     "dataset_b": "y",
+     "dataset_x": "x",
+     "heat_cols": 8,
+     "heat_rows": 8,
+     "max_points": 64,
+     "path_a": "case_studies__06-02_nvfp4_ea420779/runs/rn_58c180d8172f8d6186c4ab0d.h5"
+    },
+    "tool": "h5_accuracy"
+   },
+   "device": null,
+   "file": "14_rt_accuracy.json",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "rt_accuracy",
+   "what": "h5_accuracy of y against x, plotted against x: the error's sawtooth and its worst points"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "nvfp4_gemv_ffma",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "15_gemv_ffma_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "gemv_ffma_rows",
+   "what": "the CUDA-core GEMV by opcode: the decodes (F2FP ... UNPACK_B, HADD2.F32) and the FFMAs"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "nvfp4_gemv_ffma",
+     "gpu_type": "RTX-PRO-6000"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "16_gemv_ffma_run.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gemv_ffma_run",
+   "what": "the CUDA-core GEMV at the check shape: the digest of Y"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "nvfp4_gemv_mma",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "17_gemv_mma_rows.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "gemv_mma_rows",
+   "what": "the MMA GEMV by opcode: OMMA.SF and the 32-bit loads that feed it"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "nvfp4_gemv_mma",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_d6f2616715c8118b0ffedc8c"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "18_gemv_mma_same_as.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gemv_mma_same_as",
+   "what": "the MMA GEMV held to the CUDA-core one, bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "nvfp4_gemv_ffma",
+     "gpu_type": "RTX-PRO-6000",
+     "shape": "big",
+     "sol": {
+      "bytes": 303112192
+     },
+     "wait_s": 300
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "19_gemv_ffma_big.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gemv_ffma_big",
+   "what": "the CUDA-core GEMV at the big shape, timed, with sol in bytes"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "nvfp4_gemv_mma",
+     "gpu_type": "RTX-PRO-6000",
+     "same_as": "rn_19a0b43d9fb0ee546e176ad1",
+     "shape": "big",
+     "sol": {
+      "bytes": 303112192
+     },
+     "wait_s": 300
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "20_gemv_mma_big.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gemv_mma_big",
+   "what": "the MMA GEMV at the big shape, timed, and held to the CUDA-core one by digest"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "nvfp4_gemv_ffma",
+      "shape": "big"
+     },
+     "b": {
+      "function": "nvfp4_gemv_mma",
+      "shape": "big"
+     },
+     "bench": true,
+     "gpu_type": "RTX-PRO-6000",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "21_gemv_pair.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gemv_pair",
+   "what": "the MMA GEMV against the CUDA-core one at the big shape, in one dispatch on one board, its Y held to the CUDA-core one's"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "nvfp4_gemv_mma",
+     "gpu_type": "RTX-PRO-6000",
+     "quick": true,
+     "shape": "big",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "22_gemv_mma_ktime.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gemv_mma_ktime",
+   "what": "the Warp Timeline of the MMA GEMV at the big shape: what each OMMA waits for"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "nvfp4_gemv_ffma",
+     "gpu_type": "RTX-PRO-6000",
+     "quick": true,
+     "shape": "big",
+     "summary_only": true,
+     "wait_s": 300
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+   "file": "23_gemv_ffma_ktime.json",
+   "gpu_type": "RTX-PRO-6000",
+   "recorded": "2026-10-19",
+   "step": "gemv_ffma_ktime",
+   "what": "the Warp Timeline of the CUDA-core GEMV at the big shape, for contrast"
+  }
+ ],
+ "gpu_type": "RTX-PRO-6000",
+ "lesson": "06-02_nvfp4",
+ "recorded": "2026-10-19",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

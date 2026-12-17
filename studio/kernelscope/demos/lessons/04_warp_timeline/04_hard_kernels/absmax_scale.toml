@@ -1,0 +1,29 @@
+# Launch plan for absmax_scale: y = x / max|x| over 262144 floats, one per
+# thread. 256 blocks of 1024 threads are more blocks than the GPU holds at
+# once (one 1024-thread block per SM), so the kernel HANGS. Run that shape
+# only under a hang capture (ktime capture_mode "hang") or a CUDA trace.
+# timeout is the watchdog, in seconds. The plan has two shapes, and a run
+# remembers the last shape it used, so name the one you want:
+#   full is the 256 blocks above;
+#   fits is 32 blocks (32768 floats), which the GPU holds at once, so it
+#   finishes.
+grid = "blocks"
+block = 1024
+readback = { y = 64 }
+timeout = 2
+
+[dims]
+blocks = 256
+
+[args]
+x = { fill = "randn", n = "blocks * 1024", seed = 1 }
+partial = { fill = "zero", n = 1024 }           # one max per block, with room for 1024 blocks
+arrived = { fill = "zero", n = 1 }
+y = { fill = "zero", n = "blocks * 1024" }
+n = "blocks * 1024"
+
+[shapes.full]
+blocks = 256
+
+[shapes.fits]
+blocks = 32

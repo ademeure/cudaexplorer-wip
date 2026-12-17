@@ -64,7 +64,8 @@ The person has CUDA Explorer open beside their terminal, with this kernel on scr
    `python3 kgo.py '{"get": ["plan"]}'` writes the saved plan with every line explained, and needs no GPU. If the
    plan is a placeholder, write the real problem size into `launch.toml` and send it with `"plan": "launch.toml"`
    before you trust any time ([2.9](#29-the-launch-plan-launchtoml)).
-3. GPU actions start off unless the person has enabled them. Check `allowed` in `kscope-extra.json`.
+3. Every GPU action is allowed until the person switches it off, and on Modal each one costs money. Check
+   `allowed` in `kscope-extra.json`, and request only what the task needs.
    With a CPU-only server, or before a GPU run is authorized, send
    `python3 kgo.py '{"want": ["build"]}'`. Compare the generated SASS and report what remains unmeasured.
    When you have permission to run on a GPU, time the code as it is with `python3 kgo.py '{"want": ["time"]}'`. Note `latest.time.median_us`, `device`, any
@@ -165,7 +166,7 @@ check). The file says the rest.
 | `set` | `{setting id: value}`, at most 64, applied first ([2.10](#210-settings)) |
 | `add` | New files you wrote in this folder, by their paths here, like `["include/util.h"]`. Before anything else runs they become files of the kernel, and from then on you change them in place like the others. `add` only makes files, and it adds all of them or none ([2.11](#211-add-a-file)). A request with `add` needs an id |
 | `against` | A version (`v_` and 12 hex digits: the first part of a `base`, or a result's `version`) that this page showed built. With `time` in `want`, the time runs the first build of that version and the build on screen in one GPU dispatch, in alternating rounds, and judges the code now's outputs against that version's, so it needs no `[expected]`. Both must have the same kernel signature, because the pair runs them on one set of buffers: a pointer made `const` counts as a change ([4.4](#44-prove-it-time-it-and-decide)). `latest.time.verdict` is their call |
-| `mode` | `"cheap"` reuses current results and stops after a failure. `"fast"` requests fresh measurements and may overlap timing with the build. Omit to use the saved mode, initially `"cheap"`. |
+| `mode` | `"cheap"` reuses current results and stops after a failure. `"fast"` requests fresh measurements and may overlap timing with the build. Omit to use the saved mode, initially `"fast"`. |
 | `focus` | `"kernel.cu:42"` scrolls the person's editor to that line and flashes it purple; `"sass:0x02f0"` does the same for a SASS row. It needs no id, and with one it gets a `requests` entry that is `done`, whose `focus` is `{"to": "sass:0x02f0", "shown": true}`, or `"shown": false` when it is not on their screen now (a line or row the code they see does not have, a closed or covered pane, a folded block, or their CUDA Explorer tab not in front): then say it in words |
 | `cancel` | A list of request ids. What has not reached the GPU is cancelled, and what is on the GPU finishes and still lands |
 
@@ -191,8 +192,9 @@ Kind words are forgiving: `timing`, `timeline`, `warp_timeline`, `profile`, `sas
 
 The first build or GPU startup can outlast the helper's 100-second wait. Use `python3 kgo.py --wait ID` with its printed ID to continue.
 
-While **requests** is on, a build needs no additional permission. New installations start with GPU
-actions off. On a GPU server, the user can enable individual actions under **watch** in **Agent**.
+While **requests** is on, a build needs no additional permission. On a GPU server every GPU action
+starts allowed, and the user can switch individual actions off under **watch** in **Agent**. On Modal
+each GPU action is a paid job.
 `time` enables timing and `check`. The other choices are `ktime`, `cuda_trace`, `sass_trace` and `ncu`.
 Read `allowed` and `mode` in `kscope-extra.json` before requesting GPU work. A CPU-only studio offers
 builds and inspection, with no GPU actions. If an action is refused, report it as unmeasured.

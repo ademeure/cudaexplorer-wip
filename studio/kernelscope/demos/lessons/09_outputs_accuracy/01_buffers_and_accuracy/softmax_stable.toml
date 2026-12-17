@@ -1,0 +1,17 @@
+# Launch plan for softmax_stable (and softmax_nomax: the same inputs, seed 7,
+# so their outputs compare): 4096 rows of 256 logits, f32, one thread per row.
+# Logits with std 20 (a low-temperature softmax): a few of the million pass
+# 88.72, where expf overflows f32.
+grid = "ceil_div(rows, 128)"
+block = 128
+saved = { y = "rows * cols" }    # the .h5 keeps all of y, which the lesson slices, sums up and diffs
+
+[dims]
+rows = 4096
+cols = 256
+
+[args]
+x = { fill = "randn", shape = ["rows", "cols"], std = 20.0, seed = 7 }
+y = { fill = "zero", shape = ["rows", "cols"] }
+rows = "rows"
+cols = "cols"

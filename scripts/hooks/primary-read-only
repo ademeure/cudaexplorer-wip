@@ -1,0 +1,21 @@
+#!/bin/sh
+# primary-read-only: refuse commit, merge and rebase in a clone's primary checkout once its owner has
+# made that checkout a read-only mirror of main:
+#
+#   git config cudaexplorer.primaryReadOnly true
+#
+# Several people or agents sharing one clone then work in linked worktrees, which this never refuses,
+# and the primary checkout stays on main for everyone who reads its guides and binaries. pre-commit,
+# pre-merge-commit and pre-rebase call it with the hook's name. Override it for one command with
+# PRIMARY_OK=1 git ...
+#
+# A backstop, not a lock: git runs no hook for a fast-forward merge or a cherry-pick.
+[ "${PRIMARY_OK:-}" = 1 ] && exit 0
+[ "$(git config --bool cudaexplorer.primaryReadOnly 2>/dev/null)" = true ] || exit 0
+gd=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null) || exit 0
+[ "$gd" = "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ] || exit 0
+top=$(git rev-parse --show-toplevel 2>/dev/null)
+echo "primary-read-only: refusing '$1' in $top: it is this clone's read-only mirror of main." >&2
+echo "  Work in a worktree: git worktree add -b <branch> ../wt-<name> origin/main" >&2
+echo "  Override for one command: PRIMARY_OK=1 git ..." >&2
+exit 1

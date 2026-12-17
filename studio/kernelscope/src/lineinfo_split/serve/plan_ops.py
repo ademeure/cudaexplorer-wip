@@ -1149,8 +1149,7 @@ def _eval_point(cfg: _OpConfig, sub: dict, shape: str, t0: float):
 @returns_refusals
 def _op_plan_trust(cfg: _OpConfig, body: dict) -> Tuple[int, dict]:
     """POST /api/plan_trust — grant THIS plan text local python evaluation
-    under ``trust.local_python=ask`` (docs/subject_graph/PLAN.md, "Trust and
-    identity").
+    under ``trust.local_python=ask``.
 
     The grant (``<stem>.grants.json``) covers the sha256 of the plan text and its header module, so
     editing either re-prompts. Only a human principal may grant: an agent asking for trust is what

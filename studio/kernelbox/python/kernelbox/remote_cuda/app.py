@@ -1,11 +1,8 @@
-"""The Modal app behind the remote CUDA shims (``kernelgod-cudatools``). CPU only; its toolkit is
-the same bytes the KernelBox images run (13.3 devel with the pinned CUDA wheels overlaid). Deploy from
-``studio/kernelbox`` with the studio venv::
-
-    PYTHONPATH=python:../kerneltools/python:../../core ../.venv/bin/modal deploy -e <env> -m kernelbox.remote_cuda.app
-
-The environment must be named (``main`` needs ``-e main``) and a dirty checkout refuses, and so does a
-name (``KG_REMOTE_CUDA_APP``) that is KernelBox's router's, ``kernelbox``. A container stops
+"""The Modal app behind the remote CUDA shims (``cudaexplorer-cudatools``). CPU only; its toolkit is
+the one the KernelBox devel images run, their CUDA base's (``modal_shared.CUDA_BASE``), whose 13.5.37 tools
+the image build checks against the pins.
+``uv run local.py`` deploys it on a Mac (``scripts/serve.py``). A name (``KG_REMOTE_CUDA_APP``) that is
+KernelBox's router's, ``kernelbox``, refuses. A container stops
 ``SCALEDOWN_S`` after the last call; it reserves 1 CPU and 2 GiB and may burst to 8 CPUs and 32 GiB
 (nvdisasm on large cubins)."""
 from __future__ import annotations
@@ -28,14 +25,12 @@ if modal.is_local() and APP_NAME == _shared.APP_NAME:
         raise SystemExit(f"[deploy] {_ROUTER_NAMED}.")
 
 SCALEDOWN_S = int(os.environ.get("KG_REMOTE_CUDA_SCALEDOWN_S", "300"))
-BASE_IMAGE = os.environ.get("KG_REMOTE_CUDA_BASE_IMAGE",
-                            "nvidia/cuda:13.3.0-devel-ubuntu24.04")
 
 app = modal.App(APP_NAME)
 
 image = (
-    _shared.add_cuda_toolkit(
-        modal.Image.from_registry(BASE_IMAGE, add_python="3.12"))
+    _shared.finish_cuda_base(
+        modal.Image.from_registry(_shared.CUDA_BASE, add_python="3.12"))
     .run_commands("nvcc --version", "nvdisasm --version", "cuobjdump --version")
     # kernelbox imports kerneltools, its sibling library, when the package loads (sass_verbs
     # and _cuda_roots), and kerneltools reads the toolkit pin from rsi_core.toolkit, so the

@@ -1,0 +1,23 @@
+{
+ "call": {
+  "args": {
+   "program": "sum_chain_vec",
+   "project": "lessons",
+   "source": "# The same chain with stage 1's B version (float4 loads).\ngpu_type = \"L4\"\n\n[buffers]                       # one fill each, shared by every step\nx = { fill = \"seq\", wrap = 16, n = 16777216 }\npartial = { fill = \"zero\", n = 256 }\ntotal = { fill = \"zero\", n = 1 }\n\n[[steps]]                       # launch 1\nkernel = \"10-01_projects_and_programs::partial_sums_vec\"\ngrid = 256\nblock = 256\nargs = { x = { buf = \"x\" }, partial = { buf = \"partial\" }, n = 16777216 }\n\n[[steps]]                       # launch 2: reads what launch 1 wrote\nkernel = \"10-01_projects_and_programs::final_sum\"\ngrid = 1\nblock = 256\nargs = { partial = { buf = \"partial\" }, total = { buf = \"total\" }, parts = 256 }\n\n[expected]                      # the end state, byte for byte\npartial = { sha256 = \"046d414010a6fe8410c59a2256eb1671c7ff35a3e3861e98848e61590d04d472\" }    # 256 x 491520.0f\ntotal = { sha256 = \"9ae4d12a1f26f695e62831c8041aaec71c8b03f79424f19436811ef61e6e0293\" }      # 125829120.0f\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/program": "sum_chain_vec",
+  "/saved": true,
+  "/steps": [
+   "10-01_projects_and_programs::partial_sums_vec",
+   "10-01_projects_and_programs::final_sum"
+  ]
+ },
+ "step": "prog_save_vec",
+ "what": "a second program: the same chain with stage 1's B version"
+}

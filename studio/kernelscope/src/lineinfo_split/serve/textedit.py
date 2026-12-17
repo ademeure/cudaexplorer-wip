@@ -171,7 +171,7 @@ _RUN_VOCAB = frozenset({"grid", "block", "shmem", "args", "input", "input_checks
                         "timeout", "bench", "phased_timing", "gpu_type", "compare", "ref",
                         "expected", "stored_launch", "remember", "readback",
                         "readback_elements", "readback_storage", "capture",
-                        "session"})
+                        "session", "same_as"})
 
 _TOP_VOCAB = frozenset({"name", "function", "text", "edits", "base_sha256",
                         "dump_only", "vsass", "ctrl", "check_only", "run", "import_format",
@@ -368,7 +368,7 @@ def _function_scope(sec, base_bytes: bytes, function: str, body: dict, name: str
                 "function": function, "scope": scope,
                 "error": (f"{function!r} is a function inside the linked kernel {fn.section!r} (rows {lo} to "
                           f"{hi - 1}), and {', '.join(unsupported)} does not combine with an edit of one such "
-                          "function yet (#5097)"),
+                          "function yet"),
                 "hint": "send the function's rows, as a dump_only gives them, with no " + ", ".join(unsupported)})
         # _function_rows: the function's rows in its kernel's dump, which an edits request's hunks count from
         return fn.section, dict(body, _function_symbol=fn.symbol, _function_rows=[lo, hi]), scope, None
@@ -1279,7 +1279,7 @@ def _sched_presets(cfg: _OpConfig, body: dict, name: str, function: str, t0: flo
         if inside is not None:
             return refuse("function_in_kernel", f"{function!r} is a function inside the linked kernel "
                                                 f"{inside.section!r}, and an apply to such a function reports "
-                                                "no advisory floor findings yet (#5097), so it has none to compare "
+                                                "no advisory floor findings yet, so it has none to compare "
                                                 "across the presets")
         return refuse("unknown_function", f"function {function!r} has no code in that patch: send "
                                           "the function of the apply's reply")
@@ -1853,7 +1853,7 @@ def _sass_textedit_snapped(cfg: _OpConfig, body: dict, t0: float, name: str,
                     "function": function, "vsass": vs_report, "elapsed_ms": _ms(t0),
                     "error": (f"the allocation of the text of {fn_kw['function']!r} needs a register count of "
                               f"{want_regcount}, and a check of one function inside a linked kernel does not judge "
-                              "that yet (#5283)")}
+                              "that yet")}
         try:
             cinfo = check_text(text, ctrl_mode=ctrl_mode)
         except Exception as e:

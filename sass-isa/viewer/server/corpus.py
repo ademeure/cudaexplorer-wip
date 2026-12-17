@@ -51,8 +51,8 @@ def _corpus_index_bin(app) -> str | None:
     if configured:
         return configured if os.access(configured, os.X_OK) else None
     candidates = [
-        os.path.join(app.repo_dir, "regen-rs", "target", profile, "corpus-index")
-        for profile in ("fast", "release", "debug")
+        os.path.join(app.repo_dir, "native", "corpus_index", "target", profile, "corpus-index")
+        for profile in ("release", "debug")
     ] + [shutil.which("corpus-index")]
     return next((p for p in candidates if p and os.access(p, os.X_OK)), None)
 

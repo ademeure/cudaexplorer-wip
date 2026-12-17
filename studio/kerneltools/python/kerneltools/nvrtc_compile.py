@@ -14,15 +14,17 @@ library before a jail could refuse its dlopen. Where no CUDA driver is installed
 NVRTC with one empty compile per arch. Where one is, it does not, because NVRTC's first compile
 opens the driver and calls cuInit, which starts a driver thread (:func:`_driver_library`).
 Then it waits, single-threaded, on the socket and never reads a request. Each connection forks one child,
-which turns off core dumps and ptrace, caps its address space and CPU time, Landlocks itself so it
-can read no file at all (``include_jail.restrict_to([])``: a source sent here includes nothing,
-not even a toolkit header), makes itself unable to start a process (``rsi_core.speculate.forbid_new_processes``)
-or to make a socket or use io_uring (``include_jail.forbid_sockets``), reads one request, compiles it, replies
-and exits. A child whose
+which turns off core dumps and ptrace, caps its address space and CPU time, reads one request, then
+Landlocks itself so it can read no file at all (``include_jail.restrict_to([])``: a source sent here
+includes nothing, not even a toolkit header) or, for a request that says ``trusted_includes``, only
+the directories of its ``-I`` options (KernelScope's NVRTC preview names the toolkit's include
+directories, as KernelBox's jailed compiles do), makes itself unable to start a process
+(``rsi_core.speculate.forbid_new_processes``) or to make a socket or use io_uring
+(``include_jail.forbid_sockets``), compiles, replies and exits. A child whose
 client hangs up first (a cancel, or a timeout) exits at once, so a compile nobody waits for stops.
 
 Wire, one request per connection, each message a 4-byte big-endian length and UTF-8 JSON: request
-``{"src": <base64>, "filename": str, "opts": [str]}``; reply ``{"rc", "log", "code": <base64>,
+``{"src": <base64>, "filename": str, "opts": [str], "trusted_includes": bool}``; reply ``{"rc", "log", "code": <base64>,
 "is_cubin", "ptx"}``, or ``{"refused": why}`` (an option the server does not take), ``{"unavailable":
 why}`` (the child could not jail itself) or ``{"error": why}``. Once warm the server prints one JSON
 line on stdout, ``{"ready": pid, "nvrtc": {...}, "jailed": bool, "warm_up": "compile" | "load"}``
@@ -61,6 +63,7 @@ from .include_jail import (
     JAIL_ENV,
     JailUnavailable,
     forbid_sockets,
+    include_dirs,
     jail_available,
     jail_backend,
     jail_required,
@@ -365,9 +368,22 @@ def _child(conn: socket.socket, nvrtc, *, jailed: bool, as_bytes: int, cpu_s: in
         ctypes.CDLL(None, use_errno=True).prctl(_PR_SET_DUMPABLE, 0, 0, 0, 0)
         resource.setrlimit(resource.RLIMIT_AS, (as_bytes, as_bytes))
         resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s))
+        conn.settimeout(REQUEST_TIMEOUT_S)
+        req = recv_msg(conn)
+        if req is None:
+            return
+        opts = req.get("opts") or []
+        # a caller's own -I options (trusted_includes: KernelScope's preview names the toolkit's
+        # include directories) name the directories the jail below lets this child read, so they
+        # widen no read; every other option meets the allowlist
+        read_dirs = include_dirs(opts) if req.get("trusted_includes") is True else []
+        bad = refused_option([o for o in opts if not (read_dirs and include_dirs([o]))])
+        if bad is not None:
+            send_msg(conn, {"refused": f"the NVRTC server does not take the option {bad}"})
+            return
         if jailed:
             try:
-                restrict_to([])
+                restrict_to(read_dirs)
                 # NVRTC never starts a process, so one that a source took over can leave none behind: this child is
                 # its server's, so no build that sent it the source could stop what it left
                 speculate.forbid_new_processes()
@@ -377,15 +393,6 @@ def _child(conn: socket.socket, nvrtc, *, jailed: bool, as_bytes: int, cpu_s: in
             except (JailUnavailable, OSError) as exc:
                 send_msg(conn, {"unavailable": str(exc)})
                 return
-        conn.settimeout(REQUEST_TIMEOUT_S)
-        req = recv_msg(conn)
-        if req is None:
-            return
-        opts = req.get("opts") or []
-        bad = refused_option(opts)
-        if bad is not None:
-            send_msg(conn, {"refused": f"the NVRTC server does not take the option {bad}"})
-            return
         _exit_on_hangup(conn)
         rc, log, code, is_cubin, ptx = compile_in_process(
             nvrtc, base64.b64decode(req["src"]), str(req.get("filename") or "kernel.cu"),
@@ -1167,13 +1174,14 @@ def _named(code, pid) -> str:
 
 
 def compile_warm(src: bytes, filename: str, opts: List[str], *, cancel=None,
-                 owner_pid: Optional[int] = None,
-                 timeout: Optional[float] = None) -> Tuple[Optional[dict], Optional[str]]:
+                 owner_pid: Optional[int] = None, timeout: Optional[float] = None,
+                 trusted_includes: bool = False) -> Tuple[Optional[dict], Optional[str]]:
     """``(reply, None)`` from the warm server (``rc``, ``log``, ``code`` as bytes, ``is_cubin``,
     ``ptx``, and ``made_by``: the server's code and NVRTC as :func:`identity` names them, which a
     build memo compares with its key), or ``(None, why)`` when NVRTC did not run (``"cancelled"`` when ``cancel()`` turned
     true first, ``"timed out"`` past ``timeout`` seconds, default :data:`COMPILE_TIMEOUT_S`).
-    ``opts`` lead with ``--gpu-architecture=``, which a new server warms."""
+    ``trusted_includes``: the caller built every ``-I`` option itself, and the child may read
+    those directories alone. ``opts`` lead with ``--gpu-architecture=``, which a new server warms."""
     archs = tuple(o.split("=", 1)[1] for o in opts if o.startswith("--gpu-architecture="))
     s = None
     # a running server answers the connect itself (a separate probe would cost it a fork); one
@@ -1201,7 +1209,8 @@ def compile_warm(src: bytes, filename: str, opts: List[str], *, cancel=None,
             if why:
                 return None, why
     try:
-        send_msg(s, {"src": base64.b64encode(src).decode(), "filename": filename, "opts": opts})
+        send_msg(s, {"src": base64.b64encode(src).decode(), "filename": filename, "opts": opts,
+                     **({"trusted_includes": True} if trusted_includes else {})})
         reply = _recv_reply(s, cancel, COMPILE_TIMEOUT_S if timeout is None else timeout)
     except (OSError, ValueError) as exc:
         return None, f"the NVRTC compiler stopped answering ({exc})"

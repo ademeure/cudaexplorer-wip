@@ -1,0 +1,46 @@
+{
+ "call": {
+  "args": {
+   "as": "i32",
+   "detail": "full",
+   "format": "table",
+   "function": "blur5_fixed",
+   "gpu_type": "L4",
+   "lanes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "rows": [
+    6,
+    18
+   ],
+   "shape": "small",
+   "warps": {
+    "count": 1,
+    "first": 0
+   }
+  },
+  "tool": "sass_trace"
+ },
+ "device": "NVIDIA L4",
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/sasstrace/numeric": {
+   "compared": 2,
+   "partial": []
+  },
+  "/sasstrace/summary": {
+   "headline": "46 record(s) from 1 of 1 warp(s), 46 slot(s) over 39 rows",
+   "lost": 0,
+   "records": 46,
+   "slots": 46,
+   "warps_seen": 1
+  },
+  "/text": "warp 0: 13 of 13 matching record(s) (46 held) from offset 0\n  seq  row     pc dest      exec          l0         l1         l2         l3  sass\n    5    6   0x60 UR4   0xffffffff        1024       1024       1024       1024  ULDC UR4, c[0x0][0x170]\n    6    7   0x70 R0    0xffffffff          -2         -1          0          1  IADD3 R0, R12.reuse, -0x2, RZ\n    7    8   0x80 UR4   0xffffffff        1023       1023       1023       1023  UIADD3 UR4, UR4, -0x1, URZ\n    8    9   0x90 R2    0xffffffff          -1          0          1          2  IADD3 R2, R12, -0x1, RZ\n    9   10   0xa0 R13   0xffffffff           4          4          4          4  IMAD.MOV.U32 R13, RZ, RZ, 0x4\n   10   11   0xb0 R0    0xffffffff           0          0          0          1  IMNMX R0, RZ, R0, !PT\n   11   12   0xc0 UR6   0xffffffff           0          0          0          0  ULDC.64 UR6, c[0x0][0x118]\n   12   12   0xc0 UR7   0xffffffff           0          0          0          0  ULDC.64 UR6, c[0x0][0x118]\n   13   13   0xd0 R2    0xffffffff           0          0          1          2  IMNMX R2, RZ, R2, !PT\n   14   14   0xe0 R0    0xffffffff           0          0          0          1  IMNMX R0, R0, UR4, PT\n   15   15   0xf0 R6    0xffffffff           1          2          3          4  IADD3 R6, R12, 0x1, RZ\n   16   16  0x100 R5    0xffffffff           0          1          2          3  IMNMX R5, RZ, R12, !PT\n   17   17  0x110 R4    0xffffffff           0          0          1          2  IMNMX R4, R2, UR4, PT\n"
+ },
+ "step": "fix_trace",
+ "what": "the fix in the SASS trace: warp 0's clamped indices (IMNMX) on lanes 0 to 3, as i32"
+}

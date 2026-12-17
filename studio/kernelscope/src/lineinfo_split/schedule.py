@@ -19,7 +19,7 @@ from rsi_core import paths as _paths
 from . import _extern
 
 
-# The control-word layout is rsi_core.ctrl's (high-word bits 41..61, ruling C4);
+# The control-word layout is rsi_core.ctrl's (high-word bits 41..61);
 # stall_modules refuses if sass_sched.api's shifts ever disagree.
 _API_SHIFTS = (("STALL_SHIFT", "stall"), ("YIELD_SHIFT", "yield"),
                ("WRTDB_SHIFT", "wbar"), ("READB_SHIFT", "rbar"),

@@ -81,8 +81,8 @@ def _op_library_source(cfg: _OpConfig, body: dict) -> Tuple[int, dict]:
                       name=name)
     root = entry.get("root")
     if root in library_sources.hidden_from(cfg.data_dir, getattr(cfg, "private_workspace", False)):
-        # the frame still shows; this line stands where the header's text would (the owner's ruling of
-        # 2026-11-11 for the toolkit's headers)
+        # the frame still shows; this line stands where the header's text would
+        # (for the toolkit's headers)
         return refuse(403, "request", "library_text_owner_only",
                       library_sources.owner_only_reason(root), name=name)
     text, why = library_sources.read(root, label, entry["sha256"])

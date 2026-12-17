@@ -1,0 +1,19 @@
+# Launch plan for axpy: y = a * x + y over n = 16M f32 (64 MB each; the
+# float4 versions need n to be a multiple of 8). One 256-thread block per
+# SM, each thread striding over the arrays. y is read back in part
+# (65536 elements); the whole-buffer digest is compared too.
+grid = "num_sms"
+block = 256
+atol = 1e-6
+rtol = 1e-6
+readback = { y = 65536 }
+bench = { benchtime = 0.3 }
+
+[dims]
+n = 16777216
+
+[args]
+x = { fill = "randn", n = "n" }
+y = { fill = "randn", n = "n" }
+a = 0.5
+n = "n"

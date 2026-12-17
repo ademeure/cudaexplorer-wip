@@ -91,7 +91,7 @@ def _priced(shapes: dict, board) -> tuple:
         n for n, r in shapes.items() if "board" not in r and any(k in r for k in drop)]
     out = {n: {k: v for k, v in r.items() if k not in drop} if n in old else r
            for n, r in shapes.items()}
-    return out, ([f"  (SOL of {', '.join(old)}: priced before #2184 against another board's "
+    return out, ([f"  (SOL of {', '.join(old)}: priced by an older release against another board's "
                   f"roof than {board or 'the unknown board it ran on'})"] if old else [])
 
 
@@ -762,7 +762,7 @@ def cmd_why(a) -> int:
         cid = st["incumbent"] if a.candidate in (None, "incumbent") else (
             0 if a.candidate == "baseline" else int(a.candidate.lstrip("#")))
         if str(cid) not in st["cands"]:
-            # a refused try keeps its id, so say what became of it (round 2 of the agent UX pass)
+            # a refused try keeps its id, so say what became of it
             was = next((r for r in cl.wd.records()
                         if r.get("kind") == "try" and r.get("id") == cid), None)
             src = os.path.join(cl.wd.cand_dir(cid), "source.cu")

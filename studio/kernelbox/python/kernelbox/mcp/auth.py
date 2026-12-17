@@ -501,7 +501,7 @@ _request_id_var: contextvars.ContextVar[str] = contextvars.ContextVar(
     "request_id", default="")
 # The scheduling class, apart from the tier (authorization): 'human' work
 # bursts ahead, 'llm' work runs in the background line with a guaranteed floor
-# (docs/KBOX_SHARED_GPU_UX.md). Inert without the priority scheduler.
+# (studio/kernelbox/docs/KBOX_SCHEDULER_INTERNALS.md). Inert without the priority scheduler.
 _agent_class_var: contextvars.ContextVar[str] = contextvars.ContextVar(
     "agent_class", default="human")
 # A studio's own token (KBOX_MCP_STUDIO_AGENTS: one KernelScope serve for many

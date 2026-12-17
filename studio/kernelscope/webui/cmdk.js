@@ -438,7 +438,7 @@
             ? "" : "not on this page",
           run: () => clickEl($("srcWatch").querySelector("button")) });
     // Pairing's own button sits in the watch popover's Agent section, which a person who wants their agent here has no
-    // reason to open (PAIR_EXPERIENCE.md at tag archive-tier1-20261129): this row starts the pick, with the popover open so its progress
+    // reason to open: this row starts the pick, with the popover open so its progress
     // shows. The palette's Enter or click is the gesture the folder picker needs.
     add({ id: "act:pairfolder", kind: "Action", icon: "eye", title: /* not a wait: an action label, input hint or layout measurement. */ "Pair with an agent in a folder…",
           meta: "your coding agent edits the kernel there and asks CUDA Explorer for builds and timings",

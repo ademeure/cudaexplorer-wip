@@ -31,6 +31,7 @@ from rsi_core import identity, serve_mode
 from .. import bank_timing, bankmodel, items, pipecells, pipemodel, pipewalk, product_cache
 from ..occupancy import canon_arch
 from . import bank_ops, listing_src, long_function, pipe_memo, pipe_text
+from .op_reads import checked_read, hand_back
 from .validate import _ARCH_RE, _MAX_BODY, _OpConfig, _exc_payload, _ms, _req_name, keys_hint, refuse, \
     unknown_keys
 
@@ -78,6 +79,9 @@ _HEAD_MEMO: "OrderedDict[tuple, dict]" = OrderedDict()
 _INFLIGHT: "dict[tuple, Future]" = {}
 #: how long an ask waits for another's computation before it runs the model itself
 _JOIN_S = 120.0
+#: the one pipeline model a page's ask runs in the serve at a time (op_reads.pipe_page_read), as the prime runs one:
+#: another ask that would model waits for it as long as a join waits (_JOIN_S), then goes to the kernel's lane
+_SERVE_MODEL = forksafe.fresh(threading.Lock())
 
 
 def _memory(name, shared):
@@ -362,6 +366,30 @@ def _claim(key: tuple):
         return pending, True
 
 
+def _claim_served(key: tuple, deadline: float):
+    """A page's ask in the serve (op_reads.pipe_page_read): ``(pending, owner, slot)``. It joins a computation of
+    ``key`` already running and holds no slot, or owns the computation and holds the serve's one model slot,
+    decided under one lock so no owner runs without the slot; ``(None, False, False)`` when the slot stayed taken
+    past ``deadline`` (time.monotonic)."""
+    inflight = _memory('inflight', _INFLIGHT)
+    slot = False
+    while True:
+        with _MEMO_LOCK:
+            pending = inflight.get(key) if inflight is not None else None
+            if pending is not None:
+                if slot:
+                    _SERVE_MODEL.release()
+                return pending, False, False
+            if slot or _SERVE_MODEL.acquire(blocking=False):
+                pending = Future()
+                if inflight is not None:
+                    inflight[key] = pending
+                return pending, True, True
+        if not _SERVE_MODEL.acquire(timeout=max(0.0, deadline - time.monotonic())):
+            return None, False, False
+        slot = True
+
+
 def _release(key: tuple) -> None:
     inflight = _memory('inflight', _INFLIGHT)
     with _MEMO_LOCK:
@@ -454,6 +482,7 @@ def op_sass_pipe(cfg: _OpConfig, body: dict) -> Tuple[int, dict]:
     the operand reads by port and bank, under the arch's measured pipe law
     (docs/PIPELINE_VIEW.md)."""
     t0 = time.monotonic()
+    served = checked_read(body)           # the pane's own ask, answered in the serve (op_reads.pipe_page_read)
     with _MEMO_LOCK:
         memo_epoch = _MEMO_EPOCH
     if "mem_level" in body:
@@ -517,6 +546,9 @@ def op_sass_pipe(cfg: _OpConfig, body: dict) -> Tuple[int, dict]:
         L, err = listing_src.load(cfg, body, "sass_pipe")
         if err is not None:
             return err
+        if served and L.n > _PRIME_ROWS:
+            # the serve models in its own process only the listings its prime takes (op_reads.pipe_page_read)
+            return hand_back(f"{L.n:,} rows, more than the {_PRIME_ROWS:,} the serve models itself")
         req_extras = {k: v for k, v in body.items()
                       if k not in listing_src.KEYS and not (k == "blocks" and sass_blocks_mode)}
         if block_line is not None:
@@ -788,25 +820,42 @@ def op_sass_pipe(cfg: _OpConfig, body: dict) -> Tuple[int, dict]:
         return hit, None
 
     if hit is None:
-        pending, owner = _claim(key)
-        if owner:
-            try:
-                # Another computation may have finished between the lookup and this claim.
-                with _MEMO_LOCK:
-                    hit = memo.get(key) if memo is not None else None
-                hit, refusal = model() if hit is None else (hit, None)
-                pending.set_result((hit, refusal))
-            except BaseException as exc:
-                pending.set_exception(exc)
-                raise
-            finally:
-                _release(key)
+        # A page's ask in the serve joins a computation of the same answer (the prime's, most often), or models
+        # in the one serve slot, queued behind another page's model as the prime queues its own; its wait for the
+        # slot and its join share one _JOIN_S, and past it the ask goes to the kernel's lane.
+        slot = False
+        deadline = time.monotonic() + _JOIN_S
+        if served:
+            pending, owner, slot = _claim_served(key, deadline)
+            if pending is None:
+                return hand_back("another page's pipeline model kept the serve's slot too long")
         else:
-            try:
-                hit, refusal = pending.result(timeout=_JOIN_S)
-            except TimeoutError:
-                # An abandoned prime must not keep an interactive request waiting indefinitely.
-                hit, refusal = model()
+            pending, owner = _claim(key)
+        try:
+            if owner:
+                try:
+                    # Another computation may have finished between the lookup and this claim.
+                    with _MEMO_LOCK:
+                        hit = memo.get(key) if memo is not None else None
+                    hit, refusal = model() if hit is None else (hit, None)
+                    pending.set_result((hit, refusal))
+                except BaseException as exc:
+                    pending.set_exception(exc)
+                    raise
+                finally:
+                    _release(key)
+            else:
+                try:
+                    hit, refusal = pending.result(
+                        timeout=max(0.0, deadline - time.monotonic()) if served else _JOIN_S)
+                except TimeoutError:
+                    if served:
+                        return hand_back("the computation it joined did not finish in time")
+                    # An abandoned prime must not keep an interactive request waiting indefinitely.
+                    hit, refusal = model()
+        finally:
+            if slot:
+                _SERVE_MODEL.release()
         if refusal is not None:
             return refusal
     out = dict(hit, ok=True, elapsed_ms=_ms(t0))

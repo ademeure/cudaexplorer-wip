@@ -35,8 +35,8 @@ _COVER_HAZ_KINDS = {
     "raw-nosb": "raw", "waw-nosb": "waw", "war-nosb": "war",
 }
 
-# KernelScope's ktime and inline SASS readers still match this (lane p2-fixes moves them to
-# rsi_core.sass_text.depbar_form); sass-isa reads every DEPBAR through depbar_form.
+# KernelScope's ktime and inline SASS readers still match this (they move to
+# rsi_core.sass_text.depbar_form later); sass-isa reads every DEPBAR through depbar_form.
 DEPBAR_RE = re.compile(
     r"\bDEPBAR(?:\.LE)?\s+SB(\d)\s*,\s*(0x[0-9a-fA-F]+|\d+)\b")
 HEXRE = re.compile(r"0x[0-9a-fA-F]+")
@@ -97,7 +97,7 @@ def depbar_set(text):
 
 def _depbar_count(s):
     """Hex or decimal (int(s, 0) refuses a leading-zero decimal).  KernelScope's ktime
-    reads it with DEPBAR_RE until lane p2-fixes moves it to depbar_form."""
+    reads it with DEPBAR_RE until it moves to depbar_form."""
     return int(s, 16) if s[:2].lower() == "0x" else int(s)
 
 

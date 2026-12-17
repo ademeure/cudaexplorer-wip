@@ -1,0 +1,675 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "What an edit changed, which build this is, and whether to trust the decoding",
+  "gpu_type": "L4",
+  "arch": "sm_89",
+  "kernelscope": [
+    "sass_diff {a, b, function}: version ids and names as sides",
+    "normalized diff: registers and labels by first use",
+    "hunks: equal (renamed), insert, replace, delete",
+    "resources and vs_previous (b minus a)",
+    "same_version refusal",
+    "project_build {files}: a version posted as edits of the lesson's file",
+    "defines_list: the build's own set, and any set described without a build",
+    "per define: uses, makes_active, makes_excluded",
+    "source_preprocessed: excluded_lines",
+    "project_artifact refusal: a project target takes no -D",
+    "compile_advisor: nvcc phases and the ctadvisor report",
+    "crossval_rw and crossval_asm: verdicts, skips and advisory rows",
+    "a failed proof read to the bit (diff_bits)",
+    "one target built for two arches",
+    "register pane: the verify buttons"
+  ],
+  "hardware": [
+    "__restrict__ and read-only loads (LDG.E.CONSTANT)",
+    "128-bit loads (LDG.E.128.CONSTANT)",
+    "nvcc phases: front end (cicc), ptxas",
+    "the global-memory descriptor, hidden in sm_8x text",
+    "predicated loads (@!P0 LDG)",
+    "the exact divide's slow-path subroutine (__fdiv_rn)"
+  ],
+  "steps": [
+    {
+      "id": "diff_v1",
+      "what": "version 1, this file as the project holds it: each kernel's build row, and the version id for the diffs",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "capture": {
+        "keep": [
+          "/version_id",
+          "/kernels"
+        ]
+      }
+    },
+    {
+      "id": "diff_v2",
+      "what": "version 2: this file with __restrict__ on every pointer, posted to the build; vs_previous says what moved",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "const signed char* q, const float* scale, const float* zero,\n                                   float* out, int n)",
+                "new": "const signed char* __restrict__ q, const float* __restrict__ scale,\n                                   const float* __restrict__ zero, float* __restrict__ out, int n)"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels",
+          "/vs_previous/kernels"
+        ]
+      }
+    },
+    {
+      "id": "diff_restrict",
+      "what": "sass_diff version 1 -> version 2: the scale and zero loads leave the loop",
+      "tool": "sass_diff",
+      "args": {
+        "a": {
+          "$from": "diff_v1",
+          "at": "/version_id"
+        },
+        "b": {
+          "$from": "diff_v2",
+          "at": "/version_id"
+        },
+        "function": "dequant"
+      },
+      "expect": [
+        {
+          "at": "/summary/state",
+          "equals": "differs"
+        },
+        {
+          "at": "/resources/0/registers",
+          "max": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/summary",
+          "/normalized",
+          "/functions/0",
+          "/resources"
+        ]
+      }
+    },
+    {
+      "id": "diff_v3",
+      "what": "version 3: version 2 with #pragma unroll 4 on the loop",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "const signed char* q, const float* scale, const float* zero,\n                                   float* out, int n)",
+                "new": "const signed char* __restrict__ q, const float* __restrict__ scale,\n                                   const float* __restrict__ zero, float* __restrict__ out, int n)"
+              },
+              {
+                "old": "    for (int i = blockIdx.x",
+                "new": "#pragma unroll 4\n    for (int i = blockIdx.x"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/kernels",
+          "/vs_previous/kernels"
+        ]
+      }
+    },
+    {
+      "id": "diff_unroll",
+      "what": "sass_diff version 2 -> version 3: the loop body four times, and what it did not do",
+      "tool": "sass_diff",
+      "args": {
+        "a": {
+          "$from": "diff_v2",
+          "at": "/version_id"
+        },
+        "b": {
+          "$from": "diff_v3",
+          "at": "/version_id"
+        },
+        "function": "dequant"
+      },
+      "expect": [
+        {
+          "at": "/summary/state",
+          "equals": "differs"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/summary",
+          "/normalized",
+          "/functions/0",
+          "/resources"
+        ]
+      }
+    },
+    {
+      "id": "diff_same",
+      "what": "a name side is its current build: version 3 against the name is one version, and sass_diff refuses",
+      "tool": "sass_diff",
+      "args": {
+        "a": {
+          "$from": "diff_v3",
+          "at": "/version_id"
+        },
+        "b": "$artifact",
+        "function": "dequant"
+      },
+      "refusal": true,
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "same_version"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error"
+        ]
+      }
+    },
+    {
+      "id": "diff_restore",
+      "what": "this file's text posted back: the project holds the lesson as written, and the same source builds to version 1's id",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "expect": [
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/version_id",
+          "/write_back",
+          "/kernels/0/registers"
+        ]
+      }
+    },
+    {
+      "id": "defines_own",
+      "what": "the target's own define set: none, from the default",
+      "tool": "defines_list",
+      "args": {},
+      "capture": {
+        "keep": [
+          "/defines",
+          "/defines_from"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/defines_from",
+          "equals": "default"
+        }
+      ]
+    },
+    {
+      "id": "defines_no_d",
+      "what": "a version of a project target with defines: refused, it builds only through its project",
+      "tool": "propose_version",
+      "args": {
+        "defines": {
+          "USE_VEC4": 1
+        },
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "refusal": true,
+      "capture": {
+        "keep": [
+          "/ok",
+          "/stage",
+          "/code",
+          "/error"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/code",
+          "equals": "project_artifact"
+        }
+      ]
+    },
+    {
+      "id": "defines_described",
+      "what": "one define set described without a build: each define's uses and the #if regions it turns on and off",
+      "tool": "defines_list",
+      "args": {
+        "defines": {
+          "TILE": 128,
+          "USE_VEC4": 1,
+          "CHECK_FINITE": null
+        }
+      },
+      "capture": {
+        "keep": [
+          "/defines",
+          "/defines_from"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/defines/1/makes_active/0/line",
+          "equals": 199
+        }
+      ]
+    },
+    {
+      "id": "defines_preprocessed",
+      "what": "the same USE_VEC4 1 through the real preprocessor: the line ranges it drops",
+      "tool": "source_preprocessed",
+      "args": {
+        "defines": {
+          "USE_VEC4": 1
+        }
+      },
+      "capture": {
+        "keep": [
+          "/defines",
+          "/defines_from",
+          "/excluded_lines"
+        ]
+      }
+    },
+    {
+      "id": "defines_v2",
+      "what": "version 2: the default of USE_VEC4 edited to 1, built",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": [
+              {
+                "old": "#define USE_VEC4 0 ",
+                "new": "#define USE_VEC4 1 "
+              }
+            ]
+          }
+        }
+      },
+      "capture": {
+        "keep": [
+          "/version_id",
+          "/kernels",
+          "/vs_previous/kernels"
+        ]
+      }
+    },
+    {
+      "id": "defines_diff_vec4",
+      "what": "sass_diff version 1 -> the USE_VEC4 build: the 4-byte load becomes a 16-byte one",
+      "tool": "sass_diff",
+      "args": {
+        "a": {
+          "$from": "diff_v1",
+          "at": "/version_id"
+        },
+        "b": {
+          "$from": "defines_v2",
+          "at": "/version_id"
+        },
+        "function": "row_inv_rms"
+      },
+      "capture": {
+        "keep": [
+          "/summary",
+          "/functions/0",
+          "/resources"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/summary/state",
+          "equals": "differs"
+        }
+      ]
+    },
+    {
+      "id": "defines_run_v2",
+      "what": "run version 2 on the L4: each define set is its own kernel, so the build you ship gets its own check",
+      "tool": "run",
+      "args": {
+        "function": "row_inv_rms"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "defines_restore",
+      "what": "this file's text posted back, built for the L4: version 1's id again, and the cubin section 3 checks",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ],
+        "files": {
+          "$main": {
+            "$source": []
+          }
+        }
+      },
+      "capture": {
+        "keep": [
+          "/version_id",
+          "/write_back"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/write_back/wrote/0",
+          "equals": "02_reading_sass/03_builds_and_proofs/builds_and_proofs.cu"
+        }
+      ]
+    },
+    {
+      "id": "defines_advisor",
+      "what": "compile_advisor on this file: nvcc's phases and ctadvisor's report",
+      "tool": "compile_advisor",
+      "args": {
+        "trace": false
+      },
+      "capture": {
+        "keep": [
+          "/nvcc_argv",
+          "/phases",
+          "/advisor",
+          "/trace_bytes"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/ok",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "proof_rw_l4",
+      "what": "crossval_rw on the L4 build (section 2's last build): every compared row agrees; the hidden descriptor is advisory",
+      "tool": "crossval_rw",
+      "args": {},
+      "expect": [
+        {
+          "at": "/verdict/ok",
+          "equals": true
+        },
+        {
+          "at": "/verdict/n_mismatch_insns",
+          "equals": 0
+        },
+        {
+          "at": "/verdict/n_advisory_descriptor",
+          "equals": 56
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/verdict/ok",
+          "/verdict/kind",
+          "/verdict/why_not_ok",
+          "/verdict/n_insns_total",
+          "/verdict/n_compared",
+          "/verdict/n_agree",
+          "/verdict/n_mismatch_insns",
+          "/verdict/n_functions_skipped",
+          "/verdict/n_advisory_descriptor",
+          "/verdict/n_advisory_invisible",
+          "/verdict/advisory/0",
+          "/verdict/advisory/1",
+          "/verdict/n_skipped",
+          "/verdict/skipped",
+          "/verdict/functions"
+        ]
+      }
+    },
+    {
+      "id": "proof_asm_l4",
+      "what": "crossval_asm on the L4 build: 28 global loads and stores the assembler cannot rebuild from their text",
+      "tool": "crossval_asm",
+      "args": {},
+      "expect": [
+        {
+          "at": "/verdict/kind",
+          "equals": "issues"
+        },
+        {
+          "at": "/verdict/n_mismatch",
+          "equals": 28
+        },
+        {
+          "at": "/verdict/mismatches/11/diff_bits",
+          "equals": "0x00000000000000000000003b00000000"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/verdict/ok",
+          "/verdict/kind",
+          "/verdict/schema_name",
+          "/verdict/n_insns_total",
+          "/verdict/n_checked",
+          "/verdict/n_matched",
+          "/verdict/n_mismatch",
+          "/verdict/bit_exact_rate",
+          "/verdict/n_skipped",
+          "/verdict/n_skipped_declined",
+          "/verdict/n_skipped_error",
+          "/verdict/functions",
+          "/verdict/mismatches",
+          "/verdict/skipped/7",
+          "/verdict/skipped/28"
+        ]
+      }
+    },
+    {
+      "id": "proof_sass_l4",
+      "what": "fir's SASS on the L4: the descriptor row, the predicated loads, the loop",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "fir",
+        "dump_only": true,
+        "read_only": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "proof_build_pro6000",
+      "what": "the same file built for the RTX PRO 6000 (sm_120a), where the text names the descriptor",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "RTX-PRO-6000",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/arch",
+          "equals": "sm_120a"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/arch",
+          "/verified"
+        ]
+      }
+    },
+    {
+      "id": "proof_sass_pro6000",
+      "what": "fir's SASS on sm_120a: every global load says desc[UR10]",
+      "tool": "sass_textedit",
+      "args": {
+        "function": "fir",
+        "dump_only": true,
+        "read_only": true
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "proof_asm_pro6000",
+      "what": "crossval_asm on the sm_120a build: every checked row is ptxas's word",
+      "tool": "crossval_asm",
+      "args": {},
+      "expect": [
+        {
+          "at": "/verdict/ok",
+          "equals": true
+        },
+        {
+          "at": "/verdict/n_mismatch",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/verdict/ok",
+          "/verdict/kind",
+          "/verdict/schema_name",
+          "/verdict/n_insns_total",
+          "/verdict/n_checked",
+          "/verdict/n_matched",
+          "/verdict/n_mismatch",
+          "/verdict/bit_exact_rate",
+          "/verdict/n_skipped",
+          "/verdict/n_skipped_declined",
+          "/verdict/functions"
+        ]
+      }
+    },
+    {
+      "id": "proof_rw_pro6000",
+      "what": "crossval_rw on the sm_120a build: no advisory rows left",
+      "tool": "crossval_rw",
+      "args": {},
+      "expect": [
+        {
+          "at": "/verdict/ok",
+          "equals": true
+        },
+        {
+          "at": "/verdict/n_advisory_descriptor",
+          "equals": 0
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/verdict/ok",
+          "/verdict/kind",
+          "/verdict/n_insns_total",
+          "/verdict/n_compared",
+          "/verdict/n_agree",
+          "/verdict/n_mismatch_insns",
+          "/verdict/n_advisory_descriptor",
+          "/verdict/n_skipped",
+          "/verdict/functions"
+        ]
+      }
+    },
+    {
+      "id": "proof_restore",
+      "what": "the target built for the L4 again, as the lesson's header says",
+      "tool": "project_build",
+      "args": {
+        "id": "$project",
+        "target": "$target",
+        "gpu_type": "L4",
+        "nvcc_flags": [
+          "--no-fast-math"
+        ]
+      },
+      "expect": [
+        {
+          "at": "/arch",
+          "equals": "sm_89"
+        }
+      ]
+    }
+  ]
+}

@@ -391,8 +391,9 @@ def pin_nvdisasm_slots():
     person's decodes queued behind every batch decode on the box (11 to 60 s of slot wait under load, against
     1 s of decoding). The person's memory cap would shrink it too, since slots() counts half of a cgroup's
     limit: a cap under 24 GiB gave 2 slots and one under 32 GiB gave 3, and with fewer than 4 the version
-    snapshot's passes no longer run beside the oracle gate (edit.snapshot_warms), so each apply of new bytes
-    ran both after it (a fresh person's apply took 1.8 s against 0.75 s with the box's count)."""
+    snapshot's passes then no longer ran beside the oracle gate (edit.snapshot_warms, which now needs 2), so
+    each apply of new bytes ran both after it (a fresh person's apply took 1.8 s against 0.75 s with the box's
+    count)."""
     from rsi_core import nvdisasm
     os.environ.setdefault("NVDISASM_SLOTS", str(nvdisasm.slots()))
     return nvdisasm.slots()
@@ -618,7 +619,7 @@ def keep_cheaper(old: dict, ceilings: dict) -> dict:
         return {}
     # a count stored before the serve refused one past the page's most reads as that most, which the store
     # takes (h5_keep.bounded), so a push of the root's settings never fails on it; the server's value the file
-    # recorded reads the same way, so a count copied from the server stays the server's (review ls2)
+    # recorded reads the same way, so a count copied from the server stays the server's
     mine = {"verify_mode": _coerce_verify_mode(old.get("verify_mode")),
             "default_gpu_type": old.get("default_gpu_type") or None,
             "saved_outputs": bounded(old.get("saved_outputs"))}

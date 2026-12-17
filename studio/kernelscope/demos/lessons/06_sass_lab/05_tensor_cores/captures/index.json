@@ -1,0 +1,129 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "verify": "inline"
+    },
+    "tool": "inline_sass"
+   },
+   "device": null,
+   "file": "01_patch.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "patch",
+   "what": "both blocks patched and proved"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "hmma_chain"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "02_chain_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "chain_sass",
+   "what": "hmma_chain's loop: a NOP after each dependent HMMA, because the wait is longer than a stall field holds"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "hmma_chain",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_chain_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "chain_run",
+   "what": "hmma_chain with one warp per scheduler: 131072.0 on every thread"
+  },
+  {
+   "call": {
+    "args": {
+     "bins": 4,
+     "dataset": "out_cycles",
+     "path": "lessons__06-05_tensor_cores_2f3de4e1/runs/rn_b50c8147c4d526522dcba36b.h5"
+    },
+    "tool": "h5_stats"
+   },
+   "device": null,
+   "file": "04_chain_cycles.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "chain_cycles",
+   "what": "what every warp of hmma_chain read on its clock, for 1024 passes"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "hmma_chain",
+     "gpu_type": "L4"
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "05_chain_sweep.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "chain_sweep",
+   "what": "hmma_chain at 1 to 16 warps an SM, one dispatch, each point timed"
+  },
+  {
+   "call": {
+    "args": {
+     "ctrl": {
+      "spans": true
+     },
+     "dump_only": true,
+     "function": "tensor_rates"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "06_rates_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "rates_sass",
+   "what": "tensor_rates' four loops with their control words: S8, S11, and scoreboards on IMMA"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "full",
+     "function": "tensor_rates",
+     "gpu_type": "L4",
+     "readback": "all"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_rates_run.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "rates_run",
+   "what": "the four formats' cycle counts, one warp per scheduler"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "06-05_tensor_cores",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

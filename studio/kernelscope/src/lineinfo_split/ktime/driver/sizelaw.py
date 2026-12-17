@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from typing import Optional
+from typing import Optional, Sequence
 
 from ... import abi as _abi_mod
 from .. import epilogue as epi_mod
@@ -195,28 +195,81 @@ def _in_room(sized, budget_b: int, roomy: bool = True) -> tuple:
     return sized(max(0, budget_b - int(outputs)))[0], int(outputs)
 
 
-def _buffer_room(buffers: Optional[int], direct: bool) -> int:
-    """The bytes one clock buffer may hold: where the dispatch may bring back more than
-    the budget, its share of what the ceiling holds past the outputs read whole
-    (``preflight.clock_room``), so the record keeps every warp where it kept the first CTAs;
-    else, and with no ``buffers`` named, the budget. A direct capture is planned under the
-    ceiling already (``check.direct_budget``), so its buffer holds the budget."""
+def running_shards(shards, duration: bool = True) -> list:
+    """The shards whose clock buffers the dispatch reads: all of them, or without the duration
+    shard a plan drops (``duration`` False), which holds no share of the clock room then."""
+    return [s for s in shards if duration or not getattr(s, "duration", False)]
+
+
+def buffer_shapes(shards) -> list:
+    """Each clock buffer a plan's ``shards`` dispatch: ``(word bytes, ring bytes)`` per
+    warp, its words and the global ring's bytes it carries, which the size law shares the
+    read-back ceiling by."""
+    return [(4 * int(s.words_per_warp),
+             int(s.smem_ring.bytes) if s.smem_ring is not None and s.smem_ring.is_global else 0)
+            for s in shards]
+
+
+def _buffer_room(shapes: Optional[Sequence[tuple]], direct: bool, head: int,
+                 ring: bool = True) -> int:
+    """The bytes the largest clock buffer may hold: where the dispatch may bring back
+    more than the budget, its part of what the ceiling holds past the outputs read whole, in
+    proportion to its bytes per warp (``buffer_shapes``: words, and the ring's bytes where
+    ``ring``, as the caller's need counts them), since every buffer captures the same warps
+    (``preflight.clock_share``), so the record keeps every warp where it kept the first CTAs;
+    else, and with no ``shapes``, the budget. Every buffer is counted with the caller's fixed
+    ``head``, the largest any of them has, so the share is never more than the dispatch holds. A
+    direct capture is planned under the ceiling already (``check.direct_budget``), so its buffer
+    holds the budget."""
     from .. import runner as runner_mod
     budget_b = runner_mod.readback_budget_bytes()
-    if not buffers or direct:
+    if not shapes or direct:
         return budget_b
-    return preflight_mod.clock_room(budget_b, _abi_mod.readback_ceiling_bytes(), buffers,
-                                    preflight_mod.outputs_whole(buffers))
+    per_warp = [w + (r if ring else 0) for w, r in shapes]
+    return preflight_mod.clock_share(budget_b, _abi_mod.readback_ceiling_bytes(), per_warp,
+                                     preflight_mod.outputs_whole(len(per_warp)), head)
+
+
+def holds_every_warp(sel, grid, block, max_words: int, shapes: Sequence[tuple],
+                     dual: bool = False) -> bool:
+    """Does a record of ``max_words`` per warp hold every warp ``sel`` asks for, as the run
+    reads its clock buffers (``shapes``, one per running shard) back? The largest must be within
+    the room :func:`_resolve_warp_mode` gives it, which is the size law's own test of a plain
+    record (no groups, not counted, not direct). Then come the run path's own tests: every buffer
+    within the budget or all of them within the spare (``preflight.clocks_fit``), and the
+    dispatch's inline bytes within its limit (``check._dispatch_limit``). That limit is the
+    ceiling where only the buffers' sum is past the budget, else the budget. A buffer past the
+    worker's inline cliff rides the volume, each buffer judged on its own, and the outputs are
+    counted lean for every launch that reads them (``outputs_share``), which the runner reads
+    whole only where that fits. The ring refit asks this without the law's escape that leaves a
+    record whole for the after-plan check to refuse."""
+    from .. import runner as runner_mod
+    l_words = dual_table_words(grid, block) if dual else 0
+    head = FILE_HEADER + 4 * l_words
+    slots = warp_slot_count(grid, block, sel.warps)
+    if head + 4 * int(max_words) * slots > _buffer_room(shapes, False, head):
+        return False
+    budget_b = runner_mod.readback_budget_bytes()
+    ceiling_b = _abi_mod.readback_ceiling_bytes()
+    bufs = [head + (w + r) * slots for w, r in shapes]
+    if not preflight_mod.clocks_fit(budget_b, ceiling_b, bufs,
+                                    preflight_mod.outputs_whole(len(bufs))):
+        return False
+    lean = int(preflight_mod.outputs_share(len(bufs)) or 0)
+    limit = ceiling_b if ceiling_b > budget_b and lean <= budget_b else budget_b
+    cliff = preflight_mod.outputs_cliff()
+    return sum(b for b in bufs if cliff is None or b <= cliff) + lean <= limit
 
 
 def _resolve_warp_mode(sel, grid, block, arch, max_words, warnings,
                        ring: bool = False, immediate: bool = False,
                        direct: bool = False, direct_log_k: Optional[int] = None,
                        dual: bool = False, direct_size: Optional[dict] = None,
-                       global_ring_bytes: int = 0, buffers: Optional[int] = None):
-    """THE SIZE LAW -> ``(sel, warp_slots, table_words)``. ``buffers``: the clock buffers of
-    the dispatch (the planner's shards), whose record may each hold its share of the read-back
-    ceiling (``preflight.clock_room``); without it a record holds the budget.
+                       global_ring_bytes: int = 0, shapes: Optional[Sequence[tuple]] = None):
+    """THE SIZE LAW -> ``(sel, warp_slots, table_words)``. ``shapes``: each clock buffer of
+    the dispatch (``buffer_shapes`` of the planner's shards), whose largest record may hold its
+    part of the read-back ceiling in proportion to its bytes per warp (``_buffer_room``);
+    without them a record holds the budget.
 
     The default captures every warp and needs the whole buffer read back within the result-leg
     budget. When it does not fit, a request without groups or ctas narrows to the first K CTAs
@@ -244,7 +297,10 @@ def _resolve_warp_mode(sel, grid, block, arch, max_words, warnings,
         if global_ring_bytes:
             need += (2 + warp_slots) * int(global_ring_bytes)
         budget_b = runner_mod.readback_budget_bytes()
-        room_b = _buffer_room(buffers, direct)
+        # every buffer's fixed bytes: the header, the dual table and the ring's two fixed rings
+        fixed_b = FILE_HEADER + 4 * l_words + 2 * max([int(global_ring_bytes)]
+                                                      + [r for _, r in shapes or ()])
+        room_b = _buffer_room(shapes, direct, fixed_b)
         spare = room_b > budget_b               # the outputs have a room of their own
         over = need > room_b
         # a record that fits alone but not in the room an inline record has beside the
@@ -384,14 +440,16 @@ def _resolve_warp_mode(sel, grid, block, arch, max_words, warnings,
                     # holds every warp only where every buffer's whole record fits it beside the
                     # outputs read whole; else no budget does
                     ceiling_b = _abi_mod.readback_ceiling_bytes()
+                    others = sorted(w + r for w, r in shapes or ())[:-1]
+                    whole_record = need + sum(fixed_b + b * warp_slots for b in others)
                     more = ("readback_bytes" if not spare
                             else f"readback_bytes of {ceiling_b} B"
-                            if buffers * need + (preflight_mod.outputs_whole(buffers) or 0)
+                            if whole_record + (preflight_mod.outputs_whole(len(shapes or ())) or 0)
                             <= ceiling_b else None)
                     ways = (f"warps.ctas for another range, warps.early for the first warps to "
                             f"finish, or {more}" if more else "warps.ctas for another range or "
                             "warps.early for the first warps to finish")
-                    over_what = (f"{budget} a clock buffer may hold (its share of the "
+                    over_what = (f"{budget} a clock buffer may hold (its part of the "
                                  f"{mib_text(ceiling_b)} a dispatch brings back) under the "
                                  f"{mib_text(budget_b)} read-back budget" if spare
                                  else f"{budget} read-back budget")
@@ -498,11 +556,14 @@ def _resolve_warp_mode(sel, grid, block, arch, max_words, warnings,
             sel = dataclasses.replace(sel, warps=wf)
             warp_slots = warp_slot_count(grid, block, wf)
             need = (slot0_offset(_table_words(wf)) + 4 * max_words * warp_slots)
+            # a counted buffer holds its table and words alone, so it is shared by words
+            room_b = _buffer_room(shapes, direct, slot0_offset(_table_words(wf)), ring=False)
             if need > room_b:
                 raise KtimeError("ktime_no_budget",
                                  f"the counted buffer ({warp_slots} slots x {max_words} words x 4 "
-                                 f"B = {mib_text(need)}) is still over the readback budget of "
-                                 f"{budget}. Fix: smaller groups, or readback_bytes on the "
+                                 f"B = {mib_text(need)}) is still over the {mib_text(room_b)} it may "
+                                 f"hold (the read-back budget, or its part of what the clock buffers "
+                                 f"may share). Fix: smaller groups, or readback_bytes on the "
                                  f"request", {"buffer_bytes": need, "budget_bytes": budget_b})
     if wf.counted and arch not in ATOMIC_FEED_MEASURED:
         raise KtimeError("ktime_selection",
@@ -514,12 +575,13 @@ def _resolve_warp_mode(sel, grid, block, arch, max_words, warnings,
         # An explicit cap is checked like the fallback's: never a buffer the run path refuses.
         from .. import runner as runner_mod
         need = slot0_offset(_table_words(wf)) + 4 * max_words * warp_slots
-        room_b = _buffer_room(buffers, direct)
+        room_b = _buffer_room(shapes, direct, slot0_offset(_table_words(wf)), ring=False)
         if need > room_b:
             raise KtimeError("ktime_no_budget",
                              f"the counted buffer ({warp_slots} slots x {max_words} words x 4 B = "
-                             f"{mib_text(need)}) is over the readback budget of "
-                             f"{mib_text(room_b)}. Fix: a smaller "
+                             f"{mib_text(need)}) is over the {mib_text(room_b)} it may hold (the "
+                             f"read-back budget, or its part of what the clock buffers may "
+                             f"share). Fix: a smaller "
                              f"warps.max_warps / warps.late, or readback_bytes on the request",
                              {"buffer_bytes": need,
                               "budget_bytes": runner_mod.readback_budget_bytes()})

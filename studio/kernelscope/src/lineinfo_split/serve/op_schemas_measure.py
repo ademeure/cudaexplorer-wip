@@ -179,7 +179,8 @@ MEASURE_SCHEMAS: Dict[str, dict] = {
                                             "or {error}, never a clean audit it did not do."),
                     "sol": _k("object", "with bench: {bytes, flops, peak, gbps}: SOL % "
                                         "in timing.sol"),
-                    "same_as": _k("string", "a run_id (of any kernel) whose outputs must match"),
+                    # no longer than main's line: the default tools/list menu sits at its 96 KiB ceiling
+                    "same_as": _k("string", "\"auto\" or a run_id"),
                     "same_as_outputs": _s("array"),
                     "expected": _s("boolean", default=True),
                     "ref_launch": _k("object", "with compare: side 0's own {grid, "
@@ -517,7 +518,7 @@ MEASURE_SCHEMAS: Dict[str, dict] = {
                     "spill": _k("boolean", "direct: spill live registers to stack "
                                 "slots (STL/LDL) where too few are dead"),
                     "dual_copy": _k("string", "direct+warps; the serve builds the single "
-                                    "copy, the dual copy is CLI-only (#1911)", default="auto",
+                                    "copy, the dual copy is CLI-only", default="auto",
                                     enum=list(_kt_model.DUAL_COPY_MODES)),
                     "schedule": _k("string", "what of your kernel ktime may change to prove its "
                                    "build; a changed or unverified run is labelled",

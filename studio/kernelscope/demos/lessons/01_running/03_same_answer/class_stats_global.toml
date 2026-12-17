@@ -1,0 +1,20 @@
+# Launch plan for class_stats_global (and class_stats_smem: the same inputs, so their
+# outputs compare; docs/LAUNCH_PLAN.md 1.8): per-class count and sum of
+# 2^20 labelled values, 16 classes. No [expected]: random labels have no closed form,
+# so a run is judged against an earlier run of itself (same_as) or a reference (compare).
+grid = "ceil_div(n, 256)"
+block = 256
+atol = 1e-3                    # for compares: sums of 65k values agree to about 1e-3
+rtol = 1e-4
+outputs = ["count", "sum"]
+
+[dims]
+n = 1048576
+classes = 16
+
+[args]
+label = { fill = "randint", n = "n", lo = 0, hi = "classes - 1", seed = 3 }
+val = { fill = "randn", n = "n", seed = 4 }
+count = { fill = "zero", n = "classes" }
+sum = { fill = "zero", n = "classes" }
+n = "n"

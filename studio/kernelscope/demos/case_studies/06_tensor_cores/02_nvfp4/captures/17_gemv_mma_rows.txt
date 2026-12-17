@@ -1,0 +1,7 @@
+# the MMA GEMV by opcode: OMMA.SF and the 32-bit loads that feed it
+# sass_range {"function": "nvfp4_gemv_mma", "opcodes": true}
+# recorded 2026-10-19 (sm_120a build)
+
+idx 0 -> 166, both included (the UI's #1 -> #167) · 167 insns + 4 labels · 461 stall cy · SB waits 9 global load · 17 other (2 with no earlier setter) · bank +4 cy on 4 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: LDG.E.CONSTANT 40 · UIADD3 10 · IADD 8 · IMAD.WIDE.U32 8 · MOV 8 · IADD.64 6 · IMAD 6 · IMAD.WIDE 6 · LDCU.64 6 · BRA.U 5 · LDC.64 5 · LEA 5 · LEA.HI.X 5 · LOP3.LUT 5 · OMMA.SF.16864.F32.E2M1.E2M1.UE4M3.4X 5 · CS2R 4 · FMUL 4 · STG.E 4 · UMOV 4 · S2R 3 · UISETP.NE.U32.AND 3 · USHF.R.S32.HI 3 · SHF.R.U32.HI 2 · ULEA.HI 2 · ULOP3.LUT 2 · EXIT 1 · IADD3 1 · IMAD.SHL.U32 1 · LDC 1 · LDCU 1 · UISETP.GE.AND 1 · UISETP.GE.U32.AND 1 · USHF.L.U32 1

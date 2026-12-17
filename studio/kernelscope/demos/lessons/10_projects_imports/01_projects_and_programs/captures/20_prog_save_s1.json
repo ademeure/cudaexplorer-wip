@@ -1,0 +1,26 @@
+{
+ "call": {
+  "args": {
+   "program": "stage1_only",
+   "project": "lessons",
+   "source": "# Stage 1 only, on the chain's real inputs: sum_chain minus its last launch.\ngpu_type = \"L4\"\n\n[buffers]\nx = { fill = \"seq\", wrap = 16, n = 16777216 }\npartial = { fill = \"zero\", n = 256 }\n\n[[steps]]\nkernel = \"10-01_projects_and_programs::partial_sums\"\ngrid = 256\nblock = 256\nargs = { x = { buf = \"x\" }, partial = { buf = \"partial\" }, n = 16777216 }\n\n[expected]\npartial = { sha256 = \"046d414010a6fe8410c59a2256eb1671c7ff35a3e3861e98848e61590d04d472\" }\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/buffers": [
+   "partial",
+   "x"
+  ],
+  "/program": "stage1_only",
+  "/saved": true,
+  "/steps": [
+   "10-01_projects_and_programs::partial_sums"
+  ]
+ },
+ "step": "prog_save_s1",
+ "what": "a one-step program: the chain without its last launch, to time what that launch costs"
+}

@@ -3,7 +3,7 @@
 // the cancel chain and the result line (launchpane.js assembles the parts).
 globalThis.LaunchParts = globalThis.LaunchParts || {};
 LaunchParts.run = function (S, T) {
-  const { CAPS, LOOK_REFUSAL, VERBS, blockedFor, gpuBlockedFor, esc, hasVerb, kindOf, ktimePicked, ktimeStampsOf,
+  const { CAPS, LOOK_REFUSAL, VERBS, blockedFor, gpuBlockedFor, esc, hasVerb, kindOf, ktimePicked, ktimeCostChoice,
     ktimeOptions,
     ktimePlanLine, newCancelId, paramsFor, planBody, sameSubject, subjectKey, subjectLabel,
     planBroken, planRefusal, chainBlockedFor, buildCures, verbsFor, waitFor } = LaunchRules;
@@ -1018,9 +1018,8 @@ LaunchParts.run = function (S, T) {
     const ratio = mine && mine.ok !== false && mine.ktime && mine.ktime.overhead
       ? Number(mine.ktime.overhead.measured_ratio) : NaN;
     if (Number.isFinite(ratio) && ratio > 0) {
-      // the choice the sent request was exactly, or the mbarrier waits the serve picked for it; a request shaped
-      // further is no choice's cost, nor is one the press brought (a resumed capture's bag is empty)
-      const ran = picked && picked.picked === "mbarrier" ? "mbarrier" : opts.params ? null : ktimeStampsOf(params);
+      // whose cost it is (LaunchRules.ktimeCostChoice): never a section's, whatever the serve picked
+      const ran = ktimeCostChoice(params, picked && picked.picked, !!opts.params);
       if (ran) {
         S.KTCAPTURE = Object.assign({}, S.KTCAPTURE, { costs: Object.assign({}, S.KTCAPTURE.costs, { [ran]: ratio }) });
         saveCapture(true);

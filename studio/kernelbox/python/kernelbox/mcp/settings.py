@@ -916,7 +916,7 @@ def _check_gpu_function_timeout(self) -> None:
     knob of the server names. Refusing at deploy beats deriving one value
     from the other: both stay explicit, and a mismatch cannot ship. The
     placement wait is not counted, because Modal's Function timeout counts
-    execution only (ops/mcp/MODAL_DEPLOY.md, KBOX_MCP_PLACEMENT_S)."""
+    execution only (KBOX_MCP_PLACEMENT_S)."""
     cap = self.gpu_function_timeout_s
     run_s = math.ceil(max(self.timeout, self.gpu_task_timeout))
     if cap is not None and run_s > cap:

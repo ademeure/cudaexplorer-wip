@@ -4,7 +4,7 @@
 
 //! A port of the `.nv_debug_line_sass` decoders that `sass-isa/tools/build_ptx_correlation_from_cubins.py`
 //! (`_line_rows_py`), `sass-isa/tools/corpus_disasm.py` (`_parse_line_program_py`) and
-//! `sassforge/sassforge/project/viewer.py` (`_line_rows_py`) each carry.
+//! a project viewer's `viewer.py` (`_line_rows_py`) each carry.
 //!
 //! The originals read the first unit's header and then walk the rest of the section as one line
 //! program, with Python's unbounded integers and no bounds checks of their own, so a malformed section

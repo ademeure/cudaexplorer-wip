@@ -1,0 +1,120 @@
+{
+ "call": {
+  "args": {
+   "defines": {
+    "CHECK_FINITE": null,
+    "TILE": 128,
+    "USE_VEC4": 1
+   }
+  },
+  "tool": "defines_list"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-16",
+ "reply": {
+  "/defines": [
+   {
+    "makes_active": [],
+    "makes_excluded": [],
+    "name": "TILE",
+    "source": "request",
+    "uses": [
+     {
+      "line": 187,
+      "text": "#ifndef TILE"
+     },
+     {
+      "line": 188,
+      "text": "#define TILE 256      // threads a block: the plan's block must match"
+     },
+     {
+      "line": 194,
+      "text": "extern \"C\" __global__ void __launch_bounds__(TILE)"
+     },
+     {
+      "line": 196,
+      "text": "    __shared__ float part[TILE];"
+     },
+     {
+      "line": 202,
+      "text": "    for (int i = threadIdx.x; i < n / 4; i += TILE) {"
+     },
+     {
+      "line": 208,
+      "text": "    for (int i = threadIdx.x; i < n; i += TILE)"
+     },
+     {
+      "line": 214,
+      "text": "    for (int k = TILE / 2; k > 0; k >>= 1) {  // TILE is constant: unrolled"
+     }
+    ],
+    "value": "128"
+   },
+   {
+    "makes_active": [
+     {
+      "body_lines": [
+       200,
+       205
+      ],
+      "directive": "#if USE_VEC4",
+      "line": 199
+     }
+    ],
+    "makes_excluded": [
+     {
+      "body_lines": [
+       207,
+       209
+      ],
+      "directive": "#else",
+      "line": 206
+     }
+    ],
+    "name": "USE_VEC4",
+    "source": "request",
+    "uses": [
+     {
+      "line": 190,
+      "text": "#ifndef USE_VEC4"
+     },
+     {
+      "line": 191,
+      "text": "#define USE_VEC4 0    // 1: x is read as float4 (n a multiple of 4)"
+     },
+     {
+      "line": 199,
+      "text": "#if USE_VEC4"
+     }
+    ],
+    "value": "1"
+   },
+   {
+    "makes_active": [
+     {
+      "body_lines": [
+       220,
+       221
+      ],
+      "directive": "#ifdef CHECK_FINITE",
+      "line": 219
+     }
+    ],
+    "makes_excluded": [],
+    "name": "CHECK_FINITE",
+    "source": "request",
+    "uses": [
+     {
+      "line": 219,
+      "text": "#ifdef CHECK_FINITE"
+     }
+    ],
+    "value": null
+   }
+  ],
+  "/defines_from": "request"
+ },
+ "step": "defines_described",
+ "what": "one define set described without a build: each define's uses and the #if regions it turns on and off"
+}

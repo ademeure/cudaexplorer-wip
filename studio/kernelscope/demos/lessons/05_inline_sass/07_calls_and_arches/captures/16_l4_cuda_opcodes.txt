@@ -1,0 +1,7 @@
+# what A, the CUDA kernel, compiles to: I2F conversions
+# sass_range {"function": "dequant_i8_cuda", "opcodes": true}
+# recorded 2026-11-28 (sm_89 build)
+
+idx 0 -> 30, both included (the UI's #1 -> #31) · 31 insns · 101 stall cy · SB waits 3 global load · 4 other · bank +1 cy on 1 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: FMUL 4 · I2F.S8 3 · IMAD.WIDE 3 · MOV 3 · SHF.R.S32.HI 3 · EXIT 2 · LDG.E.CONSTANT 2 · S2R 2 · SHF.R.U32.HI 2 · I2F.S16 1 · IMAD 1 · ISETP.GE.AND 1 · LEA.HI 1 · PRMT 1 · STG.E.128 1 · ULDC.64 1

@@ -1,0 +1,357 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "function": "causal_conv1d",
+     "gpu_type": "L4",
+     "warp": 0
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "01_conv_trace_old.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "conv_trace_old",
+   "what": "the CUDA trace of A, the kernel with the bug (warp 0 is channel 0, t = 0 to 31)"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_c2a1e654d3f52a7f6301",
+     "lanes": "0-7",
+     "lines": "68"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "02_conv_old_cond.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "conv_old_cond",
+   "what": "A's boundary test, iteration by iteration: lanes 0 to 3 each skip the tap that reads x[c][0]"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "causal_conv1d_fixed",
+     "gpu_type": "L4",
+     "warp": 0
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_conv_trace_new.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "conv_trace_new",
+   "what": "the CUDA trace of B, the fixed kernel, on the same inputs"
+  },
+  {
+   "call": {
+    "args": {
+     "against": "tr_c2a1e654d3f52a7f6301",
+     "id": "tr_7640ea05ec7bb72fc61f"
+    },
+    "tool": "trace_explain"
+   },
+   "device": null,
+   "file": "04_conv_explain.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "conv_explain",
+   "what": "trace_explain of B's trace against A's: what changed, the first value that differs, and each diverging thread"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_7640ea05ec7bb72fc61f",
+     "iter": "0",
+     "lanes": "0-3",
+     "lines": "112-113"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "05_conv_new_first_pass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "conv_new_first_pass",
+   "what": "B's first iteration on lanes 0 to 3, where lane 0 now runs the accumulate (the records only B has)"
+  },
+  {
+   "call": {
+    "args": {
+     "a": "tr_c2a1e654d3f52a7f6301",
+     "b": "tr_7640ea05ec7bb72fc61f",
+     "threads": 6
+    },
+    "tool": "trace_diff"
+   },
+   "device": null,
+   "file": "06_conv_diff.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "conv_diff",
+   "what": "trace_diff of A's and B's traces: the same comparison thread by thread, stored as a tdiff@1"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "causal_conv1d_fixed",
+     "kind": "all",
+     "limit": 3
+    },
+    "tool": "trace_list"
+   },
+   "device": null,
+   "file": "07_conv_list.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "conv_list",
+   "what": "trace_list kind all: the stored diff and B's traces, newest first"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "xent_naive",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_naive_healthy.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "naive_healthy",
+   "what": "healthy logits: the naive loss passes the plan's float64 [expected] losses"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "xent_naive",
+     "gpu_type": "L4",
+     "plan": "drifted"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_naive_drifted.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "naive_drifted",
+   "what": "drifted logits (plan @drifted): the naive loss is NaN or Inf in every row"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "xent_naive",
+     "gpu_type": "L4",
+     "plan": "drifted",
+     "warp": 1
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "10_naive_trace_w1.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "naive_trace_w1",
+   "what": "the CUDA trace of warp 1 (row 1) on the drifted logits, where nan_inf names the first value that is not finite"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_12b3d2585a3e87dbbac6"
+    },
+    "tool": "trace_explain"
+   },
+   "device": null,
+   "file": "11_naive_explain_w1.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "naive_explain_w1",
+   "what": "trace_explain of that trace: the verdict and every part that held a NaN or an Inf, with counts"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_12b3d2585a3e87dbbac6",
+     "lanes": "0-3",
+     "lines": "227-230"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "12_naive_lines_w1.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "naive_lines_w1",
+   "what": "warp 1 from the warp sum to the loss: the label's exp, inf / inf = NaN, and the loss"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "xent_naive",
+     "gpu_type": "L4",
+     "plan": "drifted",
+     "warp": 0
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "13_naive_trace_w0.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "naive_trace_w0",
+   "what": "the same trace of warp 0 (row 0), whose label logit is below 88.72"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_a232b2d4203be8237c61",
+     "lanes": "0-3",
+     "lines": "227-230"
+    },
+    "tool": "trace_get"
+   },
+   "device": null,
+   "file": "14_naive_lines_w0.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "naive_lines_w0",
+   "what": "warp 0 from the warp sum to the loss: finite / inf = 0, and -log 0 = +inf"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "xent_lse",
+     "gpu_type": "L4",
+     "plan": "drifted"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "15_lse_drifted.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "lse_drifted",
+   "what": "log-sum-exp on the drifted logits passes the same [expected] losses"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "xent_lse",
+     "gpu_type": "L4",
+     "plan": "drifted",
+     "warp": 1
+    },
+    "tool": "trace"
+   },
+   "device": "NVIDIA L4",
+   "file": "16_lse_trace.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "lse_trace",
+   "what": "the CUDA trace of xent_lse on the drifted logits, with no NaN or Inf anywhere"
+  },
+  {
+   "call": {
+    "args": {
+     "id": "tr_7905a4ff3b174592508b"
+    },
+    "tool": "trace_explain"
+   },
+   "device": null,
+   "file": "17_lse_explain.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "lse_explain",
+   "what": "trace_explain of the fix's trace: the verdict"
+  },
+  {
+   "call": {
+    "args": {
+     "detail": "standard",
+     "function": "xent_lse",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "18_lse_healthy.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "lse_healthy",
+   "what": "healthy logits: log-sum-exp passes too, with another digest than the naive loss"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "xent_naive",
+     "gpu_type": "L4",
+     "shape": "batch",
+     "sol": {
+      "bytes": 67108864
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "19_lse_bench_naive.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "lse_bench_naive",
+   "what": "the time of the naive loss on the batch shape (4096 rows, 64 MB of logits)"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "xent_lse",
+     "gpu_type": "L4",
+     "shape": "batch",
+     "sol": {
+      "bytes": 67108864
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "20_lse_bench.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "lse_bench",
+   "what": "the time of log-sum-exp on the batch shape, two passes over each row"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "xent_lse",
+     "key": "p:138",
+     "opcodes": true
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "21_lse_sass_expf.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "lse_sass_expf",
+   "what": "what one expf costs: the SASS rows of the part expf(x[j] - m), by opcode"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "03-02_diffs_and_nans",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1"
+}

@@ -1,0 +1,19 @@
+{
+ "call": {
+  "args": {
+   "function": "vec_rms",
+   "source": "# Launch plan for vec_rms (docs/PLAN_SWEEPS.md): rms = sqrt(mean(x * x)), one vector.\ngrid = \"min(ceil_div(n, 1024), 1024)\"   # 4 elements a thread, at most 1024 blocks\nblock = 256\natol = 0\nrtol = 1e-6\noutputs = [\"rms\"]                       # partial and done are work space\ndefault_shape = \"check\"                 # what a verb with no `shape` runs\n\n[dims]\nn = 1048576\n\n[args]\nx = { fill = \"const\", n = \"n\", value = 2.0 }   # every x is 2.0: the RMS is 2.0 at any n\npartial = { fill = \"zero\", n = 1024 }           # one partial sum per block (grid <= 1024)\ndone = { fill = \"zero\", n = 1 }                 # blocks finished; the last block resets it\nrms = { fill = \"zero\", n = 1 }\nn = \"n\"\n\n[expected]\nrms = [2.0]                             # one value, so it judges every size\n\n[shapes.check]                          # one block, a partial one: the edge cases\nn = 1000\n\n[shapes.big]                            # 256 MB of x: the size that is timed\nn = 67108864\n\n[sweep]\npoints = []                             # no declared shape: only the generated points\nproduct = { n = [1024, 4096, 16384, 65536, 262144, 1048576, 4194304, 16777216, 67108864] }\ndraw = { seed = \"lesson\", n = { range = [1000, 50000000], count = 3 } }   # held-out odd sizes\nmax_points = 8\n"
+  },
+  "tool": "plan"
+ },
+ "device": null,
+ "gpu_type": null,
+ "recorded": "2026-10-19",
+ "reply": {
+  "/code": "plan_broken",
+  "/error": "the plan does not evaluate (contract: [sweep] has 12 points, over max_points = 8: nothing is evaluated or run) \u2014 not saved; the previous plan is untouched and stays active: runs use it",
+  "/saved": false
+ },
+ "step": "sweep_too_many_points",
+ "what": "max_points = 8 under a 12-point sweep: the save is refused"
+}

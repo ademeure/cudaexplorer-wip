@@ -1,0 +1,13 @@
+# the spin's values, thread 0: gridDim.x and the loop test, trip after trip
+# trace_get {"id": "tr_5b46eb5cc1da063448e4", "lanes": "0", "limit": 8, "lines": "243-246"}
+# recorded 2026-10-16 (sm_120a build)
+
+# idx line label iter | lanes 0 ('.' inactive, '!' NaN/Inf, '=' one value on every active lane)
+   0 L243 t72 [unsigned int] it0 | = 0 (1 lanes)  `blockIdx.x`
+   1 L243 = [float] it0 | = 3.16225528717041 (1 lanes)  `partial[blockIdx.x]`
+   2 L246 gridDim.x [unsigned int] it0 (head) | = 256 (1 lanes)
+   3 L246 ? [bool] it0 (head) | = True (1 lanes)  `atomicAdd(arrived, 0u) < gridDim.x`
+   4 L246 gridDim.x [unsigned int] it1 (head) | = 256 (1 lanes)
+   5 L246 ? [bool] it1 (head) | = True (1 lanes)  `atomicAdd(arrived, 0u) < gridDim.x`
+   6 L246 gridDim.x [unsigned int] it2 (head) | = 256 (1 lanes)
+   7 L246 ? [bool] it2 (head) | = True (1 lanes)  `atomicAdd(arrived, 0u) < gridDim.x`

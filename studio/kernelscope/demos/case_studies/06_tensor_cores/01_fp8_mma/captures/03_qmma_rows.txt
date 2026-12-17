@@ -1,0 +1,7 @@
+# the tensor-core kernel's SASS by opcode: QMMA.16832.F32.E4M3.E4M3 and the 32-bit loads that feed it
+# sass_range {"function": "fp8_tile_qmma", "opcodes": true}
+# recorded 2026-10-19 (sm_89 build)
+
+idx 0 -> 182, both included (the UI's #1 -> #183) · 183 insns + 3 labels · 491 stall cy · SB waits 16 global load · 4 other · bank +38 cy on 22 rows
+Stall cy: the control words' stall field summed: a floor, not a time. SB waits: wait-mask bits, classed by the rows that armed the scoreboard (global load: LDG, LD, LDGSTS, TMA). Bank: the pipeline model's conflict cycles, one warp (model).
+opcodes: LDG.E.CONSTANT 36 · CS2R 16 · IADD3 14 · QMMA.16832.F32.E4M3.E4M3 12 · LEA 10 · LEA.HI.X 10 · STG.E.64 8 · IMAD.WIDE 7 · LOP3.LUT 6 · IMAD.MOV.U32 5 · UIADD3 5 · BRA 4 · IADD3.X 4 · IMAD.SHL.U32 4 · S2R 4 · SHF.R.S32.HI 4 · USHF.R.S32.HI 4 · IMAD.IADD 3 · ISETP.NE.AND 3 · LEA.HI 3 · LEA.HI.X.SX32 3 · ULDC.64 3 · IMAD 2 · IMAD.X 2 · SHF.R.U32.HI 2 · UMOV 2 · EXIT 1 · ISETP.GE.AND 1 · NOP 1 · ULDC 1 · ULEA.HI 1 · ULOP3.LUT 1 · USHF.R.U32.HI 1

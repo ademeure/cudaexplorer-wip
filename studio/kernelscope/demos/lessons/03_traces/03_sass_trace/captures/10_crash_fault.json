@@ -1,0 +1,28 @@
+{
+ "call": {
+  "args": {
+   "detail": "standard",
+   "function": "blur5",
+   "gpu_type": "L4"
+  },
+  "tool": "run"
+ },
+ "device": null,
+ "gpu_type": "L4",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/code": "REFUSED_RUN",
+  "/error": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_ADDRESS (700) \u2014 the kernel faulted, hung (worker watchdog), or the cubin does not load on the selected GPU (check the gpu_type/arch against the cubin's arch). To see WHAT it touched, run it again with run {name, function, sanitize: true} (HTTP: POST /api/sassrun; the \"debug the fault\" button): compute-sanitizer names the access, the thread and the address, and the answer comes back with the SASS instruction and source line it faulted on. If the cause is still unclear: put __mark__(\"name\") at the warps' state changes and run ktime {name, function, capture_mode: \"probe\"}: a faulted launch returns each warp's last mark and the marks it never reached; or rerun the launch with KernelBox's coredump: true (where server_status lists run_cubin_coredump) for the faulting kernel, PC, SASS row and thread",
+  "/outcome": {
+   "differ": 0,
+   "n": 0,
+   "note": "REFUSED_RUN",
+   "sampled": 0,
+   "state": "error",
+   "worst": null
+  },
+  "/stage": "run"
+ },
+ "step": "crash_fault",
+ "what": "the plain run: the kernel faults, and the refusal says only that"
+}

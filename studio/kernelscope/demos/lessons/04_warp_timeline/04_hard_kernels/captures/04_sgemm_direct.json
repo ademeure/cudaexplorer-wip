@@ -1,0 +1,34 @@
+{
+ "call": {
+  "args": {
+   "capture_mode": "direct",
+   "function": "sgemm_8x8",
+   "gpu_type": "RTX-PRO-6000",
+   "summary_only": true,
+   "wait_s": 600
+  },
+  "tool": "ktime"
+ },
+ "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_type": "RTX-PRO-6000",
+ "recorded": "2026-10-16",
+ "reply": {
+  "/brief/counts": "46 of 46 points fired; 41 of 41 wait points measured",
+  "/brief/headline": "wait at STS (0x970) for LDG.E.CONSTANT (0x860) \u2014 median 795.5 cy, last firing (41 of 41 wait points measured) \u2014 loops \"last\": 98.6% of warp life is in loop iterations this capture did not record (each loop point kept its last firing); loops: \"stats\" adds the first firing and the counts, \"immediate\"\u2026",
+  "/brief/overhead": "overhead x1.17 (+67983 cy) worst shard 0; exit block 26 rows, 666 cy measured (median, block_end - block_start)",
+  "/summary/caveats": [
+   "NOT directly comparable with rn_225d74ebc0bfd55390f8dcdd, the previous ktime of this kernel: capture_mode detailed -> direct; quick True -> False; compare the versions' run {bench: true} times.",
+   "Detailed capture / duration control x1.17 at the selected register declaration; total runtime perturbation from the original kernel is unmeasured",
+   "producer #40 (0x270) for the wait at #131 is in another block: it comes before the wait in program order, which suggests it feeds the wait but does not prove it (the producer is a best match)",
+   "producer #40 (0x270) on barrier 0 for the wait at #720 was found by the CFG dataflow: it arms the barrier on a path a scan in program order does not follow (an earlier loop iteration, or a branch around an earlier wait)",
+   "10 row(s) are unreachable from #1 (trailing padding or dead code) and got no point: a capture there cannot fire",
+   "capture_mode 'direct' measures the exposed wait (latency 'exposed', asked 'total-global'): no producer stamps",
+   "register ceiling 128: selected declaration 128 from 1 evaluated home-order candidates; 1 planned measurement shard(s). Register-limited warps per SM: 16 -> 16.",
+   "shard 0: capture_mode 'direct': 86 store site(s); the record address is in the UR pair UR18:UR19 set at entry; 8 copy pair(s), 0 rebuild(s); 1 point(s) share a scoreboard index with the kernel (0 wait before the kernel's own); planned in 20.3 ms (points not timed: plan_summary.direct.not_timed)",
+   "memory headroom is 0.2 GiB (0.0 GiB for builds after 3 GiB kept for the driver), below one shard build's estimate of 3.1 GiB (752 rows): building one shard at a time, which may still be killed. Raise the container's memory, or build fewer shards (max_shards, quick)",
+   "planner predicts 46 capture(s) cost issue slots (+1..+13 cy each); 0 were placed in an existing stall shadow"
+  ]
+ },
+ "step": "sgemm_direct",
+ "what": "capture_mode direct: one launch, every point, each stamp stored where it is taken"
+}

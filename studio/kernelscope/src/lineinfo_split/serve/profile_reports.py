@@ -671,7 +671,8 @@ def _source_view(cfg: _OpConfig, name: str, row: dict, doc: dict, head: dict,
     if text_missing:
         out["text_missing"] = text_missing
     if v["format"] == "text":
-        out["text"] = ns.view_text(vr, samples=t.get("samples", 0),
+        # a page of counts alone sampled nothing: its None total reads as 0 samples
+        out["text"] = ns.view_text(vr, samples=t.get("samples") or 0,
                                    reason=reason, with_text=with_text)
     else:
         out["rows"] = vr["rows"]

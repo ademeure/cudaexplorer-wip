@@ -1,0 +1,473 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "gpu_type": "L4",
+     "id": "case_studies",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "03-01_tails"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "01_wave_build.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "wave_build",
+   "what": "the build reply: registers and the register cap __launch_bounds__(1024, 1) allows, which with the 1024-thread block set how many CTAs fit an SM"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "wave_tail",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "02_wave_opcodes.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "wave_opcodes",
+   "what": "wave_tail by opcode: the walk's step unrolled 16 times, nearly all of it integer ALU work"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "function": "wave_tail",
+     "gpu_type": "L4",
+     "limit": 14
+    },
+    "tool": "sweep"
+   },
+   "device": null,
+   "file": "03_wave_sweep.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "wave_sweep",
+   "what": "the [sweep]: 7 option counts at split 1 and 4, one dispatch, a time per point (the staircase)"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "lifetime",
+     "function": "wave_tail",
+     "gpu_type": "L4",
+     "shape": "tail",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_wave_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "wave_ktime",
+   "what": "every warp of the 59-option launch, entry and exit only (capture_mode lifetime)"
+  },
+  {
+   "call": {
+    "args": {
+     "by_sm": true,
+     "run_id": "rn_ddb88560264192934be2cc8a"
+    },
+    "tool": "ktime_report"
+   },
+   "device": null,
+   "file": "05_wave_by_sm.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "wave_by_sm",
+   "what": "one row per SM: 57 SMs ran one CTA, one SM ran two"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_ddb88560264192934be2cc8a",
+     "sql": "SELECT ctas, count(*) AS sms, round(avg(busy), 1) AS busy_pct, round(us(max(t_exit)), 1) AS last_exit_us FROM sms GROUP BY ctas ORDER BY ctas"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "06_wave_sms.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "wave_sms",
+   "what": "the SMs grouped by how many CTAs they ran: busy share and last exit"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "wave_tail",
+      "plan": "check",
+      "shape": "one_per_item"
+     },
+     "b": {
+      "function": "wave_tail",
+      "plan": "check",
+      "shape": "split4"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each",
+     "work": "differs"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "07_split4_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "split4_pair",
+   "what": "the check plan's quarters (236 CTAs) against one CTA per option (59 CTAs) in one dispatch, both judged on all 59 exact counts; the scalar split differs, so the pair opts in with work: \"differs\""
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "wave_tail",
+      "plan": "check",
+      "shape": "one_per_item"
+     },
+     "b": {
+      "function": "wave_tail",
+      "plan": "check",
+      "shape": "persistent"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "each"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "08_persistent_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "persistent_pair",
+   "what": "the check plan's persistent CTAs (58, grid num_sms, looping over the 59 options) against one CTA per option in one dispatch, both exact"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "lifetime",
+     "function": "wave_tail",
+     "gpu_type": "L4",
+     "shape": "tail_split4",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "09_cut_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "cut_ktime",
+   "what": "every warp of the quartered launch (shape tail_split4), entry and exit only"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_b67fabb137eaa76ac49f1e13",
+     "sql": "SELECT ctas, count(*) AS sms, round(avg(busy), 1) AS busy_pct, round(us(max(t_exit)), 1) AS last_exit_us FROM sms GROUP BY ctas ORDER BY ctas"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "10_cut_sms.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "cut_sms",
+   "what": "the quartered launch's SMs grouped by how many quarter CTAs they ran"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "pool_per_sequence",
+     "gpu_type": "L4",
+     "shape": "narrow",
+     "sol": {
+      "bytes": 34844160
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "11_seq_narrow.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "seq_narrow",
+   "what": "one CTA per sequence at D = 128 (one warp a CTA), timed, with sol over the valid tokens' bytes"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "lifetime",
+     "function": "pool_per_sequence",
+     "gpu_type": "L4",
+     "register_mode": "lower-occupancy",
+     "shape": "narrow",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "12_seq_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "seq_ktime",
+   "what": "every warp of the narrow launch, entry and exit only"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_7ccb540d61016f09bb6c6fc8",
+     "sql": "SELECT count(*) AS warps, round(us(median(cy)), 1) AS med_life_us, round(us(max(cy)), 1) AS max_life_us, round(us(pctl(t_exit, 50)), 1) AS half_done_us, round(us(pctl(t_exit, 90)), 1) AS p90_done_us, round(us(max(t_exit)), 1) AS last_done_us, (SELECT count(*) FROM sms) AS sms_used, (SELECT round(us(min(t_exit)), 1) FROM sms) AS first_sm_done_us, (SELECT round(us(median(t_exit)), 1) FROM sms) AS med_sm_done_us, (SELECT median(busy) FROM sms) AS med_sm_busy_pct FROM warps"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "13_seq_summary.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "seq_summary",
+   "what": "warp lives, when the warps and the SMs finished, and how busy the median SM was"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_7ccb540d61016f09bb6c6fc8",
+     "sql": "WITH len(seq, n) AS (VALUES (0, 1705), (1, 1749), (2, 1173), (3, 1768), (4, 1080), (5, 1177), (6, 809), (7, 1010), (8, 1810), (9, 1073), (10, 557), (11, 315), (12, 1392), (13, 536), (14, 1817), (15, 1677), (16, 1892), (17, 1160), (18, 1318), (19, 573), (20, 1887), (21, 321), (22, 1838), (23, 1701), (24, 393), (25, 894), (26, 1703), (27, 730), (28, 581), (29, 149), (30, 1115), (31, 2010), (32, 1633), (33, 757), (34, 1396), (35, 1194), (36, 32), (37, 627), (38, 68), (39, 1501), (40, 796), (41, 447), (42, 1075), (43, 1506), (44, 916), (45, 261), (46, 312), (47, 1451), (48, 937), (49, 985), (50, 467), (51, 1843), (52, 1944), (53, 410), (54, 109), (55, 404), (56, 1471), (57, 752), (58, 985), (59, 1398), (60, 1511), (61, 1332), (62, 1134), (63, 488)) SELECT len.seq, len.n AS tokens, round(us(w.cy), 1) AS life_us, round(len.n * 512.0 / us(w.cy) / 1000, 2) AS gb_per_s FROM warps w JOIN len ON len.seq = CAST(w.cta AS INTEGER) ORDER BY w.cy DESC LIMIT 6"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "14_seq_speed.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "seq_speed",
+   "what": "each sequence's own speed: the lengths as a VALUES table joined to the warps, the slowest first"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_7ccb540d61016f09bb6c6fc8",
+     "sql": "WITH len(seq, n) AS (VALUES (0, 1705), (1, 1749), (2, 1173), (3, 1768), (4, 1080), (5, 1177), (6, 809), (7, 1010), (8, 1810), (9, 1073), (10, 557), (11, 315), (12, 1392), (13, 536), (14, 1817), (15, 1677), (16, 1892), (17, 1160), (18, 1318), (19, 573), (20, 1887), (21, 321), (22, 1838), (23, 1701), (24, 393), (25, 894), (26, 1703), (27, 730), (28, 581), (29, 149), (30, 1115), (31, 2010), (32, 1633), (33, 757), (34, 1396), (35, 1194), (36, 32), (37, 627), (38, 68), (39, 1501), (40, 796), (41, 447), (42, 1075), (43, 1506), (44, 916), (45, 261), (46, 312), (47, 1451), (48, 937), (49, 985), (50, 467), (51, 1843), (52, 1944), (53, 410), (54, 109), (55, 404), (56, 1471), (57, 752), (58, 985), (59, 1398), (60, 1511), (61, 1332), (62, 1134), (63, 488)), s AS (SELECT len.n * 512.0 / us(w.cy) / 1000 AS gbps FROM warps w JOIN len ON len.seq = CAST(w.cta AS INTEGER) WHERE len.n >= 256) SELECT count(*) AS seqs, round(min(gbps), 2) AS min_gbps, round(median(gbps), 2) AS med_gbps, round(max(gbps), 2) AS max_gbps FROM s"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "15_seq_speed_all.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "seq_speed_all",
+   "what": "the same speed over all 64 sequences: one sequence's top speed"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_7ccb540d61016f09bb6c6fc8",
+     "sql": "SELECT ctas, count(*) AS sms, round(avg(busy), 1) AS busy_pct, round(us(max(t_exit)), 1) AS last_exit_us FROM sms GROUP BY ctas ORDER BY ctas"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "16_seq_sms.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "seq_sms",
+   "what": "the SMs grouped by how many sequences they ran"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "pool_per_sequence",
+     "gpu_type": "L4",
+     "shape": "wide",
+     "sol": {
+      "bytes": 278753280
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "17_seq_wide.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "seq_wide",
+   "what": "one CTA per sequence at D = 1024 (8 warps a CTA), timed, with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "pool_chunked",
+     "opcodes": true
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "18_chunk_opcodes.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "chunk_opcodes",
+   "what": "pool_chunked by opcode: four float REDs add the partial means"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "pool_chunked",
+     "gpu_type": "L4",
+     "shape": "narrow",
+     "sol": {
+      "bytes": 34844160
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "19_chunk_narrow.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "chunk_narrow",
+   "what": "chunks at D = 128, timed, with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "atol": 1e-05,
+     "dataset_a": "out_y",
+     "path_a": "case_studies__03-01_tails_b7de6a35/runs/rn_c6eacde75dfe0c27d9176af8.h5",
+     "path_b": "case_studies__03-01_tails_b7de6a35/runs/rn_40fd09839e04eb49ea94e24e.h5",
+     "rtol": 1e-05,
+     "worst_k": 3
+    },
+    "tool": "h5_diff"
+   },
+   "device": null,
+   "file": "20_chunk_diff.json",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "chunk_diff",
+   "what": "h5_diff of the two narrow outputs: the same means within 1e-5, not the same bits"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "pool_per_sequence",
+      "shape": "narrow"
+     },
+     "b": {
+      "function": "pool_chunked",
+      "shape": "narrow"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "21_narrow_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "narrow_pair",
+   "what": "chunks against one CTA per sequence at D = 128 in one dispatch, the chunks' y held to the per-sequence y within the plan's tolerance"
+  },
+  {
+   "call": {
+    "args": {
+     "capture_mode": "lifetime",
+     "function": "pool_chunked",
+     "gpu_type": "L4",
+     "register_mode": "lower-occupancy",
+     "shape": "narrow",
+     "summary_only": true
+    },
+    "tool": "ktime"
+   },
+   "device": "NVIDIA L4",
+   "file": "22_chunk_ktime.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "chunk_ktime",
+   "what": "every warp of the chunked narrow launch, entry and exit only"
+  },
+  {
+   "call": {
+    "args": {
+     "run_id": "rn_aa64445b64ff8b33b6ae165e",
+     "sql": "SELECT count(*) AS warps, round(us(median(cy)), 1) AS med_life_us, round(us(max(cy)), 1) AS max_life_us, round(us(pctl(t_exit, 50)), 1) AS half_done_us, round(us(pctl(t_exit, 90)), 1) AS p90_done_us, round(us(max(t_exit)), 1) AS last_done_us, (SELECT count(*) FROM sms) AS sms_used, (SELECT round(us(min(t_exit)), 1) FROM sms) AS first_sm_done_us, (SELECT round(us(median(t_exit)), 1) FROM sms) AS med_sm_done_us, (SELECT median(busy) FROM sms) AS med_sm_busy_pct FROM warps"
+    },
+    "tool": "ktime_query"
+   },
+   "device": null,
+   "file": "23_chunk_summary.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-18",
+   "step": "chunk_summary",
+   "what": "the chunked launch's warp lives and SM finishing times, the same query as seq_summary"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "standard",
+     "function": "pool_chunked",
+     "gpu_type": "L4",
+     "shape": "wide",
+     "sol": {
+      "bytes": 278753280
+     }
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "24_chunk_wide.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "chunk_wide",
+   "what": "chunks at D = 1024, timed, with sol"
+  },
+  {
+   "call": {
+    "args": {
+     "a": {
+      "function": "pool_per_sequence",
+      "shape": "wide"
+     },
+     "b": {
+      "function": "pool_chunked",
+      "shape": "wide"
+     },
+     "bench": true,
+     "gpu_type": "L4",
+     "outputs": "same"
+    },
+    "tool": "bench_pair"
+   },
+   "device": "NVIDIA L4",
+   "file": "25_wide_pair.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-18",
+   "step": "wide_pair",
+   "what": "chunks against one CTA per sequence at D = 1024 in one dispatch, the same comparison at the wide shape"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "03-01_tails",
+ "recorded": "2026-10-18",
+ "schema": "kscope-lesson-captures@1"
+}

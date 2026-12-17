@@ -778,7 +778,7 @@ class Registry:
         """Whether the run that any of its ids ``rid`` names is unknown, or has ended and closed its final record
         (:func:`_run_entry`: written, or none to write), which ends its finish in the serve: a probe
         tests/bench_pending_reads.py reads, as it reads :meth:`is_going` (eighth review, CG). A record left to the
-        writer's retry is not closed until the retry writes it (round 10, DF)."""
+        writer's retry is not closed until the retry writes it."""
         with self._lock:
             e = self._lookup_locked(rid)
             return e is None or (e.done.is_set() and e.job_closed)

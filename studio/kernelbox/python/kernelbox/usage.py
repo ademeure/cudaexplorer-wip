@@ -33,7 +33,7 @@ import subprocess
 import sys
 from collections import defaultdict
 
-#: Modal's published CPU and memory prices (docs/modal/STUDIO.md, recorded on 2026-10-01).
+#: Modal's published CPU and memory prices (recorded on 2026-10-01).
 CPU_USD_PER_CORE_S = 0.0000131
 MEM_USD_PER_GIB_S = 0.00000222
 #: A non-preemptible container pays this times the CPU and memory price.

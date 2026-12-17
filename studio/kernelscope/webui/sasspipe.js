@@ -345,6 +345,7 @@
     syncView,
     requestOf: Api.requestOf, shapeError: Api.shapeError, layout,
     demand: Api.demand, peek: Api.peek, demandHead: Api.demandHead, peekHead: Api.peekHead, headShapeError: Api.headShapeError,
+    seed: Api.seed,
     bankTip, bankDoubt, bankUnknown, bankCycles: bankCyc,
     bankCls: (R, c) => bankCls(R, c).trim(),
     memPresets: MEM_PRESETS, memWanted, hidesWanted,

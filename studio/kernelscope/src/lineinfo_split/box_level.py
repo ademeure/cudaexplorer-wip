@@ -6,7 +6,7 @@ when it changes. A serve puts the level in each op's config, and the worker that
 (:func:`set_current`), where a compile takes its limits (:class:`CompileLimits`). A serve nobody told a level,
 which is every serve that is not a person's, has none, and its compiles are limited by nothing new.
 
-The thresholds and limits are the tables of the host_SHARED_MEMORY.md at tag archive-tier1-20261129, section 8. What a limit stops
+The thresholds and limits are the shared-memory design's. What a limit stops
 is the compiler, never the serve.
 
 A serve also writes each level the front tells it to a file in its work dir (:func:`write_level`), which a heavy

@@ -1,0 +1,277 @@
+{
+  "schema": "kscope-lesson@2",
+  "title": "Register banks and .reuse: the same sixteen FFMAs at 3, 2 and 1 cycles each",
+  "gpu_type": "RTX-PRO-6000",
+  "arch": "sm_120a",
+  "kernelscope": [
+    "EV and OV scratch: choosing a register's bank",
+    ".reuse flags in a __sass__ row",
+    "sass_banks: register-file reads per bank and reuse hits",
+    "sass_pipe: the one-warp pipeline walk and its bank column",
+    "A/B/C kernels in one file, a CS2R clock harness",
+    "h5_stats of a run's output",
+    "plan [sweep] over warps per SM"
+  ],
+  "hardware": [
+    "two register banks by register parity, one read a cycle each",
+    "the operand reuse cache: one entry per source slot",
+    "why SASS GEMMs set .reuse"
+  ],
+  "steps": [
+    {
+      "id": "patch",
+      "what": "the three blocks patched and proved",
+      "tool": "inline_sass",
+      "args": {
+        "verify": "inline"
+      },
+      "expect": [
+        {
+          "at": "/verification/bytes",
+          "equals": "verified"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/sched/mode",
+          "/verification",
+          "/regcount"
+        ]
+      }
+    },
+    {
+      "id": "one_banks",
+      "what": "A's register-file reads per bank: 3 from one bank on every FFMA",
+      "tool": "sass_banks",
+      "args": {
+        "function": "banks_one",
+        "format": "text",
+        "rows": [
+          10,
+          28
+        ]
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "one_pipe",
+      "what": "the pipeline walk of A's pass: FFMAs 3 cycles apart, for the bank",
+      "tool": "sass_pipe",
+      "args": {
+        "function": "banks_one",
+        "format": "text",
+        "rows": [
+          10,
+          28
+        ]
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "one_run",
+      "what": "banks_one with one warp per scheduler: the math is right on every thread",
+      "tool": "run",
+      "args": {
+        "function": "banks_one",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "one_cycles",
+      "what": "what every warp of banks_one read on its clock, for 1024 passes",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "one_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_cycles",
+        "bins": 4
+      },
+      "capture": {
+        "keep": [
+          "/numel",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "two_run",
+      "what": "banks_two with one warp per scheduler: the math is right on every thread",
+      "tool": "run",
+      "args": {
+        "function": "banks_two",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "two_cycles",
+      "what": "what every warp of banks_two read on its clock, for 1024 passes",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "two_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_cycles",
+        "bins": 4
+      },
+      "capture": {
+        "keep": [
+          "/numel",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "reuse_banks",
+      "what": "C's reads: the reuse cache serves b and c from the second FFMA on",
+      "tool": "sass_banks",
+      "args": {
+        "function": "banks_reuse",
+        "format": "text",
+        "rows": [
+          10,
+          28
+        ]
+      },
+      "capture": {
+        "text": "/text"
+      }
+    },
+    {
+      "id": "reuse_run",
+      "what": "banks_reuse with one warp per scheduler: the math is right on every thread",
+      "tool": "run",
+      "args": {
+        "function": "banks_reuse",
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/outcome/state",
+          "equals": "pass"
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/outcome"
+        ]
+      }
+    },
+    {
+      "id": "reuse_cycles",
+      "what": "what every warp of banks_reuse read on its clock, for 1024 passes",
+      "tool": "h5_stats",
+      "args": {
+        "path": {
+          "$from": "reuse_run",
+          "at": "/h5_path"
+        },
+        "dataset": "out_cycles",
+        "bins": 4
+      },
+      "capture": {
+        "keep": [
+          "/numel",
+          "/min",
+          "/max"
+        ]
+      }
+    },
+    {
+      "id": "sweep_one",
+      "what": "banks_one at 1 to 32 warps an SM, one dispatch, each point timed",
+      "tool": "sweep",
+      "args": {
+        "function": "banks_one",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "sweep_two",
+      "what": "banks_two at 1 to 32 warps an SM, one dispatch, each point timed",
+      "tool": "sweep",
+      "args": {
+        "function": "banks_two",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    },
+    {
+      "id": "sweep_reuse",
+      "what": "banks_reuse at 1 to 32 warps an SM, one dispatch, each point timed",
+      "tool": "sweep",
+      "args": {
+        "function": "banks_reuse",
+        "bench": true,
+        "detail": "standard"
+      },
+      "expect": [
+        {
+          "at": "/aggregate/pass",
+          "equals": 6
+        }
+      ],
+      "capture": {
+        "keep": [
+          "/aggregate",
+          "/rows"
+        ]
+      }
+    }
+  ]
+}

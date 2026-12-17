@@ -719,12 +719,10 @@ def _meta_rows(kit: Kit, slot: Slot, layout: Layout) -> List[Row]:
     if kit.profile == PROFILE_DEAD:
         rows = []                                     # _dead_rows wrote the meta words
     elif kit.held:
-        # the vote left the mask in R{q+1}, and the address rows the count in R{q+3}. The count goes up only
-        # after the store, as the full kit's does
-        q, d, c = kit.r_quad, kit.r_addr, kit.ur_cnt
-        return _held_address_rows(kit, layout) + [
-            Row(f"MOV R{q + 2}, {hex(slot.id)}"), _store(kit, "STG.E.128", d, q),
-            Row(f"UIADD3 UR{c}, UPT, UPT, UR{c}, 0x1, URZ")]
+        # the vote left the mask in R{q+1}; the claim rows leave the count in R{q+3} and the address in R{d}
+        q, d = kit.r_quad, kit.r_addr
+        return _held_claim_rows(kit, layout) + [
+            Row(f"MOV R{q + 2}, {hex(slot.id)}"), _store(kit, "STG.E.128", d, q)]
     elif kit.profile == PROFILE_VECTOR:
         # the vote left the mask in R{q+1}
         q, d = kit.r_quad, kit.r_addr
@@ -802,16 +800,26 @@ def _counter_rows(kit: Kit, layout: Layout) -> List[Row]:
     return rows
 
 
-def _held_address_rows(kit: Kit, layout: Layout) -> List[Row]:
-    """The held kit's record address, formed from its count as the record runs, in vector registers: the
-    count read once into R{r_quad + 3}, the quad's count word, then R{r_addr} = R{r_lane} (the ring base plus
-    the lane's offset) + slot * slot_bytes, the slot in R{r_tmp}. The slot is _counter_rows' own,
-    ``cnt & (slots - 1)`` for ``newest`` and ``S & (cnt | m)`` for ``first``, and comes from the count
-    the record stores. No record leaves an address for the next: the count is the warp's, but a lane that
-    skipped a record on a diverged path never ran its rows, so an address kept in R would be stale there."""
+def _held_claim_rows(kit: Kit, layout: Layout) -> List[Row]:
+    """The held kit's record claims its slot, then forms the slot's address in vector registers: the count
+    read into R{r_quad + 3}, the quad's count word, and advanced in the very next row, then R{r_addr} =
+    R{r_lane} (the ring base plus the lane's offset) + slot * slot_bytes, the slot in R{r_tmp}. The slot is
+    _counter_rows' own, ``cnt & (slots - 1)`` for ``newest`` and ``S & (cnt | m)`` for ``first``, and
+    comes from the count the record stores. No record leaves an address for the next: the count is the
+    warp's, but a lane that skipped a record on a diverged path never ran its rows, so an address kept in R
+    would be stale there.
+
+    The count is the warp's too, so a read of it and its increment are two steps that another path of a
+    diverged warp can run between; each path that does takes the same count, and the two records share a
+    slot, which the decoder refuses where they differ and reads as one record where they agree (one row, its
+    guard false on every lane), the other lost (the count once went up only after the
+    store, nine rows and a memory row after the read). The increment does not depend on the read, so the two issue back to back
+    with no row, wait or store between them: the narrowest claim a uniform count allows. A claim no
+    interleaving can split needs a memory atomic or a decoder that splits a shared slot."""
     n, t, d, lb = kit.r_quad + 3, kit.r_tmp, kit.r_addr, kit.r_lane
+    c = kit.ur_cnt
     last = layout.slots - 1
-    rows = [Row(f"MOV R{n}, UR{kit.ur_cnt}")]
+    rows = [Row(f"MOV R{n}, UR{c}"), Row(f"UIADD3 UR{c}, UPT, UPT, UR{c}, 0x1, URZ")]
     if layout.keep == KEEP_FIRST:
         rows += [Row(f"SHF.R.U32.HI R{t}, RZ, {hex(last.bit_length())}, R{n}"),
                  Row(f"IADD3 R{t}, PT, PT, R{t}, 0x7fffffff, RZ"),

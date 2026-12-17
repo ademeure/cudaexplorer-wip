@@ -454,12 +454,16 @@ if (window.Panes && Panes.onStatus) Panes.onStatus(() => {
 });
 // A kernel's "B200 only" mark follows the GPU catalog (staleness.js elsewhere), which can land after the menus are
 // drawn: they are drawn again from the list the page holds, with no read (a refreshIndex here reread the subjects, and a
-// failed read emptied them). The native select waits until it loses focus, so a choice under way is not redrawn.
+// failed read emptied them). The native select waits until it loses focus, so a choice under way is not redrawn, and
+// it redraws once however many changes came meanwhile.
+let gpuMarksOnBlur = false;
 document.addEventListener("kscope:gpu-marks", () => {
   const sel = $("kernel");
-  const redraw = () => { if (LAST_INDEX) fillKernelSel(LAST_INDEX); };
-  if (sel && document.activeElement === sel) sel.addEventListener("blur", redraw, { once: true });
-  else redraw();
+  const redraw = () => { gpuMarksOnBlur = false; if (LAST_INDEX) fillKernelSel(LAST_INDEX); };
+  if (sel && document.activeElement === sel) {
+    if (!gpuMarksOnBlur) sel.addEventListener("blur", redraw, { once: true });
+    gpuMarksOnBlur = true;
+  } else redraw();
   if (window.Picker && Picker.refreshWhenIdle) Picker.refreshWhenIdle();
 });
 const projectActs = (p) => SUBJECTS
@@ -715,7 +719,7 @@ function showKernelWelcome(error) {
     KStateBar.toast("Could not load your kernels. Check the server connection, then reload.", { kind: "bad" });
 }
 
-// GET /api/subjects (docs/subject_graph/) names project targets that index.json hashes; null when its read failed.
+// GET /api/subjects names project targets that index.json hashes; null when its read failed.
 let SUBJECTS = null;
 // A first visit opens the serve's start kernel (the starting kernels' default, demos/starting/starting_kernels.toml),
 // else the tutorial kernel (docs/TUTORIAL_KERNELS.md) when present, else complex_math.
@@ -794,7 +798,16 @@ async function awaitStartingKernel() {
     const ready = pending() ? listed.filter((k) => done.has(String(k.file || "").replace(/\.json$/, ""))) : listed;
     const pick = welcomeKernelPick(ready, SUBJECTS.start_kernel) || (pending() ? null : listed[0]);
     if (pick) {
-      if (window.KSubject) KSubject.navigate({ file: pick.file });
+      // The link's kernel, when this list names it now, with the link's function, version and look; one listed but
+      // still being installed is waited for. Else the start kernel, which a lone #k= binds to as the boot binds it
+      // (app.js navigateBoot), so it says when it has no such function.
+      const hr = subjectFromHash(), named = hr.status === "ok" && !!hr.file;
+      const linked = named && ready.some((k) => k.file === hr.file);
+      if (named && !linked && pending() && listed.some((k) => k.file === hr.file)) continue;
+      if (window.KSubject)
+        KSubject.navigate(linked ? { file: hr.file, kernel: hr.func || null, version: hr.version || null,
+                                     look: hr.look || null, fromHash: true }
+                          : { file: pick.file, kernel: hr.status === "none" ? hr.func || null : null });
       keepListing();
       return;
     }

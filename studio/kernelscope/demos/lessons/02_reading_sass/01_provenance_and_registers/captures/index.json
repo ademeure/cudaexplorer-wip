@@ -1,0 +1,298 @@
+{
+ "arch": "sm_89",
+ "files": [
+  {
+   "call": {
+    "args": {
+     "gpu_type": "L4",
+     "id": "lessons",
+     "nvcc_flags": [
+      "--no-fast-math"
+     ],
+     "target": "02-01_provenance_and_registers"
+    },
+    "tool": "project_build"
+   },
+   "device": null,
+   "file": "01_build.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "build",
+   "what": "the target's build reply: the identity proof and its notes, and each kernel's registers, local memory and live-register peak"
+  },
+  {
+   "call": {
+    "args": {
+     "dump_only": true,
+     "function": "router_v3_capped"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "02_router_spill_sass.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "router_spill_sass",
+   "what": "version 3's SASS: the spill store before the loop and its reload after it"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "router_v1_arrays",
+     "gpu_type": "L4"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "03_router_run_arrays.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "router_run_arrays",
+   "what": "version 1 timed: its outputs' digests and its time"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "router_v2_registers",
+     "gpu_type": "L4",
+     "same_as": "rn_594730172df410c4431e8b5b"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "04_router_run_registers.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "router_run_registers",
+   "what": "version 2 timed, held to version 1's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "bench": true,
+     "detail": "brief",
+     "function": "router_v3_capped",
+     "gpu_type": "L4",
+     "same_as": "rn_594730172df410c4431e8b5b"
+    },
+    "tool": "run"
+   },
+   "device": "NVIDIA L4",
+   "file": "05_router_run_capped.json",
+   "gpu_type": "L4",
+   "recorded": "2026-10-16",
+   "step": "router_run_capped",
+   "what": "version 3 timed, spill and all, held to version 1's outputs bit for bit"
+  },
+  {
+   "call": {
+    "args": {
+     "fields": [
+      "files"
+     ]
+    },
+    "tool": "artifact_slice"
+   },
+   "device": null,
+   "file": "06_softmax_split_source.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "softmax_split_source",
+   "what": "the split copy of this file the build compiled: one operation per line, each temporary commented with its sub-expression"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "softmax_rows",
+     "rows": false,
+     "top": 25
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "07_softmax_groups.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_groups",
+   "what": "the groups, by sub-expression: rows per part, direct or via inlining, and their idx spans"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "softmax_rows",
+     "opcodes": true,
+     "top": 25
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "08_softmax_opcodes.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_opcodes",
+   "what": "which sub-expression owns which opcodes: each row counted once, by mnemonic"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "softmax_rows",
+     "plain": true,
+     "rows": [
+      35,
+      51
+     ],
+     "top": 3
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "09_softmax_plain_window.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_plain_window",
+   "what": "rows 35..50 in the plain -lineinfo view: all 16 belong to one line"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "softmax_rows",
+     "rows": [
+      35,
+      51
+     ],
+     "top": 3
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "10_softmax_split_window.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_split_window",
+   "what": "the same rows in the split view: three sub-expressions of that line"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "softmax_rows",
+     "key": "p:118"
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "11_softmax_inline_chain.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_inline_chain",
+   "what": "one group, warp_max(m): ten rows it owns only through inlining, each with its call chain"
+  },
+  {
+   "call": {
+    "args": {
+     "format": "text",
+     "function": "softmax_rows",
+     "rows": [
+      61,
+      90
+     ],
+     "top": 3
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "12_softmax_slow_path.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_slow_path",
+   "what": "__frcp_rn(s) calls a subroutine; its rows, after EXIT, carry the closing brace"
+  },
+  {
+   "call": {
+    "args": {
+     "by": "line",
+     "function": "softmax_rows",
+     "key": "l:02_reading_sass/01_provenance_and_registers/provenance_and_registers.cu:233"
+    },
+    "tool": "sass_provenance"
+   },
+   "device": null,
+   "file": "13_softmax_no_group.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "softmax_no_group",
+   "what": "a key that names no group: the line that declares v and m made no instruction; the refusal lists the keys"
+  },
+  {
+   "call": {
+    "args": {
+     "function": "softmax_rows",
+     "opcodes": true,
+     "rows": [
+      25,
+      35
+     ]
+    },
+    "tool": "sass_range"
+   },
+   "device": null,
+   "file": "14_softmax_range.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-19",
+   "step": "softmax_range",
+   "what": "the footer's sums over warp_max's ten rows, with their opcodes"
+  },
+  {
+   "call": {
+    "args": {
+     "columns": [
+      "live",
+      "bif"
+     ],
+     "dump_only": true,
+     "function": "router_v3_capped"
+    },
+    "tool": "sass_textedit"
+   },
+   "device": null,
+   "file": "15_router_live.txt",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "router_live",
+   "what": "version 3's live-register and bytes-in-flight columns, one row each"
+  },
+  {
+   "call": {
+    "args": {
+     "fields": [
+      "register_map"
+     ],
+     "function": "router_v3_capped"
+    },
+    "tool": "artifact_slice"
+   },
+   "device": null,
+   "file": "16_router_regmap.json",
+   "gpu_type": null,
+   "recorded": "2026-10-16",
+   "step": "router_regmap",
+   "what": "version 3's register map: which value each register holds, with the SASS rows behind each claim"
+  }
+ ],
+ "gpu_type": "L4",
+ "lesson": "02-01_provenance_and_registers",
+ "recorded": "2026-10-16",
+ "schema": "kscope-lesson-captures@1",
+ "unverified": {
+  "rerecord": "at release",
+  "why": "comments cut on 2026-10-23 moved this lesson's source lines; captures that quote a line, row or source sha are stale until the release re-record (install.py --record rewrites this file)"
+ }
+}

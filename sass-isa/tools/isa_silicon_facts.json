@@ -1,0 +1,1661 @@
+{
+  "schema": "sass-isa/silicon-facts@1",
+  "_meta": {
+    "note": "Curated silicon notes that isa_skim.py --build folds into skim.json: per-opcode canonical spellings and co-issue, edge, trap and operand notes, the per-arch SM profiles, the pairwise hazard edges, PTX synonyms and the known-wrong list. Hand-edited; rebuild skim.json after a change."
+  },
+  "provenance": {
+    "sm_100a": {
+      "measured_boards": [
+        "GB100 (B200, 148 SMs, 1.965 GHz NVML / 1.843 GHz tensor, HBM3e 7.35 TB/s)"
+      ],
+      "note": "Dual-die chiplet (2x 59.00 MiB L2 halves, 70/78..78/70 SM split); tcgen05 + 512-col TMEM + cta_group::2.",
+      "unmeasured_boards": []
+    },
+    "sm_103a": {
+      "measured_boards": [
+        "GB110 (B300, 148 SMs, 2.032 GHz NVML / 1.905 GHz tensor / 1.9725 GHz L2 PLL, HBM3e 7.2 TB/s)"
+      ],
+      "note": "Same tcgen05 core law as B200 plus K=96 FP4 (idesc[31]), 96-B swizzle (w2[22]), 4-cy MUFU.EX2, MUFU.EX2.F16x2, slow SM-wide FP64 (16/19 cy), and crippled 65-cy warp IMMA / removed UTCIMMA.",
+      "unmeasured_boards": []
+    },
+    "sm_120a": {
+      "measured_boards": [
+        "GB202 (RTX PRO 6000 Blackwell SE, 188 SMs, 2.43 GHz, GDDR7 1597.6 GB/s)"
+      ],
+      "note": "GB205 and RTX 5090 share the sm_120a ISA, SMSP pipes, warp MMA (HMMA/QMMA/OMMA.SF), 48 warps/SM, and ~100 KB SMEM; SM count, L2 capacity/slices, GDDR7 bus, and boost clocks differ per board and were not measured for this atlas.",
+      "unmeasured_boards": [
+        "GB205 (RTX 5070, 48 SMs)",
+        "GB202-GeForce (RTX 5090)"
+      ]
+    }
+  },
+  "arch_profiles": {
+    "sm_100a": {
+      "cta_slots_per_sm": 32,
+      "dual_issue": false,
+      "exec_classes": {
+        "alu": {
+          "note": "Includes MOV on B200/B300 (ALU-side, 2 cy/op, free beside HFMA2/FFMA2)",
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "alu"
+        },
+        "fma_both": {
+          "note": "FFMA2/HFMA2 occupy both A+B subpipes; ALU (MOV/IADD3/LOP3/F2FP) rides 100% free beside them",
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "fma"
+        },
+        "fma_steered": {
+          "rate_sm": 4.0,
+          "rate_smsp": 1.0,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "fma"
+        },
+        "fmaheavy": {
+          "note": "IMAD/VIADD/HADD2.F32: co-issues free beside FFMA, serializes beside HFMA2/FFMA2",
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "fma"
+        },
+        "fp64": {
+          "note": "B200 fast FP64 (2 cy/op) is STALL-SPACED (edge 8 cy; SB is NO-OP!)",
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_fixed": 8,
+          "sb": "none",
+          "side": "fp64"
+        },
+        "tensor": {
+          "note": "HMMA 8 cy/op NOT interlocked (15 cy gap!); tcgen05 via UTC* warp-shared TMEM",
+          "rate_sm": 0.5,
+          "rate_smsp": 0.125,
+          "raw_same_acc": 15,
+          "sb": "none",
+          "side": "tensor"
+        },
+        "uniform": {
+          "note": "2 cy/op on B200; mix 1 FADD + U uniform = max(1+U, 2U)",
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_to_vec": 6,
+          "raw_uniform": 4,
+          "side": "uniform"
+        },
+        "xu": {
+          "rate_sm": 0.5,
+          "rate_smsp": 0.125,
+          "sb": "write",
+          "side": "xu",
+          "typical_cy": 16
+        }
+      },
+      "l1i_loop_edge_bytes": 5120,
+      "l2_held_per_side_mib": 59.0,
+      "l2_hit_far_cy": 667,
+      "l2_hit_near_cy": 286,
+      "mio_front_buf": 16,
+      "mio_queue_depth": 28,
+      "regs_per_sm": 65536,
+      "smem_max_bytes": 233472,
+      "sms_measured_board": 148,
+      "tma_rate_per_sm_b_cy": 126,
+      "ur_silicon_max": 79,
+      "ur_software_cap": 79,
+      "warp_slots_per_sm": 64
+    },
+    "sm_103a": {
+      "cta_slots_per_sm": 32,
+      "dual_issue": false,
+      "exec_classes": {
+        "alu": {
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "alu"
+        },
+        "fma_both": {
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "fma"
+        },
+        "fma_steered": {
+          "rate_sm": 4.0,
+          "rate_smsp": 1.0,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "fma"
+        },
+        "fmaheavy": {
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "fma"
+        },
+        "fp64": {
+          "note": "B300 slow SM-wide FP64: reg-DFMA 16 cy, DADD/DMUL/imm-DFMA 19 cy; MUST use write SB (rolling last-op SB covers batch)",
+          "rate_sm": 0.0625,
+          "rate_smsp": 0.0156,
+          "sb": "write",
+          "side": "fp64",
+          "typical_cy": 40
+        },
+        "tensor": {
+          "note": "B300 IMMA warp MMA degraded to 65 cy; tcgen05 adds K=96 idesc[31] (24576 MAC/SM/cy)",
+          "rate_sm": 0.5,
+          "rate_smsp": 0.125,
+          "raw_same_acc": 15,
+          "sb": "none",
+          "side": "tensor"
+        },
+        "uniform": {
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_to_vec": 6,
+          "raw_uniform": 4,
+          "side": "uniform"
+        },
+        "xu": {
+          "note": "B300 MUFU.EX2 is 2x faster (4 cy/op, MUFU.EX2.F16x2 available); mix MUFU = (8+8+4)/3 = 6.67 cy/op",
+          "rate_sm": 0.5,
+          "rate_smsp": 0.125,
+          "sb": "write",
+          "side": "xu",
+          "typical_cy": 18
+        }
+      },
+      "l1i_capacity_kb": 32,
+      "l1i_loop_edge_bytes": 5120,
+      "mio_front_buf": 16,
+      "mio_queue_depth": 28,
+      "regs_per_sm": 65536,
+      "smem_max_bytes": 233472,
+      "sms_measured_board": 148,
+      "stream_branch_align_112_mod_128_penalty_cy": 1,
+      "tma_rate_per_sm_b_cy": 125,
+      "ur_silicon_max": 79,
+      "ur_software_cap": 79,
+      "warp_slots_per_sm": 64
+    },
+    "sm_120a": {
+      "cta_slots_per_sm": 24,
+      "dsmem_store_rate": "2.4-2.8 B/cy (pull with ld.shared::cluster instead)",
+      "dual_issue": false,
+      "exec_classes": {
+        "alu_64_2slot": {
+          "issue_slots": 2,
+          "note": "IADD.64/SEL.64/MOV.64 take 2 ALU subpipes AND 2 issue slots (1:1 with FFMA = 1.5 cy/op) [pipes §3]",
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "alu"
+        },
+        "alu_heavy": {
+          "note": "Class A: IADD3/LOP3/SHF/LEA/PRMT/F2FP/I2FP/P2R/PLOP3/HSET2/R2UR",
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "alu"
+        },
+        "alu_steered_b": {
+          "note": "Class B: MOV/FMNMX/VIADD/FSEL/SEL/FSETP/ISETP/IADD/CS2R dynamically steer to alulite then ALU; treat MOV as FMA-side (5 cy to IADD3) and IADD as gap-5",
+          "rate_sm": 4.0,
+          "rate_smsp": 1.0,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "dynamic_b"
+        },
+        "fma_both": {
+          "note": "HFMA2/HADD2/HMUL2 use both FMA halves; serialize 1:1 with FFMA (2.0 cy/op) and co-issue with ALU",
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "fma"
+        },
+        "fma_steered": {
+          "note": "Dynamic light-subpipe first, then heavy",
+          "rate_sm": 4.0,
+          "rate_smsp": 1.0,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "fma"
+        },
+        "fmaheavy": {
+          "note": "IMAD/IDP/HADD2.F32 (2 cy); IMAD.WIDE/HI ~4 cy",
+          "rate_sm": 2.0,
+          "rate_smsp": 0.5,
+          "raw_cross": 5,
+          "raw_same": 4,
+          "side": "fma"
+        },
+        "fp64_sm": {
+          "note": "1 SM-wide unit: reg-DFMA 16 cy, DADD/DMUL/imm-DFMA 19 cy; MUST use write SB",
+          "rate_sm": 0.0625,
+          "rate_smsp": 0.0156,
+          "sb": "write",
+          "side": "fp64",
+          "typical_cy": 40
+        },
+        "lsu_sm": {
+          "note": "1 warp-inst / 2 cy SM-wide! Pack loads to LDG.E.128",
+          "rate_sm": 0.5,
+          "rate_smsp": 0.5,
+          "sb": "write",
+          "side": "lsu"
+        },
+        "shfl_sm": {
+          "note": "1 SHFL unit per SM (29-31 cy latency)",
+          "rate_sm": 0.5,
+          "rate_smsp": 0.5,
+          "sb": "write",
+          "side": "shfl",
+          "typical_cy": 29
+        },
+        "tensor": {
+          "interlocked_f32_s32": true,
+          "note": "16 cy/op all HMMA/QMMA/OMMA shapes; 1 warp/SMSP hits full 16 cy! F32/S32 interlocked (ptxas pads 29); F16 needs 23; epilogue D0/D1>=20, D2/D3>=28",
+          "rate_sm": 0.25,
+          "rate_smsp": 0.0625,
+          "sb": "none",
+          "side": "tensor"
+        },
+        "uniform": {
+          "note": "1.0/cy on sm_120a incl. UFFMA/UFADD/UFMUL/UF2FP (2x B200/B300)",
+          "rate_sm": 4.0,
+          "rate_smsp": 1.0,
+          "raw_to_vec": 6,
+          "raw_uniform": 4,
+          "side": "uniform"
+        },
+        "xu": {
+          "note": "1 XU/SMSP; MUFU/F2F/F2I/I2F/POPC/FLO/BREV; never add warps to one SMSP, spread across SR_VIRTID%4",
+          "rate_sm": 0.5,
+          "rate_smsp": 0.125,
+          "sb": "write",
+          "side": "xu",
+          "typical_cy": 16
+        }
+      },
+      "l1i_loop_edge_bytes": 4160,
+      "l1i_loop_edge_upper": 5184,
+      "l2_hit_cy": 347,
+      "l2_write_per_sm_pair_b_cy": 32,
+      "mio_front_buf": 5,
+      "mio_queue_depth": 16,
+      "regs_per_sm": 65536,
+      "regs_usable_rule": "R0..R(N-3) when declaring REG:N (top 2 fault 715)",
+      "smem_max_bytes": 102400,
+      "sms_measured_board": 188,
+      "stream_branch_align_112_mod_128_penalty_cy": 18,
+      "tma_cluster_syscall_tax_cy": 106,
+      "tma_rate_per_sm_b_cy": 32,
+      "ur_silicon_max": 79,
+      "ur_software_cap": 62,
+      "warp_sched_quanta": "48-op pair turns for greedy warps",
+      "warp_slots_per_sm": 48
+    }
+  },
+  "forms": {
+    "FFMA": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "FFMA R12, R4.reuse, R5, R12",
+        "FFMA R12, -R4, |R5|, RZ"
+      ],
+      "operands": [
+        {
+          "file": "R",
+          "idx": 0,
+          "note": "dest",
+          "role": "W",
+          "width": 1
+        },
+        {
+          "file": "R",
+          "idx": 1,
+          "note": "Broadcast A operand here with .reuse when next row shares A in slot A without Y or BRA",
+          "pre_mods": [
+            "-",
+            "|.|"
+          ],
+          "reuse_slot": "A",
+          "role": "R",
+          "width": 1
+        },
+        {
+          "file": "R|FI|UR|c",
+          "idx": 2,
+          "note": "Match opposite bank parity from Ra/Rc when un-reused",
+          "pre_mods": [
+            "-",
+            "|.|"
+          ],
+          "reuse_slot": "B",
+          "role": "R",
+          "width": 1
+        },
+        {
+          "file": "R|FI|UR|c",
+          "idx": 3,
+          "note": "Accumulator C; read-before-write at issue (never flag .reuse on R_acc if instruction overwrites R_acc before next read!)",
+          "pre_mods": [
+            "-",
+            "|.|"
+          ],
+          "reuse_slot": "C",
+          "role": "R",
+          "width": 1
+        }
+      ],
+      "coissue": "Steered to light/heavy FMA half. 1:1 free beside IMAD on B200/sm_120a. Needs bit 109 = 1 (NO Y in span!) for 1.0 cy/op; Y caps 1 warp to 2 cy/op and clears .reuse.",
+      "edges": {
+        "interlock": false,
+        "sb": "none (W SB is NO-OP)",
+        "to_alu": 5,
+        "to_fma": 4,
+        "to_mma_c0_sm120": "silicon 2 / nvidia 7-11",
+        "to_stg_data_sm120": "silicon 3 / nvidia 5"
+      }
+    },
+    "HFMA2": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "HFMA2.BF16_V2 R4, R6, R8, R4",
+        "HFMA2 R4, R6, R8, R4"
+      ],
+      "coissue": "Consumes BOTH FMA halves (0.5/SMSP = 2 cy/op). ALU ops (LOP3/SHF/PRMT/F2FP/IADD3) ride 100% free in its shadow; IMAD/VIADD/FFMA collide (961 vs 483 cy per 480-op pair)! Same MAC/cy as FFMA (buys issue slots, not peak FLOPs).",
+      "edges": {
+        "interlock": false,
+        "sb": "none",
+        "to_alu": 5,
+        "to_fma": 4
+      }
+    },
+    "HADD2": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "HADD2.BF16_V2 R4, R6, R8",
+        "HADD2.F32 R4, -RZ, R6.H0_H0"
+      ],
+      "coissue": "HADD2.BF16_V2 uses both FMA halves (2 cy); HADD2.F32 uses fmaheavy only (2 cy, co-issues free beside scalar FFMA/FADD/FHFMA on B200)."
+    },
+    "FFMA2": {
+      "arches": [
+        "sm_100a",
+        "sm_103a"
+      ],
+      "canonical": [
+        "FFMA2 R4, R6.F32x2.HI_LO, R8.F32x2.HI_LO, R4.F32x2.HI_LO"
+      ],
+      "coissue": "Occupies both FMA halves (2 cy/op); ALU (LOP3/SHF/PRMT/F2FP/MOV-on-B200) rides free; rewrite IMAD.MOV->MOV and VIADD->IADD3 (B200/B300) to avoid serializing (T1).",
+      "edges": {
+        "interlock": false,
+        "sb": "none",
+        "to_alu": 5,
+        "to_fma": 4
+      }
+    },
+    "FHFMA": {
+      "arches": [
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "FHFMA R4, R6, R8, R4",
+        "FHFMA.BF16 R4, R6, R8, R4"
+      ],
+      "coissue": "Steered FMA (1 cy/op on sm_120a and sm_100a, same 128 MAC/SM/cy peak; BF16xF16->F32 accumulate without widening to FP32). On B200 GEMV supports direct UR source `FHFMA.BF16 Rd, Rw, URx[.H1], Rc` (deletes MOV Rd, URx).",
+      "edges": {
+        "interlock": false,
+        "sb": "none",
+        "to_alu": 5,
+        "to_fma": 4
+      }
+    },
+    "FMNMX": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "FMNMX R4, R4, 6, !PT",
+        "FMNMX R4, R6, R8, P0"
+      ],
+      "coissue": "Class B ALU-steered on sm_120a (1 cy/op, co-issues with IADD3/IMAD/HFMA2); alu 2 cy on B200/B300.",
+      "edges": {
+        "interlock": false,
+        "sm120_cross": 5,
+        "sm120_same": 4
+      }
+    },
+    "FSETP": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "FSETP.GE.AND P0, PT, R4, R6, PT"
+      ],
+      "coissue": "Class B ALU-steered on sm_120a (1 cy/op); alu 2 cy on B200/B300.",
+      "edges": {
+        "from_ffma_sm120": 5,
+        "sb": "none",
+        "to_pred_guard_or_bra": 13,
+        "to_sel_data": "4-5"
+      }
+    },
+    "FSEL": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "FSEL R4, R6, R8, P0"
+      ],
+      "coissue": "Class B ALU-steered on sm_120a (1 cy/op).",
+      "edges": {
+        "from_isetp_pred_as_data": "4-5 (vs 13 as @P guard)",
+        "to_alu": 4,
+        "to_fma": 5
+      }
+    },
+    "MUFU": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "MUFU.EX2 R10, R4",
+        "MUFU.TANH R10, R4",
+        "MUFU.RCP R10, R4",
+        "MUFU.RSQ R10, R4"
+      ],
+      "coissue": "XU pipe: 8 cy/SMSP (0.125/SMSP/cy), except B300 MUFU.EX2 = 4 cy/SMSP (and MUFU.EX2.F16x2). Adding warps on 1 SMSP adds ZERO throughput; spread across warps covering SR_VIRTID % 4 with >=3 independent streams/warp (T2 [R0045]).",
+      "edges": {
+        "from_fixed_sm120": "silicon 4 / nvidia 6",
+        "interlock": false,
+        "sb": "REQUIRED write scoreboard (typical ~16-18 cy solo, never fixed stall); arm->wait >= 2 cy (C5/S7)"
+      }
+    },
+    "DFMA": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "DFMA R4, R6, R8, R10"
+      ],
+      "operands": [
+        {
+          "align": 2,
+          "file": "R",
+          "idx": 0,
+          "role": "W",
+          "width": 2
+        },
+        {
+          "align": 2,
+          "file": "R",
+          "idx": 1,
+          "role": "R",
+          "width": 2
+        },
+        {
+          "align": 2,
+          "file": "R|FI|UR|c",
+          "idx": 2,
+          "role": "R",
+          "width": 2
+        },
+        {
+          "align": 2,
+          "file": "R|UR|c",
+          "idx": 3,
+          "note": "On B300/sm_120a keeping Rc in aligned register pair runs 16 cy/op vs 19 cy/op for imm/RZ/DADD/DMUL (T10)",
+          "role": "R",
+          "width": 2
+        }
+      ],
+      "edges": {
+        "sm_100a": "FAST 2 cy/op, STALL-SPACED >=8 cy (5 F2F/F2I, 6 STG64) — write SB is NO-OP!",
+        "sm_103a_sm_120a": "SLOW 16 cy/SM (reg-c) or 19 cy/SM (imm/DADD/DMUL), edge ~36-46 cy — MUST wait write SB, also before WAW rewrite (rolling SB on last op covers batch, T9 [R0048])!"
+      }
+    },
+    "F2FP": {
+      "arches": [
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "F2FP.BF16.E2M1.UNPACK_B R12, R4.B1, R6.H0",
+        "F2FP.F16.E2M1.UNPACK_B R12, R4.B1",
+        "F2FP.BF16.F32.PACK_AB R4, R6, R8",
+        "F2FP.F16.F32.PACK_AB R4, R6, R8",
+        "F2FP.E4M3.F32.PACK_AB_MERGE_C R4, R6, R8, RZ"
+      ],
+      "coissue": "ALU Class A (2 cy/op, 4-5 cy RAW, NO scoreboard). 4x throughput of XU F2F! Rides free beside FFMA/HFMA2/FFMA2; serializes beside LOP3 ().",
+      "edges": {
+        "interlock": false,
+        "sb": "none",
+        "to_alu": 4,
+        "to_fma": 5
+      }
+    },
+    "F2F": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "F2F.F32.F16 R4, R6"
+      ],
+      "coissue": "32-bit F2F/F2I/I2F run on XU (8 cy/SMSP, scoreboarded ~16-18 cy); .F64 variants run on SM-wide FP64 unit (16-19 cy on sm_103a/sm_120a, 2 cy B200)."
+    },
+    "PRMT": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "PRMT R16, R8, 0x1044, RZ",
+        "PRMT R16, R8, 0x3254, RZ",
+        "PRMT R16, R8, 0x5410, RZ"
+      ],
+      "coissue": "ALU Class A (2 cy/op). Note: third source Rc is read on silicon slot C even though schema omits reuse bit on Rc [reuse-cache-probe:7].",
+      "edges": {
+        "to_alu": 4,
+        "to_fma": 5
+      }
+    },
+    "LOP3": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "LOP3.LUT R4, R6, 0xffff0000, RZ, 0xc0, !PT",
+        "LOP3.LUT R4, R6, R8, R10, 0xca, !PT"
+      ],
+      "coissue": "ALU Class A (2 cy/op). Rides free beside FFMA2/HFMA2/FFMA; serializes beside F2FP/IADD3/SHF.",
+      "edges": {
+        "to_alu": 4,
+        "to_fma": 5
+      }
+    },
+    "SHF": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "SHF.L.U32 R4, R6, 0x10, RZ",
+        "SHF.R.W.U32 R4, R6, 0x10, R6",
+        "SHF.R.U32.HI R4, R6, 0x10, R6"
+      ],
+      "coissue": "ALU Class A (2 cy/op). Rides free beside FFMA2/HFMA2.",
+      "edges": {
+        "to_alu": 4,
+        "to_fma": 5,
+        "to_iadd_sm120": "5 (fails at 4 [DYNAMIC_IADD])"
+      }
+    },
+    "IADD3": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "IADD3 R4, PT, PT, R6, R8, RZ",
+        "IADD3 R4, PT, PT, R6, -0x1, RZ"
+      ],
+      "coissue": "ALU Class A (2 cy/op). Rides free beside HFMA2/FFMA2 on B200/B300 (prefer over VIADD beside packed FP!). On sm_120a, IADD3 -> ISETP at loop tail with S4 reads stale counter (1 CTA hangs at 2 CTAs) — requires gap >= 5 (loop tail ISETP = 8 under scheduler).",
+      "edges": {
+        "sm120_to_isetp": 5,
+        "sm120_to_ldg_addr": "2 (under noise; 1 unsafe C10)",
+        "to_alu": 4,
+        "to_fma": 5
+      }
+    },
+    "IADD": {
+      "arches": [
+        "sm_120a"
+      ],
+      "canonical": [
+        "IADD R4, R6, R8"
+      ],
+      "coissue": "Class B ALU-steered on sm_120a (1 cy/op); IADD.64 takes 2 ALU subpipes + 2 issue slots! On sm_100a/sm_103a, 2-input integer add routes to IADD3 R4, R6, R8, RZ (IADD.XOR is sm-illegal in ).",
+      "edges": {
+        "sm120_iadd_to_iadd": "5 (DYNAMIC steering hazard: an intervening IMAD breaks gap 4 100% -> always space >=5!)",
+        "to_fma": 5
+      }
+    },
+    "IMAD": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "IMAD R4, R6, R8, R10",
+        "IMAD.MOV.U32 R20, RZ, RZ, R8",
+        "IMAD.WIDE.U32 R4, R6, R8, R10"
+      ],
+      "coissue": "Uses fmaheavy only (2 cy/op; WIDE/HI 4 cy). Free beside scalar FFMA, SERIALIZES beside HFMA2/FFMA2 (rewrite IMAD.MOV->MOV, IMAD.SHL->SHF.L.U32/LEA beside HFMA2/FFMA2 on B200/B300, T1)!",
+      "edges": {
+        "wide_hi_to_alu": 5,
+        "wide_hi_to_stg_data": "4 (3 sm_120a)",
+        "wide_lo_to_mov": "3 (<=2 sm_120a)"
+      }
+    },
+    "LEA": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "LEA R4, R6, R8, 0x2"
+      ],
+      "coissue": "ALU Class A (2 cy/op)."
+    },
+    "ISETP": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "ISETP.NE.AND P0, PT, R4, RZ, PT"
+      ],
+      "coissue": "Class B ALU-steered on sm_120a (1 cy/op).",
+      "edges": {
+        "sm120_from_iadd3": "5 (loop-tail S4 hangs!)",
+        "to_pred_guard_or_bra": "13 exact (stale 1-12, SB is NO-OP!)",
+        "to_sel_data": "4 (B300 [R0005])"
+      }
+    },
+    "MOV": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "MOV R4, R6"
+      ],
+      "canonical_by_arch": {
+        "sm_120a": [
+          "MOV R4, R6",
+          "MOV.64 R4, R6"
+        ],
+        "sm_100a": [
+          "MOV R4, R6"
+        ],
+        "sm_103a": [
+          "MOV R4, R6"
+        ]
+      },
+      "coissue": "ARCH DELTA: B200/B300 MOV is ALU-side (2 cy/op, free beside HFMA2/FFMA2); sm_120a MOV is Class B dynamically steered (1 cy/op, FMA-side -> 5 cy to IADD3, 4 cy to FFMA!). MOV.64 on sm_120a takes 2 ALU slots + 2 issue slots."
+    },
+    "CLMAD": {
+      "arches": [
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "CLMAD.LO R4, R6, R8, R10"
+      ]
+    },
+    "HMMA": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "HMMA.16816.F32 R4, R8, R12, RZ",
+        "HMMA.16816.F32.BF16 R4, R8, R12, R4"
+      ],
+      "operands": [
+        {
+          "align": 4,
+          "file": "R",
+          "idx": 0,
+          "note": "D quad %4==0 (2 regs for .F16). Odd quad faults 715! Zero with Rc=RZ on K=0.",
+          "role": "W",
+          "width": 4
+        },
+        {
+          "align": 4,
+          "file": "R",
+          "idx": 1,
+          "note": "A quad %4==0. Late reads on sm_120a: A0 at +0 (needs prior write >=6 cy), A1 until +4, A3 until +5.",
+          "role": "R",
+          "width": 4
+        },
+        {
+          "align": 2,
+          "file": "R",
+          "idx": 2,
+          "note": "B pair %2==0 (needs prior write >=2 cy).",
+          "role": "R",
+          "width": 2
+        },
+        {
+          "align": 4,
+          "file": "R|RZ",
+          "idx": 3,
+          "note": "C quad %4==0 or RZ. Late reads: C0/C1 at +0, C2/C3 until +7.",
+          "role": "R",
+          "width": 4
+        }
+      ],
+      "edges": {
+        "sm_100a_sm_103a": "8 cy/SMSP; NOT interlocked (D->C needs 15 cy, epilogue >=15 B200 / ~14 B300); <=4 2-cy ALU ops ride inside 10-cy HMMA issue window (0 surcharge when C=RZ: 8.000 cy with FFMA2, T15).",
+        "sm_120a": "16 cy/SMSP all shapes (even 1 warp/SMSP & 1688!). NO write SB (no-op!). Same-form F32/S32 D->C INTERLOCKED (16 cy actual vs ptxas 29 cy!); F16 chain NOT interlocked (needs 23 cy!); D->next A 27 cy; epilogue D0/D1>=20, D2/D3>=28 to ALU (18/25 to STG); WAW 14/22."
+      }
+    },
+    "OMMA": {
+      "arches": [
+        "sm_120a"
+      ],
+      "canonical": [
+        "OMMA.SF.16864.F32.E2M1.E2M1.E8.4X R0, R4, R8, R0, UP0, R12, R16, UR8"
+      ],
+      "coissue": "Block-scaled warp FP4 MMA on sm_120a (16 cy/SMSP = 2048 MAC/SM/cy). Scale factors SFA/SFB + UR selector (`bidA | tidA<<2 | bidB<<3 | tidB<<5`). Scale A/metadata write->OMMA floor >=7 cy."
+    },
+    "UTCHMMA": {
+      "arches": [
+        "sm_100a",
+        "sm_103a"
+      ],
+      "canonical": [
+        "UTCHMMA gdesc[UR4], gdesc[UR6], tmem[UR12], tmem[UR8], idesc[UR9], UR10, UP0"
+      ],
+      "edges": {
+        "r2ur_to_idesc": 6,
+        "sb": "NONE — must UTCBAR.FLUSH + mbarrier try_wait before LDTM!",
+        "uiadd3_to_utc": 2,
+        "umov_to_utc": 1,
+        "war_b_desc": 5,
+        "war_idesc_d": 8
+      }
+    },
+    "LDG": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "LDG.E.128 R4, desc[UR4][R2.64]",
+        "LDG.E.EF.128 R4, desc[UR4][R2.64]",
+        "LDG.E.ENL2.256 R8, R4, desc[UR4][R2.64]"
+      ],
+      "coissue": "SM-wide LSU (~0.5 inst/SM/cy on sm_120a). Keep <=1 address op/load (base+imm). Warm L1 latency: 32/64/128/256b = 36/40/48/65 cy on sm_120a (31/34/40/53 on B200/B300). Later L1 hits bypass earlier misses (T7); misses drain in issue order.",
+      "edges": {
+        "sb": "write SB (rotate distinct SBs across independent load groups, ); arm->wait >= 2 cy (S7)"
+      }
+    },
+    "STG": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "STG.E.128 desc[UR4][R2.64], R4",
+        "STG.E.ENL2.256 desc[UR4][R2.64], R4, R8"
+      ],
+      "edges": {
+        "from_fixed_data_sm120": "silicon 3 / nvidia 5",
+        "r2ur_ur_addr": 12,
+        "read_sb_arm_stall": "Keep arming stall <= 2 (stall >= 4 under saturation corrupts stored reg)!",
+        "uiadd3_ur_addr": "8 cy (NOT 6! T6)"
+      }
+    },
+    "LDS": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "LDS.128 R4, [R2]",
+        "@!PT LDS RZ, [RZ]"
+      ],
+      "coissue": "Conflict-free needs BIT 109 CLEAR (Y=1, ~2 cy/op vs ~12 cy/op with no-yield set!). 128-bit = 4 cycles/phase (64 B/cy/warp; 2 warps on diff SMSPs = 128 B/cy/SM). Latency 28+4(P-1) sm_120a, 23+3(P-1) B200/B300.",
+      "edges": {
+        "sb": "write SB (counted DEPBAR works in order for LDS; DEPBAR.LE stall >=3 on sm_120a)",
+        "sm120_ldgsts_guard": "Keep @!PT LDS RZ, [RZ] before LDGSTS on sm_120a (removing caused 162/19250 wrong launches)!"
+      }
+    },
+    "LDSM": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "LDSM.16.M88.4 R4, [R2]"
+      ],
+      "coissue": "Row pitch multiple of 128 B hits 32-bank conflict: LDSM.x4 drops to 64 cy/warp (85 cy latency vs 29 cy conflict-free at 48-B pitch or swizzled!).",
+      "edges": {
+        "sb": "write SB (predicated-off LDSM/LDS still covers prior MIO ops on its SB!)"
+      }
+    },
+    "LDGSTS": {
+      "arches": [
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "LDGSTS.E.BYPASS.128 [R2], desc[UR4][R4.64]"
+      ],
+      "edges": {
+        "group": "Retires in order via LDGDEPBAR + DEPBAR.LE (DEPBAR stall >= 3 on sm_120a, 4 under ptxas)",
+        "sm120_guard": "MUST be preceded by @!PT LDS RZ, [RZ] (162/19250 failures without vs 0/8250 with!)"
+      }
+    },
+    "BAR": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "BAR.SYNC 0x0",
+        "BAR.SYNC.DEFER_BLOCKING 0x0"
+      ],
+      "edges": {
+        "cost": "12 + 2*warps cy",
+        "defer_window": "B300: at stall <= 5, DEFER_BLOCKING continues issuing independent ALU ops and enforces barrier at first SMEM op (T5: 48 vs 81 cy). At stall >= 6, blocks next row immediately. NEVER place LDS right after S<=5 BAR!"
+      }
+    },
+    "DEPBAR": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "DEPBAR.LE SB0, 0x1",
+        "DEPBAR.LE SB0, 0x0"
+      ],
+      "edges": {
+        "sm120_floor": "CRITICAL: DEPBAR.LE at stall 1 or 2 holds NOTHING on sm_120a (200/200 wrong!). Released consumer MUST issue >= 3 cy (>= 4 safe) after DEPBAR.LE! SB0 is shared bulk-group counter (never assign SB0 as TMA private R-barrier!)."
+      }
+    },
+    "BRA": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "BRA.U !UP0, 0x20",
+        "@P0 BRA 0x20"
+      ],
+      "edges": {
+        "from_isetp": 13,
+        "from_uisetp_brau": "8 (B300) / 9 (ptxas bound)",
+        "taken_cost": "8 cy (B300 BRA.U) / 10.56 cy (BRA); keep hot taken targets OFF offset 112 mod 128 (+1 cy B300, +18 cy GB202 streaming)!"
+      }
+    },
+    "UIADD3": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "UIADD3 UR6, UPT, UPT, UR6, 0x40, URZ"
+      ],
+      "coissue": "sm_120a: 1.0 cy/op (max 1 issue/SMSP/cy, NOT dual-issued!); B200/B300: 2.0 cy/op (1 FADD + U uniform = max(1+U, 2U)).",
+      "edges": {
+        "to_tma_b300": 8,
+        "to_uisetp": "4 (1-3 silently runs extra lap)",
+        "to_umov": 6,
+        "to_vec_math": 6,
+        "to_vec_stg_addr": "8 (NOT 6! T6)"
+      }
+    },
+    "UFFMA": {
+      "arches": [
+        "sm_120a"
+      ],
+      "canonical": [
+        "UFFMA UR6, UR8, UR10, UR12"
+      ],
+      "coissue": "sm_120a exclusive uniform FP datapath (1 cy/SMSP)! Saves vector GPR pressure for warp-invariant FP loop constants/scales."
+    },
+    "R2UR": {
+      "arches": [
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "R2UR UR4, R6"
+      ],
+      "coissue": "ALU Class A (2 cy/op). Note: no 64-bit R2UR.64 — emit one R2UR per 32-bit half.",
+      "edges": {
+        "to_ldtm": 8,
+        "to_stg_or_tma": "12 (sm_120a 10-12 silicon / 13 nvidia)",
+        "to_sttm": 12,
+        "to_utchmma_b200": 6
+      }
+    },
+    "SHFL": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "SHFL.BFLY PT, R6, R4, 0x10, 0x1f"
+      ],
+      "coissue": "1 unit per SM on sm_120a (29-31 cy latency, 4 SMSPs contend!); B200 1.0/SM/cy (24-26 cy). CRITICAL __sass__ trap: keep SHFL inside __sass__ block because marker loads look uniform to ptxas, causing ptxas to fold external SHFL into FADD r,r,r (32x wrong)!",
+      "edges": {
+        "sb": "write SB (always wait!)"
+      }
+    },
+    "REDUX": {
+      "arches": [
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "REDUX.MIN.S32 UR4, R6",
+        "REDUX.SUM.S32 UR4, R6"
+      ],
+      "coissue": "Per-SM 2-cy unit; latency ~44-45 cy (writes UR!). On sm_120a has no CREDUX; beats 5-round SHFL tree for integer/abs-max reductions (1 unit/SM vs ~170 cy SHFL+FMNMX)."
+    },
+    "CREDUX": {
+      "arches": [
+        "sm_100a",
+        "sm_103a"
+      ],
+      "canonical": [
+        "CREDUX.MIN UR4, R6"
+      ],
+      "coissue": "17.8 cy latency, 2.46 cy/op, >=1.74/SM/cy on B200/B300 (2.5x lower latency & 4.6x higher throughput than REDUX.SUM)!"
+    },
+    "ELECT": {
+      "arches": [
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "ELECT PT, UR4, PT"
+      ],
+      "coissue": "Per-SMSP 1-slot instruction. Calling CUDA/PTX elect with runtime mask lowers to 6 ops + BSSY/WARPSYNC/BSYNC (+34 cy); hand-written bare `ELECT PT, URd, PT` takes 1 slot."
+    },
+    "CS2R": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "CS2R.32 R40, SR_CLOCKLO",
+        "CS2R R40, SR_CLOCKLO"
+      ],
+      "coissue": "CS2R.32 writes ONE 32-bit reg (fresh in 4 cy, 2 cy issue, no SB; FREE when split into producer S>=4 stall shadow as {S2} + CS2R.32 {S(S-2)}, T8!). Plain CS2R writes 64-bit aligned pair. Avoid clock() turning into S2UR (~30 cy latency)."
+    },
+    "ATOMS": {
+      "arches": [
+        "sm_75",
+        "sm_80",
+        "sm_89",
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "ATOMS.ADD R4, [R2], R6",
+        "ATOMS.POPC.INC.32 RZ, [R4+UR4]"
+      ]
+    },
+    "UTMALDG": {
+      "arches": [
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "UTMALDG.2D [UR4], [UR8], desc[UR12]"
+      ],
+      "coissue": "B200/B300: 125-126.8 B/cy/SM (align inner box row to 128 B lines & global==shared mod 32 B; LRU-8 map cache; rotate 4 UR blocks with private SB1..SB4 never SB0 -> 11 cy/op, T24). sm_120a: <=32 B/cy/SM; NEVER use .shared::cluster (+106 cy syscall!) or multicast (~253K cy syscall!) on sm_120a (T49)!"
+    },
+    "SYNCS": {
+      "arches": [
+        "sm_90a",
+        "sm_100a",
+        "sm_103a",
+        "sm_120a"
+      ],
+      "canonical": [
+        "SYNCS.PHASECHK.TRANS64 P0, [R2+URZ], R4"
+      ],
+      "edges": {
+        "init_war": "SYNCS.EXCH.64 (mbarrier.init) reads value late — wait its read SB at stall >=2! Never ld.shared a live mbarrier (cached in 16-line barrier HW); enter try_wait with ALL 32 lanes converged (1-lane YIELD polls at ~150 cy vs 52-114 cy, T38)."
+      }
+    }
+  },
+  "pair_edges": [
+    {
+      "arch": "all_blackwell",
+      "consumer": "FFMA|FADD|FMUL|HFMA2|FHFMA|IMAD",
+      "cycles": 4,
+      "hazard": "Reads stale old value below 4.",
+      "producer": "FFMA|FADD|FMUL|HFMA2|FHFMA",
+      "protection": "stall"
+    },
+    {
+      "arch": "all_blackwell",
+      "consumer": "IADD3|LOP3|SHF|PRMT|F2FP|FSETP|FSEL|FMNMX",
+      "cycles": 5,
+      "hazard": "At exact gap 4 across FMA<->ALU sides, returns neither old nor new (garbage / first src)!",
+      "producer": "FFMA|FADD|FMUL|HFMA2|FHFMA",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "IADD3|LOP3|SHF|PRMT",
+      "cycles": 5,
+      "hazard": "On sm_120a MOV steers onto FMA-side (5 cy to ALU vs 4 on B200/B300) .",
+      "producer": "MOV",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "IADD|IADD3",
+      "cycles": 5,
+      "hazard": "Dynamic Class-B steering breaks gap 4 (100% failure when preceded by IMAD); always reserve 5 [DYNAMIC_IADD].",
+      "producer": "IADD",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "ISETP (loop tail)",
+      "cycles": 5,
+      "hazard": "ISETP at S4 hangs/loops extra lap at 2 CTAs/SM [sm120-core-law5].",
+      "producer": "IADD3",
+      "protection": "stall",
+      "ptxas_min": 8
+    },
+    {
+      "arch": "all_blackwell",
+      "consumer": "@P guard or @P BRA",
+      "cycles": 13,
+      "hazard": "SB is a NO-OP! Stale predicate at 1-12 cy (measured monotone).",
+      "producer": "ISETP|FSETP",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_100a|sm_103a",
+      "consumer": "SEL|FSEL (predicate as data)",
+      "cycles": 4,
+      "hazard": "Reading P as SEL/FSEL operand avoids the 13-cy guard wait.",
+      "producer": "ISETP|FSETP",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "SEL|FSEL (predicate as data)",
+      "cycles": 5,
+      "hazard": "Reading P as SEL/FSEL operand avoids the 13-cy guard wait (6 cy from a 64-bit compare).",
+      "producer": "ISETP|FSETP",
+      "protection": "stall"
+    },
+    {
+      "arch": "all_blackwell",
+      "consumer": "UISETP",
+      "cycles": 4,
+      "hazard": "Silently executes an extra loop iteration below 4.",
+      "producer": "UIADD3",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_103a",
+      "consumer": "BRA.U",
+      "cycles": 8,
+      "hazard": "Branch uses stale uniform predicate below 8 [R0013].",
+      "nvidia_floor": 9,
+      "producer": "UISETP",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "UMOV",
+      "cycles": 6,
+      "hazard": "exact/hardware modes must keep >=6 cy .",
+      "producer": "UIADD3",
+      "protection": "stall"
+    },
+    {
+      "arch": "all_blackwell",
+      "consumer": "STG|USTGR|UTMA* (UR addr)",
+      "cycles": 8,
+      "hazard": "Reads UR address at 8 cy (NOT 6!): 6-7 cy silently stores to previous address!",
+      "producer": "UIADD3",
+      "protection": "stall"
+    },
+    {
+      "arch": "all_blackwell",
+      "consumer": "STG|USTGR|UTMA* (UR addr)",
+      "cycles": 12,
+      "hazard": "Reads UR addr late at 12 cy (10-12 on sm_120a).",
+      "producer": "R2UR",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_100a|sm_103a",
+      "consumer": "UTCHMMA|UTCQMMA|UTCOMMA (idesc/desc)",
+      "cycles": 6,
+      "hazard": "UIADD3->UTC* is 2, UMOV->UTC* is 1, STTM is 12, LDTM is 8.",
+      "producer": "R2UR",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "HMMA (C, F32/S32)",
+      "cycles": 16,
+      "hazard": "Same-form F32/S32 D->C is interlocked at 16 cy pipe rate on sm_120a (ptxas pads 29); F16-acc needs 23 cy and D->A/B needs 27 cy! NEVER rely on W SB!",
+      "nvidia_contract": 29,
+      "producer": "HMMA|QMMA|OMMA (D, F32/S32)",
+      "protection": "hardware_interlock"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "HMMA.F16 (C)",
+      "cycles": 23,
+      "hazard": "F16 MMA accumulation (2 regs) is NOT hardware-interlocked on sm_120a: requires explicit 23 cy stall!",
+      "nvidia_contract": 25,
+      "producer": "HMMA.F16 (D)",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "HMMA (A/B operand)",
+      "cycles": 27,
+      "hazard": "Feeding MMA D into next MMA's A or B operand is NOT interlocked on sm_120a and needs 27 cy.",
+      "nvidia_contract": 29,
+      "producer": "HMMA (D)",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_100a|sm_103a",
+      "consumer": "HMMA (C, same acc)",
+      "cycles": 15,
+      "hazard": "NOT interlocked on B200/B300! Reads 1 generation old below 15 cy; GB202 interlock code is UNSAFE on B200!",
+      "nvidia_contract": 20,
+      "producer": "HMMA (D)",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "ALU/FMA epilogue",
+      "cycles": "20 (D0:D1) / 28 (D2:D3)",
+      "hazard": "D2:D3 land 8 cy later than D0:D1! SB is NO-OP.",
+      "nvidia_contract": 29,
+      "producer": "HMMA (D0:D1 / D2:D3)",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "STG/STS store data",
+      "cycles": "18 (D0:D1) / 25 (D2:D3)",
+      "hazard": "Consume D0:D1 first to overlap epilogue.",
+      "nvidia_contract": 28,
+      "producer": "HMMA (D0:D1 / D2:D3)",
+      "protection": "stall"
+    },
+    {
+      "arch": "all_blackwell",
+      "consumer": "any",
+      "cycles": "wait W SB",
+      "hazard": "Armer must have stall >=2 (or 1 op before waiter) under greedy bit-109=1 (C5/S7).",
+      "producer": "MUFU|F2F|F2I|I2F|LDG|LDS|LDSM|SHFL",
+      "protection": "write_scoreboard"
+    },
+    {
+      "arch": "sm_120a",
+      "consumer": "consumer of released reg",
+      "cycles": "3 silicon (4 safe)",
+      "hazard": "DEPBAR.LE at stall 1 or 2 holds NOTHING back (200/200 wrong) [guardcover]!",
+      "producer": "DEPBAR.LE",
+      "protection": "stall"
+    },
+    {
+      "arch": "all_blackwell",
+      "consumer": "overwrite of source reg",
+      "cycles": "wait B mask",
+      "hazard": "On STG, keep R-arming stall <= 2 (stall >= 4 under store pressure stores another reg's value)!",
+      "producer": "STG|STS|UTMA* (read SB R)",
+      "protection": "read_scoreboard"
+    },
+    {
+      "arch": "sm_100a",
+      "consumer": "DFMA|DADD|DMUL|ALU|STG64",
+      "cycles": "8 (5 F2F, 6 STG64)",
+      "hazard": "Write SB is NO-OP on B200 FP64 — space strictly by stall >=8!",
+      "producer": "DFMA|DADD|DMUL",
+      "protection": "stall"
+    },
+    {
+      "arch": "sm_103a|sm_120a",
+      "consumer": "any read OR WAW overwrite",
+      "cycles": "wait W SB (edge 36-46)",
+      "hazard": "MUST wait W SB before read AND before any WAW rewrite (late write clobbers new val)!",
+      "producer": "DFMA|DADD|DMUL",
+      "protection": "write_scoreboard"
+    }
+  ],
+  "ptx_synonyms": {
+    "bf16x2": [
+      "HFMA2",
+      "HADD2",
+      "HMUL2",
+      "HMNMX2",
+      "F2FP",
+      "PRMT",
+      "LOP3"
+    ],
+    "bitcraft": [
+      "LOP3",
+      "PRMT",
+      "SHF",
+      "IADD3",
+      "BMSK",
+      "FLO",
+      "POPC"
+    ],
+    "cp.async": [
+      "LDGSTS",
+      "LDGDEPBAR",
+      "DEPBAR",
+      "UBLKCP"
+    ],
+    "cvt.rn": [
+      "F2FP",
+      "I2FP",
+      "F2F",
+      "I2F"
+    ],
+    "dequant": [
+      "F2FP",
+      "PRMT",
+      "LOP3",
+      "SHF",
+      "I2FP"
+    ],
+    "e2m1": [
+      "F2FP",
+      "OMMA",
+      "UTCOMMA"
+    ],
+    "e4m3": [
+      "F2FP",
+      "QMMA",
+      "UTCQMMA",
+      "QFMA4"
+    ],
+    "exp": [
+      "MUFU"
+    ],
+    "fp4": [
+      "F2FP",
+      "OMMA",
+      "UTCOMMA",
+      "PRMT"
+    ],
+    "fp8": [
+      "F2FP",
+      "QMMA",
+      "UTCQMMA",
+      "QFMA4",
+      "QADD4",
+      "QMUL4"
+    ],
+    "ldmatrix": [
+      "LDSM",
+      "STSM"
+    ],
+    "mbarrier": [
+      "SYNCS",
+      "ARRIVES",
+      "UTCBAR",
+      "ATOMS"
+    ],
+    "mma.sync": [
+      "HMMA",
+      "QMMA",
+      "OMMA",
+      "IMMA"
+    ],
+    "mxfp4": [
+      "F2FP",
+      "OMMA",
+      "UTCOMMA"
+    ],
+    "nvfp4": [
+      "F2FP",
+      "OMMA",
+      "UTCOMMA"
+    ],
+    "reuse": [
+      "FFMA",
+      "FADD",
+      "FMUL",
+      "HFMA2",
+      "LOP3",
+      "IMAD"
+    ],
+    "softmax": [
+      "MUFU",
+      "FMNMX",
+      "REDUX",
+      "CREDUX",
+      "SHFL"
+    ],
+    "swizzle": [
+      "LDSM",
+      "STSM",
+      "UTMALDG",
+      "UTCCP"
+    ],
+    "tanh": [
+      "MUFU"
+    ],
+    "tcgen05": [
+      "UTCHMMA",
+      "UTCQMMA",
+      "UTCOMMA",
+      "UTCBAR",
+      "UTCCP",
+      "LDTM",
+      "STTM"
+    ],
+    "uniform_fp": [
+      "UFFMA",
+      "UFADD",
+      "UFMUL",
+      "UFMNMX",
+      "UFSEL",
+      "UFSETP",
+      "UF2FP",
+      "UFHFMA"
+    ]
+  },
+  "known_wrong": [
+    {
+      "id": "KW01",
+      "myth": ".reuse halves FP32 latency or fixes bank conflicts when placed on consumer",
+      "reality": "Bit 109 (no-yield) sets 1-cy vs 2-cy issue rate; .reuse sits on PRODUCER row for (slot, bank). Writes NEVER clear .reuse -> silent stale read across writes or self-dst.",
+      "tag": ""
+    },
+    {
+      "id": "KW02",
+      "myth": "Write scoreboards protect fixed-latency ops (FFMA/IADD3/ISETP/HMMA/B200-FP64)",
+      "reality": "Complete NO-OP on ALU/FMA/HMMA/ISETP and B200 FP64. Conversely XU and B300/GB202 FP64 REQUIRE write SB.",
+      "tag": ""
+    },
+    {
+      "id": "KW03",
+      "myth": "Stall 0 is a fast 0-cycle minimum stall",
+      "reality": "Costs 33 cy/op (B200/B300) and 34 cy/op (GB202, 60 for the first) in simple streams with no outstanding load, up to 75 for FP64 on B300, and requires Y; valid only on NOP-class rows.",
+      "tag": ""
+    },
+    {
+      "id": "KW04",
+      "myth": "ISETP->@P needs 17-21 cy, or 4 warps/SMSP hide stall=1 fixed hazards",
+      "reality": "Monotone 13 cy exact (stale 1-12) regardless of occupancy; SEL/FSEL reading predicate as data needs only 4 cy (5 on GB202).",
+      "tag": ""
+    },
+    {
+      "id": "KW05",
+      "myth": "__sass__ outputs can feed downstream CUDA __shfl_sync",
+      "reality": "Marker LDS looks uniform to ptxas, which folds downstream SHFL into FADD r,r,r (32x wrong)! Keep SHFL inside __sass__ [an MoE expert kernel study].",
+      "tag": "moe_experts"
+    },
+    {
+      "id": "KW06",
+      "myth": "Dummy ld.global conjures desc[AUTO], or desc[AUTO] is constant 0",
+      "reality": "Dummy ld.global breaks const __restrict__ -> kills LDG.E.CONSTANT; freezing 0 breaks CU_STREAM_ATTRIBUTE_ACCESS_POLICY_WINDOW! Materialize c[0x0][0x358] [exp6].",
+      "tag": "exp6"
+    },
+    {
+      "id": "KW07",
+      "myth": "LDG.E.ENL2.256 and STG.E.ENL2.256 have the same quad operand order",
+      "reality": "REVERSED! LDG.256 Rd_hi, Rd_lo writes bytes 0-15 into 2nd reg (R4) and bytes 16-31 into 1st (R8) [exp4].",
+      "tag": "exp4"
+    },
+    {
+      "id": "KW08",
+      "myth": "REG:N allows using R0..R(N-1)",
+      "reality": "Top 2 GPRs are reserved — R(N-2) and R(N-1) fault 715 at runtime!",
+      "tag": ""
+    },
+    {
+      "id": "KW09",
+      "myth": "MOV runs at 1 cy/op ALU-side on all Blackwell, or dual-issues beside FFMA",
+      "reality": "Zero dual-issue on Blackwell. On B200/B300 MOV is 2-cy ALU (free beside HFMA2); on sm_120a MOV is 1-cy FMA-side (5 cy to IADD3).",
+      "tag": ""
+    },
+    {
+      "id": "KW10",
+      "myth": "HMMA.16816 on sm_120a is safe everywhere because D->C is interlocked",
+      "reality": "Only same-form F32/S32 D->C interlocks! F16 chains need 23 cy, D->A 27 cy, ALU D0/D1 20 cy, D2/D3 28 cy; and B200/B300 has ZERO HMMA interlock.",
+      "tag": ""
+    },
+    {
+      "id": "KW11",
+      "myth": "FFMA2/HFMA2 doubles FLOP/cycle over FFMA/FHFMA",
+      "reality": "Both give exact same 128 MAC/SM/cy. Packed ops save issue slots (leaving ALU free), not FLOP peak.",
+      "tag": ""
+    },
+    {
+      "id": "KW12",
+      "myth": ".FTZ makes FP math faster and denormals stall",
+      "reality": "Zero measured latency or cadence delta across 33 cells (+0.000 cy/op); FTZ affects numerics only.",
+      "tag": ""
+    },
+    {
+      "id": "KW13",
+      "myth": "DEPBAR.LE stall=1 suffices on sm_120a, and STG R-SB can have stall >=4",
+      "reality": "DEPBAR.LE at stall 1-2 holds NOTHING on sm_120a (needs >=3 [guardcover]); STG R-SB at stall >=4 stores another reg under pressure.",
+      "tag": ""
+    },
+    {
+      "id": "KW14",
+      "myth": "1 contended atomic counter per 128-B cache line avoids false sharing",
+      "reality": "Pack 8 u32 counters per 32-B sector at 1 KiB stride (dispatches on addr>>10 + bit 8) -> 5.6x faster.",
+      "tag": ""
+    },
+    {
+      "id": "KW15",
+      "myth": "TMA + LDG add past 128 B/cy/SM, or .shared::cluster works fast on sm_120a",
+      "reality": "TMA + LDG share one ~126 B/cy/SM ceiling; on sm_120a .shared::cluster traps to +106 cy and multicast traps to ~253K cy [sm120-core-law5].",
+      "tag": ""
+    },
+    {
+      "id": "KW16",
+      "myth": "ld.global.cg polls safely inside asm volatile loops",
+      "reality": "ptxas treats .cg as PTX-weak and hoists it out -> hang! Poll with ld.relaxed.gpu/.sys; never use .cg on L1-cached data (0.5x rate, +237 cy).",
+      "tag": ""
+    }
+  ]
+}

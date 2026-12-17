@@ -168,10 +168,19 @@ def _warm_original_side(oc: str, also: Optional[Dict[str, list]]) -> Optional[th
 
     def run():
         if len(views) < len(orig) and nvtools.may_have_twin(oc):
-            # A likely twin needs no listing of its own, because its rows are rendered from the
-            # split's -gi listing, so the one pass to start before the split compiles is the
-            # liveness pass that the split will borrow.
+            # A likely twin's split borrows the original's liveness pass and renders its -gi -hex
+            # listing from the original's (nvtools.renders_split), so both of the original's passes
+            # run now, beside each other while the split compiles, and the split's view runs none
+            # after its compile (docs/perf/EDIT_LOOP.md, section 12).
+            gi = threading.Thread(target=toolbox.carry_op(nvtools.warm_original_listing), args=(oc,),
+                                  daemon=True, name="lis-warm-original-gi")
+            try:
+                gi.start()
+            except RuntimeError:            # no thread to be had: the split runs its own pass
+                gi = None
             nvtools.warm_disasm(oc, nvtools.PLR_FLAGS)
+            if gi is not None:
+                gi.join()
             return
         # The view's passes run beside the records' pass, not after it and its parse: in series the
         # -gi pass started only once the split compile ended, and the parts view waited for it. A
@@ -399,7 +408,8 @@ def _verify_equivalence_inner(orig_cu, split_cu, arch, opt, tmp, oc, sc,
         same = bool(judged)
         # the proof's four reads (two disassemblies, two section maps) run as one wave:
         # nvdisasm costs ~0.23 s of start-up each
-        _also = _wave_jobs(prefetch_also, oc, sc, twins, twins and nvtools.renders_split(oc))
+        with nvtools.provisional_twin_listings():     # only asks whether the split renders
+            _also = _wave_jobs(prefetch_also, oc, sc, twins, twins and nvtools.renders_split(oc))
         with stages.span(stages.DISASM):
             # the disassemblies run under the op's budget and cancel (toolbox.carry_op, one per task)
             with toolbox.op_cancel(cancel), _cf.ThreadPoolExecutor(max_workers=4 + len(_also)) as _ex:

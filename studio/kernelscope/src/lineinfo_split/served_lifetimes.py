@@ -1,4 +1,4 @@
-"""A file response stops within thirty seconds of a delete of what it read (ruling S3a).
+"""A file response stops within thirty seconds of a delete of what it read.
 
 It watches exactly what it read, by identity: each file it opened (that inode, until its last
 link goes), each catalog or export snapshot's kernels (each by its claim's lifetime, so a name

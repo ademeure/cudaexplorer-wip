@@ -12,10 +12,12 @@ import collections
 import concurrent.futures as _cf
 import contextlib
 import contextvars
+import functools
 import hashlib
 import os
 import re
 import stat
+import sys
 import threading
 import time
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
@@ -52,11 +54,8 @@ _VCAP_MB_FLOOR = 256
 _TIMEOUT_BASE_S = 60.0
 _TIMEOUT_S_PER_MIB = 10.0
 
-#: an allocation the address-space bound refused, in nvdisasm's words (a refused allocation
-#: exits 1 with "nvdisasm fatal : Memory allocation failure", or aborts on std::bad_alloc)
-ALLOC_FAILED_RE = re.compile(
-    r"bad_alloc|memory allocation fail|cannot allocate memory|out of memory|memory exhausted",
-    re.I)
+#: an allocation the address-space bound refused, in nvdisasm's words (the door's)
+ALLOC_FAILED_RE = _nvd.process.ALLOC_FAILED_RE
 
 # An unbudgeted pass may wait this long for a box-wide nvdisasm slot before its run starts: the
 # run has its own bound (run_timeout), and a busy box once queued a build for 139 s.
@@ -134,26 +133,28 @@ def nvdisasm_bounds(cubin: str) -> Tuple[int, float]:
 
 
 def bounded_pass(cubin: str, ask: Tuple[str, ...], data: Optional[bytes] = None,
-                 exe: Optional[str] = None):
+                 exe: Optional[str] = None, fresh: bool = False):
     """One nvdisasm run through the door under KernelScope's bounds -> ``(outcome, bound,
     vcap_mb, limit_s)``; ``bound`` is "memory", "time" or None. The wall bound is the run's own
     (run_timeout), never spent by the wait for a slot; the call as a whole stops at the op's
     budget, and its expiry raises BudgetExpired. ``data``: the cubin's bytes, already read, which
     the run reads instead of the path; ``exe``: the nvdisasm to run instead of the configured one.
     A stall-only variant's listing is rendered instead of run when it can be, by the door's producer
-    (_ctrl_maker), which the door tries on a miss before the run. Raises
+    (_ctrl_maker), which the door tries on a miss before the run. ``fresh``: nvdisasm runs whatever the door holds, with no producer, and nothing is
+    kept: a check of a listing made some other way (_run_check) must be nvdisasm's own run, and the
+    door files a producer's text under the same key as a run's. Raises
     rsi_core.nvdisasm.Unavailable."""
     vcap_mb, limit_s = _nv().nvdisasm_bounds(cubin)
     gen = stages.generation()               # a run counts in the op it began in
     o = _nvd.disasm(cubin if data is None else data, *ask, exe=exe,
                     timeout=budget_clock.left(limit_s + _nv()._ADMISSION_WAIT_S),
-                    run_timeout=limit_s, mem_cap=vcap_mb << 20, soft=True,
-                    make=_ctrl_maker(cubin, ask, data))
+                    run_timeout=limit_s, mem_cap=vcap_mb << 20, soft=True, cache=not fresh,
+                    make=None if fresh else _ctrl_maker(cubin, ask, data))
     _count_run(ask, o, gen)
     if o.error in ("timeout", "admission-timeout"):
         budget_clock.left()                  # the op's budget ran out: that is the failure
     # a run-timeout is the run's own bound, whatever the budget did meanwhile; a run that met its memory cap exits
-    # ("exit:1", Memory allocation failure) or aborts on std::bad_alloc ("signal:-6" since rsi_core's 6dff82d76a)
+    # ("exit:1", Memory allocation failure) or aborts on std::bad_alloc ("signal:-6")
     bound = ("time" if o.error == "run-timeout"
              else "memory" if (o.error or "").startswith(("exit:", "signal:")) and _memory_breach(o)
              else None)
@@ -166,7 +167,11 @@ def lists_clean(src) -> bool:
     gate takes this answer (edit_cli.gate_listing), because -gi decodes every word as -g does, so the
     snapshot's listing is already there. A pass that fails or hits a bound answers False, and the gate
     then runs its own -g -hex pass, so a line table that melts -gi still gets the snapshot's refusal. A bound
-    the pass hit is kept, so the next apply of those bytes does not wait for it again."""
+    the pass hit is kept, so the next apply of those bytes does not wait for it again, and a pass whose nvdisasm
+    binary was replaced while it ran answers False, as the gate's own pass refuses then. The answer is the
+    door's -gi -hex pass over the whole cubin: nvdisasm's run, or, for bytes that differ only in scheduling bits
+    from bytes the gate accepted, the door's stall-only rendering from their listing (_ctrl_maker, as in
+    release r16). An instruction variant's rendered listing (variant_listing_on) is only compared with it."""
     ask = disasm_flags(encodings=True, inline_info=True)
     if isinstance(src, (bytes, bytearray)):
         data = src
@@ -179,9 +184,83 @@ def lists_clean(src) -> bool:
     budget_clock.left()     # hashing, oracle identity and the refusal read spend the same budget
     if refused:
         return False
+    rendered = _render_variant(data)
+    binary = _nvd.identity_key()        # raises Unavailable: the gate's own pass then says no binary judged
     o, bound, _vcap_mb, _limit_s = _nv().bounded_pass(src, ask)
     _nv().remember_refusal(key, bound)
+    if o.error is None and _same_binary_since(binary) is False:
+        return False                    # replaced mid-pass: the gate's own pass judges under the binary now
+    if rendered is not None:
+        _compare_rendering(rendered, o)
+    if o.error is None and variant_listing_on() and (se := sys.modules.get("kerneltools.sassedit")) is not None:
+        # The gate keeps bytes for their variants only when it judges bytes, but a gate handed a path (one with
+        # no memfd) does not, so the bytes this pass listed are kept here, from the door's listing.
+        se.ctrl_keep_listed(data)
+        _warm_words(se, data, o.text)
     return o.error is None
+
+
+def _same_binary_since(binary) -> bool:
+    """Whether the nvdisasm in use is still the one whose identity key was ``binary``; False when it cannot be
+    read now either."""
+    try:
+        return _nvd.identity_key() == binary
+    except _nvd.Unavailable:
+        return False
+
+
+# An inline SASS patch that changes an instruction but not the cubin's length makes an instruction variant of
+# the build or patch before it. Its -gi -hex listing can be rendered from that cubin's listing and one
+# word-mode call (kerneltools ctrl_render_variant). Such a rendering once let the oracle gate accept the bytes
+# by their words while nvdisasm's own pass checked it in the background, but every record of the patch (the
+# history's "passed", the verification store, KernelBox's verdict store, the version) was then written before
+# that pass ended, so the gate now always waits for nvdisasm's own pass, and the rendering is only compared
+# with it (docs/perf/EDIT_LOOP.md, section 13). $KSCOPE_VARIANT_LISTING=1 turns that comparison on, with the
+# warm-up of the word decoder the next variant's rendering reads with; it is off by default.
+VARIANT_ENV = "KSCOPE_VARIANT_LISTING"
+
+
+def variant_listing_on() -> bool:
+    """Whether instruction variants are rendered beside the gate's pass ($KSCOPE_VARIANT_LISTING=1)."""
+    return os.environ.get(VARIANT_ENV) == "1"
+
+
+def _render_variant(data: bytes) -> Optional[str]:
+    """The -gi -hex listing of ``data`` rendered as an instruction variant of bytes the gate accepted before,
+    from their listing as the door holds it, or None. The gate's own pass runs anyway and decides, so this
+    only gives _compare_rendering something to compare."""
+    if not variant_listing_on() or (se := _nv()._sassedit()) is None \
+            or len(data) > _nv()._DERIVE_MAX_CUBIN_BYTES:
+        return None
+    key, _exe = _derived_key(data, _GI_HEX, _scope())
+    if key is None or _nvd.stored(data, *_GI_HEX, tag=key[1], touch=False) is not None:
+        return None                         # nothing kept, or the door answers the pass itself
+
+    def held(other: bytes) -> Optional[str]:
+        return _nvd.stored(other, *_GI_HEX, tag=key[1], max_bytes=_nv()._DERIVED_MAX_BYTES // 4, touch=False)
+    return se.ctrl_render_variant(data, key[1], held)
+
+
+def _compare_rendering(text: str, o) -> None:
+    """Count how a rendering of an instruction variant compared with nvdisasm's own pass ``o`` over the same
+    bytes, under ``counters.nvdisasm["-gi -hex"]``: "render-agreed", "render-differed" (the pass listed them
+    otherwise) or "render-refused" (the pass refused bytes whose words word mode read as legal). Only the
+    pass's own listing and verdict are ever used."""
+    how = ("render-refused" if o.error is not None else "render-agreed" if o.text == text
+           else "render-differed")
+    _note_pass(_GI_HEX, how, stages.generation())
+    if how != "render-agreed":
+        print(f"[nvtools] an instruction variant's rendered listing {how[7:]} from nvdisasm's own pass",
+              file=sys.stderr, flush=True)
+
+
+def _warm_words(se, data: bytes, text: str) -> None:
+    """Start the word decoder the next variant's rendering reads with (kerneltools ctrl_warm_words) on a
+    thread of its own, outside the op's timings, with the op's tool roots."""
+    def run():
+        with stages.detached(), contextlib.suppress(Exception):
+            se.ctrl_warm_words(data, text)
+    threading.Thread(target=toolbox.carry(run), daemon=True, name="lis-warm-words").start()
 
 
 def _note_pass(flags: Tuple[str, ...], how: str, gen: int, total: Optional[str] = None) -> None:
@@ -194,9 +273,11 @@ def _note_pass(flags: Tuple[str, ...], how: str, gen: int, total: Optional[str] 
     the listing, or "borrowed" when that listing was a twin original's run. A pass answered
     without the door is "derived" (from another listing of the same bytes), "rendered" (from
     the other twin's listing, or a cubin's that differs in scheduling bits alone) or "kept" (one
-    derived or rendered earlier, which nvtools keeps), and "background" counts a rendered split's
-    own pass that the op started outside its timings (_store_split_listing), which nvdisasm_runs
-    leaves out. Only
+    derived or rendered earlier, which nvtools keeps), "checked" (a twin's listing that nvdisasm's own
+    pass checked: the rendering it agreed with, or its own listing that replaced it); "render-agreed", "render-differed" and
+    "render-refused" say how an instruction variant's rendering compared with the gate's own pass
+    (_compare_rendering), which ran anyway. The pass that checks a twin rendering (_run_check) is a
+    run like any other. Only
     passes through nvtools count: a memo above nvdisasm_raw that keeps parsed rows (sassflow's
     liveness tables, the parsed -gi rows) answers without asking, and the oracle gate's own -g -hex
     pass and the raw-word decodes call the door themselves. The counts are exact for a synchronous build,
@@ -647,12 +728,55 @@ def may_have_twin(original: str) -> bool:
         return False
 
 
+# The -gi -hex passes over compiled originals that a build's warm-up runs while the split compiles
+# (verify_equiv._warm_original_side), by the sha256 of the original's bytes. A likely twin's split
+# waits for its original's pass in flight and renders its listings from it
+# (_rendered_from_original), so no cold listing of the split follows the split compile.
+_ORIGINAL_WARMING: Dict[str, threading.Event] = forksafe.fresh({})
+
+
+def warm_original_listing(original: str) -> None:
+    """Run the -gi -hex pass of a compiled original into the door, marked in flight for the
+    split's listing to wait for (_join_original_warm). A failure is dropped: the split then
+    runs its own pass, as it did before."""
+    data = _regular_bytes(original, _nv()._DERIVE_MAX_CUBIN_BYTES)
+    if data is None:
+        return
+    h = hashlib.sha256(data).hexdigest()
+    done = threading.Event()
+    with _TWINS_LOCK:
+        if h in _ORIGINAL_WARMING:
+            return
+        _ORIGINAL_WARMING[h] = done
+    try:
+        with contextlib.suppress(Exception):
+            _nv().bounded_pass(original, _GI_HEX, data)
+    finally:
+        with _TWINS_LOCK:
+            _ORIGINAL_WARMING.pop(h, None)
+        done.set()
+
+
+def _join_original_warm(original: bytes) -> None:
+    """Wait for the warm-up's -gi -hex pass over these original bytes, when one is in flight, until
+    it ends, this thread's op stops, or the pass's own wall bound passes."""
+    done = _ORIGINAL_WARMING.get(hashlib.sha256(original).hexdigest())
+    if done is None:
+        return
+    deadline = time.monotonic() + nvdisasm_timeout_s(original)
+    while not done.wait(0.05):
+        if _op_stopped() or time.monotonic() >= deadline:
+            return
+
+
 def renders_split(original: str) -> bool:
-    """Render now, and keep, the -gi -hex listing of this compiled original's declared twin split
-    from the original's listing, when the door already holds that one, and say whether it did
-    (_rendered_from_original). A build's prefetch then leaves out the split's listings, which all
-    read this rendering, so it never drops a pass that a refused rendering would then run on
-    demand."""
+    """Render now the -gi -hex listing of this compiled original's declared twin split from the
+    original's listing, when the door already holds that one or the warm-up's pass over it is in
+    flight (warm_original_listing), and say whether it did (_rendered_from_original). The rendering
+    is kept only once nvdisasm's own pass agreed with it (_twin_rendering); outside
+    provisional_twin_listings this waits for that check. A build's prefetch then leaves out the
+    split's listings, which all read this rendering, so it never drops a pass that a refused
+    rendering would then run on demand."""
     if (scope := _scope()) is None \
             or (data := _regular_bytes(original, _nv()._DERIVE_MAX_CUBIN_BYTES)) is None \
             or (other := _counterpart(data, "original", scope)) is None:
@@ -686,17 +810,24 @@ def _rendered_from_split(data: bytes, flags: Tuple[str, ...], key: tuple,
     listing (the build's one -gi run, joined when it is in flight), or None. A failed split run or
     a rendering refused is None, and the original then runs its own pass. So is an original whose
     own -gi -hex listing the door holds, which then answers it, and the split's passes are
-    rendered from it instead (_rendered_from_original)."""
+    rendered from it instead (_rendered_from_original). The rendering is checked against
+    nvdisasm's own pass before anyone but a first view reads it (_twin_rendering)."""
     other = _counterpart(data, "original", key[3])
     if other is None or _held_gi_hex(data, key[1], exe, key[3]) is not None:
         return None
     path, split = other
-    o = None
-    with contextlib.suppress(_nvd.Unavailable):
-        o = _nv().bounded_pass(path, _GI_HEX, split, exe=exe)[0]
-    if o is None or o.error is not None:
-        return None
-    text = twin_listing.render_listing(o.text, data, split)
+    gi_key = (key[0], key[1], _GI_HEX, key[3])
+
+    def render() -> Optional[str]:
+        o = None
+        with contextlib.suppress(_nvd.Unavailable):
+            o = _nv().bounded_pass(path, _GI_HEX, split, exe=exe)[0]
+        if o is None or o.error is not None:
+            return None
+        return twin_listing.render_listing(o.text, data, split)
+    # the path the original was declared at, which the check's pass is bounded by
+    own = _counterpart(split, "split", key[3])
+    text = _twin_rendering(own[0] if own is not None else None, data, gi_key, exe, render)
     return None if text is None else derive_listing(text, _GI_HEX, flags)
 
 
@@ -709,10 +840,10 @@ def _rendered_from_original(cubin: str, data: bytes, flags: Tuple[str, ...], key
     with an original that may have a twin (may_have_twin) its proof reads no listing until that
     disassembly returns (PhasedBuild._original_listed), so its split always finds the listing
     held; a manual verify's side build runs beside phase A and finds it only when phase A
-    was first. The split's -gi -hex rendering is kept, so its other passes derive from it, and the
-    split's own pass then runs once in the background where the door's store is shared
-    (_store_split_listing). A split whose own listing the door holds reads that instead. So a
-    split-first build, which never lists the original, still runs the split's one -gi pass."""
+    was first. The split's -gi -hex rendering is kept once nvdisasm's own pass of the split agreed
+    with it, so its other passes derive from it (_twin_rendering). A split whose own listing the
+    door holds reads that instead. So a split-first build, which never lists the original, still
+    runs the split's one -gi pass."""
     other = _counterpart(data, "split", key[3])
     if other is None:
         return None
@@ -722,61 +853,264 @@ def _rendered_from_original(cubin: str, data: bytes, flags: Tuple[str, ...], key
         if _held_gi_hex(data, key[1], exe, key[3]) is not None:
             return None
         original = other[1]
-        held = _held_gi_hex(original, key[1], exe, key[3])
-        if held is None:
-            return None
-        # render_listing renders its first cubin's listing from its second's, whichever twin each is
-        text = twin_listing.render_listing(held, data, original)
+
+        def render() -> Optional[str]:
+            _join_original_warm(original)
+            held = _held_gi_hex(original, key[1], exe, key[3])
+            # render_listing renders its first cubin's listing from its second's, whichever twin each is
+            return None if held is None else twin_listing.render_listing(held, data, original)
+        text = _twin_rendering(cubin, data, gi_key, exe, render)
         if text is None:
             return None
-        _nv()._derived_put(gi_key, text)          # stored() answered for that binary or not at all
-        _store_split_listing(cubin, data, exe, text, key[1])
-    # Publication may finish after _from_stored missed. The rendering still names these
-    # bytes and this oracle, so the background writer cannot invalidate it.
     return derive_listing(text, _GI_HEX, flags)
 
 
-#: the thread that runs a rendered split's own -gi -hex pass (_store_split_listing)
-STORE_SPLIT_THREAD = "lis-store-split"
-_STORING: "collections.OrderedDict[str, None]" = forksafe.fresh(collections.OrderedDict())
+# A twin's listing rendered from the other twin's (twin_listing.render_listing) is not a proof from
+# the bytes. The instruction lines are the other twin's, and those come from byte-identical code
+# sections, but the //## line-info rows and the debug-section dumps are re-derived by printing rules
+# that were learned from nvdisasm's output. render_listing checks that its rules reproduce the
+# listing it renders from, and twin_render_sweep.py found every pair of the shipped sources equal,
+# yet a line table of a shape that no sweep met could still print otherwise in nvdisasm. So each
+# rendering is checked by nvdisasm's own -gi -hex pass of the rendered cubin, run through the door,
+# whose store then holds nvdisasm's listing and never the rendering. Until that pass agrees, the
+# rendering is kept nowhere and answers only a first view, which the page shows as pending
+# (provisional_twin_listings); every other reader waits for the check. A pass that lists something
+# else replaces the rendering and is reported, in the serve's log and the build's notes
+# (settle_twin_listings); a pass that fails leaves the rendering unread, and the reader runs its own.
+# With more than two CPUs the pass starts as the rendering is made, beside the rest of the first view;
+# with two or fewer, where it would slow that view, once the view is out (start_twin_checks). Either
+# way the first reader that waits starts it if nothing did.
+TWIN_CHECK_THREAD = "lis-check-twin"
 
 
-def _store_split_listing(cubin: str, data: bytes, exe: Optional[str], text: str, tag: str) -> None:
-    """Keep the rendered split's -gi -hex listing ``text`` (rendered under the binary whose tag is
-    ``tag``) in the door's store, so later ops in other processes (a fresh lane worker's first
-    inline SASS patch, ktime, the SASS diff, a text edit) read it rather than run a pass of their
-    own. The rendering lives only in this process, and it is byte-identical to nvdisasm's own
-    listing, so it adds no text that anyone sees.
+@functools.lru_cache(maxsize=1)
+def _spare_cpus() -> bool:
+    """Whether this process may run on more than two CPUs (its affinity and its cgroup's quota)."""
+    from rsi_core import proc
+    return proc.effective_cpu_count() > 2
 
-    In a serve the store belongs to one kernel (rsi_core.nvdisasm.session_tree_store), and a
-    kernel's delete removes it, so nothing may write it after the op: the rendering goes in now,
-    inside the op, as the door's producer for that pass (disasm make=), which runs nothing. The
-    first cold patch of every new build ran the split's -g -hex pass itself before (0.28 s of
-    1.69 s on the host). Where the store is shared, the split's own pass runs once
-    in the background and outside the op's timings (where it counts as "background"), and the
-    build's reply does not wait for it."""
-    if not _nvd.cache_on():
-        return                          # no store to fill: a later op cannot read this one's
-    if _nvd.session_tree_store() is not None:
-        digest = hashlib.sha256(data).digest()
-        with contextlib.suppress(_nvd.Error, _nvd.Unavailable):
-            # make answers None for another binary or other bytes, and the door then runs the pass
-            _nvd.disasm(data, *_GI_HEX, exe=exe,
-                        make=lambda t, d: text if t == tag and d == digest else None)
-        return
-    h = hashlib.sha256(data).hexdigest()
+
+class _TwinCheck:
+    """A twin cubin's rendered -gi -hex listing and the nvdisasm pass that checks it."""
+    __slots__ = ("cubin", "data", "exe", "key", "text", "done", "started", "real", "report")
+
+    def __init__(self, cubin: Optional[str], data: bytes, exe: Optional[str], key: tuple, text: str):
+        self.cubin, self.data, self.exe, self.key, self.text = cubin, data, exe, key, text
+        self.done = threading.Event()
+        self.started = False
+        self.real: Optional[str] = None       # nvdisasm's own listing, once its pass ran clean
+        self.report: Optional[str] = None     # why the rendering was replaced or left unread
+
+
+#: by the rendered pass's derived key, which holds the bytes' sha256, the nvdisasm's tag and the scope
+_TWIN_CHECKS: "collections.OrderedDict[tuple, _TwinCheck]" = forksafe.fresh(collections.OrderedDict())
+_PROVISIONAL: "contextvars.ContextVar[bool]" = contextvars.ContextVar("lis_twin_provisional", default=False)
+# A list that a reader keeping what it parses (_parsed_listing) sets around its nvdisasm_raw call:
+# _twin_rendering appends to it when it answers with a rendering nvdisasm has not checked, and the
+# reader then keeps nothing, so no later reader of the same bytes gets rows of that rendering.
+_SERVED_UNCHECKED: "contextvars.ContextVar[Optional[list]]" = \
+    contextvars.ContextVar("lis_twin_served_unchecked", default=None)
+
+
+@contextlib.contextmanager
+def _watch_unchecked():
+    """A list that fills with the keys of twin renderings served unchecked inside the block, which
+    an outer watch also gets, so a parse and the pass count each see what the other's call served."""
+    outer, seen = _SERVED_UNCHECKED.get(), []
+    token = _SERVED_UNCHECKED.set(seen)
+    try:
+        yield seen
+    finally:
+        _SERVED_UNCHECKED.reset(token)
+        if outer is not None:
+            outer.extend(seen)
+
+
+# The checks a build started, which its end joins (owned_twin_checks), so none outlives it.
+_CHECK_OWNER: "contextvars.ContextVar[Optional[_CheckOwner]]" = contextvars.ContextVar("lis_twin_owner", default=None)
+
+
+@contextlib.contextmanager
+def provisional_twin_listings():
+    """Inside it, a twin's rendered listing answers before nvdisasm's own pass has checked it: for a
+    build's first view, which the page shows as pending until the proof and the save, and for the
+    proof's question whether the split renders (renders_split). Nothing read inside it is kept."""
+    token = _PROVISIONAL.set(True)
+    try:
+        yield
+    finally:
+        _PROVISIONAL.reset(token)
+
+
+def _twin_rendering(cubin: Optional[str], data: bytes, key: tuple, exe: Optional[str],
+                    render: Callable[[], Optional[str]]) -> Optional[str]:
+    """The -gi -hex text of the twin cubin ``data`` (at ``cubin``) under ``key``, rendered by
+    ``render()`` once, or None: inside provisional_twin_listings the rendering while its check
+    runs, else what the check found (the rendering when nvdisasm agreed, nvdisasm's own listing
+    when it did not, None when its pass failed)."""
     with _TWINS_LOCK:
-        if h in _nv()._STORING:
-            return
-        _nv()._STORING[h] = None
-        while len(_nv()._STORING) > _TWINS_MAX:
-            _nv()._STORING.popitem(last=False)
-    _note_pass(_GI_HEX, "background", stages.generation())
+        check = _nv()._TWIN_CHECKS.get(key)
+    if check is None:
+        text = render()
+        if text is None:
+            return None
+        with _TWINS_LOCK:
+            check = _nv()._TWIN_CHECKS.setdefault(key, _TwinCheck(cubin, data, exe, key, text))
+            _nv()._TWIN_CHECKS.move_to_end(key)
+            while len(_nv()._TWIN_CHECKS) > _TWINS_MAX:
+                _nv()._TWIN_CHECKS.popitem(last=False)
+        if _spare_cpus():
+            _start_check(check)
+    if _PROVISIONAL.get() and not check.done.is_set():
+        if (served := _SERVED_UNCHECKED.get()) is not None:
+            served.append(check.key)
+        return check.text
+    return _settled(check)
 
-    def run():
-        with stages.detached(), contextlib.suppress(Exception):
-            _nv().bounded_pass(cubin, _GI_HEX, data, exe=exe)
-    threading.Thread(target=toolbox.carry(run), daemon=True, name=STORE_SPLIT_THREAD).start()
+
+def _caller_stopped() -> bool:
+    """Has the calling op stopped: _op_stopped, or the build's cancel that toolbox.op_cancel bound,
+    which carry_op hands the check's thread."""
+    return _op_stopped() or toolbox.op_cancelled()
+
+
+def _start_check(check: _TwinCheck) -> None:
+    """Start the check on a thread of its own, which carries the calling op's stop and budget
+    (toolbox.carry_op) and, when a build owns the caller, that build's end too (owned_twin_checks).
+    Nothing starts for an op that has stopped: a later reader's own op starts it then."""
+    if _caller_stopped():
+        return
+    with _TWINS_LOCK:
+        if check.started:
+            return
+        check.started = True
+    owner = _CHECK_OWNER.get()
+    with toolbox.op_cancel(owner.stop.is_set) if owner is not None else contextlib.nullcontext():
+        run = toolbox.carry_op(_run_check)
+    thread = threading.Thread(target=run, args=(check,), daemon=True, name=TWIN_CHECK_THREAD)
+    try:
+        thread.start()
+    except RuntimeError:                # no thread to be had: the check runs here
+        _run_check(check)
+        return
+    if owner is not None:
+        owner.threads.append(thread)
+
+
+class _CheckOwner:
+    """The checks one build started (owned_twin_checks), and the stop its end sets."""
+    __slots__ = ("threads", "stop")
+
+    def __init__(self):
+        self.threads: list = []
+        self.stop = threading.Event()
+
+
+@contextlib.contextmanager
+def owned_twin_checks(join_s: float = 2.0):
+    """Within it, the twin checks a thread starts belong to the block. Its exit stops those still
+    running, whose passes then end as a stopped op's do (the next reader runs the check again), and
+    joins them for up to ``join_s``: a finished build has settled its checks before its final
+    artifact, so this ends only the checks of a build that stopped or failed first. No check runs
+    on after it."""
+    owner = _CheckOwner()
+    token = _CHECK_OWNER.set(owner)
+    try:
+        yield
+    finally:
+        _CHECK_OWNER.reset(token)
+        owner.stop.set()
+        deadline = time.monotonic() + join_s
+        for thread in owner.threads:
+            thread.join(max(0.0, deadline - time.monotonic()))
+        if any(t.is_alive() for t in owner.threads):
+            print("[twin] a twin check's pass did not end within %.0f s of its build's end" % join_s,
+                  file=sys.stderr, flush=True)
+
+
+def _run_check(check: _TwinCheck) -> None:
+    """nvdisasm's own -gi -hex pass of the rendered cubin, through the door, against the rendering. A
+    pass that the op's stop or budget ended decides nothing: the check is left to run again for the
+    next reader, which may belong to another op. Anything else that goes wrong, an error this code
+    did not foresee included, is a failed check, never one left unfinished."""
+    try:
+        o = None
+        with contextlib.suppress(_nvd.Unavailable, budget_clock.BudgetExpired):
+            # a fresh run: neither a producer's text nor one the door filed from a producer checks it
+            o = _nv().bounded_pass(check.cubin or check.data, _GI_HEX, check.data, exe=check.exe,
+                                   fresh=True)[0]
+    except Exception as e:              # noqa: BLE001 - said in the report, never left hanging
+        o = _nvd.Outcome(None, f"{type(e).__name__}: {e}")
+    if (o is None or o.error is not None) and _caller_stopped():
+        with _TWINS_LOCK:
+            check.started = False
+        return
+    try:
+        name = os.path.basename(check.cubin or "") or check.key[0][:12]
+        if o is None or o.error is not None:
+            check.report = (f"the -gi -hex listing of {name} rendered from its twin was not used, because "
+                            f"nvdisasm's own pass that checks it failed ({'unavailable' if o is None else o.error})")
+        elif o.text != check.text:
+            check.real = o.text
+            line = next((i for i, (a, b) in enumerate(zip(o.text.splitlines(), check.text.splitlines()), 1)
+                         if a != b), min(o.text.count("\n"), check.text.count("\n")) + 1)
+            check.report = (f"the -gi -hex listing of {name} rendered from its twin differed from nvdisasm's "
+                            f"own from line {line}, so nvdisasm's own listing replaced it")
+        else:
+            check.real = o.text
+        with contextlib.suppress(Exception):
+            if check.real is not None and _oracle_tag(check.exe) == check.key[1]:
+                _nv()._derived_put(check.key, check.real)   # kept only when that binary was not replaced meanwhile
+                # and in the door, for later ops in other processes, where it holds nothing yet
+                real, tag = check.real, check.key[1]
+                _nvd.disasm(check.data, *_GI_HEX, exe=check.exe, soft=True,
+                            make=lambda t, d: real if t == tag else None)
+            if check.report:
+                print(f"[twin] {check.report}", file=sys.stderr, flush=True)
+    finally:
+        check.done.set()
+
+
+def _settled(check: _TwinCheck) -> Optional[str]:
+    """Wait for the check (started now if it was not, or again if a stopped op ended its pass),
+    bounded as its pass is -> what it found, or None when this op stopped first."""
+    deadline = time.monotonic() + nvdisasm_timeout_s(check.data) + _ADMISSION_WAIT_S
+    while True:
+        if _caller_stopped() or time.monotonic() >= deadline:
+            return None
+        _start_check(check)
+        if check.done.wait(0.05):
+            return check.real
+
+
+def _checks_of(cubins) -> List[_TwinCheck]:
+    scope, out = _scope(), []
+    for cubin in cubins:
+        data = _regular_bytes(cubin, _nv()._DERIVE_MAX_CUBIN_BYTES) if cubin else None
+        key = _derived_key(data, _GI_HEX, scope)[0] if data is not None else None
+        with _TWINS_LOCK:
+            check = _nv()._TWIN_CHECKS.get(key) if key is not None else None
+        if check is not None:
+            out.append(check)
+    return out
+
+
+def start_twin_checks(*cubins: str) -> None:
+    """Start the checks of these cubins' twin renderings (a build's first view is out)."""
+    for check in _checks_of(cubins):
+        _start_check(check)
+
+
+def settle_twin_listings(*cubins: str) -> List[str]:
+    """Wait for the checks of these cubins' twin renderings, before a build records, saves or
+    shows their listings as final -> the reports of renderings nvdisasm's own pass replaced or left
+    unread, for the build's notes."""
+    reports = []
+    for check in _checks_of(cubins):
+        _settled(check)
+        if check.report:
+            reports.append(check.report)
+    return reports
 
 
 # A cubin that differs from another only in the scheduling bits of some words (the stall, yield,
@@ -875,16 +1209,21 @@ def nvdisasm_raw(cubin: str, flags: Tuple[str, ...], twin: bool = True,
             _nv()._derived_put(key, text)         # stored() answered for that binary or not at all
             _note_pass(flags, "derived", gen)
             return text
-        if key is not None and (text := _rendered_from_split(data, flags, key, exe)) is not None:
-            # kept only when that binary was not replaced while it ran
-            if _oracle_tag(exe) == key[1]:
+        with _watch_unchecked() as served:
+            text = _rendered_from_split(data, flags, key, exe) if key is not None else None
+        if text is not None:
+            # kept only once checked (never inside provisional_twin_listings), and only when that
+            # binary was not replaced while it ran
+            if not served and _oracle_tag(exe) == key[1]:
                 _nv()._derived_put(key, text)
-            _note_pass(flags, "rendered", gen)
+            _note_pass(flags, "rendered" if served else "checked", gen)
             return text
-        if key is not None and (text := _rendered_from_original(cubin, data, flags, key,
-                                                                 exe)) is not None:
-            _nv()._derived_put(key, text)         # stored() answered for that binary or not at all
-            _note_pass(flags, "rendered", gen)
+        with _watch_unchecked() as served:
+            text = _rendered_from_original(cubin, data, flags, key, exe) if key is not None else None
+        if text is not None:
+            if not served:
+                _nv()._derived_put(key, text)     # stored() answered for that binary or not at all
+            _note_pass(flags, "rendered" if served else "checked", gen)
             return text
         if (from_inline and flags in _PLAIN_OF_INLINE
                 and (text := _from_inline(cubin, data, flags, twin, exe, scope)) is not None):
@@ -1121,10 +1460,15 @@ def _parsed_listing(cubin: str, flags: Tuple[str, ...], include_labels: bool,
     if table is None:
         return _nv().parse_disasm(_nv().nvdisasm_raw(cubin, flags), include_labels=include_labels,
                             encodings=encodings)
+    unchecked: set = set()              # ids of the row lists parsed from an unchecked twin rendering
 
     def parse_fn(p: str) -> List[Insn]:
-        return _nv().parse_disasm(_nv().nvdisasm_raw(p, flags), include_labels=include_labels,
-                            encodings=encodings)
+        with _watch_unchecked() as served:
+            text = _nv().nvdisasm_raw(p, flags)
+        rows = _nv().parse_disasm(text, include_labels=include_labels, encodings=encodings)
+        if served:
+            unchecked.add(id(rows))
+        return rows
 
     if process:
         cache = ListingCache(
@@ -1136,6 +1480,8 @@ def _parsed_listing(cubin: str, flags: Tuple[str, ...], include_labels: bool,
                 lambda sha: (sha, flags, include_labels, encodings),
                 parse_fn,
                 copy_fn=lambda rows: [_row_copy(r) for r in rows],
+                # a joiner of an unkept parse parses for itself, so it never gets those rows either
+                should_cache=lambda rows: id(rows) not in unchecked,
             )
         except OSError:
             return parse_fn(cubin)
@@ -1151,7 +1497,7 @@ def _parsed_listing(cubin: str, flags: Tuple[str, ...], include_labels: bool,
             table.move_to_end(key)
     if rows is None:
         rows = parse_fn(cubin)
-        if _nv().same_file(cubin, stamp):
+        if id(rows) not in unchecked and _nv().same_file(cubin, stamp):
             with _PARSED_LOCK:
                 if batch is None or batch.get("rows") is table:
                     ListingCache._keep(table, key, rows, _PARSED_MAX_ROWS, len)
