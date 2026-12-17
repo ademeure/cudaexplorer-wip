@@ -66,7 +66,7 @@ kernel, and where to read next. Read it in full before you design a kernel.
    6.20-6.36 TB/s and copies 6.06-6.11 TB/s [E0348, E0354]. B300 reads at 7.10-7.27 TB/s over all
    cells on its two boards (7.15-7.22 with 256-bit loads), and 7.17-7.27 in the matched pair whose
    B200 control passed, 0.5-2.5 % below its partner [E0348, E0597]. The RTX PRO 6000 reads at
-   1538 GB/s [E0463]. Random loads spread over more than 64 GiB are limited by L2 TLB misses: on
+   1538 GB/s [E0463]. Random loads spread over far more than 64 GiB are limited by L2 TLB misses: on
    B200, whole-chip random 8-byte loads ran at 36.4 G loads/s over 64 GiB and 7.9 over 170 GiB,
    while sequential reads were unaffected ([memory-hierarchy](memory-hierarchy.md#tlb)) [E0656].
    Under 10 s synthetic tcgen05 and HMMA loads on uniform data, B200 ran at

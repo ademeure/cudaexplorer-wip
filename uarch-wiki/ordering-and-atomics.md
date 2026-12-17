@@ -274,8 +274,8 @@ whole-GPU operations per SM-clock cycle on B200 and 622.3 on B300 [E0497].**
 - **A returning float atomic costs about 2.6 times an integer one on B300, but only when the whole
   grid hits one word.** There f32 runs at 0.35 whole-GPU operations per SM-clock cycle against 0.92
   for u32, and uncontended they cost the same [E0375]. The reduction (RED) forms read 0.37-0.41 for
-  f32, `f16x2` and `bf16x2` against 0.80-0.93 for integers, but those single-word REDG ladders are
-  non-monotone, so they date issue and not retirement and do not rank the forms [E0375, E0373
+  f32, `f16x2` and `bf16x2` against 0.80-0.93 for integers, but a REDG returns nothing, so those
+  ladders date issue and not retirement and do not rank the forms [E0375, E0373
   erratum]. `f16x2` and `bf16x2` carry two values per request [E0375].
 
 ### RED against ATOM
@@ -288,12 +288,12 @@ whole-GPU operations per SM-clock cycle on B200 and 622.3 on B300 [E0497].**
 | B200 | 0.82 | 127.15 | [E0373, E0374] |
 | B300 | 0.92 | 118.88 | [E0373] |
 
-REDG returns nothing, so the closing clock of these ladders dates the issue of the last reduction and not its retirement. The REDG figures for the same cells, 0.93 and 0.80 on one word, 299.84 and 294.02 over 4096 lines and 1925-2611 coalesced, are issue-side numbers, not retirement throughput, and the single-word REDG ladders are non-monotone in every run [E0373 erratum, E0482]. So no ladder here measures a RED-over-ATOM throughput speedup at any geometry, and the only measured RED gains are the whole-kernel layer times under [handing data between CTAs](#handing-data-between-ctas) [E0636, E0648]. E0482's B300 REDG ladders are non-monotone at 1 and 4 words per line too, so no word count makes the REDG ladder safe [E0482]. Quote ATOMG.
+REDG returns nothing, so the closing clock of these ladders dates the issue of the last reduction and not its retirement. The REDG figures for the same cells, 0.93 and 0.80 on one word, 299.84 and 294.02 over 4096 lines and 1925-2611 coalesced, are issue-side numbers, not retirement throughput, and many of the single-word REDG ladders are not even monotone [E0373 erratum, E0482]. So no ladder here measures a RED-over-ATOM throughput speedup at any geometry, and the only measured RED gains are the whole-kernel layer times under [handing data between CTAs](#handing-data-between-ctas) [E0636, E0648]. E0482's B300 REDG ladders are non-monotone at 1 and 4 words per line too, so no word count makes the REDG ladder safe [E0482]. Quote ATOMG.
 
 - **On B300, a lock-free CAS loop on one word at 2048 threads (8 blocks of 256) is about 570 times
   slower than the hardware atomic at the same grid**, at 0.0012 against 0.679 whole-GPU operations
   per SM-clock cycle, and on B200 about 450 times (0.0018 against 0.80) [U: re-analysis of E0375].
-  On 4096 separate words at that grid it is 1.9 times slower on B300 and 2.1 times on B200, but
+  With each of the 2048 threads on a word of its own it is 1.9 times slower on B300 and 2.1 times on B200, but
   there both arms are latency-bound per thread, at about 930-980 cycles per increment for the
   load-then-CAS pair against about 465-495 for one ATOMG, so that ratio counts round trips, not
   throughput [E0375, U: re-analysis of E0375]. The full grid was not run, because a same-address

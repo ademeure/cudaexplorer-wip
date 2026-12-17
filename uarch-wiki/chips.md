@@ -105,9 +105,10 @@ The B300 changes that matter most for a kernel designer:
   int8 MMA word faults with 715 [E0591], and other patched SS and TS words failed with an error code
   that was not recorded [E0638]; [legality](legality.md) lists the probes. Run int8 GEMMs as widened
   `kind::f16` instead, at 3,903 MACs per SM per cycle, 15.50 times the rate of a saturated 32-warp IMMA loop.
-  The FP32 accumulator is exact only while each accumulation spans at most K = 1024, because 1024
-  worst-case products of 2^14 reach 2^24; at K = 2048 worst-case inputs mismatch in half the outputs,
-  so accumulate K = 1024 chunks and sum them in int32 after F2I [E0638]. The fp32 divide and 32-bit integer divide (62 cycles) match B200 [E0424, E0427]. NCU
+  The FP32 accumulator is exact for any inputs while each accumulation spans at most K = 1024, because
+  1024 worst-case products of 2^14 reach 2^24. At K = 2048 random inputs matched but worst-case inputs
+  mismatched in half the outputs, so unless the data is known to stay small, accumulate K = 1024
+  chunks and sum them in int32 after F2I [E0638]. The fp32 divide and 32-bit integer divide (62 cycles) match B200 [E0424, E0427]. NCU
   counts 184 L2 slices, and at least one of them carries about half the mean load, though a
   light-slice census found no light slice among 32 candidates [E0638]; see
   [memory-hierarchy](memory-hierarchy.md).

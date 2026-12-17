@@ -11,7 +11,7 @@ Identity, counts, clocks and design-changing differences. A number from one chip
 - !! Same on all chips: ALU/FMA 4 cy same side, 5 across; ISETP → guard 13 cy; XU always wait on the write scoreboard [E0558, E0437, E0338, E0441]. HMMA accumulator: B200, B300 15-cy gap, unprotected; GB202 exact at every stall tried, mechanism not measured [E0534, E0392, E0653].
 - !! fp64: B200 space by stalls (edge 8 cy, scoreboard does not protect); B300, GB202 always wait on the write scoreboard, B300 edges 36-46 cy [E0594, E0595]. B300: arm a write scoreboard on every fp64 op whose destination is rewritten, else it can land 60 or more cy late over the newer value [E0440].
 - !! TMA 96-B swizzle bit w2[22]: B300 honours it, B200 ignores it [E0587].
-- !! B300: ptxas 13.3 rejects tcgen05 kind::i8; a hand-edited int8 MMA word faults 715 [E0038, E0591], other patched words fail with an unrecorded error [E0638] → int8 hardware unknown; run int8 as widened `kind::f16` at 3,903 MAC/SM/cy, exact only with each FP32 accumulation over K ≤ 1024; sum K = 1024 chunks in int32 after F2I [E0638].
+- !! B300: ptxas 13.3 rejects tcgen05 kind::i8; a hand-edited int8 MMA word faults 715 [E0038, E0591], other patched words fail with an unrecorded error [E0638] → int8 hardware unknown; run int8 as widened `kind::f16` at 3,903 MAC/SM/cy, exact for any inputs with each FP32 accumulation over K ≤ 1024; sum K = 1024 chunks in int32 after F2I [E0638].
 - !! GB202 encoding rules not swept → run hand-edited encodings on the target chip [E0582, R0032].
 
 ## At a glance

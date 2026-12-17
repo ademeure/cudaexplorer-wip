@@ -30,8 +30,8 @@ One warp, dependent chain, slope over chain lengths (cy), B200 = B300 [E0364, R0
 | DRAM, random, 1-64 GiB | 826-829 (421-422 ns) | 846-849 (416-418 ns) | [E0656] |
 | DRAM, random, past 64 GiB | 914 (466 ns) at 170 GiB | 942 (464 ns) at 250 GiB | [E0656] |
 
-- L1 is empty at every launch: a chase not warmed in its own launch pays one L2 hit per line on its first lap and reads 40 cy at 32 KiB, 79 at 192 KiB on B200 over 8,192 loads, which is not hit latency [E0656]. RTX PRO 6000 L1 hit 38 cy up to 64 KiB [E0656].
-- L2 hit band ~287-300 cy B200/B300 [E0340], ~347 GB202 [E0363]. R0012's B300 cells chase the same 48 lines whatever the footprint label (the init's write size) with a ~5 cy IMAD per step → not a footprint curve; its 310-317 is an L2 hit + IMAD [R0012]. A one-warp dependent DRAM chase gets no sequential-prefetch benefit (sequential = scattered within ±1.5 %); many-stream prefetch untested [E0472].
+- L1 is empty at every launch: a chase not warmed in its own launch misses every line on its first lap and, with the lines in L2, reads 40 cy at 32 KiB, 79 at 192 KiB on B200 over 8,192 loads, which is not hit latency [E0656]. RTX PRO 6000 L1 hit 38 cy up to 64 KiB [E0656].
+- L2 hit band ~287-300 cy B200/B300 [E0340], ~347 GB202 [E0363]. R0012's B300 cells chase at most 48 lines whatever the footprint label (mostly the init's write size) with a ~5 cy IMAD per step → not a footprint curve; its 310-317 is an L2 hit + IMAD [R0012]. A one-warp dependent DRAM chase gets no sequential-prefetch benefit (sequential = scattered within ±1.5 %); many-stream prefetch untested [E0472].
 - **GB202 Workstation Edition** (~2830 MHz boost): usable L1 (112, 120] KiB with the default carveout and no SMEM: a one-thread `.ca` chase over 128-B nodes hits at 43 cy/hop to 112 KiB, misses ~1/4 of hops at 120 KiB; largest carveout not tested [Workstation Edition, E0653]. Server Edition: usable L1 edge (64, 128] KB, dependent 64-bit L1 hit 38 cy [E0356]. Chase stepping 2,176 B forward: L1 hit 44.02 cy (15.44-15.50 ns) up to 64 KiB, 143.1-143.3 cy at 128 KiB, 316.0-316.2 at 256 KiB; L2 hit 354.4-355.0 cy (124.5-124.7 ns) from 4 to 96 MiB, 346.6 at 512 KiB, 362.2-452.4 at 128 MiB; DRAM 935.0-984.3 cy (328.3-345.7 ns) at 192-384 MiB [Workstation Edition, E0639]. Keep its clock and chase cycles apart from Server Edition's 2.43 GHz [E0605]. E0639's 512 MiB stream rates come from a run with no clock and no L2 flush, so its board and how much L2 served are unknown → uarch-wiki.
 
 | PTX | SASS | cost vs weak load, B200/B300 [E0343] |
@@ -53,7 +53,7 @@ Three levels before the page walk. Costs are added to one dependent load that hi
 | L2 TLB | 2,048 × 32 MiB, 64 GiB | 3-4 TPCs (23 groups on B200, 24 on B300) / one GPC | +114 / +132 / +104 |
 | L3 TLB | 16,384 × 32 MiB, 512 GiB, one per die / 4,096 × 32 MiB, 128 GiB, one per chip | | page walk +450 to +840 / +450 to +810 / +450 to +660, more over wider spans |
 
-- !! Past 64 GiB random loads collapse: B200 whole-chip random 8-byte loads run 36.4 G/s over 64 GiB and 7.9 G/s over 170 GiB. The ceiling is ~4.9 G L2 TLB misses/s on B200, 5.0 on B300, 2.0 on RTX PRO 6000. Latency rises only 10 % while throughput falls 4.6x. Sequential reads do not care (6.89 TB/s at 8 and 170 GiB on B200).
+- !! Random loads slow down past 64 GiB and collapse well past it: B200 whole-chip random 8-byte loads run 36.4 G/s over 64 GiB and 7.9 G/s over 170 GiB. The ceiling is ~4.9 G L2 TLB misses/s on B200, 5.0 on B300, 2.0 on RTX PRO 6000. Latency rises only 10 % while throughput falls 4.6x. Sequential reads do not care (6.89 TB/s at 8 and 170 GiB on B200).
 - The L1 TLB costs below 64 GiB: over 32 GiB, confining each B200 SM to its own slice raises 36.5 → 48.6 G loads/s.
 - An L1 hit does not wait for a translation. The first access to a 32 MiB region out of the die's L3 TLB pays the walk once per die (894 vs 302 cy per load on B200); this is also a freshly uploaded buffer's first-touch cost [E0585, E0602].
 - → Keep what the grid gathers at random under 64 GiB or give each SM its own part; keep one SM's random set under 256 MiB where possible; else sort indices so nearby loads share 32 MiB regions [U: follows from the entry size; not timed]. Stores, atomics, TMA, managed, host, peer memory and MIG not measured.
@@ -146,7 +146,7 @@ More: GB202 no-merge, per-SM path rows, TMA + LDG one-SM and one-die rates, warp
 (B200, and B300 with a hedge)
 - Why: one home per granule [E0488]; a far read adds a replica slot [E0484]. When each die reads its own placed buffer, all 148 B200 SMs hold 118 MiB at 92.4-93.0 % L2 hit vs die-blind 49.4-49.5 % [E0635]; E0635's 4 KiB parity mode is not a test of home-die routing [E0525] (its rates: L2 capacity above); hits near (286 vs 667 cy) [E0490].
 - How: allocate halves with `place: side0` / `place: side1` [U: KernelBox], or in the kernel's batch item side = page_side[page] ^ parity(addr & 0x1EF000) [U: KernelBox]. One work list per side, picked by `%locality_domain_id` on CUDA 13.5 or `exec_side` [U: KernelBox]. B300: decide per aligned 512 KiB block [U: inference].
-- Limits: warm replicated reuse is placement-blind [E0490]; pre-warmed streams gained nothing at 45.6 B/cy/SM, a rate set by address code; higher rates untested [E0513]; one die's buffer caps a one-side reader at 59.00 MiB [E0533].
+- Limits: warm replicated reuse is placement-blind [E0490]; pre-warmed streams gained nothing at 45.6 B/cy/SM, cause of that rate unknown; higher rates untested [E0513]; one die's buffer caps a one-side reader at 59.00 MiB [E0533].
 
 ### T34. Home each cross-die handoff line on the consumer's die, write whole aligned lines, pre-touch
 (B300 and B200)
