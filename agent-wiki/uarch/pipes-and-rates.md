@@ -90,18 +90,20 @@ More: field widths → [uarch-wiki](../../uarch-wiki/pipes-and-rates.md#the-unif
 
 ## Warp primitives
 
-Latency under ptxas's control words / rate, one warp, 8 chains, B200 = B300 [E0428]:
+Latency under ptxas's control words / 1-warp rate (8 chains) [E0428], and per-SM saturation ceiling (W=1..8 warps/SM, 4 chains each) [E0433]; B200 = B300:
 
-| op | B200, B300 cy | GB202 |
-|---|---|---|
-| SHFL.BFLY | 24.0 / 3.79 | 29.0 / 4.46 |
-| SHFL.IDX | 26.0 / 4.12 | 31.0 / 4.66 |
-| redux.sync.add, .or | 44.0 / 11.4 | 45.0 / 11.5 |
-| redux.sync.min (CREDUX.MIN) | 17.8 / 2.46 | 45.0 / 11.5 |
+| op / SASS | B200, B300 lat / rate (cy) | B200, B300 SM ceiling (op/cy) | GB202 lat / rate (cy) | GB202 SM ceiling |
+|---|---|---|---|---|
+| `SHFL.BFLY` | 24.0 / 3.79 | 1.0 (W=8) | 29.0 / 4.46 | 0.5 (1 unit/SM [E0087]) |
+| `SHFL.IDX` | 26.0 / 4.12 | — | 31.0 / 4.66 | — |
+| `REDUX.SUM`, `REDUX.OR` (`+ MOV UR→R`) | 44.0 / 11.4 | 0.50 (`REDUX.OR` shared ADU; 1 warp = 0.089) | 45.0 / 11.5 | 0.50 (`REDUX.OR`) |
+| `CREDUX.MIN` (GB202: `REDUX.MIN`) | **17.8 / 2.46** (2.000 dense [E0435]) | **≥1.74** at W=8, still rising (per-SMSP ALU) | 45.0 / 11.5 | none (no `CREDUX`) |
 
-- Integer min: use redux.sync.min [E0428, E0433]. match.any.sync spans 17x with distinct values [E0435]. Hand-write a hot elect.sync: runtime mask +~34 cy, bare ELECT 1 issue slot [E0428, E0435].
+- **`CREDUX` vs `REDUX` vs `SHFL` (B200, B300 only):** `redux.sync.min` lowers to `CREDUX.MIN URd, Rs` (per-SMSP ALU, not the 0.50/cy shared ADU): **2.5× lower latency, 4.6× faster 1-warp rate** vs `REDUX.SUM`/`.OR`+`MOV UR→R`, **≥3.5× SM throughput** vs `REDUX.OR`, and **7.9× lower latency / 12× less issue** vs a computed 5-round `SHFL.BFLY`+ALU tree (140 / 29.5 cy) [E0428, E0433]. Only `CREDUX.MIN` was timed; `sm_100a`/`sm_103a` schema & PTX `redux.sync` also support `CREDUX.{MIN,MAX,MINABS,MAXABS}[.{S32,F32}][.NAN] URd, Rs` (implicit u32 when untyped, writes `UR*` directly, `.reuse` on `Rs`) for warp-wide softmax max, FP8/FP4 block absmax (`MAXABS.F32`), single-hit uniform broadcast into `UR*` (1 lane non-zero, 31 lanes 0), and top-k/max value (pair with compare/ballot or packed key to recover an argmax lane index) [U: PTX ISA]. Float sums still need a `SHFL.BFLY` tree. GB202 has no `CREDUX` (all `redux.sync` ops use `REDUX`).
+- `match.any.sync` spans 17× on one instruction with distinct values [E0435], and 10.34× in a 4-instruction chain (36.5 cy at ≤2 groups → 377.5 cy with full values and ≤32 groups; distinct count was not read back) [E0428, E0433].
+- Hand-write hot `elect.sync`: runtime member mask lowers to 6 ops + `BSSY`/`WARPSYNC.COLLECTIVE` (+33–34 cy); bare `ELECT PT, URd, PT` is 1 issue slot [E0428, E0435]. Full-mask `__syncwarp()` is 1 slot (deleted in converged blocks by ptxas) [E0428, E0435].
 
-More: MATCH, VOTE, POPC, SM ceilings → [uarch-wiki](../../uarch-wiki/pipes-and-rates.md#warp-primitives)
+More: MATCH, VOTE, POPC, full SM ceilings → [uarch-wiki](../../uarch-wiki/pipes-and-rates.md#warp-primitives)
 
 ## fp64
 

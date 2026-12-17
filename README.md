@@ -100,7 +100,9 @@ to use them is to point your agent at this repository and ask. `uv run cx.py con
 the settings that connect an agent to your deployment.
 
 The [uarch wiki](uarch-wiki/README.md) holds what we measured about how Blackwell GPUs run
-instructions, and [agent-wiki](agent-wiki/uarch/README.md) is a much shorter version for agents.
+instructions, and [agent-wiki](agent-wiki/README.md) pairs a dense version for agents ([agent-wiki/uarch](agent-wiki/uarch/README.md))
+with a Pure-SASS and Warp Timeline optimization playbook ([agent-wiki/playbook](agent-wiki/playbook/01-sol-architecture.md)).
+AI coding agents working in this repository start from [AGENTS.md](AGENTS.md).
 
 If you'd like to help, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 

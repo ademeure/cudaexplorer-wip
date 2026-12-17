@@ -53,7 +53,7 @@ PUBLISHED_RECORDS = (KBOX_RECORD, STUDIO_RECORD)
 LOCAL_FOLDERS = (".github/", "docs/", "tests/", "extra-tests/", "uarch-wiki/", "agent-wiki/",
                  "measured/uarch-wiki-raw/", "examples/", "scripts/editor/")
 LOCAL_FILES = frozenset({
-    ".gitignore", ".gitattributes", "README.md", "CONTRIBUTING.md", "FAQ.md", "SECURITY.md",
+    ".gitignore", ".gitattributes", "AGENTS.md", "README.md", "CONTRIBUTING.md", "FAQ.md", "SECURITY.md",
     "deploy.py", "local.py", "cx.py", "scripts/check_install.py", "scripts/clients.py", "scripts/dedicated.py",
     "scripts/repin_assembler.py", "scripts/publish_images.py", "scripts/modal_account.py", "scripts/serve.py", "scripts/worker_access.py"})
 

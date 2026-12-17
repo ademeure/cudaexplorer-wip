@@ -1,18 +1,16 @@
-# Editing and scheduling SASS
+# Writing, editing and scheduling SASS
 
-Build a CUDA baseline with the same inputs and target as your edit. Keep it
-open in the other pane. In KernelScope use the inline_sass topic for source
-blocks or vsass for editing the disassembly. In KernelBox use sass_analyze,
-sass_lookup and sass_textedit. Start with a small span and keep automatic
-scheduling enabled while you check the arithmetic.
+- **KernelScope (`__sass__` + `else` twin):** Write **one coherent whole-scope `__sass__` block** (owning addressing, scoreboards, loop, compute, and stores) paired with a CUDA `else` twin. Use `help {topic: "inline_sass" | "vsass" | "sass_atlas"}`, `sass_check` (`all_exact` & `all_safe`), `sass_range {patch_id, opcodes: true}`, `sass_textedit {dump_only: true, columns: ["live", "bif"]}`, `sass_diagnose`, `sass_pipe`, `sass_banks`. Verify via `run {compare: true, ref: "stated", repeat: 5}` (plain `compare: true` without `ref` refuses on inline-SASS builds), then race on one board with `bench_pair`.
+- **Standalone KernelBox (cubin editing):** Use `kbox_help('sass')`, `kbox_help('ab')`, `sass_analyze`, `sass_lookup`, cubin `sass_textedit`, and `run_cubin_batch` (with a reference item) on one board.
 
-Read every input, output, predicate and live temporary across the span.
-A register name can also stand for the first register of a wider operand.
-For manual control words, check the wait mask against the earlier read and
-write barriers on every incoming path. The stall field sets issue spacing.
-Use the scoreboard for operations whose completion time varies.
+## VRs, layout & high-leverage Blackwell ops
+- In `__sass__`, use named VRs (`V_*`, `EV_*`/`OV_*`, `D_*`, `Q_*`, `X_*`, `UV_*`, `UD_*`, `VP_*`, `UVP_*`), `!x` last-use release, and **`out(r)`** for pure results (avoids dead init ops). Blackwell exposes **`UR0..UR79`** `[E0339]` (never spills; exhaustion reports `uniform_pressure` — alias disjoint `UV_*` across roles). Reuse `V_tmp0..V_tmp4`, zero whole tuples before loops, and place cold helpers + one bottom `teardown_entry` (`0` live-in VRs) after hot loops.
+- **`CREDUX` (`sm_100a`/`sm_103a`, absent on `sm_120a`):** Runs on per-SMSP ALU instead of shared-ADU `REDUX` (see `sass_atlas {chapter: "08_shuffle_warp_special"}` / `uarch/pipes-and-rates.md` for measured `CREDUX.MIN` rates `[E0428, E0433]`). Use `CREDUX.{MIN,MAX,MINABS,MAXABS}[.{S32,F32}][.NAN] URd, Rs` (implicit u32 when untyped) for warp softmax max, FP8/FP4 block absmax (`MAXABS.F32`), and top-k/max values (pair with compare/ballot or packed key for argmax lane index).
+- **Control & sync:** `BRA.U !UP0, target` (operand 0 pred), bare `ELECT PT, URd, PT` (1 slot vs +34 cy PTX runtime-mask `[E0428]`), `SEL Rd, Rd, imm, !VP` (4 cy vs 13 cy `@VP MOV`), `WARPSYNC.ALL` before `BAR.SYNC`/`SHFL`/`VOTE` after divergent `@VP BRA`, `NANOSLEEP` reachable strictly via uniform `BRA.U` (else `reconverge`), `FENCE.VIEW.ASYNC.T` after queued `STTM`, and `SYNCS.EXCH.64` (not `STS.64`) for mbarrier init `[E0582, E0591, E0596]`.
 
-Compare outputs before timing. Include tail tiles, the smallest valid
-launch and the real problem size. If the results agree, time both versions
-on one GPU with the same inputs. Check spills, registers per thread and
-occupancy if the smaller instruction count costs more time.
+## Scoreboards, `.reuse`, banks & spacing floors
+- **Multi-`LDG` bursts:** Put any required reaching drain wait on **load #1** (`llama1b_b200_sass.cu:766,1452`) and keep loads `#2+` `B-` (no extra NOP). Pin auxiliary `REDG`/`STS` in streaming warps to `W0`/`R0` + `B0`.
+- **`.reuse` & banks:** Keep `!Y` (stalls `1..11`) on `.reuse` producers (`.reuse` with bit 109 clear is unresolved `[pipes-and-rates.md]`) and clear `.reuse` before overwriting (writes never invalidate `.reuse` `[E0521, E0532]`). Bank conflicts cost cycles only when bank reads bind (`cy/op = max(pipe floor, stall, busiest bank reads)` `[E0529, E0531]`).
+- **Stores & `BAR.SYNC`:** Keep `R*`-arming `STG` at **`S2`** (`S4+` corrupted under queue saturation `[E0081]`; apply `S2` conservatively to `STS`/`STTM` too), wait `B*` before overwriting sources. Hand-written `BAR.SYNC*` before `LDS`/`STS` needs **`S >= 6` (bit clear) / `S >= 5` (bit set)** `[R0055, E0634, E0638, E0639, E0653]`.
+- **Keep auto-scheduling on!** Manual `{S<n>}` below silicon floors silently corrupts or faults (often masked by `compute-sanitizer`): ALU/FMA `4/5 cy` `[E0558]`, `IMAD.WIDE.U32 → LSU 5 cy` `[R0033]`, `R2UR → UTCQMMA/UTCOMMA.4X B-desc hi 7 cy` `[E0640]`, `UIADD3/R2UR → vec mem UR 8/12 cy` `[E0573, E0634]`, `ISETP → @P 13 cy` `[R0005]`, `HMMA` self-acc `15 cy` `[R0008]`, `W`-wait `XU` & B300/GB202 `FP64` `[E0338, E0594]`; never `S0` (`33–75 cy` `[R0010]`).
+<!-- Sources: uarch-wiki E0081, E0338, E0339, E0428, E0433, E0521, E0529, E0531, E0532, E0534, E0558, E0573, E0582, E0591, E0594, E0596, E0634, E0638, E0639, E0640, E0653, R0005, R0008, R0010, R0033, R0055; agent-wiki/playbook/02, 04. -->

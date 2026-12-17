@@ -56,10 +56,15 @@ def test_both_modes_carry_the_compiler_scheduler_and_tables(tracked, kernelbox_o
 
 @pytest.mark.parametrize("kernelbox_only", [False, True])
 def test_local_only_files_stay_on_the_computer(tracked, kernelbox_only):
-    files = packed(tracked, kernelbox_only)
+    tree = {
+        **tracked,
+        "AGENTS.md": ("100644", "0" * 40),
+        "agent-wiki/playbook/01-sol-architecture.md": ("100644", "0" * 40),
+    }
+    files = packed(tree, kernelbox_only)
     assert not [n for n in files if n.startswith(("docs/", "tests/", "extra-tests/", ".github/", "uarch-wiki/", "agent-wiki/",
                                                "measured/uarch-wiki-raw/"))]
-    assert not {"deploy.py", "local.py", "cx.py", "README.md"} & files
+    assert not {"deploy.py", "local.py", "cx.py", "README.md", "AGENTS.md"} & files
 
 
 def test_only_everything_carries_the_browser_and_corpus(tracked):

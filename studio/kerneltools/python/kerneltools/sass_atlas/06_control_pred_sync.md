@@ -17,7 +17,7 @@ This chapter covers all 34 branching, convergence (`BSSY`/`BSYNC`), subroutine, 
 
 - Writing `P0` with `ISETP`/`FSETP`/`HSETP2` and guarding `@P0` costs **`13 cy` (`S13`, 64-bit `14 cy`)** on Blackwell; reading `P0` as data (`SEL`/`FSEL`/`IADD3.X`) costs only **`4 cy`** on `sm_100a`/`sm_103a` and **`5 cy`** on `sm_120a` (`6` for `SEL`/`FSEL` after a 64-bit compare).
 - `UISETP`/`UPLOP3` -> `BRA.U` needs **`8 cy`** (`guard`: `10`, `data`/`chain`: `4`).
-- Keep `STG` with read scoreboard `R` at stall >= `4` (or drained via `DEPBAR.LE`) before overwriting source GPRs. `EXIT` removes exited threads cleanly from subsequent `SYNCS`/`WARPSYNC` masks.
+- Arm `STG` with a read scoreboard `R*` at **arming stall `S2`** (`S4+` under store-queue saturation wrote another register's value on `STG` `[E0081]`; apply `S2` conservatively to `STS`/`STTM` too), and wait on `B*` before overwriting source GPRs. `EXIT` removes exited threads cleanly from subsequent `SYNCS`/`WARPSYNC` masks.
 
 ---
 
