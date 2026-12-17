@@ -1,0 +1,27 @@
+[workspace]
+
+[package]
+name = "cudaparsers_ffi"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+license = "Apache-2.0"
+publish = false
+description = "C ABI over native ports of CUDA Explorer's Python listing, line-table, and cubin helpers."
+
+[lib]
+name = "cudaparsers_ffi"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+# zstd decodes CUDA 12.8+ fatbin members (src/fatbin.rs), as it does in the parent crate. Its C build
+# (zstd-sys) needs a C compiler, and an --offline build needs the locked crates in the cargo home.
+# Without the default features, legacy (pre-1.0) frames are not built in, so the port leaves them to
+# cuobjdump.
+[dependencies]
+zstd = { version = "0.13", default-features = false }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

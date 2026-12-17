@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare ISA Versions · ISA Viewer</title>
+<!-- Set before body paint to avoid duplicate branding in the app iframe. -->
+<script>if (window.parent !== window) document.documentElement.classList.add('embedded');</script>
+<link rel="stylesheet" href="arch_diff.css">
+</head>
+<body>
+
+<header>
+  <div class="head-top">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="2" y="2" width="17" height="17" rx="2"/>
+      <rect class="hl" x="21" y="2" width="17" height="17" rx="2"/>
+      <rect class="hl" x="2" y="21" width="17" height="17" rx="2"/>
+      <rect x="21" y="21" width="17" height="17" rx="2"/>
+    </svg>
+    <div><h1>Compare architectures</h1></div>
+    <p class="head-sub"><a href="index.html" target="_top">← ISA Viewer</a></p>
+    <span data-tipswitch></span>
+  </div>
+</header>
+
+<div id="controls">
+  <span id="ctl-note" role="status">Loading architectures…</span>
+  <span id="arch-boxes" style="display:flex;gap:8px;flex-wrap:wrap" aria-label="SM versions in the comparison"></span>
+</div>
+
+<main>
+  <div class="card" id="error-panel"></div>
+  <div id="fetch-notes"></div>
+
+  <nav class="tabs" id="tabs" aria-label="Architecture comparison views" style="display:none">
+    <button class="tab active" data-tab="matrix">Opcode matrix</button>
+    <button class="tab" data-tab="vocab">Modifier vocabulary</button>
+    <button class="tab" data-tab="attest"
+      title="Historical observations of compiler output for each architecture">Compiler counts</button>
+    <details id="summary-details">
+      <summary id="summary-row"
+        title="Mnemonics each SM's schema models (the matrix rows). Open for opcode-id, schema-record and vocabulary totals."></summary>
+      <div id="summary"></div>
+    </details>
+  </nav>
+
+  <div class="card" id="matrix-card" style="display:none">
+    <div class="tbl-tools">
+      <div class="card-title">Opcode ids per SM
+        <details class="hint-details"><summary>what a cell counts</summary>
+          <div class="hint-text">A cell counts the 12-bit opcode ids (mnemonic + opcode
+            value, bit 91 included) that SM's schema models for the mnemonic — a
+            different population from the viewer's schema-record count: a schema that
+            splits one id into several records (×N in the drill-down) is not a
+            difference. A dash means the schema has no entry here. Click a row for the exact
+            ids and modifier tokens.</div>
+        </details></div>
+      <span class="counters" id="op-counters"></span>
+      <span class="line-break"></span>
+      <input type="text" id="op-filter" aria-label="Filter opcodes" placeholder="filter opcode…" spellcheck="false">
+      <span class="delta-filter-bar" id="delta-filters" aria-label="Change filter">
+        <button class="delta-filter active" data-delta="">all</button>
+        <button class="delta-filter" data-delta="modified">modified</button>
+        <button class="delta-filter" data-delta="added">added</button>
+        <button class="delta-filter" data-delta="removed">removed</button>
+        <button class="delta-filter" data-delta="unchanged">unchanged</button>
+      </span>
+      <label>sort
+        <select id="op-sort">
+          <option value="alpha">alphabetical</option>
+          <option value="diff">most different</option>
+        </select>
+      </label>
+      <label>presence
+        <select id="op-presence"></select>
+      </label>
+    </div>
+    <div class="tbl-scroll" id="matrix-scroll"><table class="data" id="matrix-tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="showmore-wrap" id="matrix-more"></div>
+  </div>
+
+  <div class="card" id="vocab-card" style="display:none">
+    <div class="card-title">Modifier tokens per instruction
+      <details class="hint-details"><summary>how to read the marks</summary>
+        <ul class="hint-list">
+          <li>One row per (instruction, token): the tokens each SM's schema prints
+            for that instruction. Only rows that differ between the selected SMs
+            are listed by default; click a row to expand.</li>
+          <li>Values are split on <code>.</code> into atoms on every arch; whole
+            dotted spellings get their own <b>combinations</b> table below, and
+            reserved/??? entries a third bucket (toggles).</li>
+          <li>“Include shared modifiers” lists the complete searchable vocabulary.</li>
+        </ul>
+      </details></div>
+    <div class="tbl-tools">
+      <input type="text" id="tok-filter" aria-label="Filter modifier tokens" placeholder="filter token…" spellcheck="false">
+      <input type="text" id="tok-ins-filter" aria-label="Filter instructions" placeholder="filter instruction…" spellcheck="false">
+      <label>presence
+        <select id="tok-presence"></select>
+      </label>
+      <label class="chk strong" title="Also list tokens every selected SM has, as one searchable vocabulary. Default: only tokens that differ somewhere.">
+        <input type="checkbox" id="tok-all"> Include shared modifiers
+      </label>
+      <button class="ghost" id="tok-expand-all" type="button" title="Expand every instruction group, real and reserved, so find-in-page reaches every row">expand all</button>
+      <details class="display-options"><summary>Display options</summary><div>
+      <label class="chk" title="Dotted modifier values kept whole, as the schema spells them (CONSTANT.VC.PRIVATE). The token table compares single atoms; this one compares the combinations they appear in.">
+        <input type="checkbox" id="tok-chains" checked> Modifier combinations
+      </label>
+      <label class="chk" title="Include rows for a missing instruction or token">
+        <input type="checkbox" id="tok-chains-repr"> Explained combination differences
+      </label>
+      <label class="chk" title="INVALID0, UNKNOWN2, ???0, ARRIVE.???0 …: placeholders in the learned per-arch modifier tables, not real ISA tokens. Their differences are derivation noise.">
+        <input type="checkbox" id="tok-rsv"> Reserved and unresolved entries
+      </label>
+      </div></details>
+      <span class="counters" id="tok-counters"></span>
+    </div>
+    <div class="secondary-scroll"><table class="data" id="vocab-tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="showmore-wrap" id="vocab-more"></div>
+    <div id="vocab-chains" style="display:none">
+      <div class="rsv-head">Modifier combinations — every dotted value as its schema spells it.
+        <details class="hint-details"><summary>which rows are listed</summary>
+          <div class="hint-text">The table compares dotted spellings across instruction models. Enable explained rows to include differences caused by missing instructions or tokens.</div>
+        </details></div>
+      <div class="secondary-scroll"><table class="data" id="vocab-chains-tbl"><thead></thead><tbody></tbody></table></div>
+      <div class="showmore-wrap" id="vocab-chains-more"></div>
+    </div>
+    <div id="vocab-rsv" style="display:none">
+      <div class="rsv-head">Reserved / underived tokens (INVALID*, UNKNOWN*, ???*, and compound values
+        carrying such a part) — placeholder entries in the learned modifier tables:
+        <b>derivation noise, not ISA differences</b>. Differing rows by default, the full
+        union under "Include shared modifiers".</div>
+      <div class="secondary-scroll"><table class="data" id="vocab-rsv-tbl"><thead></thead><tbody></tbody></table></div>
+      <div class="showmore-wrap" id="vocab-rsv-more"></div>
+    </div>
+  </div>
+
+  <div class="card" id="attest-card" style="display:none">
+    <div class="card-title">Historical compiler observations per variant
+      <details class="hint-details"><summary>how to read the cells</summary>
+        <div class="hint-text">A green count records occurrences of this variant in historical compiler
+          output for that SM. The ≈ symbol marks a match through an equivalent instruction key.
+          <b>0</b> means the sample contained no observations. A dash means the data is unavailable.
+          Corpus Search counts matches
+          in a separate collection.</div>
+      </details></div>
+    <div class="tbl-tools">
+      <input type="text" id="att-filter" aria-label="Filter variant keys" placeholder="filter variant key…" spellcheck="false">
+      <label>show
+        <select id="att-presence">
+          <option value="">all attested variants</option>
+          <option value="split">real somewhere, missing on ≥1 arch</option>
+          <option value="oracle">oracle-only everywhere</option>
+        </select>
+      </label>
+      <label title="Show only the SMs checked above. The real column still counts every SM with data.">
+        <input type="checkbox" id="att-follow" checked> selected SMs only</label>
+      <span class="counters" id="att-counters"></span>
+    </div>
+    <div id="att-note" class="none-note"></div>
+    <div class="secondary-scroll"><table class="data" id="attest-tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="showmore-wrap" id="attest-more"></div>
+  </div>
+</main>
+
+<footer>Differences describe the selected ISA tables. A missing entry does not establish hardware behavior.</footer>
+
+<script src="tooltips.js"></script>
+<script src="tipswitch.js"></script>
+<script src="arch_diff_logic.js"></script>
+<script src="arch_diff.js"></script>
+</body>
+</html>

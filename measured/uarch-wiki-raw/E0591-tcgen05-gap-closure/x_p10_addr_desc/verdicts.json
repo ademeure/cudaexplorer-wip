@@ -1,0 +1,524 @@
+[
+ {
+  "claim": "D column bit 9 traps (bounds-checked) with 700",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.1 D col bit9 (d_rel 0x240) SS bf16 M128 N64",
+  "evidence": "error code 700"
+ },
+ {
+  "claim": "D column bit 9 is masked (wraps mod 512)",
+  "verdict": "REFUTED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.1 D col bit9 (d_rel 0x240) SS bf16 M128 N64",
+  "evidence": "error code 700"
+ },
+ {
+  "claim": "D column bit 15 traps (bounds-checked) with 700",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.1 D col bit15 (d_rel 0x8040) SS bf16 M128 N64",
+  "evidence": "error code 700"
+ },
+ {
+  "claim": "D column bit 15 is masked (wraps mod 512)",
+  "verdict": "REFUTED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.1 D col bit15 (d_rel 0x8040) SS bf16 M128 N64",
+  "evidence": "error code 700"
+ },
+ {
+  "claim": "D footprint rule: a D that starts at col 480 and ends at col 511 runs, so the 700 of 480..543 / 496..527 is the 'crossing 512' rule, not 'start >= 480'",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.2 D cols 480..511 SS bf16 M128 N32",
+  "evidence": "no trap; dumped cols 0..255 written: {'n_written': 0, 'cols': None, 'lanes': None}"
+ },
+ {
+  "claim": "c_format 0 (f16 in, F16 acc): odd D column (+1) traps 716",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.3 D col+1 c_format0 f16 SS M128 N32",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "c_format 0 (f16 in, F16 acc): D column +2 runs and D lands exactly at col+2",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.3 D col+2 c_format0 f16 SS M128 N32 (f16 tags)",
+   "C3.3 D col+0 c_format0 f16 SS M128 N32 (f16 tags)"
+  ],
+  "evidence": "law 2048/2048, cols below sentinel True, rounded-to-col-0 rival 0, high half 0 True"
+ },
+ {
+  "claim": "sparse bf16: odd D column (+1) traps 716",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.3 D col+1 sparse bf16 SS M128 N32",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "sparse bf16: D column +2 runs and D lands exactly at col+2",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.3 D col+2 sparse bf16 SS M128 N32",
+   "C3.3 D col+0 sparse bf16 SS M128 N32"
+  ],
+  "evidence": "law 4096/4096, cols below sentinel True, unshifted rival 16, neg-control (ref shifted by 2 equal) 16/3840"
+ },
+ {
+  "claim": "block-scaled mxf8: odd D column (+1) traps 716",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.3 D col+1 mxf8 SS M128 N32",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "block-scaled mxf8: D column +2 runs and D lands exactly at col+2",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.3 D col+2 mxf8 SS M128 N32",
+   "C3.3 D col+0 mxf8 SS M128 N32"
+  ],
+  "evidence": "law 4096/4096, cols below sentinel True, unshifted rival 0, neg-control (ref shifted by 2 equal) 0/3840"
+ },
+ {
+  "claim": "c_format 0 control: f16 tags read back at col 0 (law), high half 0",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.3 D col+0 c_format0 f16 SS M128 N32 (f16 tags)",
+  "evidence": "2048/2048"
+ },
+ {
+  "claim": "TS-A tf32 M128: A lane field +32 is ignored (A read from the D lane)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.4 TS tf32 M128 a_lane+32",
+   "C3.4 TS tf32 M128 a_lane+0 (ctrl)"
+  ],
+  "evidence": "ignored-law 1024/1024, honoured rival 0; ctrl 1024/1024"
+ },
+ {
+  "claim": "TS-A e4m3 M128: A lane field +32 is ignored (A read from the D lane)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.4 TS e4m3 M128 a_lane+32 [digit 1]",
+   "C3.4 TS e4m3 M128 a_lane+0 (ctrl) [digit 1]"
+  ],
+  "evidence": "ignored-law 4096/4096, honoured rival 0; ctrl 4096/4096"
+ },
+ {
+  "claim": "TS-A u8 M128: A lane field +32 is ignored (A read from the D lane)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.4 TS u8 M128 a_lane+32 [digit 1]",
+   "C3.4 TS u8 M128 a_lane+0 (ctrl) [digit 1]"
+  ],
+  "evidence": "ignored-law 4096/4096, honoured rival 0; ctrl 4096/4096"
+ },
+ {
+  "claim": "TS-A mxf8 M128: A lane field +32 is ignored (A read from the D lane)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.4 TS mxf8 M128 a_lane+32 [digit 1]",
+   "C3.4 TS mxf8 M128 a_lane+0 (ctrl) [digit 1]"
+  ],
+  "evidence": "ignored-law 4096/4096, honoured rival 0; ctrl 4096/4096"
+ },
+ {
+  "claim": "TS-A tf32 M128: A lane +16 traps 716 (as bf16)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.4 TS tf32 M128 a_lane+16",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "TS-A e4m3 M128: A lane +16 traps 716 (as bf16)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.4 TS e4m3 M128 a_lane+16",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "TS-A mxf8 M128: A lane +16 traps 716 (as bf16)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.4 TS mxf8 M128 a_lane+16",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "TS-A u8: column +2 traps 716 (TS-A column must be a multiple of 4)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.5 TS u8 M128 a_col+2",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "TS-A mxf8: column +2 traps 716 (TS-A column must be a multiple of 4)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.5 TS mxf8 M128 a_col+2",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "sparse TS (bf16 M128): metadata column 290 (+2) is used as given",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.6 TSsp meta 290 img X (test col+2)",
+   "C3.6 TSsp meta 288 img Y (ref Y = col 290 content)",
+   "C3.6 TSsp meta 288 img X (ref X)"
+  ],
+  "evidence": "law 4096/4096, rivals {'C3.6 TSsp meta 288 img X (ref X)': 18}, law-ref vs rival-ref equal words {'C3.6 TSsp meta 288 img X (ref X)': 18}"
+ },
+ {
+  "claim": "sparse TS (bf16 M128): metadata lane field +32 is ignored",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.6 TSsp meta 288|lane32 img X (test lane+32)",
+   "C3.6 TSsp meta 288 img X (ref X)",
+   "C3.6 TSsp meta 288 img R (ref lane-rolled)"
+  ],
+  "evidence": "law 4096/4096, rivals {'C3.6 TSsp meta 288 img R (ref lane-rolled)': 18}, law-ref vs rival-ref equal words {'C3.6 TSsp meta 288 img R (ref lane-rolled)': 18}"
+ },
+ {
+  "claim": "sparse .ws SS (bf16 M128 N64): metadata column 290 (+2) is used as given",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.6 WSsp meta 290 img X (test col+2)",
+   "C3.6 WSsp meta 288 img Y (ref Y)",
+   "C3.6 WSsp meta 288 img X (ref X)"
+  ],
+  "evidence": "law 8192/8192, rivals {'C3.6 WSsp meta 288 img X (ref X)': 41}, law-ref vs rival-ref equal words {'C3.6 WSsp meta 288 img X (ref X)': 41}"
+ },
+ {
+  "claim": "sparse .ws SS (bf16 M128 N64): metadata lane field +32 is ignored",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.6 WSsp meta 288|lane32 img X (test lane+32)",
+   "C3.6 WSsp meta 288 img X (ref X)",
+   "C3.6 WSsp meta 288 img R (ref lane-rolled)"
+  ],
+  "evidence": "law 8192/8192, rivals {'C3.6 WSsp meta 288 img R (ref lane-rolled)': 34}, law-ref vs rival-ref equal words {'C3.6 WSsp meta 288 img R (ref lane-rolled)': 34}"
+ },
+ {
+  "claim": "block-scaled TS (mxf8 M128): SFA column +2 is used as given",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.6 TSsf test SFA col+2",
+   "C3.6 TSsf ref SFA+2 content",
+   "C3.6 TSsf ref X"
+  ],
+  "evidence": "law 4096/4096, rivals {'C3.6 TSsf ref X': 544}, law-ref vs rival-ref equal words {'C3.6 TSsf ref X': 544}"
+ },
+ {
+  "claim": "block-scaled TS (mxf8 M128): SFA lane field +32 is ignored",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.6 TSsf test SFA lane+32",
+   "C3.6 TSsf ref X",
+   "C3.6 TSsf ref SFA lane-rolled"
+  ],
+  "evidence": "law 4096/4096, rivals {'C3.6 TSsf ref SFA lane-rolled': 768}, law-ref vs rival-ref equal words {'C3.6 TSsf ref SFA lane-rolled': 768}"
+ },
+ {
+  "claim": "block-scaled TS (mxf8 M128): SFB column +2 is used as given",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.6 TSsf test SFB col+2",
+   "C3.6 TSsf ref SFB+2 content",
+   "C3.6 TSsf ref X"
+  ],
+  "evidence": "law 4096/4096, rivals {'C3.6 TSsf ref X': 416}, law-ref vs rival-ref equal words {'C3.6 TSsf ref X': 416}"
+ },
+ {
+  "claim": "block-scaled TS (mxf8 M128): SFB lane field +32 is ignored",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": [
+   "C3.6 TSsf test SFB lane+32",
+   "C3.6 TSsf ref X",
+   "C3.6 TSsf ref SFB lane-rolled"
+  ],
+  "evidence": "law 4096/4096, rivals {'C3.6 TSsf ref SFB lane-rolled': 608}, law-ref vs rival-ref equal words {'C3.6 TSsf ref SFB lane-rolled': 608}"
+ },
+ {
+  "claim": "block-scaled TS (mxf8): odd SFA column (+1) traps 716 (granularity 2 columns, as SS)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.7 TSsf SFA col+1 (mxf8 qs_ts)",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "fp6 (e3m2) TS-A at M=64: one element per byte, low 6 bits, read from the M=64 D lane (32*(m//16)+m%16)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C3.8 TS e3m2 (q_ts) M64",
+  "evidence": "hyps {'byte_low6': 2048, 'packed6': 93, 'chunk16': 156} n=2048, unused lanes sentinel True"
+ },
+ {
+  "claim": "smem desc: LBO 36880 B (> 32768) is used as given (no wrap at 32 KiB / 64 KiB)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.1 A K none LBO=36880 SBO=256",
+  "evidence": "law 2048/2048, rivals {'lbo_mod32768': 1024, 'lbo_mod65536': 2048, 'dense_lbo128': 1024} (identical to the law on CPU, not discriminating: ['lbo_mod65536']), nontag 0 "
+ },
+ {
+  "claim": "smem desc: LBO 65536 B (> 32768) is used as given (no wrap at 32 KiB / 64 KiB)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.1 A K none LBO=65536 SBO=256",
+  "evidence": "law 2048/2048, rivals {'lbo_mod32768': 1024, 'lbo_mod65536': 1024, 'dense_lbo128': 1024} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "smem desc: LBO 81920 B (> 32768) is used as given (no wrap at 32 KiB / 64 KiB)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.1 A K none LBO=81920 SBO=256",
+  "evidence": "law 2048/2048, rivals {'lbo_mod32768': 1024, 'lbo_mod65536': 1024, 'dense_lbo128': 1024} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "smem desc: SBO 12304 B (> 6144) is used as given",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.1 B K none N16 LBO=128 SBO=12304",
+  "evidence": "law 256/256, rivals {'sbo_mod32768': 256, 'sbo_mod16384': 256, 'sbo_capped6144': 128, 'dense_sbo256': 128} (identical to the law on CPU, not discriminating: ['sbo_mod32768', 'sbo_mod16384']), nontag 0 "
+ },
+ {
+  "claim": "smem desc: SBO 32768 B (> 6144) is used as given",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.1 B K none N16 LBO=128 SBO=32768",
+  "evidence": "law 256/256, rivals {'sbo_mod32768': 128, 'sbo_mod16384': 128, 'sbo_capped6144': 128, 'dense_sbo256': 128} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "smem desc: SBO 65536 B (> 6144) is used as given",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.1 B K none N16 LBO=128 SBO=65536",
+  "evidence": "law 256/256, rivals {'sbo_mod32768': 128, 'sbo_mod16384': 128, 'sbo_capped6144': 128, 'dense_sbo256': 128} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "smem desc: start + LBO wraps modulo 2^18 (LBO field max 0x3fff0 reads start-16)",
+  "verdict": "REFUTED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.1 A K none LBO=0x3fff0 start=1024 (wrap)",
+  "evidence": "error code 700"
+ },
+ {
+  "claim": "mode 1 (128B/32B-atom) K-major at M=64 (tf32) follows the mode-1 K-major law on the M=64 D lanes",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.2 M1 A K tf32 M64 (128,1024)",
+  "evidence": "law 512/512, rivals {'sw128_16B': 8} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "mode 1 with sub-byte K-major (e2m1 chunk16 under kind::f8f6f4) follows the mode-1 law with chunk16 packing",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.2 M1 A K e2m1 (q_ss f8f6f4) M128 N32 (128,1024)",
+  "evidence": "law 4096/4096, rivals {'m1_packed32B': 2182, 'sw128_chunk16': 340, 'm1_16Bgranule_chunk16': 1246, 'm1_byte_container': 539}"
+ },
+ {
+  "claim": "mode-1 SBO alignment rule is 'SBO = 16 mod 32 -> 716' (SBO=48 traps)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.3 M1 A K tf32 (128,48)",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "mode-1 SBO alignment rule is 'SBO = 16 mod 32 -> 716' (SBO=80 traps)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.3 M1 A K tf32 (128,80)",
+  "evidence": "error code 716"
+ },
+ {
+  "claim": "mode-1 SBO=64 (32-B aligned, < atom) control runs with the law",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.3 M1 A K tf32 (128,64)",
+  "evidence": "law 1024/1024, rivals {'sbo_floor32': 1024, 'sbo_ceil32': 1024, 'sbo_dense512': 32} (identical to the law on CPU, not discriminating: ['sbo_floor32', 'sbo_ceil32']), nontag 0 "
+ },
+ {
+  "claim": "64B K bf16 (0,512): clean descriptor follows the address law (control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 64B K bf16 (0,512) clean",
+  "evidence": "law 2048/2048, rivals {'no_swizzle': 128} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "64B K bf16 (0,512): reserved bits 14,15,30,31,46,47,48,53..60 set jointly on A have no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 64B K bf16 (0,512) reserved",
+  "evidence": "law 2048/2048, rivals {'no_swizzle': 128} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "64B K bf16 (0,512): lbo_mode (bit 52) = 1 has no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 64B K bf16 (0,512) lbo_mode1",
+  "evidence": "law 2048/2048, rivals {'no_swizzle': 128} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "32B K bf16 (0,256): clean descriptor follows the address law (control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 32B K bf16 (0,256) clean",
+  "evidence": "law 2048/2048, rivals {'no_swizzle': 128} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "32B K bf16 (0,256): reserved bits 14,15,30,31,46,47,48,53..60 set jointly on A have no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 32B K bf16 (0,256) reserved",
+  "evidence": "law 2048/2048, rivals {'no_swizzle': 128} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "32B K bf16 (0,256): lbo_mode (bit 52) = 1 has no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 32B K bf16 (0,256) lbo_mode1",
+  "evidence": "law 2048/2048, rivals {'no_swizzle': 128} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "none MN bf16 (2048,128): clean descriptor follows the address law (control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 none MN bf16 (2048,128) clean",
+  "evidence": "law 2048/2048, rivals {'kmajor': 256} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "none MN bf16 (2048,128): reserved bits 14,15,30,31,46,47,48,53..60 set jointly on A have no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 none MN bf16 (2048,128) reserved",
+  "evidence": "law 2048/2048, rivals {'kmajor': 256} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "none MN bf16 (2048,128): lbo_mode (bit 52) = 1 has no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 none MN bf16 (2048,128) lbo_mode1",
+  "evidence": "law 2048/2048, rivals {'kmajor': 256} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "128B K tf32 (0,1024): clean descriptor follows the address law (control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 128B K tf32 (0,1024) clean",
+  "evidence": "law 1024/1024, rivals {'no_swizzle': 64} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "128B K tf32 (0,1024): reserved bits 14,15,30,31,46,47,48,53..60 set jointly on A have no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 128B K tf32 (0,1024) reserved",
+  "evidence": "law 1024/1024, rivals {'no_swizzle': 64} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "128B K tf32 (0,1024): lbo_mode (bit 52) = 1 has no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 128B K tf32 (0,1024) lbo_mode1",
+  "evidence": "law 1024/1024, rivals {'no_swizzle': 64} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "64B MN bf16 (4096,512): clean descriptor follows the address law (control)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 64B MN bf16 (4096,512) clean",
+  "evidence": "law 2048/2048, rivals {'no_swizzle': 8} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "64B MN bf16 (4096,512): reserved bits 14,15,30,31,46,47,48,53..60 set jointly on A have no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 64B MN bf16 (4096,512) reserved",
+  "evidence": "law 2048/2048, rivals {'no_swizzle': 8} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "64B MN bf16 (4096,512): lbo_mode (bit 52) = 1 has no effect",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.4 64B MN bf16 (4096,512) lbo_mode1",
+  "evidence": "law 2048/2048, rivals {'no_swizzle': 8} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "K-major no-swizzle K-block 1 is read at start + 2*LBO*j (distinct tags per K-block; rival start+LBO*j)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.5 K none (2048,128) Kblk j=1 start=+4096",
+  "evidence": "law 2048/2048, rivals {'start+LBO*j': 0, 'start+32j': 0} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "MN-major no-swizzle K-block 1 is read at start + 2*LBO*j (LBO = 8-k group stride)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.5 MN none (2048,128) Kblk j=1 start=+4096",
+  "evidence": "law 2048/2048, rivals {'start+LBO*j': 0, 'start+SBO*2j': 0} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "MN-major 128B K-block 1 is read at start + 2*SBO*j (SBO = 8-k group stride; XOR after the add)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.5 MN 128B (8192,1024) Kblk j=1 start=+2048",
+  "evidence": "law 2048/2048, rivals {'start+SBO*j': 0, 'start_ignored': 0} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "K-major no-swizzle K-block 2 is read at start + 2*LBO*j (distinct tags per K-block; rival start+LBO*j)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.5 K none (2048,128) Kblk j=2 start=+8192",
+  "evidence": "law 2048/2048, rivals {'start+LBO*j': 0, 'start+32j': 0} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "MN-major no-swizzle K-block 2 is read at start + 2*LBO*j (LBO = 8-k group stride)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.5 MN none (2048,128) Kblk j=2 start=+8192",
+  "evidence": "law 2048/2048, rivals {'start+LBO*j': 0, 'start+SBO*2j': 0} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "MN-major 128B K-block 2 is read at start + 2*SBO*j (SBO = 8-k group stride; XOR after the add)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.5 MN 128B (8192,1024) Kblk j=2 start=+4096",
+  "evidence": "law 2048/2048, rivals {'start+SBO*j': 0, 'start_ignored': 0} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "K-major no-swizzle K-block 3 is read at start + 2*LBO*j (distinct tags per K-block; rival start+LBO*j)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.5 K none (2048,128) Kblk j=3 start=+12288",
+  "evidence": "law 2048/2048, rivals {'start+LBO*j': 0, 'start+32j': 0} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "MN-major no-swizzle K-block 3 is read at start + 2*LBO*j (LBO = 8-k group stride)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.5 MN none (2048,128) Kblk j=3 start=+12288",
+  "evidence": "law 2048/2048, rivals {'start+LBO*j': 0, 'start+SBO*2j': 0} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ },
+ {
+  "claim": "MN-major 128B K-block 3 is read at start + 2*SBO*j (SBO = 8-k group stride; XOR after the add)",
+  "verdict": "CONFIRMED",
+  "file": "x_p10_addr_desc/p10_result.json",
+  "cell": "C4.5 MN 128B (8192,1024) Kblk j=3 start=+6144",
+  "evidence": "law 2048/2048, rivals {'start+SBO*j': 0, 'start_ignored': 0} (identical to the law on CPU, not discriminating: []), nontag 0 "
+ }
+]

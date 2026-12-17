@@ -1,0 +1,25 @@
+# Native rw_synth mmap store and SASS operand R/W classifier/roles engine.
+[workspace]
+
+[package]
+name = "sassrw"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Compact mmap rw_synth store and fast SASS operand R/W classifier and role mapper."
+
+[lib]
+name = "sassrw"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+memmap2 = "0.9"
+rustc-hash = "2.1"
+serde_json = { version = "1.0", features = ["raw_value"] }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

@@ -1,0 +1,21 @@
+# B = 32 sequences, 8 heads of 128 dims, a KV cache of L tokens.
+grid = "(H, B, 1)"            # a CTA per (head, sequence)
+block = [128, 1, 1]
+smem = 0
+atol = 1e-6                   # for Compare vs ref: the reference sums in another order
+rtol = 1e-4
+bench = { benchtime = 0.25 }
+
+[dims]
+B = 32
+H = 8
+D = 128    # fixed by the kernel's #define D
+L = 1024   # KV cache room per sequence
+
+[args]
+q = { fill = "randn", shape = ["B", "H", "D"], seed = 2 }
+k = { fill = "randn", n = "B * L * H * D", seed = 3 }
+v = { fill = "randn", n = "B * L * H * D", seed = 4 }
+seq_lens = { fill = "randint", n = "B", lo = 256, hi = "L", seed = 5 }
+out = { fill = "zero", shape = ["B", "H", "D"] }
+L = "L"

@@ -1,0 +1,3629 @@
+{
+  "sum": {
+    "vars": {
+      "out_max": "d0 + d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SUM_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "unbind": {
+    "vars": {
+      "total": "U * N"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 3
+          },
+          {
+            "scalar": "uint32",
+            "expr": "U"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "UNBIND_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "softmax": {
+    "vars": {
+      "out_max": "d0 + d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SOFTMAX_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "gather": {
+    "vars": {
+      "total": "d0 * d2"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "total"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d2"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "GATHER_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "index_select": {
+    "vars": {
+      "out_max": "d2 * (d0 + d1)"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d2"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "INDEX_SELECT_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "flip": {
+    "vars": {
+      "total": "d0 * d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "total"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "FLIP_ROWS"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "FLIP_COLS"
+          }
+        ]
+      }
+    ]
+  },
+  "cumulative": {
+    "vars": {
+      "out_max": "d0 + d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 1,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CUM_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "sort": {
+    "vars": {
+      "out_max": "d0 + d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 1,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SORT_AXIS"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SORT_DESCENDING"
+          }
+        ]
+      }
+    ]
+  },
+  "conv2d": {
+    "vars": {
+      "effH": "((kH - 1) * CONV_DH) + 1",
+      "effW": "((kW - 1) * CONV_DW) + 1",
+      "outH": "(((H - 1) * strideH - (2 * padH) + effH + CONV_OUTPUT_PADDING) if CONV_TRANSPOSED else (((H + (2 * padH) - effH) // strideH) + 1))",
+      "outW": "(((W - 1) * strideW - (2 * padW) + effW + CONV_OUTPUT_PADDING) if CONV_TRANSPOSED else (((W + (2 * padW) - effW) // strideW) + 1))",
+      "total": "N * Co * outH * outW"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "CONV_HAS_BIAS == 1",
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "Co"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "padH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "padW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "strideH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "strideW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_DH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_DW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_GROUPS"
+          },
+          {
+            "scalar": "int32",
+            "expr": "CONV_TRANSPOSED"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "CONV_HAS_BIAS == 0",
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "Co"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "padH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "padW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "strideH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "strideW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_DH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_DW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_GROUPS"
+          },
+          {
+            "scalar": "int32",
+            "expr": "CONV_TRANSPOSED"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          }
+        ]
+      }
+    ]
+  },
+  "layer_norm": {
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "LN_HAS_WEIGHT == 1 and LN_HAS_BIAS == 1",
+        "grid": "1 if LN_NORMALIZE_ALL else d0",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "1 if LN_NORMALIZE_ALL else d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0 * d1 if LN_NORMALIZE_ALL else d1"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "LN_HAS_WEIGHT == 1 and LN_HAS_BIAS == 0",
+        "grid": "1 if LN_NORMALIZE_ALL else d0",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "1 if LN_NORMALIZE_ALL else d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0 * d1 if LN_NORMALIZE_ALL else d1"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "LN_HAS_WEIGHT == 0 and LN_HAS_BIAS == 1",
+        "grid": "1 if LN_NORMALIZE_ALL else d0",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "1 if LN_NORMALIZE_ALL else d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0 * d1 if LN_NORMALIZE_ALL else d1"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "LN_HAS_WEIGHT == 0 and LN_HAS_BIAS == 0",
+        "grid": "1 if LN_NORMALIZE_ALL else d0",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "1 if LN_NORMALIZE_ALL else d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0 * d1 if LN_NORMALIZE_ALL else d1"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          }
+        ]
+      }
+    ]
+  },
+  "fused_rms_norm": {
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "RMS_HAS_WEIGHT == 1",
+        "grid": "rms_rows",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "scalar": "uint32",
+            "expr": "rms_rows"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "RMS_HAS_WEIGHT == 0",
+        "grid": "rms_rows",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "scalar": "uint32",
+            "expr": "rms_rows"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          }
+        ]
+      }
+    ]
+  },
+  "cat": {
+    "vars": {
+      "total": "((d0 + d1 + (d3 if CAT_INPUT_COUNT == 3 else 0)) * d2) if CAT_AXIS == 0 else (d0 * (d1 + d2 + (d3 if CAT_INPUT_COUNT == 3 else 0)))"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d2"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d3"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CAT_AXIS"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CAT_INPUT_COUNT"
+          }
+        ]
+      }
+    ]
+  },
+  "slice": {
+    "vars": {
+      "out_max": "length * (d0 + d1)"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "start"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "length"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SLICE_STEP"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SLICE_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "select": {
+    "vars": {
+      "out_max": "d0 + d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "idx"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SELECT_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "narrow": {
+    "vars": {
+      "out_max": "length * (d0 + d1)"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "start"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "length"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "NARROW_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "var": {
+    "vars": {
+      "out_max": "d0 + d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "VAR_AXIS"
+          },
+          {
+            "scalar": "float32",
+            "expr": "VAR_CORRECTION"
+          }
+        ]
+      }
+    ]
+  },
+  "arg_reduce": {
+    "vars": {
+      "out_max": "d0 + d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 1,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "ARG_AXIS"
+          },
+          {
+            "scalar": "int32",
+            "expr": "ARG_IS_MIN"
+          }
+        ]
+      }
+    ]
+  },
+  "any": {
+    "vars": {
+      "out_max": "d0 + d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 1,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "ANY_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "topk": {
+    "vars": {
+      "out_max": "d0 * d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 1,
+        "grid": [
+          "d0 + d1"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "k"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "TOPK_AXIS"
+          },
+          {
+            "scalar": "int32",
+            "expr": "TOPK_LARGEST"
+          }
+        ]
+      }
+    ]
+  },
+  "group_norm": {
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "GN_HAS_WEIGHT == 1 and GN_HAS_BIAS == 1",
+        "grid": "N * G",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "HW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "G"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "GN_HAS_WEIGHT == 1 and GN_HAS_BIAS == 0",
+        "grid": "N * G",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "HW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "G"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "GN_HAS_WEIGHT == 0 and GN_HAS_BIAS == 1",
+        "grid": "N * G",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "HW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "G"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "GN_HAS_WEIGHT == 0 and GN_HAS_BIAS == 0",
+        "grid": "N * G",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "HW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "G"
+          },
+          {
+            "scalar": "float32",
+            "expr": "eps"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          }
+        ]
+      }
+    ]
+  },
+  "linear": {
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "LINEAR_HAS_BIAS == 1",
+        "block": [
+          16,
+          16
+        ],
+        "threads": [
+          "d2",
+          "d0"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d2"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "LINEAR_HAS_BIAS == 0",
+        "block": [
+          16,
+          16
+        ],
+        "threads": [
+          "d2",
+          "d0"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d2"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          }
+        ]
+      }
+    ]
+  },
+  "permute": {
+    "vars": {
+      "total": "d0 * d1 * d2"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d2"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "PERM0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "PERM1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "PERM2"
+          }
+        ]
+      }
+    ]
+  },
+  "index_add": {
+    "vars": {
+      "total": "d0 * d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "total"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d2"
+          },
+          {
+            "scalar": "float32",
+            "expr": "alpha"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "INDEX_ADD_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "scatter": {
+    "vars": {
+      "total": "d0 * d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "total"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d2"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SCATTER_AXIS"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SCATTER_SOURCE_MODE"
+          },
+          {
+            "scalar": "float32",
+            "expr": "SCATTER_VALUE"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SCATTER_REDUCE_ENABLED"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SCATTER_REDUCE_MODE"
+          }
+        ]
+      }
+    ]
+  },
+  "stack": {
+    "vars": {
+      "total": "STACK_INPUT_COUNT * n"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "n"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "n"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "STACK_AXIS"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "STACK_INPUT_COUNT"
+          }
+        ]
+      }
+    ]
+  },
+  "split": {
+    "vars": {
+      "out_max": "chunk * (d0 + d1)"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "out_max",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "chunk"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SPLIT_AXIS"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "out_max"
+          }
+        ]
+      }
+    ]
+  },
+  "split_list": {
+    "vars": {
+      "total": "rows * cols"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 2
+          },
+          {
+            "scalar": "uint32",
+            "expr": "rows"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "cols"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "s0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "s1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "s2"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SPLIT_LIST_AXIS"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          }
+        ]
+      }
+    ]
+  },
+  "nll_forward": {
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "NLL_HAS_WEIGHT == 1",
+        "grid": [
+          1
+        ],
+        "block": 1,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": "NLL_REDUCTION"
+          },
+          {
+            "scalar": "int32",
+            "expr": "NLL_IGNORE_INDEX"
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "NLL_HAS_WEIGHT == 0",
+        "grid": [
+          1
+        ],
+        "block": 1,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": "NLL_REDUCTION"
+          },
+          {
+            "scalar": "int32",
+            "expr": "NLL_IGNORE_INDEX"
+          }
+        ]
+      }
+    ]
+  },
+  "max_pool2d": {
+    "vars": {
+      "outH": "H + (2 * pH)",
+      "outW": "W + (2 * pW)",
+      "total": "N * C * outH * outW"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "sH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "sW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "MAX_POOL2D_DH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "MAX_POOL2D_DW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outW"
+          },
+          {
+            "scalar": "int32",
+            "expr": "MAX_POOL2D_CEIL_MODE"
+          }
+        ]
+      }
+    ]
+  },
+  "as_strided": {
+    "vars": {
+      "AS_TOTAL": "AS_SIZE0 * AS_SIZE1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "AS_TOTAL",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "AS_SIZE0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "AS_SIZE1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "AS_STRIDE0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "AS_STRIDE1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "AS_STORAGE_OFFSET"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "AS_TOTAL"
+          }
+        ]
+      }
+    ]
+  },
+  "split_with_sizes": {
+    "vars": {
+      "out_max": "s0 * (rows + cols)"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "out_max",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "rows"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "cols"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "s0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SPLIT_WITH_SIZES_AXIS"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "out_max"
+          }
+        ]
+      }
+    ]
+  },
+  "select_scatter": {
+    "vars": {
+      "total": "rows * cols"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "rows"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "cols"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pos"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SELECT_SCATTER_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "slice_scatter": {
+    "vars": {
+      "total": "rows * cols"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "rows"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "cols"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "start"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "end"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "length"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SLICE_SCATTER_STEP"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SLICE_SCATTER_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "embedding_dense_bwd": {
+    "vars": {
+      "total": "num_weights * cols"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "grad_rows"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "num_weights"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "cols"
+          },
+          {
+            "scalar": "int32",
+            "expr": "EMBED_BWD_PADDING_IDX"
+          },
+          {
+            "scalar": "int32",
+            "expr": "EMBED_BWD_SCALE_FREQ"
+          }
+        ]
+      }
+    ]
+  },
+  "conv2d_bwd": {
+    "vars": {
+      "effH": "((kH - 1) * CONV_BWD_DH) + 1",
+      "effW": "((kW - 1) * CONV_BWD_DW) + 1",
+      "outH": "(((H - 1) * stride - (2 * pad) + effH + CONV_BWD_OUTPUT_PADDING) if CONV_BWD_TRANSPOSED else (((H + (2 * pad) - effH) // stride) + 1))",
+      "outW": "(((W - 1) * stride - (2 * pad) + effW + CONV_BWD_OUTPUT_PADDING) if CONV_BWD_TRANSPOSED else (((W + (2 * pad) - effW) // stride) + 1))",
+      "total_input": "N * Ci * H * W",
+      "total_weight": "Ci * (Co // CONV_BWD_GROUPS) * kH * kW"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "threads": "total_input",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "Ci"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "Co"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pad"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pad"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "stride"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "stride"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_BWD_DH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_BWD_DW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_BWD_GROUPS"
+          },
+          {
+            "scalar": "int32",
+            "expr": "CONV_BWD_TRANSPOSED"
+          },
+          {
+            "scalar": "int32",
+            "expr": "CONV_BWD_MASK_INPUT"
+          }
+        ]
+      },
+      {
+        "kernel": 1,
+        "threads": "total_weight",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "Ci"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "Co"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pad"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pad"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "stride"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "stride"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_BWD_DH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_BWD_DW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "CONV_BWD_GROUPS"
+          },
+          {
+            "scalar": "int32",
+            "expr": "CONV_BWD_TRANSPOSED"
+          },
+          {
+            "scalar": "int32",
+            "expr": "CONV_BWD_MASK_WEIGHT"
+          }
+        ]
+      },
+      {
+        "kernel": 2,
+        "threads": "Co",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 2
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "Co"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outW"
+          },
+          {
+            "scalar": "int32",
+            "expr": "CONV_BWD_MASK_BIAS"
+          }
+        ]
+      }
+    ]
+  },
+  "avg_pool3d": {
+    "vars": {
+      "OD": "((D + (2 * PD) - KD + SD - 1) // SD) + 1",
+      "OH": "((H + (2 * PH) - KH + SH - 1) // SH) + 1",
+      "OW": "((W + (2 * PW) - KW + SW - 1) // SW) + 1",
+      "total": "N * C * OD * OH * OW"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "D"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "KD"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "KH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "KW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SD"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "PD"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "PH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "PW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "OD"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "OH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "OW"
+          },
+          {
+            "scalar": "int32",
+            "expr": "AVG_POOL3D_CEIL_MODE"
+          },
+          {
+            "scalar": "int32",
+            "expr": "AVG_POOL3D_COUNT_INCLUDE_PAD"
+          },
+          {
+            "scalar": "int32",
+            "expr": "AVG_POOL3D_DIVISOR_OVERRIDE"
+          }
+        ]
+      }
+    ]
+  },
+  "max_pool3d": {
+    "vars": {
+      "OD": "D + (2 * PD)",
+      "OH": "H + (2 * PH)",
+      "OW": "W + (2 * PW)",
+      "total": "N * C * OD * OH * OW"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "D"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "KD"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "KH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "KW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SD"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "PD"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "PH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "PW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "MAX_POOL3D_DD"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "MAX_POOL3D_DH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "MAX_POOL3D_DW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "OD"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "OH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "OW"
+          },
+          {
+            "scalar": "int32",
+            "expr": "MAX_POOL3D_CEIL_MODE"
+          }
+        ]
+      }
+    ]
+  },
+  "maxpool_bwd": {
+    "vars": {
+      "effH": "((kH - 1) * MAX_POOL2D_BWD_DH) + 1",
+      "effW": "((kW - 1) * MAX_POOL2D_BWD_DW) + 1",
+      "rawOutH": "((H + (2 * pH) - effH + (MAX_POOL2D_BWD_CEIL_MODE * (sH - 1))) // sH) + 1",
+      "rawOutW": "((W + (2 * pW) - effW + (MAX_POOL2D_BWD_CEIL_MODE * (sW - 1))) // sW) + 1",
+      "outH": "max(1, rawOutH - (1 if ((rawOutH - 1) * sH >= H + pH) else 0))",
+      "outW": "max(1, rawOutW - (1 if ((rawOutW - 1) * sW >= W + pW) else 0))",
+      "total_in": "N * C * H * W",
+      "total_out": "N * C * outH * outW"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total_in",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total_in"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total_out"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outW"
+          }
+        ]
+      }
+    ]
+  },
+  "embedding_bag": {
+    "vars": {
+      "total": "B * D"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "EMB_BAG_HAS_PSW == 0",
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "B"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "D"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "I"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "EMB_BAG_MODE"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": "EMB_BAG_INCLUDE_LAST_OFFSET"
+          },
+          {
+            "scalar": "int32",
+            "expr": "EMB_BAG_PADDING_IDX"
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "EMB_BAG_HAS_PSW == 1",
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "input",
+            "idx": 3
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "B"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "D"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "I"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "EMB_BAG_MODE"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": "EMB_BAG_INCLUDE_LAST_OFFSET"
+          },
+          {
+            "scalar": "int32",
+            "expr": "EMB_BAG_PADDING_IDX"
+          }
+        ]
+      }
+    ]
+  },
+  "col2im": {
+    "vars": {
+      "effH": "((kH - 1) * dH) + 1",
+      "effW": "((kW - 1) * dW) + 1",
+      "outH": "((H + (2 * pH) - effH) // sH) + 1",
+      "outW": "((W + (2 * pW) - effW) // sW) + 1",
+      "colC": "C * kH * kW",
+      "colL": "outH * outW",
+      "total": "N * C * H * W"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "dH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "dW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "sH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "sW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          }
+        ]
+      }
+    ]
+  },
+  "avg_pool2d_bwd": {
+    "vars": {
+      "rawOutH": "((H + (2 * pH) - kH + (AVG_POOL2D_BWD_CEIL_MODE * (sH - 1))) // sH) + 1",
+      "rawOutW": "((W + (2 * pW) - kW + (AVG_POOL2D_BWD_CEIL_MODE * (sW - 1))) // sW) + 1",
+      "outH": "max(1, rawOutH - (1 if (AVG_POOL2D_BWD_CEIL_MODE and ((rawOutH - 1) * sH >= H + pH)) else 0))",
+      "outW": "max(1, rawOutW - (1 if (AVG_POOL2D_BWD_CEIL_MODE and ((rawOutW - 1) * sW >= W + pW)) else 0))",
+      "total": "N * C * H * W",
+      "grad_total": "N * C * outH * outW"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "H"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "W"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "kW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "sH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "sW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "pW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outH"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "outW"
+          },
+          {
+            "scalar": "int32",
+            "expr": "AVG_POOL2D_BWD_COUNT_INCLUDE_PAD"
+          },
+          {
+            "scalar": "int32",
+            "expr": "AVG_POOL2D_BWD_DIVISOR_OVERRIDE"
+          }
+        ]
+      }
+    ]
+  },
+  "slice_bwd": {
+    "vars": {
+      "total_in": "d0 * d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "total_in"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "start"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "length"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SLICE_BWD_STEP"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SLICE_BWD_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "select_bwd": {
+    "vars": {
+      "total": "d0 * d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "total"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "idx"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "SELECT_BWD_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "nll_backward": {
+    "vars": {
+      "total": "N * C"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "NLL_BWD_HAS_WEIGHT == 1",
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": "NLL_BWD_REDUCTION"
+          },
+          {
+            "scalar": "int32",
+            "expr": "NLL_IGNORE_INDEX"
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "NLL_BWD_HAS_WEIGHT == 0",
+        "block": 256,
+        "threads": "total",
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": "NLL_BWD_REDUCTION"
+          },
+          {
+            "scalar": "int32",
+            "expr": "NLL_IGNORE_INDEX"
+          }
+        ]
+      }
+    ]
+  },
+  "log_softmax_bwd": {
+    "vars": {
+      "out_max": "d0 + d1"
+    },
+    "steps": [
+      {
+        "kernel": 0,
+        "block": 256,
+        "grid": [
+          "out_max"
+        ],
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "LOG_SOFTMAX_AXIS"
+          }
+        ]
+      }
+    ]
+  },
+  "layer_norm_bwd": {
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "LN_BWD_HAS_WEIGHT == 1",
+        "threads": "total",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "input",
+            "idx": 3
+          },
+          {
+            "ptr": "input",
+            "idx": 4
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 2
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": "LN_BWD_MASK_INPUT"
+          },
+          {
+            "scalar": "int32",
+            "expr": "LN_BWD_MASK_WEIGHT"
+          },
+          {
+            "scalar": "int32",
+            "expr": "LN_BWD_MASK_BIAS"
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "LN_BWD_HAS_WEIGHT == 0",
+        "threads": "total",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "input",
+            "idx": 3
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 2
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d0"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "d1"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": "LN_BWD_MASK_INPUT"
+          },
+          {
+            "scalar": "int32",
+            "expr": "LN_BWD_MASK_WEIGHT"
+          },
+          {
+            "scalar": "int32",
+            "expr": "LN_BWD_MASK_BIAS"
+          }
+        ]
+      }
+    ]
+  },
+  "fused_rms_norm_bwd": {
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "RMS_BWD_HAS_WEIGHT == 1",
+        "threads": "total",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "input",
+            "idx": 3
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "scalar": "uint32",
+            "expr": "rms_rows"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": "RMS_BWD_MASK_INPUT"
+          },
+          {
+            "scalar": "int32",
+            "expr": "RMS_BWD_MASK_WEIGHT"
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "RMS_BWD_HAS_WEIGHT == 0",
+        "threads": "total",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "scalar": "uint32",
+            "expr": "rms_rows"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": "RMS_BWD_MASK_INPUT"
+          },
+          {
+            "scalar": "int32",
+            "expr": "RMS_BWD_MASK_WEIGHT"
+          }
+        ]
+      }
+    ]
+  },
+  "group_norm_bwd": {
+    "steps": [
+      {
+        "kernel": 0,
+        "when": "GN_BWD_HAS_WEIGHT == 1",
+        "threads": "total",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "input",
+            "idx": 3
+          },
+          {
+            "ptr": "input",
+            "idx": 4
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "HW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "G"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          },
+          {
+            "scalar": "int32",
+            "expr": 1
+          },
+          {
+            "scalar": "int32",
+            "expr": "GN_BWD_MASK_INPUT"
+          }
+        ]
+      },
+      {
+        "kernel": 0,
+        "when": "GN_BWD_HAS_WEIGHT == 0",
+        "threads": "total",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "input",
+            "idx": 3
+          },
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "HW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "G"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "total"
+          },
+          {
+            "scalar": "int32",
+            "expr": 0
+          },
+          {
+            "scalar": "int32",
+            "expr": "GN_BWD_MASK_INPUT"
+          }
+        ]
+      },
+      {
+        "kernel": 1,
+        "grid": "C",
+        "block": 256,
+        "params": [
+          {
+            "ptr": "input",
+            "idx": 0
+          },
+          {
+            "ptr": "input",
+            "idx": 1
+          },
+          {
+            "ptr": "input",
+            "idx": 2
+          },
+          {
+            "ptr": "input",
+            "idx": 3
+          },
+          {
+            "ptr": "output",
+            "idx": 1
+          },
+          {
+            "ptr": "output",
+            "idx": 2
+          },
+          {
+            "scalar": "uint32",
+            "expr": "N"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "C"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "HW"
+          },
+          {
+            "scalar": "uint32",
+            "expr": "G"
+          },
+          {
+            "scalar": "int32",
+            "expr": "GN_BWD_MASK_WEIGHT"
+          },
+          {
+            "scalar": "int32",
+            "expr": "GN_BWD_MASK_BIAS"
+          }
+        ]
+      }
+    ]
+  }
+}

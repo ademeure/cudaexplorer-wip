@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISA Viewer · unofficial NVIDIA SASS reference</title>
+<!-- Keep the title starting with "<title>ISA Viewer": older self-host installs find the viewer by those bytes. -->
+<script src="mount.js"></script>
+<script>
+// The arch manifest starts with the page: app.js is a module, run only after
+// every script below has loaded, and the header waits on /api/archs. Above
+// the stylesheets, which would hold an inline script until they load. app.js
+// adopts this promise (earlyArchs); null is a failed fetch.
+window.__viewerArchs = fetch('api/archs', typeof AbortSignal.timeout === 'function'
+    ? { signal: AbortSignal.timeout(20000) } : {})
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .catch(function () { return null; });
+</script>
+<script>
+// A link to one instruction (#arch:sm_X/OP, beside it at most v: and view:browse) opens the atlas, and
+// its document does not need the schema, so its first /api/atlas request starts here and not after the
+// schema has loaded. The URL and headers are atlas.js fetchDoc's, which adopts the response once, only
+// for this exact URL; null (a failed or refused request) makes it ask again. Nothing here may throw.
+try {
+  (function () {
+    try { if (localStorage.getItem('detailMode') === 'lab') return; } catch (e) {}  // the lab opens instead
+    var parts = decodeURIComponent(location.hash.slice(1)).split('/'), arch = null, op = null;
+    for (var i = 0; i < parts.length; i++) {
+      var m = /^arch:(sm_[0-9]+[a-z]?)$/.exec(parts[i]);
+      if (m && !arch) arch = m[1];
+      else if (/^[A-Z][A-Z0-9_]{0,31}$/.test(parts[i]) && !op) op = parts[i];  // the server's _OP_RE (atlas.py)
+      else if (parts[i].slice(0, 2) !== 'v:' && parts[i] !== 'view:browse') return;
+    }
+    if (!arch || !op) return;
+    var url = '/api/atlas?arch=' + encodeURIComponent(arch) + '&op=' + encodeURIComponent(op) + '&lab=1';
+    window.__viewerAtlas = { url: url, response: window.__viewerArchs.then(function (manifest) {
+      if (!manifest?.archs?.some(function (a) { return a.arch === arch; })) return null;
+      return fetch(url, { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r : null; }, function () { return null; });
+    }).catch(function () { return null; }) };
+  })();
+} catch (e) { window.__viewerAtlas = null; }
+</script>
+<script>
+// The schema starts with the page as well, after the two requests above. It is the one payload browsing
+// waits for, and app.js would ask for it only once its modules have loaded: 0.7 s into a first visit over
+// 20 Mbit/s and 40 ms, as measured. app.js adopts this promise and unpacks the answer (nav.js
+// fetchBootSchema); null is a failed fetch, and the page then asks anew. The address is the one the page
+// asks, with core.js DATA_VER, so the browser keeps one cache entry.
+window.__viewerSchema = (function () {
+  function primary() {
+    return fetch('schema.json?pack=1&v=unified_multiarch_v1', typeof AbortSignal.timeout === 'function'
+        ? { signal: AbortSignal.timeout(45000) } : {})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+  var hash;
+  try { hash = decodeURIComponent(location.hash.slice(1)); } catch (e) { return null; }
+  if (hash.split('/').includes('view:search')) return null;
+  var match = /(?:^|\/)arch:(sm_[0-9]+[a-z]?)(?:\/|$)/.exec(hash);
+  if (!match) return primary();
+  return window.__viewerArchs.then(function (manifest) {
+    return manifest?.current === match[1] ? primary() : null;
+  });
+})();
+</script>
+<link rel="stylesheet" href="style.css?v=quality_v1">
+<link rel="stylesheet" href="app/corpus.css">
+<link rel="stylesheet" href="app/decode_viz.css">
+<link rel="stylesheet" href="app/modifiers.css">
+<link rel="stylesheet" href="app/isa_search.css">
+<link rel="stylesheet" href="app/cutile.css">
+<link rel="stylesheet" href="app/xray.css">
+<link rel="stylesheet" href="app/last.css">
+<link rel="stylesheet" href="atlas.css?v=atlas_v1">
+<link rel="stylesheet" href="ptxmap.css?v=ptxmap_v2">
+<link rel="stylesheet" href="timing_law.css?v=timing_law_v1">
+</head>
+<body>
+<!-- FULL-SCREEN SASS VISUALIZER — a kernel promoted out of Corpus search into the
+     whole viewport. Reuses the exact same visualizer body (blocks / deps / control
+     word / liveness / virtualized rows). Esc or ✕ exits. -->
+<div id="vizFullscreen" class="viz-fs" hidden>
+  <div class="viz-fs-header" id="vizFsHeader">
+    <span class="viz-fs-title" id="vizFsTitle"></span>
+    <span class="viz-fs-meta" id="vizFsMeta"></span>
+    <span class="viz-fs-spacer"></span>
+    <span class="viz-fs-find" id="vizFsFind">
+      <input type="search" id="vizFsFindInput" class="viz-fs-find-input"
+             placeholder="find in this kernel…"
+             title="Enter / Shift+Enter: next / previous match"
+             autocomplete="off" spellcheck="false">
+      <span class="viz-fs-find-count" id="vizFsFindCount"></span>
+    </span>
+    <span class="viz-fs-hint">Esc to exit</span>
+    <button class="viz-fs-exit" id="vizFsExit" aria-label="Exit full screen">✕</button>
+  </div>
+  <div class="viz-fs-body" id="vizFsBody"></div>
+</div>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 64 64" class="logo" aria-hidden="true">
+      <rect x="4"  y="4"  width="8" height="8" rx="1"/>
+      <rect x="16" y="4"  width="8" height="8" rx="1"/>
+      <rect x="28" y="4"  width="8" height="8" rx="1" class="hl"/>
+      <rect x="40" y="4"  width="8" height="8" rx="1"/>
+      <rect x="52" y="4"  width="8" height="8" rx="1" class="hl"/>
+      <rect x="4"  y="16" width="8" height="8" rx="1"/>
+      <rect x="16" y="16" width="8" height="8" rx="1" class="hl"/>
+      <rect x="28" y="16" width="8" height="8" rx="1"/>
+      <rect x="40" y="16" width="8" height="8" rx="1"/>
+      <rect x="52" y="16" width="8" height="8" rx="1" class="hl"/>
+      <rect x="4"  y="28" width="8" height="8" rx="1" class="hl"/>
+      <rect x="16" y="28" width="8" height="8" rx="1"/>
+      <rect x="28" y="28" width="8" height="8" rx="1"/>
+      <rect x="40" y="28" width="8" height="8" rx="1" class="hl"/>
+      <rect x="52" y="28" width="8" height="8" rx="1"/>
+      <rect x="4"  y="40" width="8" height="8" rx="1"/>
+      <rect x="16" y="40" width="8" height="8" rx="1" class="hl"/>
+      <rect x="28" y="40" width="8" height="8" rx="1" class="hl"/>
+      <rect x="40" y="40" width="8" height="8" rx="1"/>
+      <rect x="52" y="40" width="8" height="8" rx="1"/>
+      <rect x="4"  y="52" width="8" height="8" rx="1" class="hl"/>
+      <rect x="16" y="52" width="8" height="8" rx="1"/>
+      <rect x="28" y="52" width="8" height="8" rx="1"/>
+      <rect x="40" y="52" width="8" height="8" rx="1" class="hl"/>
+      <rect x="52" y="52" width="8" height="8" rx="1"/>
+    </svg>
+    <div>
+      <h1>ISA <span class="accent">Viewer</span> <span class="h1-note">(unofficial)</span></h1>
+      <span class="sub">
+        <label class="arch-picker" for="archSelect">
+          <span class="sr-only">Architecture</span>
+          <select id="archSelect" class="arch-select">
+            <option value="sm_120a">SM 120a</option>
+          </select>
+        </label>
+        <span id="archProofBadge" class="arch-proof-badge is-loading">loading…</span>
+        <span aria-hidden="true">·</span> NVIDIA SASS
+      </span>
+    </div>
+  </div>
+  <div class="header-stats" id="headerStats"></div>
+  <!-- Tooltips on/off (tipswitch.js): every tip and card on every viewer page -->
+  <div class="header-tips" data-tipswitch></div>
+  <div class="header-actions">
+    <button id="btnToggleSidebar" class="btn-sidebar" aria-label="Toggle sidebar">☰ <span class="btn-sidebar-label">Sidebar</span></button>
+  </div>
+  <!-- Tabs are real anchors: the raw href is an arch-qualified deep link
+       (updateArchTabs refreshes it) so middle-click opens a correct new tab, and
+       bindTabs keeps a plain left-click a same-tab SPA switch. The Encoding Lab
+       tab is a button: the lab has no address of its own. -->
+  <nav class="tabs" id="viewTabs" aria-label="ISA Viewer">
+    <a class="tab active" data-view="browse" href="#view:browse">Instruction Atlas</a>
+    <a class="tab" data-view="ptx" href="#view:ptx">PTX ↔ SASS</a>
+    <a class="tab" data-view="search" href="#view:search">Corpus Search</a>
+    <a class="tab" data-view="isa" href="#view:isa">ISA Search</a>
+    <button type="button" class="tab" data-view="lab" title="One instruction's encoding, bit by bit">Encoding Lab</button>
+    <a class="tab" data-view="archdiff" href="#view:archdiff">Compare ISA Versions</a>
+    <details class="nav-more" id="navMore">
+      <summary id="navMoreLabel">More</summary>
+      <div class="nav-more-menu">
+        <a class="tab" data-view="disasm" href="#view:disasm">Decode<span>Read the SASS of instruction bytes</span></a>
+        <a class="tab" data-view="xray" href="#view:xray">Explain encoding<span>Inspect bits and decoder routing</span></a>
+        <a class="tab" data-view="cutile" href="#view:cutile">cuTile <span class="tab-badge">preview</span><span>Python → TileIR → SASS</span></a>
+        <a class="tab" data-view="timing" href="#view:timing">Timing law<span>Instruction timing and pipeline values</span></a>
+        <a class="tab" data-view="coverage" href="#view:coverage">About<span>Browse examples and shortcuts</span></a>
+      </div>
+    </details>
+  </nav>
+  <!-- SASS Static Check (app/asmpanel.js) at the header's far right, on the tabs' row -->
+  <div class="header-check">
+    <button id="btnSassLines" class="btn-sidebar" aria-pressed="false" title="Type SASS, one instruction a line. The viewer's own assembler checks that each line encodes for this arch and gives its 128-bit word, and the line under the cursor opens in the Instruction Atlas. Nothing runs: no GPU, no nvdisasm, no ptxas. It does not check registers, scheduling or what the code computes, and a form no evidence vouches for comes back unchecked.">SASS Static Check</button>
+  </div>
+</header>
+
+<div id="archBanner" class="arch-banner" role="status" aria-live="polite"></div>
+
+<main>
+<section id="view-browse" class="view active">
+  <aside class="sidebar">
+    <div class="searchbar">
+      <input type="text" id="opSearch" aria-label="Filter instructions" placeholder="Find an instruction or modifier…" autocomplete="off">
+      <details class="opcode-filters" id="opcodeFilters">
+        <summary id="opcodeFilterSummary">Filters</summary>
+        <div class="filter-chips" id="categoryChips"></div>
+      </details>
+    </div>
+    <!-- Group by (app/arch.js listGroups, app/groups.js): NVIDIA's categories, each opcode's pipe from
+         GET /api/pipe_classes, or A–Z. The atlas's map offers the first two (atlas/views.js renderMap). -->
+    <div class="group-by" id="groupBy" role="group" aria-label="Group the list by">
+      <span class="group-by-label">Group by</span>
+      <button type="button" data-group="nvidia" aria-pressed="false" title="NVIDIA's categories from its Blackwell and Rubin instruction table, else our best fit">NVIDIA category</button>
+      <button type="button" data-group="pipe" aria-pressed="false" title="The hardware pipe each instruction issues to on this arch, from the repo's timing law">HW pipeline</button>
+      <button type="button" data-group="alpha" aria-pressed="false" title="Every instruction A to Z, with no groups">Alphabetical</button>
+    </div>
+    <div class="opcode-list" id="opcodeList"></div>
+  </aside>
+
+  <article class="detail" id="detailPanel">
+    <div class="atlas-host" id="atlasHost"></div>
+    <div class="detail-inner" id="detailInner">
+      <div class="empty-state" id="emptyStateMsg">
+        <h2>Explore NVIDIA instructions</h2>
+        <p id="emptyStateSub">Loading…</p>
+      </div>
+    </div>
+  </article>
+
+  <!-- The SASS Checker (app/asmpanel.js): lines checked by the viewer's own assembler; the cursor's line opens in the atlas -->
+  <aside class="sl-dock" id="sassLines" aria-label="SASS Static Check" hidden>
+    <div class="sl-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the SASS Static Check" title="Drag or press the arrow keys to resize. A double click or Home gives back the default size."></div>
+    <div class="sl-head">
+      <span class="sl-title">SASS Static Check</span>
+      <span class="sl-sub" title="Type SASS, one instruction a line. The viewer's own assembler checks that each line encodes for this arch and gives its 128-bit word, and the line under the cursor opens in the Instruction Atlas. Nothing runs: no GPU, no nvdisasm, no ptxas. It does not check registers, scheduling or what the code computes, and a form no evidence vouches for comes back unchecked.">Checks each line encodes, runs nothing</span>
+      <span class="sl-spacer"></span>
+      <span class="sl-dockpick" role="group" aria-label="Dock">
+        <button type="button" data-dock="right" aria-pressed="true">Right</button><button type="button" data-dock="bottom" aria-pressed="false">Bottom</button>
+      </span>
+      <button type="button" class="sl-close" aria-label="Close the SASS Static Check">✕</button>
+    </div>
+    <div class="sl-edit">
+      <div class="sl-gutter" aria-hidden="true"></div>
+      <textarea class="sl-text" aria-label="The lines to check, one instruction a line" wrap="off" spellcheck="false" autocomplete="off"
+        placeholder="One instruction a line, for example&#10;IADD3 R1, R2, R3, RZ ;&#10;EXIT ;"></textarea>
+    </div>
+    <div class="sl-msg" aria-live="polite"></div>
+    <div class="sl-foot">
+      <span class="sl-status" role="status"></span>
+      <button type="button" id="slExample" hidden>Try FFMA</button>
+      <button type="button" data-out="decode" title="Decode these assembled words on the selected architecture" hidden>Decode</button>
+      <span class="sl-out">
+        <button type="button" data-out="hex" title="Copy one 32-digit word a line">Copy hex</button>
+        <button type="button" data-out="bin" title="The words as the GPU holds them, 16 bytes each, low byte first; the control words are the assembler's defaults">.bin</button>
+        <button type="button" data-out="cubin" title="A minimal cubin that nvdisasm reads: one .text section, no kernel metadata, so no GPU loads it">cubin</button>
+      </span>
+    </div>
+  </aside>
+</section>
+
+<section id="view-bits" class="view">
+  <div class="bitmap-container" id="bitmapContainer">
+    <div class="empty-state">
+      <h2>Bit map</h2>
+      <p>Select an opcode in the Instruction Atlas first.</p>
+    </div>
+  </div>
+</section>
+
+<section id="view-disasm" class="view">
+  <div class="disasm-stack">
+    <div class="pg-col pg-col-wide">
+      <h2>Decode bytes</h2>
+      <p class="page-lead">Paste hex or disassembly comments to read their SASS.</p>
+      <!-- Encoding is the SASS Checker's: it assembles each line it is given (asmpanel.js). -->
+      <p class="dis-encode">To encode SASS, type it into the
+        <button type="button" id="disToChecker" class="btn-secondary">SASS Static Check</button></p>
+      <details class="view-help"><summary>Accepted hex formats</summary>
+      <p class="hint">Accepts 32-digit hex instructions, pairs of <code>0x</code> words from
+      Nsight or nvdisasm, and byte rows. When <code>0x</code> words are present,
+      surrounding text is ignored. Explicit formats keep their byte order;
+      ambiguous byte rows try the supported orders and report the one used.</p>
+      </details>
+      <textarea aria-label="Hex instructions to decode" id="disInput" rows="4" placeholder="Paste any of:
+  000000000000792d00003f0000000000
+  0x00003f0000000000  0x000000000000792d
+  /*0000*/  FFMA R2, R3, R4, R5 ;   /* 0x0000000504057224 */
+                                    /* 0x000fe200078e0004 */
+  00 00 79 2d 00 00 00 00 00 00 00 00 00 3f 00 00"></textarea>
+      <div class="pg-col-actions">
+        <button id="disBtn">Decode</button>
+        <button id="disClearBtn" class="btn-secondary">Clear</button>
+        <button id="disShareBtn" class="btn-secondary">Copy share link</button>
+        <span class="hint-inline">32 hex digits per instruction</span>
+      </div>
+      <div id="disResult" class="result-box"></div>
+    </div>
+  </div>
+</section>
+
+<section id="view-search" class="view">
+  <div class="search-page">
+    <div class="search-intro">
+      <h2>Search compiled examples</h2>
+      <p class="page-lead">Find a SASS instruction in CUDA kernels and PTX examples. Open a result to compare the code with its machine instructions.</p>
+      <details class="view-help"><summary>Search syntax and evidence</summary>
+      <p class="hint">Search each SASS instruction for <b id="searchArchLabel">the selected architecture</b>
+      (<span id="searchCorpusStat">loading index…</span>). Click a kernel to see its
+      <b>SASS</b> and <b>PTX</b>. Use the CUDA filter to find results with source.
+      Under <b>Filters &amp; display</b>, type <code>demos</code>, <code>ptx</code> or
+      <code>registry</code> into <b>Source directory pattern</b> to search one collection.
+      Counts cover all result pages. For adjacent pairs, the breakdown counts the first instruction.
+      The Atlas shows historical frequencies from a separate sample.
+      Register numbers work too (e.g. <code>R0,</code> or
+      <code>DFMA R\d+, R\d+</code>). Anywhere a SASS line appears in this viewer
+      it carries a <code>⌕</code> button that searches for that instruction
+      here, with each register normalized to <code>\w+</code> so it matches
+      the op regardless of which specific registers it uses.</p>
+      <p class="hint">The strip above the results groups instructions by
+      mnemonic, head and source. Hover over a group to highlight matching
+      lines. Click to search for that group. A head includes the mnemonic
+      and its modifiers. For example, select <code>HMMA.16816.F32</code> to search for
+      <code>(^| )HMMA\.16816\.F32( |$)</code>. Use <code>◆</code> or <kbd>a</kbd>
+      to open the head in the Instruction Atlas. With live decoding available,
+      <code>↗</code> or <kbd>i</kbd> opens its 128 bits in the Encoding Lab.
+      Press <kbd>/</kbd> to focus the pattern, <kbd>j</kbd> or <kbd>k</kbd> to
+      move between kernels, <kbd>Enter</kbd> to open one and <kbd>f</kbd> for full screen.</p>
+      </details>
+      <div class="search-bar">
+        <label class="search-opt search-scope-opt"
+               title="Selected SM is faster and does not mix near-identical architectures. Use All SMs only for a cross-architecture search.">
+          scope:
+          <select id="corpusArchScope">
+            <option value="selected" selected>Selected SM</option>
+            <option value="all">All SMs</option>
+          </select>
+        </label>
+        <input type="text" id="corpusSearch" spellcheck="false" autocomplete="off"
+               aria-label="SASS search pattern" placeholder="Instruction or regex, e.g. DFMA or LDG\.E">
+        <label class="search-opt">
+          <input type="checkbox" id="corpusNocase" checked> ignore case
+        </label>
+        <button id="corpusSearchBtn">Search</button>
+        <!-- Shown while a search is on screen: back to the start, the pattern empty and focused (results.js). -->
+        <button type="button" id="corpusNewSearch" class="btn-secondary" hidden
+                title="Clear the pattern and the name filters and go back to the start, ready to type (key: / focuses the pattern)">New search</button>
+      </div>
+      <details class="search-refine" id="corpusFilters">
+        <summary id="corpusFilterSummary">Filters &amp; display</summary>
+        <div class="search-refine-body">
+      <!-- Proximity (double) search: A IMMEDIATELY followed by B. Leave B empty
+           for a plain single-criterion search. -->
+      <div class="search-bar search-bar-prox">
+        <!-- A shared studio (/api/archs "shared": true) keeps the Followed-by search off: app/arch.js hides
+             each data-followed-by control and fills this with the server's own sentence
+             (/api/archs "shared_sentences", server/disasm.py FOLLOWED_BY_OFF). -->
+        <span class="search-prox-off" id="corpusProxOff" hidden></span>
+        <span class="search-prox-lbl" data-followed-by title="B must match the instruction right after a match of the main pattern (A). Leave B empty for a single search.">Followed by:</span>
+        <input type="text" id="corpusSearchB" data-followed-by spellcheck="false" autocomplete="off"
+               class="search-input-b"
+               placeholder="Next instruction pattern (optional)">
+        <!-- Dependency filter: keep only A→B pairs where B reads a register A writes
+             (a RAW hazard that forces a stall), or only independent pairs, so the
+             cost of a true dependency is obvious. Needs a B criterion. -->
+        <label class="search-opt search-dep-opt" data-followed-by title="Dependent: B reads a register A writes (a read-after-write hazard, which forces a stall). Needs a B pattern.">
+          Dependency:
+          <select id="corpusDepFilter">
+            <option value="either" selected>either</option>
+            <option value="with">dependent only</option>
+            <option value="without">independent only</option>
+          </select>
+        </label>
+        <!-- Stall-cycle bounds: keep only pairs whose encoded stall field
+             (control word, 4 bits, 0-15 cycles) falls inside [min, max] for A
+             and for B. 'any' = no bound. app.js fills the 0-15 options. Needs
+             a B criterion; the server reads each candidate pair's control
+             word from the cubin. -->
+        <span class="search-opt search-stall-opt" data-followed-by
+              title="Stall cycles A encodes (the control word's 4-bit stall field, 0–15), minimum to maximum. Needs a B pattern. The server reads each candidate pair's control word from the cubin, so a wide regex may hit the scan cap.">
+          A stall:
+          <select id="corpusStallAMin" aria-label="A stall cycles, minimum"><option value="any" selected>any</option></select>
+          <span class="search-stall-dash">–</span>
+          <select id="corpusStallAMax" aria-label="A stall cycles, maximum"><option value="any" selected>any</option></select>
+        </span>
+        <span class="search-opt search-stall-opt" data-followed-by
+              title="Stall cycles B encodes (the control word's 4-bit stall field, 0–15), minimum to maximum. Needs a B pattern.">
+          B stall:
+          <select id="corpusStallBMin" aria-label="B stall cycles, minimum"><option value="any" selected>any</option></select>
+          <span class="search-stall-dash">–</span>
+          <select id="corpusStallBMax" aria-label="B stall cycles, maximum"><option value="any" selected>any</option></select>
+        </span>
+        <label class="search-opt search-ptx-opt" title="Whether the cubin carried PTX (--generate-line-info)">
+          PTX:
+          <select id="corpusPtxFilter">
+            <option value="either" selected>either</option>
+            <option value="with">with PTX only</option>
+            <option value="without">without PTX only</option>
+          </select>
+        </label>
+        <!-- Source filter: kernels with a CUDA-source twin (the line-info corpus
+             joined in by serve.py). Hidden by app.js when no source index is
+             present. -->
+        <label class="search-opt search-src-opt" id="corpusSrcOpt" hidden
+               title="CUDA demos and registry entries include source. PTX examples start directly in PTX. A kernel with source opens CUDA↔PTX↔SASS panes.">
+          CUDA:
+          <select id="corpusSrcFilter">
+            <option value="either" selected>either</option>
+            <option value="with">with source only</option>
+            <option value="without">without source only</option>
+          </select>
+        </label>
+        <label class="search-opt search-ctrl-opt"
+               title="Each line's scheduling control word (stall cycles, yield, read/write barriers, waits) in a left gutter. Off also skips the server's recovery work.">
+          <input type="checkbox" id="corpusCtrlShow" checked> control words
+        </label>
+        <label class="search-opt search-ctx-opt"
+               title="One dimmed instruction on each side of every match; ⋯ marks skipped instructions. Ignored with a B pattern.">
+          <input type="checkbox" id="corpusExCtx"> nearby instructions
+        </label>
+      </div>
+      <!-- Kernel/file name filters: regexes over the cubin FILENAME (after the last
+           /) and the SOURCE directory (before it), autocompleted from
+           /api/corpus_names. Selected SM only. A name filter with an EMPTY SASS
+           regex lists the matching kernels directly. -->
+      <div class="search-bar search-bar-names" id="corpusNamesBar">
+        <label class="search-opt search-name-opt"
+               title="Regex over the cubin path before the last /, without the arch segment. A chosen source narrows the file suggestions.">
+          source:
+          <span class="name-ac">
+            <input type="text" id="corpusDirFilter" spellcheck="false" autocomplete="off"
+                   placeholder="Source directory pattern">
+            <div class="name-ac-list" id="corpusDirFilterList" hidden></div>
+          </span>
+        </label>
+        <label class="search-opt search-name-opt"
+               title="Regex over the path after the last /. With an empty SASS pattern it lists the matching kernels.">
+          file:
+          <span class="name-ac">
+            <input type="text" id="corpusFileFilter" spellcheck="false" autocomplete="off"
+                   placeholder="Cubin filename pattern">
+            <div class="name-ac-list" id="corpusFileFilterList" hidden></div>
+          </span>
+        </label>
+        <span class="search-names-hint" id="corpusNamesHint"
+              title="The server resolves name filters against one architecture's member index.">Selected SM only</span>
+      </div>
+        <button type="button" id="corpusClearFilters" class="btn-secondary">Reset filters</button>
+        </div>
+      </details>
+      <div class="search-examples">
+        try:
+        <button class="search-eg" data-q="FFMA">FFMA</button>
+        <button class="search-eg" data-q="LDG">LDG</button>
+        <button class="search-eg" data-q="HMMA">HMMA</button>
+        <button class="search-eg" data-q="SHFL">SHFL</button>
+      </div>
+      <div class="search-status" id="searchStatus"></div>
+      <div class="search-arch-chips" id="searchArchChips"></div>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+    <div class="search-pager" id="searchPager"></div>
+  </div>
+</section>
+
+<section id="view-ptx" class="view">
+  <!-- PTX ↔ SASS: ptxmap.js draws it over the arch's correlation artifact -->
+  <div class="pm-host" id="ptxMapHost"></div>
+</section>
+
+<section id="view-cutile" class="view">
+  <div class="cutile-page">
+    <div class="cutile-intro">
+      <div class="cutile-title-row">
+        <div>
+          <h2>cuTile lowering explorer</h2>
+          <details class="view-help"><summary>Follow source attribution</summary>
+          <p class="hint">Trace real <b>Python → TileIR → SASS</b> line information across
+          architectures, or inspect the statistical TileIR↔SASS cross-reference.
+          Select or hover a source line to highlight its complete lowering in all three panes;
+          click an op pair for concrete, provenance-linked examples.</p>
+          </details>
+        </div>
+        <div id="cutileDatasetStats" class="cutile-dataset-stats" aria-live="polite"></div>
+      </div>
+      <div class="cutile-modes">
+        <button class="cutile-mode-btn active" data-mode="source" aria-pressed="true">Source map</button>
+        <button class="cutile-mode-btn" data-mode="ops" aria-pressed="false">Op cross-reference</button>
+      </div>
+    </div>
+
+    <div id="cutileKernelView" class="cutile-mode-view">
+      <div class="cutile-controls">
+        <div class="cutile-kernel-toolbar">
+          <label class="cutile-search-wrap">
+            <span class="cutile-ctrl-label">Kernel</span>
+            <input id="cutileKernelSearch" type="search" placeholder="Filter kernel or source file…" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="cutile-kernel-nav" aria-label="Kernel navigation">
+            <button id="cutilePrevKernel" class="cutile-nav-btn" aria-label="Previous visible kernel">‹</button>
+            <span id="cutileKernelPosition" class="cutile-kernel-position"></span>
+            <button id="cutileNextKernel" class="cutile-nav-btn" aria-label="Next visible kernel">›</button>
+          </div>
+        </div>
+        <div id="cutileKernelList" class="cutile-chips cutile-kernel-list"></div>
+        <div class="cutile-ctrl-row">
+          <div class="cutile-ctrl-group"><span class="cutile-ctrl-label">SASS arch</span><div id="cutileArchSel" class="cutile-chips"></div></div>
+          <label class="cutile-context-toggle" title="Also show nearby Python lines with no TileIR/SASS mapping, when the v2 corpus map provides them.">
+            <input id="cutileContextToggle" type="checkbox">
+            <span>source context</span>
+          </label>
+        </div>
+      </div>
+      <div id="cutileKernelBody" class="cutile-3way"></div>
+    </div>
+
+    <div id="cutileOpsView" class="cutile-mode-view" hidden>
+      <div class="cutile-op-toolbar">
+        <input id="cutileSearch" type="search" placeholder="Filter either side… (e.g. tile_load, mma, FADD)" autocomplete="off" spellcheck="false">
+        <div class="ptx-toolbar">
+          <button type="button" id="cutileExpandAll" class="ptx-toolbar-btn">expand all</button>
+          <button type="button" id="cutileCollapseAll" class="ptx-toolbar-btn">collapse all</button>
+        </div>
+      </div>
+      <div class="cutile-ctrl-group cutile-op-arches"><span class="cutile-ctrl-label">Evidence</span><div id="cutileOpsArchSel" class="cutile-chips"></div></div>
+      <div class="ptx-two-col">
+        <div class="ptx-col">
+          <h3>TileIR → SASS</h3>
+          <div class="ptx-col-hint">SASS opcodes attributed to the same Python line. Click a pair for linked examples.</div>
+          <div id="cutileBrowseTileir" class="ptx-browse"></div>
+        </div>
+        <div class="ptx-col">
+          <h3>SASS → TileIR</h3>
+          <div class="ptx-col-hint">TileIR operations sharing a source-line attribution with this SASS opcode.</div>
+          <div id="cutileBrowseSass" class="ptx-browse"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="view-isa" class="view">
+  <div class="isa-page">
+    <div class="isa-intro">
+      <h2>Search the ISA</h2>
+      <p class="page-lead">Find instructions, modifiers, and encoding variants on the selected SM.</p>
+      <details class="view-help"><summary>Read ISA evidence</summary>
+      <p class="hint">Instant search over <b>everything the loaded schema knows</b>: opcode mnemonics, every printed
+        modifier token (compound values are split — search <code>e2m1</code>, not <code>E5M2x4.E2M1x4</code>) and
+        full variant keys. A modifier hit shows what it is, which opcodes/variants carry it, and its <b>real corpus
+        usage</b> — token evidence (●/◐/○) kept strictly apart from variant-level attestation
+        (this&nbsp;SM&nbsp;/ other&nbsp;SMs&nbsp;/ oracle-only). ↓/↑ + Enter navigate; →/← expand.</p>
+      <p class="hint"><b>Token marks:</b> ● observed in this variant · ◐ observed only in sibling variants · ○ no corpus observation.
+      <b>Variant evidence:</b> this SM / other SMs names where a compiler emitted it;
+      oracle-only means nvdisasm accepts it but no compiler use was observed; — means unavailable.</p>
+      </details>
+      <div class="isa-bar">
+        <input aria-label="Search the ISA" id="isaSearch" type="search" autocomplete="off" spellcheck="false"
+               placeholder="Try FFMA, .RN, e2m1, or imad wide">
+        <div class="isa-toolbar">
+          <button type="button" id="isaExpandAll" class="ptx-toolbar-btn">expand all</button>
+          <button type="button" id="isaCollapseAll" class="ptx-toolbar-btn">collapse all</button>
+        </div>
+      </div>
+      <div class="isa-filters" id="isaFilters">
+        <span class="isa-flt mx-attfilter" id="isaAttestFilter">
+          <button type="button" class="mx-af active" data-af="all">all</button>
+          <button type="button" class="mx-af" data-af="any" title="Only results a real compiler emitted on at least one attested SM (corpus_attest native caches). A modifier token passes when a variant that carries it does.">real · any SM</button>
+          <button type="button" class="mx-af" data-af="this">real · this SM</button>
+        </span>
+        <label class="mu-toggle-label" title="Opcodes and variants need corpus evidence rows or real-compiler attestation. Modifier tokens need token-level corpus evidence (value_seen / modifier_names / native attestation)."><input type="checkbox" id="isaUsedOnly"> corpus-used only</label>
+        <select id="isaCatSel" class="isa-sel" aria-label="Opcode category"></select>
+      </div>
+      <div class="isa-status" id="isaStatus"></div>
+    </div>
+    <div class="isa-results" id="isaResults"></div>
+  </div>
+</section>
+
+<!-- X-RAY VIEW — IC-first "explain this instruction code". The bit grid is the
+     SAME bit editor the opcode pages use (renderBitLayout, the live
+     decode/nvdisasm settle path, the cross-SM panel); X-ray adds the routing panel
+     /api/explain serves, plus a pinned-original flip comparison. -->
+<section id="view-xray" class="view">
+  <div class="xray-page">
+    <div class="xray-intro">
+      <h2>Explain an encoding</h2>
+      <p class="page-lead">Inspect each bit and see how the decoder chooses an instruction.</p>
+      <details class="view-help"><summary>Compare decode and routing</summary>
+      <p class="hint">Paste any <b>128-bit SASS encoding</b> and see its full
+      anatomy on the selected SM: the winning variant with the exact
+      <b>rank</b> it won on, every bit's owner in the same interactive bit
+      editor as the opcode pages (live decode vs nvdisasm on every change),
+      and the <b>routing competition</b> below — every variant sharing these
+      opcode bits and precisely why each qualified or was eliminated
+      (opcode-part mismatch at its bit range, <code>route_when</code>
+      value-set failure, <code>routing_disqualify</code>). <b>Click bits to
+      flip them</b>: X-ray tracks every flip against the pinned original and
+      badges the interesting event — the <b>winner variant changing</b>.
+      Accepted formats: 32 hex chars in the bit editor's own big-endian
+      <code>ic</code> order (<code>0x…</code>/whitespace fine), NSight/nvdisasm
+      <code>0x…</code> comment-word pairs, hexdump rows. Corpus-search results
+      open as full instruction pages (<b>↗&nbsp;Instruction</b>), and every
+      disassembly line carries a <b>✚&nbsp;X-ray</b> shortcut.</p>
+      </details>
+      <div class="xray-bar">
+        <input type="text" aria-label="128-bit encoding to explain" id="xrayInput" spellcheck="false" autocomplete="off"
+               placeholder="32 hex chars — e.g. 000fc200000000010000000302047223 (or paste NSight 0x… pairs)">
+        <button id="xrayGo">Explain</button>
+        <button id="xraySample" class="btn-secondary" hidden
+                title="Explain an example encoding from this instruction table">🎲 Example</button>
+      </div>
+      <div class="xray-status" id="xrayStatus" hidden></div>
+    </div>
+    <div id="xrayBody">
+      <div class="xray-empty" id="xrayEmpty">
+        <p>Paste an encoding above or choose <b>✚ X-ray</b> on a disassembly
+        line in Corpus Search.</p>
+      </div>
+      <div id="xrayWinner" class="xray-winner" hidden></div>
+      <div id="xrayCompare" class="xray-compare" hidden></div>
+      <div class="xray-grid-wrap" id="xrayGridWrap" hidden>
+        <div id="xrayGridWarn" class="xr-grid-warn" hidden></div>
+        <div id="xrayBitHost"></div>
+        <div id="xrayLegend" class="bit-legend" hidden></div>
+        <div id="xrayDecodeHost"></div>
+        <details class="xray-fields" id="xrayFieldsBox" hidden>
+          <summary>Edit fields directly</summary>
+          <div id="xrayFieldHost"></div>
+        </details>
+      </div>
+      <div id="xrayCands" class="xray-cands-wrap" hidden></div>
+    </div>
+  </div>
+</section>
+
+<!-- ISA SM VERSIONS VIEW — arch_diff.html in a lazy iframe, injected by
+     initArchDiffPane() on first switch to this tab. -->
+<section id="view-archdiff" class="view"></section>
+
+<section id="view-timing" class="view">
+  <!-- Timing law: timing_law.js draws every value of sass-isa/timing/law.json (GET /api/timing_law) -->
+  <div class="tl-host" id="timingLawHost"></div>
+</section>
+
+<section id="view-coverage" class="view">
+  <div class="coverage-grid" id="coverageGrid"></div>
+</section>
+
+<!-- INSTRUCTION DRAWER — the Browse detail panel, dockable over ANY view. The ONE
+     #detailPanel node is reparented in here, never cloned (its sub-ids must stay
+     unique), so the view being read stays put. -->
+<aside id="opDrawer" class="op-drawer" hidden
+       aria-label="Instruction detail drawer">
+  <div class="op-drawer-head">
+    <span class="op-drawer-title" id="opDrawerTitle">instruction</span>
+    <a class="op-drawer-browse" id="opDrawerBrowse" href="#view:browse">Open instruction page ↗</a>
+    <button type="button" class="op-drawer-close" id="opDrawerClose"
+            title="Close (Esc)" aria-label="Close instruction drawer">✕</button>
+  </div>
+  <div class="op-drawer-body" id="opDrawerBody"></div>
+</aside>
+</main>
+
+<script src="tooltips.js"></script>
+<script src="tipswitch.js"></script>
+<script src="vreg_names.js"></script>
+<script src="inline_copy.js"></script>
+<script type="module" src="app.js?v=quality_v1"></script>
+</body>
+</html>

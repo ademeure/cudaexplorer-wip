@@ -1,0 +1,105 @@
+/* Your Modal GPU (kboxlink.js, boundary.js): the GPU popover's Runs on toggle and its error row, and the setup
+   dialog. Theme tokens only (theme.css). */
+.bnd-pop .bp-runs[hidden] { display: none; }
+/* Runs on is a list, one choice per line with a radio dot, so three choices never overflow the popover (a
+   one-line toggle ran off the box's right edge on the host) */
+.bnd-pop .kbx-pick { display: flex; flex-direction: column; align-items: stretch; justify-self: stretch; min-width: 0;
+  gap: 1px; }
+.bnd-pop .kbx-opt {
+  display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; min-height: 22px; padding: 2px 6px;
+  border: 0; border-radius: 5px; background: none; color: var(--muted); text-align: left; white-space: normal;
+  font: inherit; font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); cursor: pointer;
+}
+.bnd-pop .kbx-opt::before { content: ""; flex: none; box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%;
+  border: 1.5px solid var(--muted); }
+.bnd-pop .kbx-opt:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.bnd-pop .kbx-opt[aria-pressed="true"] { color: var(--fg); font-weight: 600; }
+/* the label sits by the list's first line, and a refused change reads as one */
+.bnd-pop .bp-runs .bp-row { align-items: start; }
+.bnd-pop .bp-runs .bp-k { padding-top: 4px; }
+.bnd-pop #bndRunsNote { color: var(--warn); }
+.bnd-pop .kbx-opt[aria-pressed="true"]::before { border-color: var(--accent); background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--panel); }
+/* the error row under the verdict: it wraps, where the verdict's own lines are cut */
+.bnd-pop .bp-headtxt > .kbx-headerr { overflow: visible; text-overflow: clip; white-space: normal; color: var(--fg);
+  margin-top: 4px; font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+.bnd-pop .kbx-act { white-space: nowrap; color: var(--accent); }
+/* Limit and disconnect… on a line of its own under the spend, whatever the spend's length; its words line up with it */
+.bnd-pop .bp-spendact { display: block; margin-left: -9px; }
+.bnd-pop #kbxSpend { white-space: nowrap; }
+
+dialog.kbx-dlg { width: min(680px, calc(100vw - 32px)); }
+/* its top stays put, so a line that grows at its foot (what Disconnect says) moves nothing above it */
+dialog.kbx-dlg { margin-top: min(12vh, 120px); }
+.kbx-body { padding: 12px 16px 14px; }
+.kbx-lead { margin: 0 0 12px; }
+.kbx-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.kbx-steps[hidden], .kbx-manage[hidden] { display: none; }
+.kbx-step { min-width: 0; padding-left: 22px; position: relative; counter-increment: kbx-step; }
+.kbx-steps { counter-reset: kbx-step; }
+/* the step's number, and its check in a spot kept for it, so the check moves nothing when it appears */
+.kbx-stephead { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; font-weight: 650; }
+.kbx-stephead::before { content: counter(kbx-step) "."; position: absolute; left: 0; color: var(--muted); font-weight: 400; }
+.kbx-mark { flex: none; width: 1.2em; text-align: center; color: var(--ok); visibility: hidden; }
+.kbx-mark.on { visibility: visible; }
+.kbx-steptitle { min-width: 0; }
+/* the step's line: its check words or its error row with its buttons, in the room kept for it, counted in lines of
+   the dialog's own line height (--kbx-lines). A step keeps one and a half, so a row whose buttons fit beside its words
+   moves nothing; one whose buttons wrap (a KernelBox that did not answer, with two of them) adds a line under it. */
+.kbx-said { --kbx-lines: 1.5; margin: 2px 0 0; min-height: calc(var(--kbx-lines) * 1.5em); overflow-wrap: anywhere;
+  color: var(--muted); }
+.kbx-said.kbx-bad { color: var(--bad); }
+.kbx-whole { white-space: nowrap; }
+.kbx-said.kbx-bad .kbx-fine { color: var(--muted); }
+.kbx-said .kbx-act { white-space: nowrap; vertical-align: middle; }
+/* an act that ends the sentence as a link (said() row.link) */
+.kbx-said .kbx-linkbtn { vertical-align: baseline; padding: 0; border: 0; background: none; color: var(--accent);
+  font: inherit; text-decoration: underline; cursor: pointer; }
+/* a line whose buttons go on a line of their own under its words (#kbxManageSaid) */
+.kbx-said.kbx-acts-below .kbx-said-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.kbx-note { margin: 4px 0; color: var(--muted); }
+/* the install script's Copy script and Download script in a row, each as wide as its words */
+.kbx-cmdbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.kbx-cmdbtns .ks-wn-go, .kbx-acts .ks-wn-go, .kbx-paste .ks-wn-go { white-space: nowrap; }
+.kbx-limit { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.kbx-limit input { width: 7ch; height: 24px; padding: 0 6px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-family: inherit; font-size: var(--control-font-size); }
+.kbx-nouv { margin: 2px 0 0; color: var(--muted); }
+.kbx-nouv > summary { cursor: pointer; width: max-content; }
+.kbx-nouv a { color: var(--accent); }
+.kbx-paste { display: flex; gap: 6px; }
+.kbx-code {
+  flex: 1 1 auto; min-width: 0; height: 24px; padding: 0 6px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font-family: inherit; font-size: var(--control-font-size);
+}
+.kbx-code:focus, .kbx-limit input:focus { outline: 1px solid var(--accent); outline-offset: 0; }
+/* a button whose label changes keeps the room of its widest label with a hidden copy in the same grid cell */
+.kbx-roomy { display: inline-grid; }
+.kbx-roomy > .kbx-lbl, .kbx-roomy > .kbx-room { grid-area: 1 / 1; }
+.kbx-roomy > .kbx-room { visibility: hidden; }
+.kbx-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.kbx-line { margin: 0 0 8px; }
+.kbx-dim { color: var(--muted); }
+/* the connected state's daily limit: its field and Set on one line, then a line kept for what Set says (two on a
+   phone), which past the ceiling ends with a link to the script, so nothing moves */
+.kbx-limitrow { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; margin: 0 0 6px; }
+.kbx-limitrow .kbx-limit { margin: 0; }
+.kbx-limitrow .ks-wn-go { white-space: nowrap; }
+.kbx-limitrow > .kbx-said { --kbx-lines: 1; flex: 1 0 100%; margin: 2px 0 0; }
+.kbx-limitrow[hidden], #kbxManageBody[hidden] { display: none; }
+/* the most the limit can be */
+.kbx-limitrow > .kbx-ceil { flex: 1 0 100%; margin: 0; color: var(--muted); }
+.kbx-limitrow > .kbx-ceil:empty { display: none; }
+/* the connected state's last line: Disconnect's words, or why it waits, with its buttons on a line of their own; it
+   grows at the dialog's foot, under a top that stays put, so it keeps no room */
+#kbxManageSaid { min-height: 0; }
+@media (max-width: 480px) {
+  .kbx-limitrow > .kbx-said { --kbx-lines: 2; }
+}
+/* Your Modal GPU's keep-warm line (boundary.js keepWarmHtml) keeps the room of the taller of its cost and a refusal,
+   with a hidden copy of the other in the same grid cell, so neither moves the rows under it */
+.bnd-pop .bp-kw-room { display: grid; }
+.bnd-pop .bp-kw-room > * { grid-area: 1 / 1; min-width: 0; white-space: normal; }
+.bnd-pop .bp-kw-room > .bp-kw-ghost { visibility: hidden; }
+.kbx-keylist { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.kbx-keylist li { display: flex; align-items: center; gap: 8px; min-height: 26px; }

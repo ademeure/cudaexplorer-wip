@@ -1,0 +1,21 @@
+# regflow's native hot passes: its own workspace, outside regen-rs.
+[workspace]
+
+[package]
+name = "regflow"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Native twin of regflow's hot passes (sass-isa/tools/stall/regflow/)."
+
+[lib]
+name = "regflow"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

@@ -1,0 +1,3801 @@
+{
+ "schema": "kernelscope/plan-keys@1",
+ "made_from": [
+  "webui/planhelp.js",
+  "webui/planref.html"
+ ],
+ "sections": [
+  {
+   "id": "launch",
+   "title": "The launch",
+   "blurb": "How many blocks and threads, and on which GPU."
+  },
+  {
+   "id": "args",
+   "title": "Arguments and buffers",
+   "blurb": "What each kernel parameter is bound to."
+  },
+  {
+   "id": "defines",
+   "title": "Defines",
+   "blurb": "Preprocessor defines the plan gives the compile."
+  },
+  {
+   "id": "binding",
+   "title": "An argument's binding",
+   "blurb": "The keys of one argument's table, such as x = { fill = \"randn\", n = 4096 }."
+  },
+  {
+   "id": "fills",
+   "title": "Fills",
+   "blurb": "The values fill can take, and the keys particular to each."
+  },
+  {
+   "id": "tmap",
+   "title": "Tensor maps",
+   "blurb": "The keys of a CUtensorMap parameter's binding."
+  },
+  {
+   "id": "check",
+   "title": "Checking results",
+   "blurb": "Reference values or a reference build for the outputs, and how close they must be. Every way to check a kernel is under Checking outputs in help {topic: \"loop\"}."
+  },
+  {
+   "id": "returns",
+   "title": "What a run returns",
+   "blurb": "How much of each buffer comes back, what is saved, and what a value trace or a ktime run records."
+  },
+  {
+   "id": "bench",
+   "title": "Timing",
+   "blurb": "How a timed run measures the kernel."
+  },
+  {
+   "id": "shapes",
+   "title": "Shapes",
+   "blurb": "Named problem sizes."
+  },
+  {
+   "id": "sweep",
+   "title": "Sweeps",
+   "blurb": "The points a sweep runs."
+  },
+  {
+   "id": "task",
+   "title": "Tasks",
+   "blurb": "A kernel to beat, with its reference check and timing rules."
+  },
+  {
+   "id": "replay",
+   "title": "Replaying a captured launch",
+   "blurb": "Running a launch's own parameter bytes again."
+  },
+  {
+   "id": "program",
+   "title": "Program plans",
+   "blurb": "A sequence of launches across a project's targets, on shared buffers."
+  },
+  {
+   "id": "other",
+   "title": "Other keys",
+   "blurb": "Notes kept with the plan, and keys from KernelBox plans that are ignored or refused."
+  }
+ ],
+ "entries": [
+  {
+   "id": "grid",
+   "title": "grid",
+   "section": "launch",
+   "what": "The number of blocks in the launch, per dimension.",
+   "values": "an integer, a list of 1 to 3 integers, or a string of 1 to 3 comma-separated dims expressions such as \"n / 256, 1\"; list elements are plain integers, except that dimension x may be \"num_sms\" or \"N*num_sms\"",
+   "default": "required",
+   "example": "grid = [16, 1, 1]"
+  },
+  {
+   "id": "block",
+   "title": "block",
+   "section": "launch",
+   "what": "The number of threads per block, per dimension.",
+   "values": "an integer, a list of 1 to 3 integers, or a string of 1 to 3 comma-separated dims expressions such as \"tpb\"; list elements are plain integers; at most 1024 threads in all",
+   "default": "required",
+   "example": "block = [256, 1, 1]"
+  },
+  {
+   "id": "smem",
+   "title": "smem",
+   "section": "launch",
+   "what": "Dynamic shared memory per block, in bytes.",
+   "values": "0 to 233472 bytes (the worker's opt-in ceiling, which no GPU reaches), or a dims expression; each GPU's own per-block maximum is lower",
+   "default": "0",
+   "example": "smem = 49152"
+  },
+  {
+   "id": "shmem",
+   "title": "shmem",
+   "section": "launch",
+   "what": "Another name for smem: dynamic shared memory per block, in bytes.",
+   "values": "0 to 233472 bytes (the worker's opt-in ceiling, which no GPU reaches), or a dims expression; each GPU's own per-block maximum is lower",
+   "default": "0",
+   "example": "shmem = 49152",
+   "complete": false
+  },
+  {
+   "id": "cooperative",
+   "title": "cooperative",
+   "section": "launch",
+   "what": "Launches the grid as a cooperative launch, which grid.sync() needs. The whole grid must fit on the GPU at once. A persistent cluster kernel, whose clusters wait on each other, should set it too: a grid with more clusters than the GPU holds at once is then refused by name (cluster_coresidency, naming the most it holds) instead of hanging.",
+   "values": "true or false",
+   "default": "false",
+   "example": "cooperative = true",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "cluster",
+   "title": "cluster",
+   "section": "launch",
+   "what": "The thread block cluster shape the launch uses.",
+   "values": "[x, y, z], integers ≥ 1, at most 16 blocks per cluster",
+   "default": "no cluster",
+   "example": "cluster = [2, 1, 1]"
+  },
+  {
+   "id": "preferred_cluster",
+   "title": "preferred_cluster",
+   "section": "launch",
+   "what": "A larger cluster the GPU tries first and falls back from to the regular cluster when it runs short of room (CU_LAUNCH_ATTRIBUTE_PREFERRED_CLUSTER_DIMENSION, sm_100 and newer). run, ktime and the traces carry it; profile refuses a plan with it.",
+   "values": "[x, y, z]: x and y multiples of the cluster's, z the cluster's own, dividing the grid, at most 16 blocks",
+   "default": "none",
+   "example": "preferred_cluster = [4, 1, 1]"
+  },
+  {
+   "id": "cluster_policy",
+   "title": "cluster_policy",
+   "section": "launch",
+   "what": "How the GPU spreads a cluster's blocks over its SMs (CU_LAUNCH_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE). It acts on a launch with a cluster only.",
+   "values": "\"default\", \"spread\" or \"load_balancing\"",
+   "default": "the driver's default",
+   "example": "cluster_policy = \"spread\"",
+   "choices": [
+    [
+     "\"default\"",
+     "the driver's default"
+    ],
+    [
+     "\"spread\"",
+     "spread a cluster's blocks over the SMs"
+    ],
+    [
+     "\"load_balancing\"",
+     "let the hardware balance the blocks"
+    ]
+   ]
+  },
+  {
+   "id": "portable_cluster_size",
+   "title": "portable_cluster_size",
+   "section": "launch",
+   "what": "Whether the launch may use a cluster larger than the portable 8 blocks (CU_LAUNCH_ATTRIBUTE_PORTABLE_CLUSTER_SIZE_MODE). It acts on a launch with a cluster only. A cluster above 8 blocks gets the non-portable size anyway, so profile takes \"allow_non_portable\" and refuses \"require_portable\".",
+   "values": "\"default\", \"require_portable\" or \"allow_non_portable\"",
+   "default": "the function's own setting",
+   "example": "portable_cluster_size = \"allow_non_portable\"",
+   "choices": [
+    [
+     "\"default\"",
+     "the function's own setting"
+    ],
+    [
+     "\"require_portable\"",
+     "at most the portable 8 blocks"
+    ],
+    [
+     "\"allow_non_portable\"",
+     "up to 16 blocks"
+    ]
+   ]
+  },
+  {
+   "id": "l2_window",
+   "title": "l2_window",
+   "section": "launch",
+   "what": "An L2 access policy window over one buffer parameter, which every launch of a run carries (CU_LAUNCH_ATTRIBUTE_ACCESS_POLICY_WINDOW). A persisting window keeps lines in the L2 set-aside of l2_persist_bytes. run, ktime and the traces carry it; profile refuses a plan with it.",
+   "values": "a table { param, offset?, bytes?, hit_ratio?, hit_prop?, miss_prop? }",
+   "default": "none",
+   "example": "l2_window = { param = \"w\", hit_ratio = 1.0 }"
+  },
+  {
+   "id": "l2_window.param",
+   "title": "l2_window.param",
+   "section": "launch",
+   "what": "The buffer parameter the window covers.",
+   "values": "a buffer parameter's name",
+   "default": "required",
+   "example": "param = \"w\""
+  },
+  {
+   "id": "l2_window.offset",
+   "title": "l2_window.offset",
+   "section": "launch",
+   "what": "Where the window starts in the buffer, in bytes.",
+   "values": "0 or more bytes",
+   "default": "0",
+   "example": "offset = 0"
+  },
+  {
+   "id": "l2_window.bytes",
+   "title": "l2_window.bytes",
+   "section": "launch",
+   "what": "How many bytes the window covers.",
+   "values": "1 or more bytes, within the buffer and the GPU's maximum window",
+   "default": "the rest of the buffer, capped at the GPU's maximum window",
+   "example": "bytes = 33554432"
+  },
+  {
+   "id": "l2_window.hit_ratio",
+   "title": "l2_window.hit_ratio",
+   "section": "launch",
+   "what": "The share of the window's lines that get hit_prop; the rest get miss_prop.",
+   "values": "a number from 0 to 1",
+   "default": "1.0",
+   "example": "hit_ratio = 0.6"
+  },
+  {
+   "id": "l2_window.hit_prop",
+   "title": "l2_window.hit_prop",
+   "section": "launch",
+   "what": "The L2 policy of the window's hit lines.",
+   "values": "\"persisting\", \"normal\" or \"streaming\"",
+   "default": "\"persisting\"",
+   "example": "hit_prop = \"persisting\"",
+   "choices": [
+    [
+     "\"persisting\"",
+     "kept in the persisting set-aside"
+    ],
+    [
+     "\"normal\"",
+     "the ordinary policy"
+    ],
+    [
+     "\"streaming\"",
+     "evicted first"
+    ]
+   ]
+  },
+  {
+   "id": "l2_window.miss_prop",
+   "title": "l2_window.miss_prop",
+   "section": "launch",
+   "what": "The L2 policy of the window's other lines.",
+   "values": "\"streaming\" or \"normal\" (CUDA takes no persisting misses)",
+   "default": "\"streaming\"",
+   "example": "miss_prop = \"streaming\"",
+   "choices": [
+    [
+     "\"streaming\"",
+     "evicted first"
+    ],
+    [
+     "\"normal\"",
+     "the ordinary policy"
+    ]
+   ]
+  },
+  {
+   "id": "l2_persist_bytes",
+   "title": "l2_persist_bytes",
+   "section": "launch",
+   "what": "The L2 set-aside for persisting lines during a run (cuCtxSetLimit CU_LIMIT_PERSISTING_L2_CACHE_SIZE). The worker sets it for the run and resets the persisting lines and the limit afterwards. MIG disables the set-aside, and the run then refuses by name.",
+   "values": "1 or more bytes, capped at the GPU's maximum set-aside",
+   "default": "none",
+   "example": "l2_persist_bytes = 33554432"
+  },
+  {
+   "id": "smem_carveout",
+   "title": "smem_carveout",
+   "section": "launch",
+   "what": "How much of the combined L1 and shared-memory pool to prefer as shared memory, on every launch of a run (CU_LAUNCH_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT). smem sizes each block's dynamic shared memory; this sets the split. It is a preference the driver may override, so read the split a launch got with profile (NCU's launch__shared_mem_config_size). run, ktime, the traces and profile carry it.",
+   "values": "-1 to 100: a percentage of the GPU's maximum shared memory, rounded up to a size the GPU supports; 0 or \"max_l1\" is the most L1, 100 or \"max_shared\" the most shared memory, and -1 or \"default\" lets the driver choose",
+   "default": "-1 (the driver chooses)",
+   "example": "smem_carveout = 100"
+  },
+  {
+   "id": "gpu",
+   "title": "gpu",
+   "section": "launch",
+   "what": "Another name for gpu_type: the GPU the plan runs on.",
+   "values": "a GPU catalog label",
+   "default": "the serve's default GPU",
+   "example": "gpu = \"B200\"",
+   "complete": false
+  },
+  {
+   "id": "gpu_type",
+   "title": "gpu_type",
+   "section": "launch",
+   "what": "The GPU the plan runs on.",
+   "values": "a GPU catalog label such as \"H100\", \"B200\" or \"RTX-PRO-6000\"",
+   "default": "the serve's default GPU",
+   "example": "gpu_type = \"B200\""
+  },
+  {
+   "id": "allowed_arches",
+   "title": "allowed_arches",
+   "section": "launch",
+   "what": "Restricts the plan to GPUs whose SM architecture is in this list; runs on any other GPU or server refuse immediately without dispatching or offering a rebuild.",
+   "values": "a non-empty list of SM architecture names such as [\"sm_100a\", \"sm_103a\"]",
+   "default": "not set (any matching GPU)",
+   "example": "allowed_arches = [\"sm_100a\", \"sm_103a\"]"
+  },
+  {
+   "id": "gpu_count",
+   "title": "gpu_count",
+   "section": "launch",
+   "what": "How many GPUs the launch uses.",
+   "values": "an integer 1 to 8, or \"auto\"",
+   "default": "1 (\"auto\" when multi_gpu = true)",
+   "example": "gpu_count = 2"
+  },
+  {
+   "id": "multi_gpu",
+   "title": "multi_gpu",
+   "section": "launch",
+   "what": "Allows the launch to use more than one GPU.",
+   "values": "true or false",
+   "default": "not set (one GPU)",
+   "example": "multi_gpu = true",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "h5_every_gpu",
+   "title": "h5_every_gpu",
+   "section": "launch",
+   "what": "Saves every input and output buffer as each GPU held it in the run's .h5, as <buffer>_0 to <buffer>_<N-1>, beside GPU 0's datasets (the Plan tab's \"Save every GPU's inputs and outputs in the .h5\"). Inputs are read before the launch and outputs after it; only GPU 0 is still checked and timed.",
+   "values": "true or false; needs a fixed gpu_count of 2 to 8",
+   "default": "false (GPU 0 only)",
+   "example": "h5_every_gpu = true"
+  },
+  {
+   "id": "exec",
+   "title": "exec",
+   "section": "launch",
+   "what": "Runs the launch on one locality domain's SMs: one die of a B200 or B300, through a green context. The run refuses a result that does not say it ran there. It cannot go with gpu_count or multi_gpu, a cluster runs only where it fits the domain's SMs (exec_side_cluster), and a grid of num_sms needs the GPU's measured per-domain SM count (70 on a B200) or sm_count.",
+   "values": "a table with side and, optionally, supplemental, sm_count and coschedule",
+   "default": "not set (the whole GPU)",
+   "example": "exec = { side = 0 }"
+  },
+  {
+   "id": "exec.side",
+   "title": "exec.side",
+   "section": "launch",
+   "what": "The locality domain whose SMs run the launch, or \"any\" for every domain's guaranteed SMs at once (140 on a B200, 70 per die; driver API 13050). A grid of num_sms blocks then fits those SMs, and %smid stays physical.",
+   "values": "0, 1 or \"any\"",
+   "default": "required in [exec]",
+   "example": "side = 1"
+  },
+  {
+   "id": "exec.sm_count",
+   "title": "exec.sm_count",
+   "section": "launch",
+   "what": "Runs on only this many of the side's SMs, for a per-side scaling curve. The driver grants it exactly or the run refuses (exec_sm_count_over above the domain's count), and a grid of num_sms sizes to it.",
+   "values": "an even count of at least 2",
+   "default": "not set (every SM of the side)",
+   "example": "sm_count = 32"
+  },
+  {
+   "id": "exec.coschedule",
+   "title": "exec.coschedule",
+   "section": "launch",
+   "what": "How many SMs the driver's split keeps together for clusters (its coscheduledSmCount). sm_count must be a multiple of it. Without sm_count the split derives a count that can be smaller than the domain's (64 of 70 for 16), so a grid of num_sms then needs sm_count.",
+   "values": "an even count from 2 to 32",
+   "default": "not set (the driver's default, 8 on sm_90 and later)",
+   "example": "coschedule = 8"
+  },
+  {
+   "id": "exec.supplemental",
+   "title": "exec.supplemental",
+   "section": "launch",
+   "what": "Adds the domain's supplemental SMs (76 and 72 on a B200 instead of 70). It needs driver API 13050, and since the count differs per domain and chip, the grid must be written as numbers.",
+   "values": "true or false",
+   "default": "false",
+   "example": "supplemental = true",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "timeout",
+   "title": "timeout",
+   "section": "launch",
+   "what": "How long one run may take before it is stopped, in seconds.",
+   "values": "a number of seconds",
+   "default": "the serve's run timeout",
+   "example": "timeout = 60"
+  },
+  {
+   "id": "dims",
+   "title": "dims",
+   "section": "launch",
+   "what": "Named sizes that counts, fills, grid and block can use in expressions.",
+   "values": "a table of name = integer or expression, at most 256 names",
+   "default": "none",
+   "example": "dims = { n = 4096 }"
+  },
+  {
+   "id": "dims.*",
+   "title": "dims.<name>",
+   "section": "launch",
+   "what": "One named size. Expressions elsewhere in the plan can use its name.",
+   "values": "an integer, or an expression over other dims",
+   "default": "required",
+   "example": "n = 4096"
+  },
+  {
+   "id": "defines",
+   "title": "defines",
+   "section": "defines",
+   "what": "C++ preprocessor defines. Each reaches NVCC as one -D, with one value for the whole file, so every plan of the file's kernels must agree on it. A request's own defines, and the ones the page set, go on top name by name.",
+   "values": "a table of NAME = an integer, a float, true, false or one identifier; at most 64 names, none starting with __, _ and a capital, CUDA or NV",
+   "default": "none",
+   "example": "defines = { VEC = 4 }"
+  },
+  {
+   "id": "defines.*",
+   "title": "defines.<name>",
+   "section": "defines",
+   "what": "One C++ define, as NVCC gets it: VEC = 4 is -DVEC=4.",
+   "values": "an integer, a float, true, false, or one identifier such as a type name",
+   "default": "required",
+   "example": "VEC = 4"
+  },
+  {
+   "id": "sass_defines",
+   "title": "sass_defines",
+   "section": "defines",
+   "what": "Defines that only inline SASS reads, written #NAME in a __sass__ row, where an immediate goes. NVCC never sees them, so each kernel's plan gives its own value with no second compile. A name C++ also reads belongs in defines.",
+   "values": "a table of NAME = a number C++ and the assembler read alike (4, -4, 0x10 or 1.5; no leading zero, suffix or + sign); the names follow the rules of defines, and no name is in both tables",
+   "default": "none",
+   "example": "sass_defines = { STRIDE = 2 }"
+  },
+  {
+   "id": "sass_defines.*",
+   "title": "sass_defines.<name>",
+   "section": "defines",
+   "what": "One SASS define: IADD3 $j, $i, #STRIDE, RZ reads it as the immediate 2.",
+   "values": "a number C++ and the assembler read alike, such as 4, -4, 0x10 or 1.5",
+   "default": "required",
+   "example": "STRIDE = 2"
+  },
+  {
+   "id": "args",
+   "title": "args",
+   "section": "args",
+   "what": "The kernel's arguments, by parameter name: a fill table, a spec string, an h5 binding or a list for a pointer, and a number for a scalar.",
+   "values": "a table keyed by parameter name",
+   "default": "every scalar must be given",
+   "example": "args = { n = 4096 }"
+  },
+  {
+   "id": "args.*",
+   "title": "args.<name>",
+   "section": "args",
+   "what": "The binding of one kernel parameter: its contents if it is a pointer, its value if it is a scalar.",
+   "values": "a fill table, \"float32;n=4096\", { h5, dataset }, a list of numbers, a number, or a tensor-map binding",
+   "default": "a pointer gets a derived default; a scalar is required",
+   "example": "x = { fill = \"randn\", n = 4096 }"
+  },
+  {
+   "id": "buffers",
+   "title": "buffers",
+   "section": "args",
+   "what": "Buffers that no pointer parameter reaches, read only through a tensor map.",
+   "values": "a table of name = binding with a dtype",
+   "default": "none",
+   "example": "buffers = { b = { dtype = \"uint8\", fill = \"zero\", n = 4096 } }"
+  },
+  {
+   "id": "buffers.*",
+   "title": "buffers.<name>",
+   "section": "args",
+   "what": "One buffer that only a tensor map reads. It takes a dtype and a fill, an h5 binding or n.",
+   "values": "a spec string such as \"uint8;n=4096\", or a table with dtype",
+   "default": "required",
+   "example": "b = { dtype = \"uint8\", fill = \"ue8m0\", n = 4096 }"
+  },
+  {
+   "id": "outputs",
+   "title": "outputs",
+   "section": "args",
+   "what": "Names the buffers that are outputs. Every other buffer becomes an input.",
+   "values": "a list of buffer names",
+   "default": "outputs follow the signature (a const pointer is an input)",
+   "example": "outputs = [\"out\"]"
+  },
+  {
+   "id": "inputs",
+   "title": "inputs",
+   "section": "args",
+   "what": "Binds the input buffers by position, as KernelBox plans do. Prefer args, which binds by name.",
+   "values": "a list of bindings in signature order",
+   "default": "none",
+   "example": "inputs = [\"float32;n=4096\"]"
+  },
+  {
+   "id": "params",
+   "title": "params",
+   "section": "args",
+   "what": "Binds every parameter by position, as KernelBox plans do. Prefer args, which binds by name.",
+   "values": "a list with one entry per parameter",
+   "default": "none",
+   "example": "params = [\"in\", \"out\", { scalar = \"i32\", value = 4096 }]"
+  },
+  {
+   "id": "extra_params",
+   "title": "extra_params",
+   "section": "args",
+   "what": "Binds the unbound scalars by position, as KernelBox plans do. Prefer args.",
+   "values": "a list of numbers",
+   "default": "none",
+   "example": "extra_params = [1.0, 4096]"
+  },
+  {
+   "id": "n",
+   "title": "n",
+   "section": "args",
+   "what": "Binds the scalar parameter named n, as KernelBox plans do.",
+   "values": "an integer or a dims expression",
+   "default": "none",
+   "example": "n = 4096"
+  },
+  {
+   "id": "packs",
+   "title": "packs",
+   "section": "args",
+   "what": "Pack groups: several pointers share one u8 buffer at byte offsets the plan states.",
+   "values": "a table of group name = { bytes = N }",
+   "default": "none",
+   "example": "packs = { qk = { bytes = 4096 } }"
+  },
+  {
+   "id": "packs.*",
+   "title": "packs.<name>",
+   "section": "args",
+   "what": "One pack group, shipped as a single u8 buffer.",
+   "values": "a table with bytes",
+   "default": "required",
+   "example": "qk = { bytes = 4096 }"
+  },
+  {
+   "id": "packs.*.bytes",
+   "title": "packs.<name>.bytes",
+   "section": "args",
+   "what": "The pack group's total size in bytes.",
+   "values": "an integer > 0 bytes or a dims expression",
+   "default": "required",
+   "example": "qk = { bytes = 4096 }"
+  },
+  {
+   "id": "places",
+   "title": "places",
+   "section": "args",
+   "what": "Pins buffers to one memory side of a two-sided GPU (B200, B300).",
+   "values": "a table of buffer name = \"side0\", \"side1\", \"any\" or \"stripe\"",
+   "default": "none",
+   "example": "places = { w = \"side0\" }"
+  },
+  {
+   "id": "places.*",
+   "title": "places.<name>",
+   "section": "args",
+   "what": "The memory side this buffer is placed on.",
+   "values": "\"side0\", \"side1\", \"any\" (the GPU balances) or \"stripe\" (spread over both)",
+   "default": "none",
+   "example": "w = \"side0\"",
+   "choices": [
+    [
+     "\"side0\"",
+     "memory side 0"
+    ],
+    [
+     "\"side1\"",
+     "memory side 1"
+    ],
+    [
+     "\"any\"",
+     "the GPU balances"
+    ],
+    [
+     "\"stripe\"",
+     "spread over both sides"
+    ]
+   ]
+  },
+  {
+   "id": "probes",
+   "title": "probes",
+   "section": "args",
+   "what": "Output buffers whose values change every launch, such as a timestamp log or a ticket. The timing check skips them and nothing verifies them. A buffer only the first launch writes (weights or a cache the kernel generates once) is a probe too, because the timing check would read it as skipped work and withhold the time. A pointer to const the kernel writes (a counter) can be one, and is then an output.",
+   "values": "a list of output buffer names",
+   "default": "none",
+   "example": "probes = [\"stamps\"]"
+  },
+  {
+   "id": "allow_slow",
+   "title": "allow_slow",
+   "section": "args",
+   "what": "Turns the plan check's refusal of fills it finds slow by construction into a warning: a buffer that a CPU takes 2 s or more to draw in its form, at the higher of the rate a job measured and the rate the docs gave, when another form is at least twice as fast (a quantized fill drawn in full or as its tile, or randn, rand or randbytes drawn in full; help {topic: \"speed\"} lists the sizes it refuses from). Without it such a plan is refused with code slow_plan, and with it the same sentences come back as notes and the plan's other checks still run. A program takes it too, and each step's plan carries it. A [task] plan is never refused for this, only warned.",
+   "values": "true or false",
+   "default": "false (a slow plan is refused)",
+   "example": "allow_slow = true",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "expected",
+   "title": "expected",
+   "section": "check",
+   "what": "Reference values for outputs, by output name. Every run compares the whole buffer within atol and rtol.",
+   "values": "a table of output name = { h5, dataset } or a list of numbers",
+   "default": "none (the run only says it ran)",
+   "example": "expected = { out = { h5 = \"ref.h5\", dataset = \"out\" } }"
+  },
+  {
+   "id": "expected.*",
+   "title": "expected.<name>",
+   "section": "check",
+   "what": "The reference for one output buffer.",
+   "values": "{ h5 = \"file\", dataset = \"name\" } or a list of numbers",
+   "default": "none",
+   "example": "out = { h5 = \"ref.h5\", dataset = \"out\" }"
+  },
+  {
+   "id": "expected.*.h5",
+   "title": "expected.<name>.h5",
+   "section": "check",
+   "what": "The HDF5 file that holds the reference. A bare file name resolves next to the plan.",
+   "values": "a path string; {<dim>} and {shape} name the point",
+   "default": "required",
+   "example": "out = { h5 = \"ref.h5\", dataset = \"out\" }"
+  },
+  {
+   "id": "expected.*.dataset",
+   "title": "expected.<name>.dataset",
+   "section": "check",
+   "what": "The dataset inside the h5 file that holds the reference.",
+   "values": "a dataset name; {<dim>} and {shape} name the point",
+   "default": "required",
+   "example": "out = { h5 = \"ref.h5\", dataset = \"out\" }"
+  },
+  {
+   "id": "expected.*.set_row",
+   "title": "expected.<name>.set_row",
+   "section": "check",
+   "what": "Judge the output as rows of this many elements, each row against the reference's as an unordered multiset (a top-k's indices or values; duplicates count): exact, +0 equal to -0, NaN equal to NaN, ties as the reference broke them. Judged on the serve over the whole buffer.",
+   "values": "an int or a dims expression that divides the buffer's count",
+   "default": "none (element by element within atol and rtol)",
+   "example": "idx = { h5 = \"ref.h5\", dataset = \"idx\", set_row = \"k\" }"
+  },
+  {
+   "id": "atol",
+   "title": "atol",
+   "section": "check",
+   "what": "The absolute tolerance an output may differ from its reference by.",
+   "values": "a number ≥ 0",
+   "default": "1e-5",
+   "example": "atol = 1e-3"
+  },
+  {
+   "id": "rtol",
+   "title": "rtol",
+   "section": "check",
+   "what": "The relative tolerance, a fraction of the reference value.",
+   "values": "a number ≥ 0",
+   "default": "1e-5",
+   "example": "rtol = 1e-3"
+  },
+  {
+   "id": "tol",
+   "title": "tol",
+   "section": "check",
+   "what": "Tolerances per output buffer. A field left out takes the plan's atol or rtol.",
+   "values": "a table of output name = { atol, rtol }",
+   "default": "the plan's atol and rtol",
+   "example": "tol = { out = { atol = 1e-2, rtol = 1e-2 } }"
+  },
+  {
+   "id": "tol.*",
+   "title": "tol.<name>",
+   "section": "check",
+   "what": "The tolerances of one output buffer.",
+   "values": "{ atol = a, rtol = r }",
+   "default": "the plan's atol and rtol",
+   "example": "out = { atol = 1e-2, rtol = 1e-2 }"
+  },
+  {
+   "id": "tol.*.atol",
+   "title": "tol.<name>.atol",
+   "section": "check",
+   "what": "This output's absolute tolerance.",
+   "values": "a number ≥ 0",
+   "default": "the plan's atol",
+   "example": "out = { atol = 1e-2 }"
+  },
+  {
+   "id": "tol.*.rtol",
+   "title": "tol.<name>.rtol",
+   "section": "check",
+   "what": "This output's relative tolerance.",
+   "values": "a number ≥ 0",
+   "default": "the plan's rtol",
+   "example": "out = { rtol = 1e-2 }"
+  },
+  {
+   "id": "ref",
+   "title": "ref",
+   "section": "check",
+   "what": "A saved build, such as an fp64 version or another kernel's, that run with compare: true checks this kernel's outputs against when the run names no ref of its own and runs no SASS patch (patch_id 0 and an inline SASS build count as no patch). A run's own ref wins.",
+   "values": "a version id, \"v_\" and 24 hex",
+   "default": "none",
+   "example": "ref = \"v_0123456789abcdef01234567\""
+  },
+  {
+   "id": "ref_launch",
+   "title": "ref_launch",
+   "section": "check",
+   "what": "The ref's own launch, when it needs another grid, block or shared memory than this plan's. A key left out is this plan's.",
+   "values": "{ grid, block, shmem }, each as the top-level key takes it, without num_sms",
+   "default": "this plan's launch",
+   "example": "ref_launch = { grid = [64, 1, 1] }"
+  },
+  {
+   "id": "readback",
+   "title": "readback",
+   "section": "returns",
+   "what": "How many elements of each buffer the run returns.",
+   "values": "an integer for every buffer, or a table of buffer name = integer; 0 returns nothing; dims expressions allowed",
+   "default": "the whole buffer, within the run's byte budget",
+   "example": "readback = { out = 1024 }"
+  },
+  {
+   "id": "readback.*",
+   "title": "readback.<name>",
+   "section": "returns",
+   "what": "How many elements of this buffer the run returns.",
+   "values": "an integer ≥ 0 or a dims expression; 0 returns nothing",
+   "default": "the whole buffer",
+   "example": "out = 1024"
+  },
+  {
+   "id": "saved",
+   "title": "saved",
+   "section": "returns",
+   "what": "How many leading values of each output the run's .h5 keeps, when this plan needs more than the Saved outputs setting (a lesson that reads whole buffers or diffs two runs). The plan's count may save more than Saved outputs allows, even past the most this server saves, but never more values than the run reads back. It never changes what the run returns or how it is judged.",
+   "values": "an integer for every output, or a table of output name = integer; dims expressions allowed",
+   "default": "the Saved outputs setting (the first 256 values of each output)",
+   "example": "saved = { y = \"n\" }"
+  },
+  {
+   "id": "saved.*",
+   "title": "saved.<name>",
+   "section": "returns",
+   "what": "How many leading values of this output the run's .h5 keeps, when that is more than the Saved outputs setting, but never more values than the run reads back.",
+   "values": "an integer ≥ 0 or a dims expression",
+   "default": "the Saved outputs setting",
+   "example": "y = 4096"
+  },
+  {
+   "id": "capture",
+   "title": "capture",
+   "section": "returns",
+   "what": "Whether the run fetches input buffers too, or outputs only.",
+   "values": "\"both\" or \"outputs\" (inputs keep a 16-element glimpse)",
+   "default": "\"both\"",
+   "example": "capture = \"outputs\"",
+   "choices": [
+    [
+     "\"both\"",
+     "inputs and outputs"
+    ],
+    [
+     "\"outputs\"",
+     "outputs, with a glimpse of each input"
+    ]
+   ]
+  },
+  {
+   "id": "save_h5",
+   "title": "save_h5",
+   "section": "returns",
+   "what": "Saves the run's buffers to an .h5 file.",
+   "values": "true or false",
+   "default": "true",
+   "example": "save_h5 = false",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "trace",
+   "title": "trace",
+   "section": "returns",
+   "what": "Settings for the CUDA value trace.",
+   "values": "a table with warp or warps",
+   "default": "warp 0",
+   "example": "trace = { warp = 0 }"
+  },
+  {
+   "id": "trace.warp",
+   "title": "trace.warp",
+   "section": "returns",
+   "what": "The warp the value trace records.",
+   "values": "a warp index ≥ 0, or -1 (or \"all\") for every warp",
+   "default": "0",
+   "example": "trace = { warp = -1 }"
+  },
+  {
+   "id": "trace.warps",
+   "title": "trace.warps",
+   "section": "returns",
+   "what": "A set of warps the value trace records, in place of warp: some blocks, or the blocks on some SMs, crossed with some warps of each.",
+   "values": "text such as \"blocks=0,17,40 in_block=0,3\" or \"smids=0,1 in_block=0 one_block_per_sm=true\", or the same as a table",
+   "default": "none: warp decides",
+   "example": "trace = { warps = \"blocks=0,17,40 in_block=0,3\" }"
+  },
+  {
+   "id": "ktime_compare",
+   "title": "ktime_compare",
+   "section": "returns",
+   "what": "For ktime only: compare just these elements of a buffer against the base run.",
+   "values": "a table of buffer name = list of element indices",
+   "default": "every returned element is compared",
+   "example": "ktime_compare = { stamps = [4] }"
+  },
+  {
+   "id": "ktime_compare.*",
+   "title": "ktime_compare.<name>",
+   "section": "returns",
+   "what": "The element indices of this buffer that ktime compares.",
+   "values": "a non-empty list of distinct indices inside the buffer",
+   "default": "every returned element",
+   "example": "stamps = [4, 5]"
+  },
+  {
+   "id": "bench",
+   "title": "bench",
+   "section": "bench",
+   "what": "Times the kernel: true uses the defaults, a table sets each timing option.",
+   "values": "true, false, or a table of timing options",
+   "default": "false",
+   "example": "bench = { benchtime = 0.25, warmup = 10 }"
+  },
+  {
+   "id": "bench.timed",
+   "title": "bench.timed",
+   "section": "bench",
+   "what": "Whether a plain run is timed. false keeps the table for Perf, Power and other timed runs, and a plain run stays untimed.",
+   "values": "true or false",
+   "default": "true, so a table times plain runs",
+   "example": "bench = { timed = false, benchtime = 0.5 }",
+   "choices": [
+    [
+     "true",
+     "plain runs are timed with the table"
+    ],
+    [
+     "false",
+     "plain runs stay untimed; timed runs keep the table"
+    ]
+   ]
+  },
+  {
+   "id": "benchmark",
+   "title": "benchmark",
+   "section": "bench",
+   "what": "Another name for bench.",
+   "values": "true, false, or a table of timing options",
+   "default": "false",
+   "example": "benchmark = true",
+   "complete": false
+  },
+  {
+   "id": "bench.benchtime",
+   "title": "bench.benchtime",
+   "section": "bench",
+   "what": "The perf target time: how long the timed launches of one measurement run in total.",
+   "values": "more than 0 and at most 1 s (1000 ms)",
+   "default": "0.25 s",
+   "example": "bench = { benchtime = 0.5 }"
+  },
+  {
+   "id": "bench.warmup",
+   "title": "bench.warmup",
+   "section": "bench",
+   "what": "Untimed launches run before the timed ones.",
+   "values": "0 to 200 launches",
+   "default": "10",
+   "example": "bench = { warmup = 20 }"
+  },
+  {
+   "id": "bench.launches",
+   "title": "bench.launches",
+   "section": "bench",
+   "what": "Launches chained between one pair of timing events. Every reported time is still per launch.",
+   "values": "1 to 1024, or \"auto\" (fits a sample to launch_window_us)",
+   "default": "1",
+   "example": "bench = { launches = \"auto\" }"
+  },
+  {
+   "id": "bench.launch_window_us",
+   "title": "bench.launch_window_us",
+   "section": "bench",
+   "what": "The time one timed sample should span when launches is \"auto\".",
+   "values": "10 to 100000 µs",
+   "default": "200 µs",
+   "example": "bench = { launches = \"auto\", launch_window_us = 500 }"
+  },
+  {
+   "id": "bench.l2_start",
+   "title": "bench.l2_start",
+   "section": "bench",
+   "what": "The L2 cache state each timed launch starts from. Preparing it happens outside the timing.",
+   "values": "\"full-clean\", \"full-dirty\", \"warm\" (the kernel ran just before) or \"none\"",
+   "default": "\"full-clean\"",
+   "example": "bench = { l2_start = \"warm\" }",
+   "choices": [
+    [
+     "\"full-clean\"",
+     "the L2 fully cleaned before each launch"
+    ],
+    [
+     "\"full-dirty\"",
+     "the L2 filled with dirty scratch lines before each launch"
+    ],
+    [
+     "\"warm\"",
+     "the same launch ran untimed right before"
+    ],
+    [
+     "\"none\"",
+     "no preparation: whatever ran before"
+    ]
+   ]
+  },
+  {
+   "id": "bench.l2_mode",
+   "title": "bench.l2_mode",
+   "section": "bench",
+   "what": "The older way to choose the L2 preparation. It cannot go with l2_start.",
+   "values": "\"memset_read\", \"read\", \"memset\" or \"none\"",
+   "default": "\"memset_read\"",
+   "example": "bench = { l2_mode = \"none\" }",
+   "choices": [
+    [
+     "\"memset_read\"",
+     "clean lines: write the scratch, then read a buffer no kernel gets"
+    ],
+    [
+     "\"read\"",
+     "clean lines: read a buffer no kernel gets"
+    ],
+    [
+     "\"memset\"",
+     "dirty lines: read a buffer no kernel gets, then write the scratch"
+    ],
+    [
+     "\"none\"",
+     "no preparation: whatever ran before"
+    ]
+   ]
+  },
+  {
+   "id": "bench.l2_flush",
+   "title": "bench.l2_flush",
+   "section": "bench",
+   "what": "Legacy L2 switch: false skips the L2 preparation. Use l2_start instead.",
+   "values": "true or false",
+   "default": "true",
+   "example": "bench = { l2_flush = false }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ],
+   "complete": false
+  },
+  {
+   "id": "bench.l2_dirty",
+   "title": "bench.l2_dirty",
+   "section": "bench",
+   "what": "Legacy L2 switch: true leaves dirty lines in L2. Use l2_start = \"full-dirty\" instead.",
+   "values": "true or false",
+   "default": "false",
+   "example": "bench = { l2_dirty = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ],
+   "complete": false
+  },
+  {
+   "id": "bench.l2_read_only",
+   "title": "bench.l2_read_only",
+   "section": "bench",
+   "what": "Legacy L2 switch: true prepares L2 with reads only. Use l2_mode = \"read\" instead.",
+   "values": "true or false",
+   "default": "false",
+   "example": "bench = { l2_read_only = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ],
+   "complete": false
+  },
+  {
+   "id": "bench.wall_time",
+   "title": "bench.wall_time",
+   "section": "bench",
+   "what": "Adds wall-clock statistics beside the GPU-event times.",
+   "values": "true or false",
+   "default": "false",
+   "example": "bench = { wall_time = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "bench.power",
+   "title": "bench.power",
+   "section": "bench",
+   "what": "Samples board power during the timed launches; \"raw\" also returns every reading.",
+   "values": "true, false or \"raw\"",
+   "default": "true (\"raw\" with phased)",
+   "example": "bench = { power = \"raw\" }",
+   "choices": [
+    [
+     "true",
+     "sample board power"
+    ],
+    [
+     "false",
+     "no power samples"
+    ],
+    [
+     "\"raw\"",
+     "sample power and return every reading"
+    ]
+   ]
+  },
+  {
+   "id": "bench.launch_times",
+   "title": "bench.launch_times",
+   "section": "bench",
+   "what": "Records the time of every timed launch, for a graph and a CSV download after the run. It costs nothing when off.",
+   "values": "true or false",
+   "default": "false",
+   "example": "bench = { launch_times = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "bench.verify_last_launch",
+   "title": "bench.verify_last_launch",
+   "section": "bench",
+   "what": "Also checks the outputs the last timed launch left, before the check launch, against the first launch's (probes skipped); a difference withholds the time. The check launch alone starts from the start state, while before every timed sample KernelBox puts back the seed of each seeded buffer the first launch wrote and, because a CUDA Explorer run never clears its outputs, leaves zero-filled ones as the launch before left them, so a kernel whose state spans launches is timed on another state. A phased run (Power) reads no launch, so it leaves this out.",
+   "values": "true or false",
+   "default": "false",
+   "example": "bench = { verify_last_launch = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "bench.readback_last_launch",
+   "title": "bench.readback_last_launch",
+   "section": "bench",
+   "what": "Saves the outputs of the last timed launch to the .h5 (and judges them) instead of the first launch's, which a freshly loaded module ran (cold code and TLB). It cannot go with compare (which judges each side's first launch on the GPU) or h5_every_gpu, and a phased run (Power) reads no launch, so it leaves this out.",
+   "values": "true or false",
+   "default": "false",
+   "example": "bench = { readback_last_launch = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "bench.span",
+   "title": "bench.span",
+   "section": "bench",
+   "what": "Times the kernel by its own stamps: from the earliest CTA's entry to the last CTA's exit, read from the %globaltimer stamps each CTA writes into the buffer parameter named here, so the launch's own overhead (1.3 to 2.3 us on a B200) and the event tick are not in it. Each CTA writes one record of four 64-bit words at index 4 * (its linear block index): %globaltimer at entry, %globaltimer at exit (after its last __syncthreads), %smid, and an unused word. The run zeroes the records before every timed sample and reads them after it, outside the timing, and reports bench.span (median_us, cv, the CTAs' entry spread and each CTA's SM in the last sample) beside the event times; bench_pair then also calls the pair on spans (timing.span). The buffer becomes a probe. It needs one launch per sample (launches \"auto\" picks 1), and a phased run (Power) leaves it out.",
+   "values": "the name of an unsigned long long* parameter holding 4 words per CTA",
+   "default": "off",
+   "example": "bench = { span = \"stamps\" }"
+  },
+  {
+   "id": "bench.pre",
+   "title": "bench.pre",
+   "section": "bench",
+   "what": "A pre-phase: another function of the same build, launched before every timed launch (and the check launch) after the L2 preparation and any warm launch, outside the timing, so the kernel is timed from the state it leaves: a warm entry, a prefetch hook, or a component that runs before it in a persistent megakernel. Its parameters must be the kernel's first ones, by name and kind, and it runs on the kernel's arguments, by default on the kernel's grid, block and shared memory (the same CTAs on the same SMs only as far as the hardware schedules them alike). It sets the state the kernel starts from, never its results: the first launch runs without it, and nothing puts back what it writes. It needs one launch per sample (launches \"auto\" picks 1) and a KernelBox server with benchmark.pre_steps, and a phased run (Power) leaves it out.",
+   "values": "a function name, or a table { function, grid?, block?, smem? }",
+   "default": "off",
+   "example": "bench = { pre = \"warm_entry\" }"
+  },
+  {
+   "id": "bench.phased",
+   "title": "bench.phased",
+   "section": "bench",
+   "what": "Phased timing: a settle phase, an idle warm-up, a measured phase cut into intervals, then a cool-down. true uses the server's defaults.",
+   "values": "true, or a table of pre_ms, idle_ms, measure_ms, interval_ms and post_ms",
+   "default": "off",
+   "example": "bench = { phased = { measure_ms = 2000 } }"
+  },
+  {
+   "id": "bench.phased.pre_ms",
+   "title": "bench.phased.pre_ms",
+   "section": "bench",
+   "what": "How long the GPU settles before the idle warm-up, in milliseconds.",
+   "values": "whole milliseconds, within the server's range",
+   "default": "the server's default",
+   "example": "bench = { phased = { pre_ms = 1000 } }"
+  },
+  {
+   "id": "bench.phased.idle_ms",
+   "title": "bench.phased.idle_ms",
+   "section": "bench",
+   "what": "How long the idle warm-up runs before measuring, in milliseconds. 0 skips it.",
+   "values": "whole milliseconds, within the server's range",
+   "default": "the server's default",
+   "example": "bench = { phased = { idle_ms = 1 } }"
+  },
+  {
+   "id": "bench.phased.measure_ms",
+   "title": "bench.phased.measure_ms",
+   "section": "bench",
+   "what": "How long the measured phase runs, in milliseconds.",
+   "values": "whole milliseconds, within the server's range",
+   "default": "the server's default",
+   "example": "bench = { phased = { measure_ms = 2000 } }"
+  },
+  {
+   "id": "bench.phased.interval_ms",
+   "title": "bench.phased.interval_ms",
+   "section": "bench",
+   "what": "The length of each interval the measured phase is cut into, in milliseconds. 0 makes the phase one interval.",
+   "values": "whole milliseconds, at most measure_ms, within the server's range",
+   "default": "the server's default",
+   "example": "bench = { phased = { interval_ms = 50 } }"
+  },
+  {
+   "id": "bench.phased.post_ms",
+   "title": "bench.phased.post_ms",
+   "section": "bench",
+   "what": "How long the cool-down after the measured phase runs, in milliseconds.",
+   "values": "whole milliseconds, within the server's range",
+   "default": "the server's default",
+   "example": "bench = { phased = { post_ms = 200 } }"
+  },
+  {
+   "id": "param_bytes",
+   "title": "param_bytes",
+   "section": "replay",
+   "what": "Replays a captured launch's whole parameter buffer, with its addresses pointed at the plan's buffers. A plan has args or param_bytes, never both.",
+   "values": "a table with launch, patches and not_pointer_tables",
+   "default": "none",
+   "example": "param_bytes = { launch = \"ab4df300fabb\", patches = [] }"
+  },
+  {
+   "id": "param_bytes.launch",
+   "title": "param_bytes.launch",
+   "section": "replay",
+   "what": "The stored launch whose parameter buffer is replayed.",
+   "values": "a launch id of this kernel, captured on its current build",
+   "default": "required",
+   "example": "param_bytes = { launch = \"ab4df300fabb\" }"
+  },
+  {
+   "id": "param_bytes.patches",
+   "title": "param_bytes.patches",
+   "section": "replay",
+   "what": "The address fields to point at the plan's buffers.",
+   "values": "a list of { at, buffer, offset }",
+   "default": "required (may be empty)",
+   "example": "patches = [{ at = 64, buffer = \"a\" }]"
+  },
+  {
+   "id": "param_bytes.patches.at",
+   "title": "param_bytes.patches.at",
+   "section": "replay",
+   "what": "The byte position of the address field in the parameter buffer.",
+   "values": "an integer ≥ 0 bytes",
+   "default": "required",
+   "example": "patches = [{ at = 64, buffer = \"a\" }]"
+  },
+  {
+   "id": "param_bytes.patches.buffer",
+   "title": "param_bytes.patches.buffer",
+   "section": "replay",
+   "what": "The buffer whose address is written at this field.",
+   "values": "a buffer name",
+   "default": "required",
+   "example": "patches = [{ at = 64, buffer = \"a\" }]"
+  },
+  {
+   "id": "param_bytes.patches.offset",
+   "title": "param_bytes.patches.offset",
+   "section": "replay",
+   "what": "Bytes added to the buffer's address before it is written.",
+   "values": "an integer ≥ 0 bytes",
+   "default": "the offset the capture recorded",
+   "example": "patches = [{ at = 64, buffer = \"a\", offset = 256 }]"
+  },
+  {
+   "id": "param_bytes.not_pointer_tables",
+   "title": "param_bytes.not_pointer_tables",
+   "section": "replay",
+   "what": "Buffers whose apparent pointer tables you have checked and know are not pointers.",
+   "values": "a list of buffer names",
+   "default": "none",
+   "example": "param_bytes = { not_pointer_tables = [\"b\"] }"
+  },
+  {
+   "id": "shapes",
+   "title": "shapes",
+   "section": "shapes",
+   "what": "Named problem sizes. Each one overlays dims and may change the launch.",
+   "values": "a table of shape name = table of dims and launch keys",
+   "default": "none",
+   "example": "shapes = { small = { n = 1024 } }"
+  },
+  {
+   "id": "shapes.*",
+   "title": "shapes.<name>",
+   "section": "shapes",
+   "what": "One named problem size: its dims, and optionally its own grid, block, smem or args.",
+   "values": "a table of dim = value plus the shape keys",
+   "default": "none",
+   "example": "small = { n = 1024, target = true }"
+  },
+  {
+   "id": "shapes.*.*",
+   "title": "shapes.<name>.<name>",
+   "section": "shapes",
+   "what": "A dim's value at this shape.",
+   "values": "an integer or a dims expression",
+   "default": "the value in [dims]",
+   "example": "small = { n = 1024 }"
+  },
+  {
+   "id": "shapes.*.target",
+   "title": "shapes.<name>.target",
+   "section": "shapes",
+   "what": "Marks a size that must get faster in a climb or bench task.",
+   "values": "true or false",
+   "default": "false (with none marked, every shape counts)",
+   "example": "big = { n = 1048576, target = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "shapes.*.check",
+   "title": "shapes.<name>.check",
+   "section": "shapes",
+   "what": "Which inputs this shape is checked with: every hidden variant, or the args as written only.",
+   "values": "\"all\" or \"args\"",
+   "default": "\"all\"",
+   "example": "huge = { n = 268435456, check = \"args\" }",
+   "choices": [
+    [
+     "\"all\"",
+     "every hidden variant of the inputs"
+    ],
+    [
+     "\"args\"",
+     "the args as written only"
+    ]
+   ]
+  },
+  {
+   "id": "shapes.*.note",
+   "title": "shapes.<name>.note",
+   "section": "shapes",
+   "what": "A short note about this shape.",
+   "values": "a string",
+   "default": "none",
+   "example": "small = { n = 1024, note = \"decode\" }"
+  },
+  {
+   "id": "shapes.*.grid",
+   "title": "shapes.<name>.grid",
+   "section": "shapes",
+   "what": "This shape's grid, in place of the plan's.",
+   "values": "as grid",
+   "default": "the plan's grid",
+   "example": "big = { n = 1048576, grid = [4096, 1, 1] }"
+  },
+  {
+   "id": "shapes.*.block",
+   "title": "shapes.<name>.block",
+   "section": "shapes",
+   "what": "This shape's block, in place of the plan's.",
+   "values": "as block",
+   "default": "the plan's block",
+   "example": "big = { n = 1048576, block = [512, 1, 1] }"
+  },
+  {
+   "id": "shapes.*.smem",
+   "title": "shapes.<name>.smem",
+   "section": "shapes",
+   "what": "This shape's dynamic shared memory, in bytes.",
+   "values": "as smem",
+   "default": "the plan's smem",
+   "example": "big = { n = 1048576, smem = 98304 }"
+  },
+  {
+   "id": "shapes.*.shmem",
+   "title": "shapes.<name>.shmem",
+   "section": "shapes",
+   "what": "Another name for this shape's smem, in bytes.",
+   "values": "as smem",
+   "default": "the plan's smem",
+   "example": "big = { shmem = 98304 }",
+   "complete": false
+  },
+  {
+   "id": "shapes.*.cooperative",
+   "title": "shapes.<name>.cooperative",
+   "section": "shapes",
+   "what": "Whether this shape launches cooperatively.",
+   "values": "true or false",
+   "default": "the plan's cooperative",
+   "example": "big = { cooperative = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "shapes.*.args",
+   "title": "shapes.<name>.args",
+   "section": "shapes",
+   "what": "Argument bindings that replace the plan's at this shape, by name.",
+   "values": "a table like args",
+   "default": "the plan's args",
+   "example": "big = { args = { x = { fill = \"randn\", n = \"n\" } } }"
+  },
+  {
+   "id": "shapes.*.expected",
+   "title": "shapes.<name>.expected",
+   "section": "shapes",
+   "what": "References that replace the plan's at this shape, by output name.",
+   "values": "a table like expected",
+   "default": "the plan's expected",
+   "example": "big = { expected = { out = { h5 = \"ref_big.h5\", dataset = \"out\" } } }"
+  },
+  {
+   "id": "default_shape",
+   "title": "default_shape",
+   "section": "shapes",
+   "what": "The shape a single run uses.",
+   "values": "a shape name",
+   "default": "the first shape",
+   "example": "default_shape = \"small\""
+  },
+  {
+   "id": "sweep",
+   "title": "sweep",
+   "section": "sweep",
+   "what": "The points the sweep op runs: named shapes, generated products and seeded draws.",
+   "values": "a table with points, product, draw and max_points",
+   "default": "every shape",
+   "example": "sweep = { points = [\"small\", \"big\"] }"
+  },
+  {
+   "id": "sweep.points",
+   "title": "sweep.points",
+   "section": "sweep",
+   "what": "The named shapes the sweep runs, in order. Each entry names a table under [shapes]. The points product and draw generate (such as B2-S264) join after them on their own, so points never names one, and naming one is refused as a point named twice. An entry is never a table of dims, so declare that size as a shape (a [shapes.small] table holding n = 1024) and name it here. The sweep op's own points list picks a subset of every point, generated ones included.",
+   "values": "a list of shape names",
+   "default": "every declared shape, then the generated ones",
+   "example": "sweep = { points = [\"small\", \"big\"] }"
+  },
+  {
+   "id": "sweep.product",
+   "title": "sweep.product",
+   "section": "sweep",
+   "what": "Generates one shape for every combination of the listed dim values.",
+   "values": "a table of dim = list of values",
+   "default": "none",
+   "example": "sweep = { product = { B = [1, 2, 8], S = [17, 264] } }"
+  },
+  {
+   "id": "sweep.product.*",
+   "title": "sweep.product.<name>",
+   "section": "sweep",
+   "what": "The values this dim takes in the product.",
+   "values": "a list of integers, 0 or more",
+   "default": "required",
+   "example": "product = { B = [1, 2, 8] }"
+  },
+  {
+   "id": "sweep.draw",
+   "title": "sweep.draw",
+   "section": "sweep",
+   "what": "Generates shapes from sizes drawn with a seed written in the plan.",
+   "values": "a table with seed, count and dim = { range, count, odd, prime }; each point draws one size for every dim",
+   "default": "none",
+   "example": "sweep = { draw = { S = { range = [17, 8191], count = 4 } } }"
+  },
+  {
+   "id": "sweep.draw.seed",
+   "title": "sweep.draw.seed",
+   "section": "sweep",
+   "what": "The seed the sizes are drawn with. The same seed draws the same sizes every time.",
+   "values": "an integer or a string",
+   "default": "\"eval\"",
+   "example": "draw = { seed = 7, S = { range = [17, 8191] } }"
+  },
+  {
+   "id": "sweep.draw.count",
+   "title": "sweep.draw.count",
+   "section": "sweep",
+   "what": "How many points the draw makes. Each point draws one size for every drawn dim.",
+   "values": "an integer 1 to 256",
+   "default": "required, unless every drawn dim gives the same count",
+   "example": "draw = { count = 4, S = { range = [17, 8191] } }"
+  },
+  {
+   "id": "sweep.draw.*",
+   "title": "sweep.draw.<name>",
+   "section": "sweep",
+   "what": "How one dim's sizes are drawn.",
+   "values": "a table with range, count, odd and prime",
+   "default": "none",
+   "example": "S = { range = [17, 8191], count = 4 }"
+  },
+  {
+   "id": "sweep.draw.*.range",
+   "title": "sweep.draw.<name>.range",
+   "section": "sweep",
+   "what": "The smallest and largest size to draw, both included.",
+   "values": "[lo, hi], integers with 1 ≤ lo ≤ hi",
+   "default": "required",
+   "example": "S = { range = [17, 8191] }"
+  },
+  {
+   "id": "sweep.draw.*.count",
+   "title": "sweep.draw.<name>.count",
+   "section": "sweep",
+   "what": "The draw's point count, given on a dim instead of on draw. The draw has one count for all its dims, so every dim must end up with the same one, and a dim that leaves it out takes draw.count.",
+   "values": "an integer 1 to 256",
+   "default": "draw.count",
+   "example": "S = { range = [17, 8191], count = 4 }"
+  },
+  {
+   "id": "sweep.draw.*.odd",
+   "title": "sweep.draw.<name>.odd",
+   "section": "sweep",
+   "what": "Makes every drawn size odd, a size a power-of-two kernel does not special-case.",
+   "values": "true or false",
+   "default": "true, or false when prime = true",
+   "example": "S = { range = [17, 8191], odd = false }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "sweep.draw.*.prime",
+   "title": "sweep.draw.<name>.prime",
+   "section": "sweep",
+   "what": "Makes every drawn size a prime.",
+   "values": "true or false",
+   "default": "false",
+   "example": "S = { range = [17, 8191], prime = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "sweep.max_points",
+   "title": "sweep.max_points",
+   "section": "sweep",
+   "what": "The most points the sweep may run. A larger sweep is refused before anything runs.",
+   "values": "an integer 1 to 256 points",
+   "default": "64",
+   "example": "sweep = { max_points = 128 }"
+  },
+  {
+   "id": "task",
+   "title": "task",
+   "section": "task",
+   "what": "Makes the plan a kbox climb and bench task: the kernel to beat, its reference check and its timing rules. A serve runs only its launch.",
+   "values": "a table",
+   "default": "none",
+   "example": "task = { name = \"rmsnorm\", arch = \"sm_100a\", entry = \"rmsnorm\" }"
+  },
+  {
+   "id": "task.name",
+   "title": "task.name",
+   "section": "task",
+   "what": "The task's name.",
+   "values": "a non-empty string",
+   "default": "required",
+   "example": "task = { name = \"rmsnorm\" }"
+  },
+  {
+   "id": "task.summary",
+   "title": "task.summary",
+   "section": "task",
+   "what": "One line saying what the task is.",
+   "values": "a string",
+   "default": "\"\"",
+   "example": "task = { summary = \"RMSNorm over rows\" }"
+  },
+  {
+   "id": "task.arch",
+   "title": "task.arch",
+   "section": "task",
+   "what": "The GPU architecture the task is built for.",
+   "values": "an arch such as \"sm_100a\"",
+   "default": "required",
+   "example": "task = { arch = \"sm_100a\" }"
+  },
+  {
+   "id": "task.entry",
+   "title": "task.entry",
+   "section": "task",
+   "what": "The kernel function the task launches.",
+   "values": "a function name",
+   "default": "required",
+   "example": "task = { entry = \"rmsnorm\" }"
+  },
+  {
+   "id": "task.baseline",
+   "title": "task.baseline",
+   "section": "task",
+   "what": "The source file of the kernel to beat, next to the plan.",
+   "values": "a relative file path",
+   "default": "\"baseline.cu\"",
+   "example": "task = { baseline = \"baseline.cu\" }"
+  },
+  {
+   "id": "task.holdout",
+   "title": "task.holdout",
+   "section": "task",
+   "what": "Keeps the task out of guides and suite tables.",
+   "values": "true or false",
+   "default": "false",
+   "example": "task = { holdout = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "task.check",
+   "title": "task.check",
+   "section": "task",
+   "what": "How a candidate's outputs are checked against the reference.",
+   "values": "a table",
+   "default": "required",
+   "example": "check = { reference = \"ref.py:rmsnorm\" }"
+  },
+  {
+   "id": "task.check.reference",
+   "title": "task.check.reference",
+   "section": "task",
+   "what": "The Python function that computes the reference outputs.",
+   "values": "\"<file>.py:<function>\", a file next to the plan",
+   "default": "required",
+   "example": "reference = \"ref.py:rmsnorm\""
+  },
+  {
+   "id": "task.check.inout",
+   "title": "task.check.inout",
+   "section": "task",
+   "what": "Outputs whose starting bytes the kernel reads, or does not overwrite in full. They are not poisoned.",
+   "values": "a list of output names",
+   "default": "[]",
+   "example": "inout = [\"acc\"]"
+  },
+  {
+   "id": "task.check.fixed",
+   "title": "task.check.fixed",
+   "section": "task",
+   "what": "Inputs every hidden input variant keeps as written.",
+   "values": "a list of input names",
+   "default": "[]",
+   "example": "fixed = [\"bias\"]"
+  },
+  {
+   "id": "task.check.scratch",
+   "title": "task.check.scratch",
+   "section": "task",
+   "what": "Buffers the kernel writes that are never checked.",
+   "values": "a list of buffer names",
+   "default": "[]",
+   "example": "scratch = [\"workspace\"]"
+  },
+  {
+   "id": "task.check.max_bad_frac",
+   "title": "task.check.max_bad_frac",
+   "section": "task",
+   "what": "The fraction of an output's elements that may miss the tolerance.",
+   "values": "a number from 0 up to 1 (not included), or a table of output name = fraction",
+   "default": "0",
+   "example": "max_bad_frac = 0.001"
+  },
+  {
+   "id": "task.check.input_variants",
+   "title": "task.check.input_variants",
+   "section": "task",
+   "what": "The hidden input distributions a candidate is also checked with.",
+   "values": "a list of variant strings such as \"randn*8\", or tables",
+   "default": "[]",
+   "example": "input_variants = [\"randn*8\", \"randn+3\"]"
+  },
+  {
+   "id": "task.check.input_variants.name",
+   "title": "task.check.input_variants.name",
+   "section": "task",
+   "what": "The variant's name.",
+   "values": "a string other than \"args\"",
+   "default": "its variant string",
+   "example": "input_variants = [{ name = \"short\", args = { len = { fill = \"randint\", n = 8, lo = 1, hi = 4 } } }]"
+  },
+  {
+   "id": "task.check.input_variants.variant",
+   "title": "task.check.input_variants.variant",
+   "section": "task",
+   "what": "The variant in climb's grammar, BASE*SCALE+OFFSET, applied to float inputs.",
+   "values": "a string such as \"randn*8\"",
+   "default": "none",
+   "example": "input_variants = [{ variant = \"randn*8\", inputs = [\"q\"] }]"
+  },
+  {
+   "id": "task.check.input_variants.inputs",
+   "title": "task.check.input_variants.inputs",
+   "section": "task",
+   "what": "The inputs the variant applies to.",
+   "values": "a list of input names",
+   "default": "every float input not in fixed",
+   "example": "input_variants = [{ variant = \"randn*8\", inputs = [\"q\", \"k\"] }]"
+  },
+  {
+   "id": "task.check.input_variants.args",
+   "title": "task.check.input_variants.args",
+   "section": "task",
+   "what": "Inputs rebound with fill tables for this variant.",
+   "values": "a table like args",
+   "default": "none",
+   "example": "input_variants = [{ name = \"short\", args = { len = { fill = \"randint\", n = 8, lo = 1, hi = 4 } } }]"
+  },
+  {
+   "id": "task.check.input_variants.build",
+   "title": "task.check.input_variants.build",
+   "section": "task",
+   "what": "A function in the reference's file that builds this variant's inputs.",
+   "values": "a function name",
+   "default": "none",
+   "example": "input_variants = [{ name = \"clustered\", build = \"clustered\" }]"
+  },
+  {
+   "id": "task.check.variant_tol",
+   "title": "task.check.variant_tol",
+   "section": "task",
+   "what": "Tolerances for particular input variants.",
+   "values": "a table of variant name = { atol, rtol }",
+   "default": "the plan's tolerances",
+   "example": "variant_tol = { \"randn*1000\" = { atol = 2e-3 } }"
+  },
+  {
+   "id": "task.check.variant_tol.*",
+   "title": "task.check.variant_tol.<name>",
+   "section": "task",
+   "what": "The tolerances of one input variant, named as in input_variants. A field left out keeps the plan's tolerance.",
+   "values": "{ atol = a, rtol = r }, each a number or a table of output name = number",
+   "default": "the plan's atol and rtol",
+   "example": "variant_tol = { \"randn*8\" = { atol = 0.1 } }"
+  },
+  {
+   "id": "task.check.variant_tol.*.atol",
+   "title": "task.check.variant_tol.<name>.atol",
+   "section": "task",
+   "what": "This variant's absolute tolerance, for every output or per output name.",
+   "values": "a number ≥ 0, or a table of output name = number",
+   "default": "the plan's atol",
+   "example": "variant_tol = { \"randn*8\" = { atol = 0.1 } }"
+  },
+  {
+   "id": "task.check.variant_tol.*.rtol",
+   "title": "task.check.variant_tol.<name>.rtol",
+   "section": "task",
+   "what": "This variant's relative tolerance, for every output or per output name.",
+   "values": "a number ≥ 0, or a table of output name = number",
+   "default": "the plan's rtol",
+   "example": "variant_tol = { \"randn*8\" = { rtol = 0.01 } }"
+  },
+  {
+   "id": "task.check.variant_tol.*.atol.*",
+   "title": "task.check.variant_tol.<name>.atol.<name>",
+   "section": "task",
+   "what": "This variant's absolute tolerance for one output.",
+   "values": "a number ≥ 0",
+   "default": "the variant's atol for every output",
+   "example": "variant_tol = { \"randn*8\" = { atol = { out = 0.1 } } }"
+  },
+  {
+   "id": "task.check.variant_tol.*.rtol.*",
+   "title": "task.check.variant_tol.<name>.rtol.<name>",
+   "section": "task",
+   "what": "This variant's relative tolerance for one output.",
+   "values": "a number ≥ 0",
+   "default": "the variant's rtol for every output",
+   "example": "variant_tol = { \"randn*8\" = { rtol = { out = 0.01 } } }"
+  },
+  {
+   "id": "task.check.deterministic",
+   "title": "task.check.deterministic",
+   "section": "task",
+   "what": "Requires the same output bytes on every launch. false lets float outputs vary, as an atomic reduction does.",
+   "values": "true or false",
+   "default": "true",
+   "example": "deterministic = false",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "task.check.suspicious_speedup",
+   "title": "task.check.suspicious_speedup",
+   "section": "task",
+   "what": "The speedup over the baseline that makes the check run again before it is believed.",
+   "values": "a number",
+   "default": "5.0",
+   "example": "suspicious_speedup = 10.0"
+  },
+  {
+   "id": "task.check.allow_device_globals",
+   "title": "task.check.allow_device_globals",
+   "section": "task",
+   "what": "Lets the kernels keep writable __device__ state.",
+   "values": "true or false",
+   "default": "false",
+   "example": "allow_device_globals = true",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "task.check.compare",
+   "title": "task.check.compare",
+   "section": "task",
+   "what": "How each output is compared with the reference, by output name.",
+   "values": "a table of output name = { kind, ... }",
+   "default": "allclose for every output",
+   "example": "compare = { out = { kind = \"cosine\", min = 0.98 } }"
+  },
+  {
+   "id": "task.check.compare.*",
+   "title": "task.check.compare.<name>",
+   "section": "task",
+   "what": "How this output is compared.",
+   "values": "a table with kind and that kind's keys",
+   "default": "{ kind = \"allclose\" }",
+   "example": "out = { kind = \"cosine\", min = 0.98 }"
+  },
+  {
+   "id": "task.check.compare.*.kind",
+   "title": "task.check.compare.<name>.kind",
+   "section": "task",
+   "what": "The comparison for this output.",
+   "values": "\"allclose\", \"topk_gather\" or \"cosine\"",
+   "default": "\"allclose\"",
+   "example": "out = { kind = \"cosine\", min = 0.98 }",
+   "choices": [
+    [
+     "\"allclose\"",
+     "element by element, within atol and rtol"
+    ],
+    [
+     "\"topk_gather\"",
+     "the top k values, gathered"
+    ],
+    [
+     "\"cosine\"",
+     "the cosine similarity, at least min"
+    ]
+   ]
+  },
+  {
+   "id": "task.check.compare.*.range",
+   "title": "task.check.compare.<name>.range",
+   "section": "task",
+   "what": "Compares only the elements at flat offsets from lo up to hi.",
+   "values": "[lo, hi], integers or dims expressions",
+   "default": "the whole buffer",
+   "example": "out = { kind = \"allclose\", range = [0, \"n\"] }"
+  },
+  {
+   "id": "task.check.compare.*.values",
+   "title": "task.check.compare.<name>.values",
+   "section": "task",
+   "what": "For topk_gather: the output that holds the values the indices pick.",
+   "values": "another output's name",
+   "default": "required for topk_gather",
+   "example": "idx = { kind = \"topk_gather\", values = \"vals\", input = \"x\", k = 8 }"
+  },
+  {
+   "id": "task.check.compare.*.input",
+   "title": "task.check.compare.<name>.input",
+   "section": "task",
+   "what": "For topk_gather: the input the indices point into.",
+   "values": "an input buffer's name",
+   "default": "required for topk_gather",
+   "example": "idx = { kind = \"topk_gather\", values = \"vals\", input = \"x\", k = 8 }"
+  },
+  {
+   "id": "task.check.compare.*.k",
+   "title": "task.check.compare.<name>.k",
+   "section": "task",
+   "what": "For topk_gather: the number of indices per row.",
+   "values": "an integer ≥ 1 or a dims expression",
+   "default": "required for topk_gather",
+   "example": "idx = { kind = \"topk_gather\", values = \"vals\", input = \"x\", k = \"K\" }"
+  },
+  {
+   "id": "task.check.compare.*.min",
+   "title": "task.check.compare.<name>.min",
+   "section": "task",
+   "what": "For cosine: the smallest cosine similarity with the reference that passes.",
+   "values": "a number above 0 and at most 1",
+   "default": "required for cosine",
+   "example": "out = { kind = \"cosine\", min = 0.98 }"
+  },
+  {
+   "id": "task.check.compare.*.norm",
+   "title": "task.check.compare.<name>.norm",
+   "section": "task",
+   "what": "For cosine: bounds the output's size relative to the reference's, which the cosine alone does not see.",
+   "values": "[lo, hi], 0 ≤ lo ≤ hi, hi > 0",
+   "default": "no bound",
+   "example": "out = { kind = \"cosine\", min = 0.98, norm = [0.99, 1.01] }"
+  },
+  {
+   "id": "task.sol",
+   "title": "task.sol",
+   "section": "task",
+   "what": "The work one launch does, for the speed-of-light figures.",
+   "values": "a table",
+   "default": "none",
+   "example": "sol = { bytes = \"8 * n\", peak_bw = 8000 }"
+  },
+  {
+   "id": "task.sol.bytes",
+   "title": "task.sol.bytes",
+   "section": "task",
+   "what": "The bytes one launch moves.",
+   "values": "an integer or a dims expression, in bytes",
+   "default": "none",
+   "example": "bytes = \"2 * 4 * n\""
+  },
+  {
+   "id": "task.sol.flops",
+   "title": "task.sol.flops",
+   "section": "task",
+   "what": "The floating-point operations one launch does.",
+   "values": "an integer or a dims expression",
+   "default": "none",
+   "example": "flops = \"2 * M * N * K\""
+  },
+  {
+   "id": "task.sol.streamed",
+   "title": "task.sol.streamed",
+   "section": "task",
+   "what": "The part of bytes read once from DRAM.",
+   "values": "an integer or a dims expression, in bytes",
+   "default": "none",
+   "example": "streamed = \"4 * n\""
+  },
+  {
+   "id": "task.sol.resident",
+   "title": "task.sol.resident",
+   "section": "task",
+   "what": "The part of bytes that stays in L2 across launches.",
+   "values": "an integer or a dims expression, in bytes",
+   "default": "none",
+   "example": "resident = \"4 * n\""
+  },
+  {
+   "id": "task.sol.written",
+   "title": "task.sol.written",
+   "section": "task",
+   "what": "The part of bytes written.",
+   "values": "an integer or a dims expression, in bytes",
+   "default": "none",
+   "example": "written = \"4 * n\""
+  },
+  {
+   "id": "task.sol.peak_bw",
+   "title": "task.sol.peak_bw",
+   "section": "task",
+   "what": "The memory bandwidth peak the bytes are measured against.",
+   "values": "a peak name, or a number in GB/s",
+   "default": "none",
+   "example": "peak_bw = 8000"
+  },
+  {
+   "id": "task.sol.peak_flops",
+   "title": "task.sol.peak_flops",
+   "section": "task",
+   "what": "The compute peak the flops are measured against.",
+   "values": "a peak name, or a number in TFLOP/s",
+   "default": "none",
+   "example": "peak_flops = 2250"
+  },
+  {
+   "id": "task.sol.resident_args",
+   "title": "task.sol.resident_args",
+   "section": "task",
+   "what": "The buffers that stay resident in L2.",
+   "values": "a list of buffer names",
+   "default": "[]",
+   "example": "resident_args = [\"w\"]"
+  },
+  {
+   "id": "task.timing",
+   "title": "task.timing",
+   "section": "task",
+   "what": "How a climb or bench times the candidate against the incumbent.",
+   "values": "a table",
+   "default": "the climb defaults",
+   "example": "timing = { rounds = 4, min_gain = 0.01 }"
+  },
+  {
+   "id": "task.timing.rounds",
+   "title": "task.timing.rounds",
+   "section": "task",
+   "what": "How many timed A/B rounds compare two kernels.",
+   "values": "an integer",
+   "default": "4",
+   "example": "rounds = 8"
+  },
+  {
+   "id": "task.timing.benchtime",
+   "title": "task.timing.benchtime",
+   "section": "task",
+   "what": "The timed time of each round, in seconds.",
+   "values": "a number of seconds",
+   "default": "0.1 s",
+   "example": "benchtime = 0.2"
+  },
+  {
+   "id": "task.timing.warmup",
+   "title": "task.timing.warmup",
+   "section": "task",
+   "what": "Untimed launches before each timed round.",
+   "values": "an integer",
+   "default": "the climb default",
+   "example": "warmup = 10"
+  },
+  {
+   "id": "task.timing.l2_mode",
+   "title": "task.timing.l2_mode",
+   "section": "task",
+   "what": "The L2 preparation before each timed launch. Use one of l2_mode and l2_start.",
+   "values": "\"memset_read\", \"read\", \"memset\" or \"none\"",
+   "default": "\"memset_read\"",
+   "example": "l2_mode = \"none\"",
+   "choices": [
+    [
+     "\"memset_read\"",
+     "clean lines: write the scratch, then read a buffer no kernel gets"
+    ],
+    [
+     "\"read\"",
+     "clean lines: read a buffer no kernel gets"
+    ],
+    [
+     "\"memset\"",
+     "dirty lines: read a buffer no kernel gets, then write the scratch"
+    ],
+    [
+     "\"none\"",
+     "no preparation: whatever ran before"
+    ]
+   ]
+  },
+  {
+   "id": "task.timing.l2_start",
+   "title": "task.timing.l2_start",
+   "section": "task",
+   "what": "The L2 state each timed launch starts from. Use one of l2_start and l2_mode.",
+   "values": "\"full-clean\", \"full-dirty\", \"warm\" or \"none\"",
+   "default": "\"full-clean\"",
+   "example": "l2_start = \"warm\"",
+   "choices": [
+    [
+     "\"full-clean\"",
+     "the L2 fully cleaned before each launch"
+    ],
+    [
+     "\"full-dirty\"",
+     "the L2 filled with dirty scratch lines before each launch"
+    ],
+    [
+     "\"warm\"",
+     "the same launch ran untimed right before"
+    ],
+    [
+     "\"none\"",
+     "no preparation: whatever ran before"
+    ]
+   ]
+  },
+  {
+   "id": "task.timing.accept",
+   "title": "task.timing.accept",
+   "section": "task",
+   "what": "Which target shapes must get faster for a candidate to win.",
+   "values": "\"all\" or \"any\"",
+   "default": "\"all\"",
+   "example": "accept = \"any\""
+  },
+  {
+   "id": "task.timing.eval_timeout_s",
+   "title": "task.timing.eval_timeout_s",
+   "section": "task",
+   "what": "How long one evaluation may run, in seconds.",
+   "values": "a number of seconds",
+   "default": "the climb default",
+   "example": "eval_timeout_s = 120"
+  },
+  {
+   "id": "task.timing.baseline_arm",
+   "title": "task.timing.baseline_arm",
+   "section": "task",
+   "what": "Times the baseline in every round beside the incumbent.",
+   "values": "true or false",
+   "default": "true",
+   "example": "baseline_arm = false",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "task.timing.min_gain",
+   "title": "task.timing.min_gain",
+   "section": "task",
+   "what": "The smallest speedup that counts as faster, as a fraction.",
+   "values": "a number, 0.01 is 1 %",
+   "default": "0.01",
+   "example": "min_gain = 0.02"
+  },
+  {
+   "id": "task.timing.confirm",
+   "title": "task.timing.confirm",
+   "section": "task",
+   "what": "Runs fresh confirm rounds before a faster candidate is kept.",
+   "values": "true or false",
+   "default": "true",
+   "example": "confirm = false",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "task.timing.dither",
+   "title": "task.timing.dither",
+   "section": "task",
+   "what": "Varies the launch phase between rounds. false times one launch per event pair.",
+   "values": "true or false",
+   "default": "true",
+   "example": "dither = false",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "task.build",
+   "title": "task.build",
+   "section": "task",
+   "what": "How the task's kernels are compiled.",
+   "values": "a table with nvcc_flags",
+   "default": "the climb defaults",
+   "example": "build = { nvcc_flags = [\"-O3\", \"-lineinfo\"] }"
+  },
+  {
+   "id": "task.build.nvcc_flags",
+   "title": "task.build.nvcc_flags",
+   "section": "task",
+   "what": "Extra flags for NVCC when building the baseline and every candidate.",
+   "values": "a list of strings",
+   "default": "[\"-O3\", \"-lineinfo\"]",
+   "example": "nvcc_flags = [\"-O3\", \"-lineinfo\"]"
+  },
+  {
+   "id": "task.provenance",
+   "title": "task.provenance",
+   "section": "task",
+   "what": "Where a ported task came from, and its licence.",
+   "values": "a table of strings",
+   "default": "none",
+   "example": "provenance = { repo = \"https://example.org/bench\", license = \"MIT\" }"
+  },
+  {
+   "id": "task.provenance.repo",
+   "title": "task.provenance.repo",
+   "section": "task",
+   "what": "The repository the task came from.",
+   "values": "a string",
+   "default": "none",
+   "example": "repo = \"https://example.org/bench\""
+  },
+  {
+   "id": "task.provenance.commit",
+   "title": "task.provenance.commit",
+   "section": "task",
+   "what": "The commit the task was taken at.",
+   "values": "a string",
+   "default": "none",
+   "example": "commit = \"4f2a9c1\""
+  },
+  {
+   "id": "task.provenance.path",
+   "title": "task.provenance.path",
+   "section": "task",
+   "what": "The path of the original inside its repository.",
+   "values": "a string",
+   "default": "none",
+   "example": "path = \"kernels/rmsnorm.cu\""
+  },
+  {
+   "id": "task.provenance.license",
+   "title": "task.provenance.license",
+   "section": "task",
+   "what": "The original's licence.",
+   "values": "a string",
+   "default": "none",
+   "example": "license = \"MIT\""
+  },
+  {
+   "id": "task.provenance.copyright",
+   "title": "task.provenance.copyright",
+   "section": "task",
+   "what": "The original's copyright line.",
+   "values": "a string",
+   "default": "none",
+   "example": "copyright = \"2025 The Authors\""
+  },
+  {
+   "id": "kernel",
+   "title": "kernel",
+   "section": "other",
+   "what": "Accepted from KernelBox plans and ignored: CUDA Explorer runs the kernel it built.",
+   "values": "any",
+   "default": "none",
+   "example": "kernel = \"\"",
+   "complete": false
+  },
+  {
+   "id": "kernel_source",
+   "title": "kernel_source",
+   "section": "other",
+   "what": "Accepted from KernelBox plans and ignored: CUDA Explorer runs the kernel it built.",
+   "values": "any",
+   "default": "none",
+   "example": "kernel_source = \"\"",
+   "complete": false
+  },
+  {
+   "id": "triton_kernel",
+   "title": "triton_kernel",
+   "section": "other",
+   "what": "Accepted from KernelBox plans and ignored: CUDA Explorer runs the kernel it built.",
+   "values": "any",
+   "default": "none",
+   "example": "triton_kernel = \"\"",
+   "complete": false
+  },
+  {
+   "id": "h5_suite",
+   "title": "h5_suite",
+   "section": "other",
+   "what": "Not supported in a CUDA Explorer plan, which describes one kernel and one launch; a plan that sets it is refused.",
+   "values": "not supported",
+   "default": "none",
+   "example": "# h5_suite is refused",
+   "complete": false
+  },
+  {
+   "id": "suite",
+   "title": "suite",
+   "section": "other",
+   "what": "Not supported in a CUDA Explorer plan, which describes one kernel and one launch; a plan that sets it is refused.",
+   "values": "not supported",
+   "default": "none",
+   "example": "# suite is refused",
+   "complete": false
+  },
+  {
+   "id": "kernel_mode",
+   "title": "kernel_mode",
+   "section": "other",
+   "what": "Not supported in a CUDA Explorer plan, which describes one kernel and one launch; a plan that sets it is refused.",
+   "values": "not supported",
+   "default": "none",
+   "example": "# kernel_mode is refused",
+   "complete": false
+  },
+  {
+   "id": "scratch_ptr",
+   "title": "scratch_ptr",
+   "section": "other",
+   "what": "Not supported in a CUDA Explorer plan, which describes one kernel and one launch; a plan that sets it is refused.",
+   "values": "not supported",
+   "default": "none",
+   "example": "# scratch_ptr is refused",
+   "complete": false
+  },
+  {
+   "id": "name",
+   "title": "name",
+   "section": "other",
+   "what": "A name for the plan. CUDA Explorer does not read it.",
+   "values": "a string",
+   "default": "none",
+   "example": "name = \"saxpy\"",
+   "complete": false
+  },
+  {
+   "id": "description",
+   "title": "description",
+   "section": "other",
+   "what": "A description of the plan, kept with it.",
+   "values": "a string",
+   "default": "none",
+   "example": "description = \"saxpy on 4096 floats\""
+  },
+  {
+   "id": "notes",
+   "title": "notes",
+   "section": "other",
+   "what": "Notes kept with the plan.",
+   "values": "a string or a list of strings",
+   "default": "none",
+   "example": "notes = \"timed on B200\""
+  },
+  {
+   "id": "seed",
+   "title": "seed",
+   "section": "other",
+   "what": "Accepted from KernelBox plans and not read. Give each fill its own seed.",
+   "values": "an integer",
+   "default": "none",
+   "example": "seed = 1",
+   "complete": false
+  },
+  {
+   "id": "iters",
+   "title": "iters",
+   "section": "other",
+   "what": "Accepted from KernelBox plans and not read. bench sets how timing repeats.",
+   "values": "an integer",
+   "default": "none",
+   "example": "iters = 100",
+   "complete": false
+  },
+  {
+   "id": "warmup",
+   "title": "warmup",
+   "section": "other",
+   "what": "Accepted from KernelBox plans and not read. Use bench.warmup.",
+   "values": "an integer",
+   "default": "none",
+   "example": "warmup = 10",
+   "complete": false
+  },
+  {
+   "id": "reference",
+   "title": "reference",
+   "section": "other",
+   "what": "Ignored by plans (accepted from KernelBox files and not read). Use expected for output arrays or ref = \"v_…\" for a saved build.",
+   "values": "any",
+   "default": "none",
+   "example": "reference = \"ref.h5\"",
+   "complete": false
+  },
+  {
+   "id": "check",
+   "title": "check",
+   "section": "other",
+   "what": "Ignored by plans (accepted from KernelBox files and not read). Use expected, atol, and rtol.",
+   "values": "any",
+   "default": "none",
+   "example": "check = true",
+   "complete": false
+  },
+  {
+   "id": "compare",
+   "title": "compare",
+   "section": "other",
+   "what": "Ignored by plans (accepted from KernelBox files and not read). Pass compare: true on run or use ref_compare.",
+   "values": "any",
+   "default": "none",
+   "example": "compare = true",
+   "complete": false
+  },
+  {
+   "id": "steps",
+   "title": "steps",
+   "section": "program",
+   "what": "A program plan's launches, in order. Each step runs one target's kernel on the shared buffers.",
+   "values": "a list of step tables ([[steps]])",
+   "default": "required in a program plan",
+   "example": "steps = [{ kernel = \"blur::blur3x3\", grid = [256, 256], block = [16, 16], args = { in = { buf = \"img\" } } }]"
+  },
+  {
+   "id": "steps.kernel",
+   "title": "steps.kernel",
+   "section": "program",
+   "what": "The kernel this step launches.",
+   "values": "\"<target>::<function>\"",
+   "default": "required",
+   "example": "kernel = \"blur::blur3x3\""
+  },
+  {
+   "id": "steps.grid",
+   "title": "steps.grid",
+   "section": "program",
+   "what": "This step's grid.",
+   "values": "an integer or a list of 1 to 3 integers",
+   "default": "required",
+   "example": "grid = [256, 256]"
+  },
+  {
+   "id": "steps.block",
+   "title": "steps.block",
+   "section": "program",
+   "what": "This step's block.",
+   "values": "an integer or a list of 1 to 3 integers",
+   "default": "required",
+   "example": "block = [16, 16]"
+  },
+  {
+   "id": "steps.smem",
+   "title": "steps.smem",
+   "section": "program",
+   "what": "This step's dynamic shared memory, in bytes.",
+   "values": "an integer ≥ 0 bytes",
+   "default": "0",
+   "example": "smem = 0"
+  },
+  {
+   "id": "steps.args",
+   "title": "steps.args",
+   "section": "program",
+   "what": "This step's arguments by parameter name: { buf = \"<buffer>\" } for a pointer, a number for a scalar.",
+   "values": "a table keyed by parameter name",
+   "default": "required",
+   "example": "args = { in = { buf = \"img\" }, n = 4096 }"
+  },
+  {
+   "id": "steps.args.*.buf",
+   "title": "steps.args.<name>.buf",
+   "section": "program",
+   "what": "The program buffer this pointer parameter uses.",
+   "values": "a name from [buffers]",
+   "default": "required",
+   "example": "args = { in = { buf = \"img\" } }"
+  },
+  {
+   "id": "versions",
+   "title": "versions",
+   "section": "program",
+   "what": "For a program compare: the version each target is compared against.",
+   "values": "a table of target name = version id",
+   "default": "each target's pinned reference",
+   "example": "versions = { histo = \"v_0123abcd\" }"
+  },
+  {
+   "id": "versions.*",
+   "title": "versions.<name>",
+   "section": "program",
+   "what": "The version this target is compared against.",
+   "values": "a version id \"v_...\"",
+   "default": "the pinned reference",
+   "example": "histo = \"v_0123abcd\""
+  },
+  {
+   "id": "args.*.fill",
+   "title": "args.<name>.fill",
+   "section": "binding",
+   "what": "How the buffer's contents are made: the name of a fill.",
+   "values": "a fill name such as randn, zero, seq, constant, randint, perm or a quantized fill",
+   "default": "required for a pointer in [args]; a [buffers] table with only n is zeroed",
+   "example": "x = { fill = \"randn\", n = 4096 }"
+  },
+  {
+   "id": "args.*.n",
+   "title": "args.<name>.n",
+   "section": "binding",
+   "what": "The buffer's length in elements.",
+   "values": "an integer ≥ 1 or a dims expression such as \"2*n\"",
+   "default": "required unless shape gives it",
+   "example": "x = { fill = \"randn\", n = 4096 }"
+  },
+  {
+   "id": "args.*.count",
+   "title": "args.<name>.count",
+   "section": "binding",
+   "what": "Another name for n: the buffer's length in elements.",
+   "values": "an integer ≥ 1 or a dims expression",
+   "default": "required unless shape gives it",
+   "example": "x = { fill = \"zero\", count = 4096 }"
+  },
+  {
+   "id": "args.*.shape",
+   "title": "args.<name>.shape",
+   "section": "binding",
+   "what": "The buffer's dimensions, outermost first. The length is their product, and the reference sees an array of that shape.",
+   "values": "a list of integers or dims expressions",
+   "default": "one dimension of n elements",
+   "example": "w = { fill = \"randn\", shape = [64, 64] }"
+  },
+  {
+   "id": "args.*.seed",
+   "title": "args.<name>.seed",
+   "section": "binding",
+   "what": "The seed of a random fill. With seed 0 or 1 the stream is also salted by the argument's position, so two arguments get different bytes. Any other seed salts with 0, so the same seed, fill, keys, type and size give the same bytes wherever the argument sits. An explicit salt replaces the position.",
+   "values": "an integer",
+   "default": "1",
+   "example": "x = { fill = \"randn\", n = 4096, seed = 7 }"
+  },
+  {
+   "id": "args.*.salt",
+   "title": "args.<name>.salt",
+   "section": "binding",
+   "what": "Sets the number that salts the random stream, in place of the default one.",
+   "values": "an integer 0 to 2147483647",
+   "default": "the argument's position for seed 0 or 1, else 0",
+   "example": "x = { fill = \"randn\", n = 4096, seed = 7, salt = 3 }"
+  },
+  {
+   "id": "args.*.value",
+   "title": "args.<name>.value",
+   "section": "binding",
+   "what": "The value of a constant fill, or the 32-bit word a bits fill repeats.",
+   "values": "a number; an integer for bits",
+   "default": "0",
+   "example": "x = { fill = \"constant\", n = 4096, value = 1.5 }"
+  },
+  {
+   "id": "args.*.digest",
+   "title": "args.<name>.digest",
+   "section": "binding",
+   "what": "The recorded digest of the fill's bytes. The run checks the regenerated bytes against it.",
+   "values": "\"<algorithm>:<hex>\"",
+   "default": "none (a conversion writes it)",
+   "example": "x = { fill = \"randn\", n = 4096, digest = \"blake3:<64 hex digits>\" }"
+  },
+  {
+   "id": "args.*.sha256",
+   "title": "args.<name>.sha256",
+   "section": "binding",
+   "what": "The older spelling of digest: the sha256 of the fill's bytes.",
+   "values": "64 hex characters",
+   "default": "none",
+   "example": "x = { fill = \"randn\", n = 4096, sha256 = \"<64 hex digits>\" }",
+   "complete": false
+  },
+  {
+   "id": "args.*.fast",
+   "title": "args.<name>.fast",
+   "section": "binding",
+   "what": "How a random fill is drawn: the fast mix fill, the full draw, or a repeated tile. \"mix\" works on randn, rand and randbytes only. A tile works on randn, randbytes and the quantized fills, never on rand. The AWQ triple takes no fast.",
+   "values": "\"mix\", false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes; on randn, rand and randbytes, true means \"mix\" outside a [task] plan",
+   "default": "the mix fill on randn, rand and randbytes (the full draw in a [task] plan); the full draw on a quantized fill",
+   "example": "x = { fill = \"randn\", n = 4096, fast = false }"
+  },
+  {
+   "id": "args.*.wrap",
+   "title": "args.<name>.wrap",
+   "section": "binding",
+   "what": "Makes seq or linspace repeat every N elements.",
+   "values": "an integer ≥ 1 or a dims expression",
+   "default": "no repeat",
+   "example": "idx = { fill = \"seq\", n = 4096, wrap = 128 }"
+  },
+  {
+   "id": "args.*.std",
+   "title": "args.<name>.std",
+   "section": "binding",
+   "what": "The standard deviation of the normal draws.",
+   "values": "a finite number > 0",
+   "default": "1 for randn; set per format for the quantized fills",
+   "example": "w = { fill = \"randn\", n = 4096, std = 0.02 }"
+  },
+  {
+   "id": "args.*.mean",
+   "title": "args.<name>.mean",
+   "section": "binding",
+   "what": "The mean added to randn's draws.",
+   "values": "a finite number",
+   "default": "0",
+   "example": "g = { fill = \"randn\", n = 4096, std = 0.1, mean = -0.05 }"
+  },
+  {
+   "id": "args.*.lo",
+   "title": "args.<name>.lo",
+   "section": "binding",
+   "what": "The low end of a range: randint's smallest integer, or a quantized fill's lowest scale exponent.",
+   "values": "an integer or a dims expression",
+   "default": "required for randint; set per format otherwise",
+   "example": "len = { fill = \"randint\", n = 8, lo = 1, hi = 64 }"
+  },
+  {
+   "id": "args.*.hi",
+   "title": "args.<name>.hi",
+   "section": "binding",
+   "what": "The high end of a range: randint's largest integer, or a quantized fill's highest scale exponent.",
+   "values": "an integer or a dims expression",
+   "default": "required for randint; set per format otherwise",
+   "example": "len = { fill = \"randint\", n = 8, lo = 1, hi = 64 }"
+  },
+  {
+   "id": "args.*.cols",
+   "title": "args.<name>.cols",
+   "section": "binding",
+   "what": "The row length of a quantized weight, in elements.",
+   "values": "an integer ≥ 1 or a dims expression",
+   "default": "required for the *_randn pairs and the AWQ triple",
+   "example": "w = { fill = \"e4m3_randn\", n = 16777216, cols = 4096 }"
+  },
+  {
+   "id": "args.*.block",
+   "title": "args.<name>.block",
+   "section": "binding",
+   "what": "The tile size of a block-scaled e4m3 weight: one scale per block × block tile.",
+   "values": "an integer ≥ 1 or a dims expression",
+   "default": "128",
+   "example": "w = { fill = \"e4m3_randn\", n = 16777216, cols = 4096, block = 128 }"
+  },
+  {
+   "id": "args.*.group",
+   "title": "args.<name>.group",
+   "section": "binding",
+   "what": "The number of codes that share one scale along a row of a quantized weight.",
+   "values": "an integer ≥ 1 or a dims expression",
+   "default": "per format: 32 for e2m1, 16 for q2 and nvfp4, 128 for e4m3_f32 and AWQ",
+   "example": "w = { fill = \"e2m1_randn\", n = 8388608, cols = 4096, group = 32 }"
+  },
+  {
+   "id": "args.*.pair",
+   "title": "args.<name>.pair",
+   "section": "binding",
+   "what": "Ties a codes buffer to its scales buffer: two buffers with the same pair, seed and keys describe one weight.",
+   "values": "an integer or a dims expression",
+   "default": "the salt: the argument's position for seed 0 or 1, else 0",
+   "example": "s = { fill = \"e4m3_randn_scales\", n = 1024, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "args.*.signed",
+   "title": "args.<name>.signed",
+   "section": "binding",
+   "what": "Gives e5m2 bytes a random sign.",
+   "values": "true or false",
+   "default": "false",
+   "example": "s = { fill = \"e5m2\", n = 4096, signed = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "args.*.frac",
+   "title": "args.<name>.frac",
+   "section": "binding",
+   "what": "Gives u4_awq_zeros fractional zero points instead of whole numbers. Set it on all three AWQ buffers.",
+   "values": "true or false",
+   "default": "false",
+   "example": "z = { fill = \"u4_awq_zeros\", shape = [\"K // 128\", \"N\"], cols = \"N\", frac = true }",
+   "choices": [
+    [
+     "true",
+     "on"
+    ],
+    [
+     "false",
+     "off"
+    ]
+   ]
+  },
+  {
+   "id": "args.*.pool",
+   "title": "args.<name>.pool",
+   "section": "binding",
+   "what": "perm draws distinct integers from 0 up to pool − 1.",
+   "values": "an integer ≥ 1 or a dims expression",
+   "default": "required for perm",
+   "example": "ids = { fill = \"perm\", n = 64, pool = 1024 }"
+  },
+  {
+   "id": "args.*.total",
+   "title": "args.<name>.total",
+   "section": "binding",
+   "what": "The item count offsets splits into n − 1 balanced parts. The last offset equals it.",
+   "values": "an integer or a dims expression",
+   "default": "required for offsets",
+   "example": "off = { fill = \"offsets\", n = \"E + 1\", total = \"T * top_k\" }"
+  },
+  {
+   "id": "args.*.h5",
+   "title": "args.<name>.h5",
+   "section": "binding",
+   "what": "The HDF5 file the buffer's data comes from. A bare file name resolves next to the plan.",
+   "values": "a path string; {<dim>} and {shape} name the point",
+   "default": "none",
+   "example": "x = { h5 = \"data.h5\", dataset = \"x\" }"
+  },
+  {
+   "id": "args.*.dataset",
+   "title": "args.<name>.dataset",
+   "section": "binding",
+   "what": "The dataset inside the h5 file.",
+   "values": "a dataset name; {<dim>} and {shape} name the point",
+   "default": "required with h5",
+   "example": "x = { h5 = \"data.h5\", dataset = \"x\" }"
+  },
+  {
+   "id": "args.*.pack",
+   "title": "args.<name>.pack",
+   "section": "binding",
+   "what": "Places this buffer inside a pack group, which ships as one u8 buffer.",
+   "values": "a group name declared under [packs]",
+   "default": "none",
+   "example": "q = { pack = \"qk\", offset = 0, fill = \"randn\", n = 512 }"
+  },
+  {
+   "id": "args.*.offset",
+   "title": "args.<name>.offset",
+   "section": "binding",
+   "what": "The byte offset of this buffer inside its pack group.",
+   "values": "an integer ≥ 0 bytes",
+   "default": "required with pack",
+   "example": "k = { pack = \"qk\", offset = 2048, fill = \"zero\", n = 512 }"
+  },
+  {
+   "id": "args.*.dtype",
+   "title": "args.<name>.dtype",
+   "section": "binding",
+   "what": "Retypes the buffer: its element type, whatever the pointer's type says.",
+   "values": "float32, float16, bfloat16, float64, int32, uint32, int64, uint64, int16, uint16, int8, uint8 or bool",
+   "default": "the pointer's type (required in [buffers])",
+   "example": "x = { fill = \"randn\", n = 4096, dtype = \"float16\" }",
+   "choices": [
+    [
+     "\"float32\"",
+     "32-bit float"
+    ],
+    [
+     "\"float16\"",
+     "16-bit float (half)"
+    ],
+    [
+     "\"bfloat16\"",
+     "bfloat16: 16 bits with float32's range"
+    ],
+    [
+     "\"float64\"",
+     "64-bit float"
+    ],
+    [
+     "\"int32\"",
+     "32-bit signed integer"
+    ],
+    [
+     "\"uint32\"",
+     "32-bit unsigned integer"
+    ],
+    [
+     "\"int64\"",
+     "64-bit signed integer"
+    ],
+    [
+     "\"uint64\"",
+     "64-bit unsigned integer"
+    ],
+    [
+     "\"int16\"",
+     "16-bit signed integer"
+    ],
+    [
+     "\"uint16\"",
+     "16-bit unsigned integer"
+    ],
+    [
+     "\"int8\"",
+     "8-bit signed integer"
+    ],
+    [
+     "\"uint8\"",
+     "8-bit unsigned integer, one byte"
+    ],
+    [
+     "\"bool\"",
+     "one byte per element, 0 or 1"
+    ]
+   ]
+  },
+  {
+   "id": "args.*.buffer",
+   "title": "args.<name>.buffer",
+   "section": "binding",
+   "what": "The buffer a page_side table describes.",
+   "values": "the name of another buffer parameter",
+   "default": "required for page_side",
+   "example": "t = { fill = \"page_side\", buffer = \"w\" }"
+  },
+  {
+   "id": "args.*.gpu_id",
+   "title": "args.<name>.gpu_id",
+   "section": "binding",
+   "what": "Binds a 32-bit or 64-bit integer scalar to the ordinal of the GPU that runs this copy of the launch, 0 on the first. Without gpu_count it makes the launch use every available GPU, up to 8.",
+   "values": "true, as the binding's only key",
+   "default": "none (a scalar takes a number)",
+   "example": "gpu = { gpu_id = true }"
+  },
+  {
+   "id": "args.*.num_gpu",
+   "title": "args.<name>.num_gpu",
+   "section": "binding",
+   "what": "Binds a 32-bit or 64-bit integer scalar to the number of GPUs the launch runs on. Without gpu_count it makes the launch use every available GPU, up to 8.",
+   "values": "true, as the binding's only key",
+   "default": "none (a scalar takes a number)",
+   "example": "total = { num_gpu = true }"
+  },
+  {
+   "id": "steps.args.*",
+   "title": "steps.args.<name>",
+   "section": "program",
+   "what": "The binding of one parameter in this step.",
+   "values": "{ buf = \"<buffer>\" } or a number",
+   "default": "required",
+   "example": "in = { buf = \"img\" }"
+  },
+  {
+   "id": "fill=randint.lo",
+   "title": "fill = \"randint\" · lo",
+   "section": "fills",
+   "what": "randint's smallest integer, included.",
+   "values": "an integer or a dims expression",
+   "default": "required",
+   "example": "len = { fill = \"randint\", n = 8, lo = 1, hi = 64 }"
+  },
+  {
+   "id": "fill=randint.hi",
+   "title": "fill = \"randint\" · hi",
+   "section": "fills",
+   "what": "randint's largest integer, included.",
+   "values": "an integer or a dims expression",
+   "default": "required",
+   "example": "len = { fill = \"randint\", n = 8, lo = 1, hi = 64 }"
+  },
+  {
+   "id": "fill=perm.group",
+   "title": "fill = \"perm\" · group",
+   "section": "fills",
+   "what": "How many distinct integers each draw holds; n must be a multiple of it.",
+   "values": "an integer from 1 to pool, or a dims expression",
+   "default": "pool",
+   "example": "ids = { fill = \"perm\", n = 64, pool = 1024, group = 8 }"
+  },
+  {
+   "id": "fill=randn.std",
+   "title": "fill = \"randn\" · std",
+   "section": "fills",
+   "what": "The standard deviation of randn's normal draws. Float buffers only.",
+   "values": "a finite number > 0",
+   "default": "1",
+   "example": "w = { fill = \"randn\", n = 4096, std = 0.02 }"
+  },
+  {
+   "id": "tmap.tensor_map",
+   "title": "tmap.tensor_map",
+   "section": "tmap",
+   "what": "Makes this parameter a tensor map over the named buffer. The GPU worker encodes the descriptor at launch.",
+   "values": "a [buffers] name or a pointer parameter's name",
+   "default": "required",
+   "example": "b_tmap = { tensor_map = \"b\", dtype = \"uint8\", global_dim = [128, 7168], box_dim = [128, 128] }"
+  },
+  {
+   "id": "tmap.dtype",
+   "title": "tmap.dtype",
+   "section": "tmap",
+   "what": "The element type the map reads.",
+   "values": "\"uint8\", \"float16\", \"bfloat16\", \"float32\" or \"float64\"",
+   "default": "required",
+   "example": "b_tmap = { tensor_map = \"b\", dtype = \"bfloat16\" }",
+   "choices": [
+    [
+     "\"uint8\"",
+     "8-bit unsigned integer, one byte"
+    ],
+    [
+     "\"float16\"",
+     "16-bit float (half)"
+    ],
+    [
+     "\"bfloat16\"",
+     "bfloat16: 16 bits with float32's range"
+    ],
+    [
+     "\"float32\"",
+     "32-bit float"
+    ],
+    [
+     "\"float64\"",
+     "64-bit float"
+    ]
+   ]
+  },
+  {
+   "id": "tmap.global_dim",
+   "title": "tmap.global_dim",
+   "section": "tmap",
+   "what": "The tensor's size per dimension, in elements, innermost first.",
+   "values": "a list of 1 to 5 integers or dims expressions",
+   "default": "required",
+   "example": "b_tmap = { tensor_map = \"b\", global_dim = [128, 7168, 64] }"
+  },
+  {
+   "id": "tmap.global_strides",
+   "title": "tmap.global_strides",
+   "section": "tmap",
+   "what": "The bytes between consecutive indices of each dimension after the first, innermost first.",
+   "values": "a list of rank − 1 integers, each a multiple of 16 bytes",
+   "default": "packed",
+   "example": "b_tmap = { tensor_map = \"b\", global_strides = [8192, 128] }"
+  },
+  {
+   "id": "tmap.box_dim",
+   "title": "tmap.box_dim",
+   "section": "tmap",
+   "what": "The tile one TMA copy moves, per dimension, innermost first.",
+   "values": "a list of integers 1 to 256",
+   "default": "required",
+   "example": "b_tmap = { tensor_map = \"b\", box_dim = [128, 128, 1] }"
+  },
+  {
+   "id": "tmap.element_strides",
+   "title": "tmap.element_strides",
+   "section": "tmap",
+   "what": "The step between elements a copy takes, per dimension.",
+   "values": "a list of integers 1 to 8",
+   "default": "all 1",
+   "example": "b_tmap = { tensor_map = \"b\", element_strides = [1, 1, 1] }"
+  },
+  {
+   "id": "tmap.interleave",
+   "title": "tmap.interleave",
+   "section": "tmap",
+   "what": "The map's interleave layout.",
+   "values": "\"none\" only",
+   "default": "\"none\"",
+   "example": "b_tmap = { tensor_map = \"b\", interleave = \"none\" }",
+   "choices": [
+    [
+     "\"none\"",
+     "no interleave, the only layout taken"
+    ]
+   ]
+  },
+  {
+   "id": "tmap.swizzle",
+   "title": "tmap.swizzle",
+   "section": "tmap",
+   "what": "The shared memory swizzle pattern of each copy.",
+   "values": "\"none\", \"32b\", \"64b\" or \"128b\"",
+   "default": "\"none\"",
+   "example": "b_tmap = { tensor_map = \"b\", swizzle = \"128b\" }",
+   "choices": [
+    [
+     "\"none\"",
+     "no swizzle"
+    ],
+    [
+     "\"32b\"",
+     "32-byte swizzle"
+    ],
+    [
+     "\"64b\"",
+     "64-byte swizzle"
+    ],
+    [
+     "\"128b\"",
+     "128-byte swizzle"
+    ]
+   ]
+  },
+  {
+   "id": "tmap.l2_promotion",
+   "title": "tmap.l2_promotion",
+   "section": "tmap",
+   "what": "How far L2 promotes each access.",
+   "values": "\"none\", \"64b\", \"128b\" or \"256b\"",
+   "default": "\"none\"",
+   "example": "b_tmap = { tensor_map = \"b\", l2_promotion = \"128b\" }",
+   "choices": [
+    [
+     "\"none\"",
+     "no promotion"
+    ],
+    [
+     "\"64b\"",
+     "64 bytes"
+    ],
+    [
+     "\"128b\"",
+     "128 bytes"
+    ],
+    [
+     "\"256b\"",
+     "256 bytes"
+    ]
+   ]
+  },
+  {
+   "id": "tmap.oob_fill",
+   "title": "tmap.oob_fill",
+   "section": "tmap",
+   "what": "What a copy reads outside the tensor's bounds.",
+   "values": "\"none\" (zeros) or \"nan_request_zero_fma\" (float types only)",
+   "default": "\"none\"",
+   "example": "b_tmap = { tensor_map = \"b\", oob_fill = \"nan_request_zero_fma\" }",
+   "choices": [
+    [
+     "\"none\"",
+     "zeros outside the tensor"
+    ],
+    [
+     "\"nan_request_zero_fma\"",
+     "NaN outside the tensor, float types only"
+    ]
+   ]
+  },
+  {
+   "id": "tmap.offset",
+   "title": "tmap.offset",
+   "section": "tmap",
+   "what": "The bytes from the buffer's start to the tensor's first element.",
+   "values": "an integer ≥ 0, a multiple of 16 bytes",
+   "default": "0",
+   "example": "b_tmap = { tensor_map = \"b\", offset = 4096 }"
+  },
+  {
+   "id": "fill=zero",
+   "title": "fill = \"zero\"",
+   "section": "fills",
+   "what": "Zeros. The worker makes them, so nothing is uploaded.",
+   "values": "any element type",
+   "default": "none",
+   "example": "out = { fill = \"zero\", n = 4096 }"
+  },
+  {
+   "id": "fill=zeros",
+   "title": "fill = \"zeros\"",
+   "section": "fills",
+   "what": "Zeros, the same as zero.",
+   "values": "any element type",
+   "default": "none",
+   "example": "out = { fill = \"zeros\", n = 4096 }"
+  },
+  {
+   "id": "fill=ones",
+   "title": "fill = \"ones\"",
+   "section": "fills",
+   "what": "Ones, built on the serve and shipped as data.",
+   "values": "any element type",
+   "default": "none",
+   "example": "x = { fill = \"ones\", n = 4096 }"
+  },
+  {
+   "id": "fill=const",
+   "title": "fill = \"const\"",
+   "section": "fills",
+   "what": "Every element is value.",
+   "values": "any element type",
+   "default": "none",
+   "example": "x = { fill = \"const\", n = 4096, value = 2 }"
+  },
+  {
+   "id": "fill=constant",
+   "title": "fill = \"constant\"",
+   "section": "fills",
+   "what": "Every element is value, the same as const.",
+   "values": "any element type",
+   "default": "none",
+   "example": "x = { fill = \"constant\", n = 4096, value = 2 }"
+  },
+  {
+   "id": "fill=bits",
+   "title": "fill = \"bits\"",
+   "section": "fills",
+   "what": "The 32-bit word value repeated over the buffer's bytes, little-endian.",
+   "values": "any element type",
+   "default": "none",
+   "example": "x = { fill = \"bits\", n = 4096, value = 1065353216 }"
+  },
+  {
+   "id": "fill=seq",
+   "title": "fill = \"seq\"",
+   "section": "fills",
+   "what": "The element's index: 0, 1, 2 and on.",
+   "values": "any element type",
+   "default": "none",
+   "example": "idx = { fill = \"seq\", n = 4096 }"
+  },
+  {
+   "id": "fill=linspace",
+   "title": "fill = \"linspace\"",
+   "section": "fills",
+   "what": "Evenly spaced floats from 0 to 1 (an integer buffer gets the index).",
+   "values": "any element type",
+   "default": "none",
+   "example": "x = { fill = \"linspace\", n = 4096 }"
+  },
+  {
+   "id": "fill=lis",
+   "title": "fill = \"lis\"",
+   "section": "fills",
+   "what": "A short repeating pattern: floats from 0.5 to 6.5 in steps of 0.5, integers the index plus salt.",
+   "values": "any element type",
+   "default": "none",
+   "example": "x = { fill = \"lis\", n = 4096 }"
+  },
+  {
+   "id": "fill=rand",
+   "title": "fill = \"rand\"",
+   "section": "fills",
+   "what": "Uniform random floats from 0 up to 1, built on the serve.",
+   "values": "float buffers only",
+   "default": "none",
+   "example": "x = { fill = \"rand\", n = 4096, seed = 3 }"
+  },
+  {
+   "id": "fill=rand.fast",
+   "title": "fill = \"rand\" · fast",
+   "section": "fills",
+   "what": "How rand is drawn: the mix fill or the full draw. rand never takes a tile.",
+   "values": "\"mix\" or false (the full draw); true means \"mix\" outside a [task] plan and is refused in one",
+   "default": "the mix fill (the full draw in a [task] plan)",
+   "example": "x = { fill = \"rand\", n = 4096, fast = \"mix\" }"
+  },
+  {
+   "id": "fill=randn",
+   "title": "fill = \"randn\"",
+   "section": "fills",
+   "what": "Normal random floats, std × z + mean. The worker regenerates them, so nothing is uploaded.",
+   "values": "float buffers (an integer buffer truncates)",
+   "default": "none",
+   "example": "x = { fill = \"randn\", n = 4096, seed = 1 }"
+  },
+  {
+   "id": "fill=randbytes",
+   "title": "fill = \"randbytes\"",
+   "section": "fills",
+   "what": "Full-range random bytes.",
+   "values": "u8 buffers only",
+   "default": "none",
+   "example": "b = { fill = \"randbytes\", n = 4096 }"
+  },
+  {
+   "id": "fill=randint",
+   "title": "fill = \"randint\"",
+   "section": "fills",
+   "what": "Uniform random integers from lo to hi, both included.",
+   "values": "integer buffers, or a float buffer that holds every integer in the range exactly",
+   "default": "none",
+   "example": "len = { fill = \"randint\", n = 8, lo = 1, hi = 64 }"
+  },
+  {
+   "id": "fill=perm",
+   "title": "fill = \"perm\"",
+   "section": "fills",
+   "what": "Distinct random integers from 0 up to pool − 1, group of them per draw.",
+   "values": "integer buffers only",
+   "default": "none",
+   "example": "ids = { fill = \"perm\", n = 64, pool = 1024 }"
+  },
+  {
+   "id": "fill=offsets",
+   "title": "fill = \"offsets\"",
+   "section": "fills",
+   "what": "Balanced segment offsets: n − 1 parts of total, and the last offset is total. No randomness.",
+   "values": "integer buffers only",
+   "default": "none",
+   "example": "off = { fill = \"offsets\", n = 9, total = 4096 }"
+  },
+  {
+   "id": "fill=e4m3_randn",
+   "title": "fill = \"e4m3_randn\"",
+   "section": "fills",
+   "what": "Random fp8 e4m3 weight codes from a normal sample, scaled per block × block tile. Pair it with e4m3_randn_scales.",
+   "values": "u8 buffers; needs cols",
+   "default": "none",
+   "example": "w = { fill = \"e4m3_randn\", n = 16777216, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=e4m3_randn.fast",
+   "title": "fill = \"e4m3_randn\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "w = { fill = \"e4m3_randn\", n = 16777216, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=e4m3_randn_scales",
+   "title": "fill = \"e4m3_randn_scales\"",
+   "section": "fills",
+   "what": "The ue8m0 scale of each tile of an e4m3_randn weight. Give it the same keys as the codes.",
+   "values": "u8 buffers; needs cols",
+   "default": "none",
+   "example": "s = { fill = \"e4m3_randn_scales\", n = 1024, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=e4m3_randn_scales.fast",
+   "title": "fill = \"e4m3_randn_scales\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "s = { fill = \"e4m3_randn_scales\", n = 1024, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=e4m3_uniform",
+   "title": "fill = \"e4m3_uniform\"",
+   "section": "fills",
+   "what": "Random fp8 e4m3 codes, uniform over the 254 finite codes.",
+   "values": "u8 buffers",
+   "default": "none",
+   "example": "w = { fill = \"e4m3_uniform\", n = 4096 }"
+  },
+  {
+   "id": "fill=e4m3_uniform.fast",
+   "title": "fill = \"e4m3_uniform\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "w = { fill = \"e4m3_uniform\", n = 4096, fast = 65536 }"
+  },
+  {
+   "id": "fill=e2m1_randn",
+   "title": "fill = \"e2m1_randn\"",
+   "section": "fills",
+   "what": "Random fp4 e2m1 weight codes, two per byte with the low nibble first, scaled per group of a row.",
+   "values": "u8 buffers; needs cols",
+   "default": "none",
+   "example": "w = { fill = \"e2m1_randn\", n = 8388608, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=e2m1_randn.fast",
+   "title": "fill = \"e2m1_randn\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "w = { fill = \"e2m1_randn\", n = 8388608, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=e2m1_randn_scales",
+   "title": "fill = \"e2m1_randn_scales\"",
+   "section": "fills",
+   "what": "One ue8m0 scale per group of an e2m1_randn row. Give it the same keys as the codes.",
+   "values": "u8 buffers; needs cols",
+   "default": "none",
+   "example": "s = { fill = \"e2m1_randn_scales\", n = 524288, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=e2m1_randn_scales.fast",
+   "title": "fill = \"e2m1_randn_scales\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "s = { fill = \"e2m1_randn_scales\", n = 524288, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=e2m1_uniform",
+   "title": "fill = \"e2m1_uniform\"",
+   "section": "fills",
+   "what": "Random bytes, each a valid pair of e2m1 codes.",
+   "values": "u8 buffers",
+   "default": "none",
+   "example": "w = { fill = \"e2m1_uniform\", n = 4096 }"
+  },
+  {
+   "id": "fill=e2m1_uniform.fast",
+   "title": "fill = \"e2m1_uniform\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "w = { fill = \"e2m1_uniform\", n = 4096, fast = 65536 }"
+  },
+  {
+   "id": "fill=q2_randn",
+   "title": "fill = \"q2_randn\"",
+   "section": "fills",
+   "what": "Random 2-bit Q2 weight codes, four per byte, from a normal sample per group.",
+   "values": "u8 buffers; needs cols",
+   "default": "none",
+   "example": "w = { fill = \"q2_randn\", n = 4194304, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=q2_randn.fast",
+   "title": "fill = \"q2_randn\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "w = { fill = \"q2_randn\", n = 4194304, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=q2_randn_scales",
+   "title": "fill = \"q2_randn_scales\"",
+   "section": "fills",
+   "what": "The two e5m2 scale bytes of each Q2 group. Give it the same keys as the codes.",
+   "values": "u8 buffers; needs cols",
+   "default": "none",
+   "example": "s = { fill = \"q2_randn_scales\", n = 2097152, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=q2_randn_scales.fast",
+   "title": "fill = \"q2_randn_scales\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "s = { fill = \"q2_randn_scales\", n = 2097152, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=q2_uniform",
+   "title": "fill = \"q2_uniform\"",
+   "section": "fills",
+   "what": "Random bytes, each four valid Q2 codes.",
+   "values": "u8 buffers",
+   "default": "none",
+   "example": "w = { fill = \"q2_uniform\", n = 4096 }"
+  },
+  {
+   "id": "fill=q2_uniform.fast",
+   "title": "fill = \"q2_uniform\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "w = { fill = \"q2_uniform\", n = 4096, fast = 65536 }"
+  },
+  {
+   "id": "fill=ue8m0",
+   "title": "fill = \"ue8m0\"",
+   "section": "fills",
+   "what": "Random ue8m0 scale exponents, uniform from lo to hi.",
+   "values": "u8 buffers; lo and hi from 1 to 254",
+   "default": "none",
+   "example": "s = { fill = \"ue8m0\", n = 4096, lo = 120, hi = 127 }"
+  },
+  {
+   "id": "fill=ue8m0.fast",
+   "title": "fill = \"ue8m0\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "s = { fill = \"ue8m0\", n = 4096, lo = 120, hi = 127, fast = 65536 }"
+  },
+  {
+   "id": "fill=e5m2",
+   "title": "fill = \"e5m2\"",
+   "section": "fills",
+   "what": "Random finite fp8 e5m2 bytes with exponents from lo to hi and a random mantissa.",
+   "values": "u8 buffers; lo and hi from 0 to 30",
+   "default": "none",
+   "example": "s = { fill = \"e5m2\", n = 4096, lo = 10, hi = 20 }"
+  },
+  {
+   "id": "fill=e5m2.fast",
+   "title": "fill = \"e5m2\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "s = { fill = \"e5m2\", n = 4096, lo = 10, hi = 20, fast = 65536 }"
+  },
+  {
+   "id": "fill=nvfp4_randn",
+   "title": "fill = \"nvfp4_randn\"",
+   "section": "fills",
+   "what": "NVFP4 weight codes: e2m1 nibbles, low nibble first, with one scale per 16 codes of a row.",
+   "values": "u8 buffers; needs cols",
+   "default": "none",
+   "example": "w = { fill = \"nvfp4_randn\", n = 8388608, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=nvfp4_randn.fast",
+   "title": "fill = \"nvfp4_randn\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "w = { fill = \"nvfp4_randn\", n = 8388608, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=nvfp4_randn_scales",
+   "title": "fill = \"nvfp4_randn_scales\"",
+   "section": "fills",
+   "what": "The e4m3 scale byte of each 16-code group of an nvfp4_randn weight. Give it the same keys as the codes.",
+   "values": "u8 buffers; needs cols",
+   "default": "none",
+   "example": "s = { fill = \"nvfp4_randn_scales\", n = 1048576, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=nvfp4_randn_scales.fast",
+   "title": "fill = \"nvfp4_randn_scales\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "s = { fill = \"nvfp4_randn_scales\", n = 1048576, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=e4m3_f32_randn",
+   "title": "fill = \"e4m3_f32_randn\"",
+   "section": "fills",
+   "what": "fp8 e4m3 weight codes with one f32 scale per group of a row.",
+   "values": "u8 buffers; needs cols",
+   "default": "none",
+   "example": "w = { fill = \"e4m3_f32_randn\", n = 16777216, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=e4m3_f32_randn.fast",
+   "title": "fill = \"e4m3_f32_randn\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "w = { fill = \"e4m3_f32_randn\", n = 16777216, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=e4m3_f32_randn_scales",
+   "title": "fill = \"e4m3_f32_randn_scales\"",
+   "section": "fills",
+   "what": "The f32 scale of each group of an e4m3_f32_randn weight. Give it the same keys as the codes.",
+   "values": "f32 buffers; needs cols",
+   "default": "none",
+   "example": "s = { fill = \"e4m3_f32_randn_scales\", n = 131072, cols = 4096, pair = 1 }"
+  },
+  {
+   "id": "fill=e4m3_f32_randn_scales.fast",
+   "title": "fill = \"e4m3_f32_randn_scales\" · fast",
+   "section": "fills",
+   "what": "How this quantized fill is drawn: the full draw, or one tile repeated over the buffer. \"mix\" is refused here.",
+   "values": "false (the full draw), true (a 64 KiB tile) or a tile size of at least 4096 bytes",
+   "default": "the full draw",
+   "example": "s = { fill = \"e4m3_f32_randn_scales\", n = 131072, cols = 4096, pair = 1, fast = 65536 }"
+  },
+  {
+   "id": "fill=u4_awq",
+   "title": "fill = \"u4_awq\"",
+   "section": "fills",
+   "what": "AWQ int4 weight codes of W[K, N], two per byte along K. It is one of a triple with u4_awq_scales and u4_awq_zeros.",
+   "values": "u8 buffers; needs cols (= N)",
+   "default": "none",
+   "example": "w_q = { fill = \"u4_awq\", shape = [\"K // 2\", \"N\"], cols = \"N\", group = 128, pair = 1 }"
+  },
+  {
+   "id": "fill=u4_awq_scales",
+   "title": "fill = \"u4_awq_scales\"",
+   "section": "fills",
+   "what": "The bf16 scale of each group of K rows and each column of an AWQ weight.",
+   "values": "bf16 buffers; needs cols (= N)",
+   "default": "none",
+   "example": "scales = { fill = \"u4_awq_scales\", shape = [\"K // 128\", \"N\"], cols = \"N\", group = 128, pair = 1 }"
+  },
+  {
+   "id": "fill=u4_awq_zeros",
+   "title": "fill = \"u4_awq_zeros\"",
+   "section": "fills",
+   "what": "The bf16 zero point of each group of K rows and each column of an AWQ weight. With frac = true it is fractional.",
+   "values": "bf16 buffers; needs cols (= N)",
+   "default": "none",
+   "example": "zeros = { fill = \"u4_awq_zeros\", shape = [\"K // 128\", \"N\"], cols = \"N\", group = 128, pair = 1 }"
+  },
+  {
+   "id": "fill=sm_side",
+   "title": "fill = \"sm_side\"",
+   "section": "fills",
+   "what": "The map from SM to memory side, measured on the GPU that runs the kernel: one byte per SM, side in the top bit and rank below.",
+   "values": "u8 buffers, always 256 bytes",
+   "default": "none",
+   "example": "sm_side = { fill = \"sm_side\" }"
+  },
+  {
+   "id": "fill=page_side",
+   "title": "fill = \"page_side\"",
+   "section": "fills",
+   "what": "The memory side of each 2 MiB page of another buffer, measured at launch. Use it with side_hash to find any address's side.",
+   "values": "u8 buffers; the length comes from buffer",
+   "default": "none",
+   "example": "t = { fill = \"page_side\", buffer = \"w\" }"
+  },
+  {
+   "id": "fill=side_hash",
+   "title": "fill = \"side_hash\"",
+   "section": "fills",
+   "what": "The address mask that, with page_side, gives the side of any address: one u32.",
+   "values": "u32 buffers, one element",
+   "default": "none",
+   "example": "h = { fill = \"side_hash\" }"
+  }
+ ],
+ "examples": [
+  {
+   "section": {
+    "id": "plan",
+    "title": "A plan"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void saxpy(const float* x, float* y, float a, int n)"
+    ]
+   ],
+   "files": {},
+   "plan": "grid = [16, 1, 1]       # 16 blocks\nblock = [256, 1, 1]     # of 256 threads each\n\n[args]\nx = { fill = \"randn\", n = 4096, seed = 1 }   # 4096 random floats\ny = { fill = \"zero\", n = 4096 }              # 4096 zeros\na = 2.0\nn = 4096\n",
+   "format": "toml"
+  },
+  {
+   "section": {
+    "id": "launch-size",
+    "title": "Grid and block"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void saxpy(const float* x, float* y, float a, int n)"
+    ]
+   ],
+   "files": {},
+   "plan": "grid = \"ceil_div(n, 256)\"   # enough blocks to cover n\nblock = 256\nsmem = 0\n\n[dims]\nn = 100000\n\n[args]\nx = { fill = \"randn\", n = \"n\" }\ny = { fill = \"zero\", n = \"n\" }\na = 2.0\nn = \"n\"\n",
+   "format": "toml"
+  },
+  {
+   "section": {
+    "id": "arguments",
+    "title": "Arguments and fills"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void gather(const float* table, const int* idx, const unsigned char* raw, const float* w, float* out, int n)"
+    ]
+   ],
+   "files": {},
+   "plan": "grid = 4\nblock = 256\n\n[args]\ntable = { fill = \"randn\", n = 65536, seed = 7, std = 0.02 }   # normal, standard deviation 0.02\nidx = { fill = \"randint\", n = 1024, lo = 0, hi = 65535, seed = 3 }\nraw = { fill = \"randbytes\", n = 4096 }\nw = [0.25, 0.5, 0.75, 1.0]      # these exact values\nout = \"float32;n=1024\"          # 1024 zeros\nn = 1024\n",
+   "format": "toml"
+  },
+  {
+   "section": {
+    "id": "checking",
+    "title": "Checking outputs"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void twice(const float* x, float* y, int n)"
+    ]
+   ],
+   "files": {},
+   "plan": "grid = 1\nblock = 8\n\n[args]\nx = { fill = \"seq\", n = 8 }     # 0, 1, 2, ... 7\ny = { fill = \"zero\", n = 8 }\nn = 8\n\n[expected]\ny = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0]\n\n[tol]\ny = { atol = 1e-3, rtol = 1e-3 }\n",
+   "format": "toml"
+  },
+  {
+   "section": {
+    "id": "timing",
+    "title": "Timing"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void saxpy(const float* x, float* y, float a, int n)"
+    ]
+   ],
+   "files": {},
+   "plan": "grid = 16\nblock = 256\nbench = { benchtime = 0.5, warmup = 20, l2_start = \"full-clean\", launches = \"auto\" }\n\n[args]\nx = { fill = \"randn\", n = 4096 }\ny = { fill = \"zero\", n = 4096 }\na = 2.0\nn = 4096\n",
+   "format": "toml"
+  },
+  {
+   "section": {
+    "id": "timing",
+    "title": "Timing"
+   },
+   "caption": "a power measurement",
+   "sigs": [
+    [
+     null,
+     "__global__ void saxpy(const float* x, float* y, float a, int n)"
+    ]
+   ],
+   "files": {},
+   "plan": "grid = 16\nblock = 256\nbench = { phased = { idle_ms = 500, measure_ms = 2000 } }\n\n[args]\nx = { fill = \"randn\", n = 4096 }\ny = { fill = \"zero\", n = 4096 }\na = 2.0\nn = 4096\n",
+   "format": "toml"
+  },
+  {
+   "section": {
+    "id": "sizes",
+    "title": "Sizes and sweeps"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void saxpy(const float* x, float* y, float a, int n)"
+    ]
+   ],
+   "files": {},
+   "plan": "grid = \"ceil_div(n, 256)\"\nblock = 256\n\n[dims]\nn = 4096\n\n[args]\nx = { fill = \"randn\", n = \"n\" }\ny = { fill = \"zero\", n = \"n\" }\na = 2.0\nn = \"n\"\n\n[shapes.small]\nn = 4096\n\n[shapes.big]\nn = 16777216\ntarget = true\n\n[sweep]\npoints = [\"small\", \"big\"]\nproduct = { n = [1024, 65536] }   # two more points: n = 1024 and n = 65536\n",
+   "format": "toml"
+  },
+  {
+   "section": {
+    "id": "tasks",
+    "title": "Tasks"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void rmsnorm(const float* x, const float* w, float* y, int rows, int cols)"
+    ]
+   ],
+   "files": {},
+   "plan": "grid = \"rows\"\nblock = 256\n\n[dims]\nrows = 64\ncols = 4096\n\n[args]\nx = { fill = \"randn\", n = \"rows * cols\", seed = 11, fast = \"mix\" }\nw = { fill = \"randn\", n = \"cols\", seed = 12, fast = \"mix\" }\ny = { fill = \"zero\", n = \"rows * cols\" }\nrows = \"rows\"\ncols = \"cols\"\n\n[shapes.decode]\nrows = 8\n\n[shapes.prefill]\nrows = 8192\ntarget = true\n\n[task]\nname = \"rmsnorm\"\narch = \"sm_100a\"\nentry = \"rmsnorm\"\n\n[task.check]\nreference = \"ref.py:rmsnorm\"\ninput_variants = [\"randn*8\"]\n",
+   "format": "toml"
+  },
+  {
+   "section": {
+    "id": "tensor-maps",
+    "title": "Tensor maps"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void tile_copy(const __grid_constant__ CUtensorMap src_map, float* out)"
+    ]
+   ],
+   "files": {},
+   "plan": "grid = 64\nblock = 128\n\n[buffers]\nsrc = { dtype = \"float32\", fill = \"randn\", n = 65536, shape = [256, 256] }\n\n[args]\nsrc_map = { tensor_map = \"src\", dtype = \"float32\", global_dim = [256, 256], box_dim = [32, 32], swizzle = \"128b\" }\nout = { fill = \"zero\", n = 65536 }\n",
+   "format": "toml"
+  },
+  {
+   "section": {
+    "id": "python",
+    "title": "TOML or Python"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void saxpy(const float* x, float* y, float a, int n)"
+    ]
+   ],
+   "files": {},
+   "plan": "import numpy as np\n\nN = 4096\nX = np.random.default_rng(1).standard_normal(N).astype(np.float32)\nY = np.zeros(N, np.float32)\n\n\ndef init_once():\n    return {\"grid\": [16, 1, 1], \"block\": [256, 1, 1],\n            \"args\": {\"x\": X, \"y\": Y, \"a\": 2.0, \"n\": N}}\n\n\ndef run(inputs):\n    # the reference: y = a * x + y\n    return {\"y\": 2.0 * inputs[\"x\"] + Y}\n",
+   "format": "python"
+  },
+  {
+   "section": {
+    "id": "files",
+    "title": "Across files"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     null,
+     "__global__ void saxpy(const float* x, float* y, float a, int n)"
+    ]
+   ],
+   "files": {
+    "vector_args.py": "def saxpy_args(n, seed):\n    return {\"x\": {\"fill\": \"randn\", \"n\": n, \"seed\": seed},\n            \"y\": {\"fill\": \"zero\", \"n\": n},\n            \"a\": 2.0, \"n\": n}\n"
+   },
+   "plan": "HEADER = \"vector_args\"\nimport vector_args\n\n\ndef init_once():\n    return {\"grid\": 16, \"block\": 256, \"args\": vector_args.saxpy_args(4096, seed=5)}\n",
+   "format": "python"
+  },
+  {
+   "section": {
+    "id": "files",
+    "title": "Across files"
+   },
+   "caption": "",
+   "sigs": [
+    [
+     "blur",
+     "__global__ void blur3x3(const float* in, float* out, int w, int h)"
+    ],
+    [
+     "scale",
+     "__global__ void scale_bias(float* x, float s, float b, int n)"
+    ]
+   ],
+   "files": {},
+   "plan": "[buffers]\nimg = { fill = \"rand\", n = 1048576, seed = 11 }\nout = { fill = \"zero\", n = 1048576 }\n\n[[steps]]\nkernel = \"blur::blur3x3\"\ngrid = [64, 64]\nblock = [16, 16]\nargs = { in = { buf = \"img\" }, out = { buf = \"out\" }, w = 1024, h = 1024 }\n\n[[steps]]\nkernel = \"scale::scale_bias\"\ngrid = 4096\nblock = 256\nargs = { x = { buf = \"out\" }, s = 0.5, b = 0.25, n = 1048576 }\n",
+   "format": "program"
+  }
+ ]
+}

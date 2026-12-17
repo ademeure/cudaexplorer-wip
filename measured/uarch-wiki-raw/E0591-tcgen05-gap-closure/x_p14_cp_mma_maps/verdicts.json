@@ -1,0 +1,158 @@
+[
+ {
+  "claim": "tc5_tm3 (patch 1, sha 6f91c95a...): every one of the 6 timed windows of all 53 kernels opens with CS2R.32 carrying a static stall of 6 cy; the scheduler distance R2UR(UR0) -> first LDTM/STTM is 13 cy (R2UR S2, R2UR S3, NOP S1, NOP S1 before t0, CS2R S6 inside).",
+  "verdict": "CONFIRMED",
+  "file": "an_tm3.json (from dis/tc5_tm3_dis.json, dis/tc5_tm3_patched.cubin)",
+  "cell": "per_kernel[*].windows[*].cs2r_stall / r2ur_to_first_tmem"
+ },
+ {
+  "claim": "R2UR->LDTM forwarding falls inside the v2 timed window: the 8-cy in-window constant of tc5_tm3 LD latency = 6 cy forwarding stall on the opening CS2R + 2 cy IADD3 consumer stall; ld_lat - 6 - 2 equals the x_tmcp2 LDTM latency L = max(11, 10 + U/2) in 53/53 nw=4 cells",
+  "verdict": "CONFIRMED",
+  "file": "an_tm3.json (+ gen/res_tm_32x32b_16x64b_16x128b_16x256b_16x32bx2_v2.json)",
+  "cell": "cells[nw=4].L_implied vs L_law"
+ },
+ {
+  "claim": "Why tc5_tm3 x1 measured 19 and not the 21 predicted from x_tmcp2 k=2 (S8): tc5_tm3 got S6 on the window CS2R (7 cy of the 13-cy R2UR->LDTM distance lie before t0), x_tmcp2 k=2 got S8.",
+  "verdict": "CONFIRMED",
+  "file": "an_tm3.json",
+  "cell": "per_kernel.tm_32x32b_x1.windows[0]"
+ },
+ {
+  "claim": "Register count behind the nw=16 LAUNCH_OUT_OF_RESOURCES cells: the 8 failing kernels have 162 registers (168 allocated x 512 threads = 86016 > 65536); every kernel that ran at nw=16 has <= 98 registers (104 x 512 = 53248); the 4 budget-skipped nw=16 kernels also have 162.",
+  "verdict": "CONFIRMED",
+  "file": "dis/tc5_tm3_regcount.json, an_tm3.json",
+  "cell": "cells[nw=16].regs"
+ },
+ {
+  "claim": "Each stream alone reproduces E0589: TS M128 bf16 N8/32/64/256 = 8/16/32/128 cy/MMA, SS N8/64 = 39/48, UTCCP 128x256b = 64.000 cy/copy, 32x128b_x4 = 8.0 (8.125/7.982 at the short rungs)",
+  "verdict": "CONFIRMED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "streams[*].mma_cy_alone / cp_cy_alone"
+ },
+ {
+  "claim": "UTCCP 128x256b streamed by warp 1 fully overlaps a TS MMA stream of warp 0 (concurrent window = max of the two alone). Measured: MMA cy/MMA 8->15.25, 16->30.00, 32->56.00, 128->128.00 (N8/32/64/256), copies 64->66.32/72.00/80.00/96.00 cy/copy; overlap fraction (sum-window)/(sum-max) at the top rung [0.137, 0.165, 0.275, 0.506]",
+  "verdict": "REFUTED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "streams[kernel=C1:cm_h_ts_c256]"
+ },
+ {
+  "claim": "SS MMA (A and B from smem) and a concurrent UTCCP stream run nearly serially: overlap fraction [0.093, 0.017, 0.147, 0.024] (SS N8/N64 with 128x256b, then with 32x128b_x4); SS N8/N64 slow to 79.04/91.43 cy/MMA beside 128x256b copies, which slow to 98/112 cy/copy",
+  "verdict": "CONFIRMED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "streams[kernel=C1:cm_h_ss_*]"
+ },
+ {
+  "claim": "TS MMA keeps its rate beside a 32x128b_x4 copy stream at N>=64 (32.000, 128.000 cy/MMA) while the copies slow to 14.016/15.500 cy/copy; at N8/N32 both slow (MMA 10.125/16.393, copies 10.250/11.914)",
+  "verdict": "CONFIRMED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "streams[kernel=C1:cm_h_ts_c32x4]"
+ },
+ {
+  "claim": "At TS N256 the MMA stream has priority: with either copy shape the MMA rate is unchanged (128.000) and the copies proceed in the gaps (128x256b ~127 cy/copy, 32x128b_x4 ~84 cy/copy while the MMAs run, derived from the top-rung window assuming alone-rate copies after the last MMA)",
+  "verdict": "CONFIRMED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "streams[N=256].rungs[2]"
+ },
+ {
+  "claim": "Discriminator: an SS MMA issued right after 4 queued UTCCP 128x256b into a DISJOINT TMEM region (cols 256-263; D at 0) still completes near the serial prediction: 1 MMA [371.0, 316.0, 387.0] / [399.0, 316.0, 415.0] (measured vs parallel vs serial, N8 / N64); 16 MMAs [956.0, 829.0, 972.0] / [1119.0, 992.0, 1135.0]. So the delay seen in E0589 \u00a75.11 (copy into D) does not depend on the copy address",
+  "verdict": "CONFIRMED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "seq[kernel=C1:cm_h_ss_c256] (grid kc0/1/4 x mm0/1/16)"
+ },
+ {
+  "claim": "Unit-wide ordering (every MMA waits for all earlier UTCCPs of the thread to complete, whatever the address): with 4 queued 32x128b_x4 copies the SS MMA completes at the parallel prediction (4/4 cells, |measured-parallel| <= 1 cy; serial prediction +25 cy), and TS MMAs after 4 x 128x256b complete at the parallel prediction at N8/N32 (318/324 vs 316; 636/643 vs 637/643)",
+  "verdict": "REFUTED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "seq[kernel=C1:cm_h_ss_c32x4], seq[kernel=C1:cm_h_ts_c256 N8,N32]"
+ },
+ {
+  "claim": "Mechanism of the SS-after-128x256b delay: a shared operand-read/throughput resource (the 2-warp SS+UTCCP streams overlap <= 0.09 with 128x256b) is sufficient; an address-independent ordering rule specific to 128x256b is not excluded",
+  "verdict": "NOT-EVALUATED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "streams[C1:cm_h_ss_c256], seq[C1:cm_h_ss_c256]"
+ },
+ {
+  "claim": "Hand-off (one warp: UTCCP 128x256b of the next A tile into one of 4 rotating TMEM buffers, then the TS M128 bf16 MMA on the current tile): [66.0, 68.0, 72.0, 80.0, 96.0, 128.0] cy per A tile at N8/16/32/64/128/256; MMA-only loop [8.179, 9.0, 16.0, 32.0, 64.0, 128.0], copy-only loop [64.0, 64.0, 64.0, 64.0, 64.0, 64.0]; law max(T_mma, 64 + T_mma/2) gives [68.09, 68.5, 72.0, 80.0, 96.0, 128.0] (exact at N32-N256, N8/N16 within 2.1 cy)",
+  "verdict": "CONFIRMED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "handoff[*].h0/hm/hc (steps 8/16/32 per row, done per rung)"
+ },
+ {
+  "claim": "With a fresh UTCCP-supplied A tile per MMA the TS path reaches [6.1, 11.8, 22.2, 40.0, 66.7, 100.0] % of the dense peak (N/2 cy) at N8/16/32/64/128/256, below SS M128 at every N<=128 (SS: N8 39 cy = 10.3%, N64 48 = 66.7%, N128 64 = 100%, E0589 \u00a73.10); the \u00a73.10 TS figures (50/88.9/100%) hold only when A is resident or reused",
+  "verdict": "CONFIRMED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "handoff[*].h0.cy_per_step"
+ },
+ {
+  "claim": "A commit (UTCBAR to a never-completing sink mbarrier) after every copy costs nothing in the hand-off: h1 = h0 per step at every N ([66.0, 68.0, 72.0, 80.0, 96.0, 128.0])",
+  "verdict": "CONFIRMED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "handoff[*].h1"
+ },
+ {
+  "claim": "Commit + mbarrier wait after every copy before the MMA (fully exposed hand-off): [116.5, 116.25, 119.25, 125.25, 139.0, 190.0] cy per A tile at N8..N256",
+  "verdict": "CONFIRMED",
+  "file": "res_p14.json (per-rung: rungs[]; raw per-CTA/rep: res_cm.json raw_reps; raw: raw_all.json)",
+  "cell": "handoff[*].h2"
+ },
+ {
+  "claim": "UTCCP -> TS-A ordering holds in the pipelined hand-off: A buffers prefilled with bf16 2.0, copies bring 1.0, B = 1.0; D equals the simulation (an MMA adds 16 once its buffer was copied, else 32) in 90/90 rows (every CTA lane 0, CTA 0 all 128 lanes, cols 0 and N-1); first row D = [432.0] vs 480 if the 3 MMAs right after their copies had read the prefill, 800 if no copy were seen",
+  "verdict": "CONFIRMED",
+  "file": "res_cm.json",
+  "cell": "C2.cm_h_ts_c256[*].value_ok, expect_D"
+ },
+ {
+  "claim": "Value gate of all stream/seq cells: D == 16 x nmma at cols 0 and N-1 of 128 lanes x 32 CTAs in 216/216 rows; negative control (gate expectation 17 x nmma) flags 256 mismatches per CTA in 4/4 kernels with D = 784 = 16 x 49",
+  "verdict": "CONFIRMED",
+  "file": "res_cm.json",
+  "cell": "C1.*[*].value_ok, mismatches_per_cta"
+ },
+ {
+  "claim": "LDTM/STTM register<->TMEM maps at .x4..x128 (32x32b x4-x128, 16x64b x4-x128, 16x128b x4-x64, 16x256b x4-x32, 16dp32bit t0_t15/t16_t31 x4-x128) = the E0589 x1/x2 law with register block p at column p x (x1 width): 33/33 variants, LD and ST, 0 mismatches, 0 unexpected writes, LD leaves all 128x512 cells unchanged, written-register count as predicted; negative controls (stride-1 law, reversed registers) mismatch in every variant",
+  "verdict": "CONFIRMED",
+  "file": "res_mv.json",
+  "cell": "item M1/M2, rel 0, variants *_x4.._x128: law, neg_stride1, neg_reversed"
+ },
+ {
+  "claim": "STTM/LDTM 32x32b.x1 with TMEM-address immediate +0x100 at base column 16 writes/reads column 272: ST 128 cells at column [272, 272], 0 mismatches; LD exact",
+  "verdict": "CONFIRMED",
+  "file": "res_mv.json",
+  "cell": "M2 s32_x1_i0x100 rel 0x10"
+ },
+ {
+  "claim": "ST/LD at the last columns: 32x32b.x2 at column 510 writes columns [510, 511] and 32x32b.x1 at column 511 writes column [511, 511], exact values, no wrap into low columns",
+  "verdict": "CONFIRMED",
+  "file": "res_mv.json",
+  "cell": "M2 s32_x2 rel 0x1fe, s32_x1 rel 0x1ff"
+ },
+ {
+  "claim": "Odd column (1) traps CUDA_ERROR_MISALIGNED_ADDRESS (716): ['d64_x2 LD', 'd128_x2 LD', 'd256_x2 LD', 'd256_x1_pk LD', 'd64_x1_pk LD', 'd64_x2 ST', 'd256_x2 ST', 'd128_x1_pk LD']; the same kernels run exactly at column 0 (and 16x64b/16x128b/16x256b .x2, 16x256b.PACK at column 2)",
+  "verdict": "CONFIRMED",
+  "file": "res_mv.json (raw_all.json, raw_probe2.json)",
+  "cell": "item P rel 0x1"
+ },
+ {
+  "claim": "Lane offset +8 traps 716 for 16dp32bit_t0_t15, _t16_t31 and 16x256b x1, LD and ST (6/6), while +16 runs with exact values (3/3, shifted-reference 0 mismatches)",
+  "verdict": "CONFIRMED",
+  "file": "res_mv.json",
+  "cell": "item P rel 0x80000; M2 rel 0x100000"
+ },
+ {
+  "claim": "16x64b/16x128b/16x256b .x2 run at column 2 with values equal to the column-0 reference shifted by 2 (LD and ST, 0 mismatches) - reproduces E0589 \u00a75.6",
+  "verdict": "CONFIRMED",
+  "file": "res_mv.json",
+  "cell": "M2 d*_x2 rel 2"
+ },
+ {
+  "claim": "x1 PACK16BIT/EXPAND16BIT of 16x64b/16x128b/16x256b (column 0; 16x256b also column 2) = E0589 \u00a75.4 composed with the unpacked map: 0 mismatches LD and ST (4 cells)",
+  "verdict": "CONFIRMED",
+  "file": "res_pk.json",
+  "cell": "all rows"
+ },
+ {
+  "claim": "ST (EXPAND/x2) at an odd column for 16x128b.x2, 16x64b/16x128b/16x256b .x1.PACK",
+  "verdict": "NOT-EVALUATED",
+  "file": "p14cfg.py PROBES_ALL",
+  "cell": "GPU budget (60 s): 14 of 18 planned single-cell trap probes run; LD of the same forms traps 716"
+ }
+]

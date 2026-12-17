@@ -1,0 +1,235 @@
+/* heatpalette.css — SASS heat's fixed shapes (heatpalette.js,
+   docs/SASS_HEAT.md): the header capsule and its palette face, the line
+   cells of the editor's left lane, and the palette editor (header popover
+   and settings row). The palette's own colours are GENERATED at runtime by
+   heatpalette.js; this file carries semantic tokens only (no literals: the
+   settings test rejects them). */
+
+/* ----------------------------------------------- the header capsule
+   ONE capsule: the SASS heat toggle, then the palette button whose face is
+   the palette itself (the #edAutoWrap pattern in toolbar.css). Kept tight:
+   at 1440 px the source header has room for Build, auto, then and this
+   capsule with a few px to spare, and any wider sends it to the drawer. */
+#srcHeatCtl {
+  --hc-ring: color-mix(in srgb, var(--border) 80%, transparent);
+  gap: 0; height: 24px; padding: 0; border-radius: 999px;
+  border: 0; box-shadow: inset 0 0 0 1px var(--hc-ring);   /* a ring, so its parts are 24 px hit areas */
+  transition: box-shadow .12s, background-color .12s;
+}
+/* The palette button supplies the inner gutter. A second label gutter and
+   trailing capsule padding made the 1600 px Source core 7 px too wide. */
+#srcHeatCtl > label { border: 0 !important; background: none !important; height: 24px; padding-right: 0; }
+#srcHeatCtl:has(#edHeat:checked) {
+  --hc-ring: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+#srcHeatCtl:hover { --hc-ring: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.hp-btn {
+  flex: none; height: 24px; margin: 0; padding: 0 4px;
+  display: inline-flex; align-items: center;
+  background: transparent; border: 1px solid transparent; border-radius: 999px;
+  cursor: pointer;
+}
+.hp-btn:hover, .hp-btn:focus-visible, .hp-btn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  outline: none;
+}
+.hp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Forced colours drew the palette in the canvas colour and the button's clear border as an empty oval against the
+   SASS word. The face is data (the palette itself), so it keeps its colours, and only hover and focus draw a ring. */
+@media (forced-colors: active) {
+  .hp-btn { forced-color-adjust: none; background: transparent; }
+  .hp-btn:hover, .hp-btn:focus-visible, .hp-btn[aria-expanded="true"] { border-color: Highlight; background: transparent; }
+  .hp-btn:focus-visible { outline-color: Highlight; }
+  .hp-strip { box-shadow: 0 0 0 1px CanvasText; }
+}
+/* a fixed-width strip: adding a colour never moves the header */
+.hp-strip {
+  display: inline-flex; width: 22px; height: 10px; border-radius: 3px; overflow: hidden;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 20%, transparent);
+}
+.hp-strip > i { display: block; flex: 1 1 0; height: 100%; }
+#srcHeatCtl:not(:has(#edHeat:checked)) .hp-strip { opacity: .5; filter: saturate(.55); }
+/* The strip shows the palette itself, so forced colours (Windows High Contrast) must not repaint its colours away.
+   With the adjustment off for it, its ring takes the system text colour rather than the theme's. */
+@media (forced-colors: active) { .hp-strip { forced-color-adjust: none; box-shadow: 0 0 0 1px CanvasText; } }
+
+/* ------------------------------------------------- the line lane
+   One cell per line in Monaco's glyph margin. Monaco sizes the element to
+   the lane (a line-height square), so the count sizes itself to the cell
+   (container units): it follows the code font and ui.scale with no JS.
+   The transparent top and bottom borders leave a hairline between two hot
+   neighbours. Fill and ink per bucket: .mn-hgN, generated. */
+.monaco-editor .glyph-margin-widgets .cgmr.mn-hg {
+  container-type: size; box-sizing: border-box;
+  border-block: 1px solid transparent; background-clip: padding-box;
+  border-radius: 4px; cursor: pointer;
+  font-family: var(--mono); font-weight: 650; line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+}
+.monaco-editor .glyph-margin-widgets .cgmr.mn-hg::before { font-size: min(64cqh, 70cqw); }
+.monaco-editor .glyph-margin-widgets .cgmr.mn-hg.mn-hw3::before {
+  font-size: min(62cqh, 54cqw); letter-spacing: -0.06em;
+}
+/* a line under the first threshold: the count without a fill */
+.monaco-editor .glyph-margin-widgets .cgmr.mn-hg0 { color: var(--muted); }
+.monaco-editor .glyph-margin-widgets .cgmr.mn-hg:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 60%, transparent);
+}
+
+/* ------------------------------------------------------ the popover */
+.hp-pop {
+  position: fixed; z-index: 80; width: 376px; max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px); overflow: auto;
+  background: var(--panel); color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); border-radius: 10px;
+  box-shadow: 0 16px 36px color-mix(in srgb, black 45%, transparent);
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.4;
+  text-transform: none; letter-spacing: normal; font-weight: 400;
+  animation: hp-in .12s ease-out;
+}
+.hp-pop[hidden] { display: none; }
+@keyframes hp-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.hp-pop:focus { outline: none; }
+.hp-head {
+  display: flex; align-items: center; gap: 4px;
+  padding: 7px 7px 7px 12px; border-bottom: 1px solid var(--border);
+}
+.hp-title {
+  flex: 1 1 auto; white-space: nowrap;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 650;
+  letter-spacing: .07em; text-transform: uppercase;
+}
+.hp-head button {
+  white-space: nowrap;
+  font-family: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1;
+  background: none; border: 1px solid transparent; border-radius: 5px;
+  color: var(--muted); cursor: pointer; padding: 3px 6px;
+}
+.hp-head .hp-link { color: var(--accent); }
+.hp-head button:hover, .hp-head button:focus-visible { border-color: var(--border); color: var(--fg); outline: none; }
+.hp-body { padding: 10px 12px 12px; }
+
+/* ------------------------------------------------------- the editor
+   The same markup in the popover and in the settings dialog. */
+.hp-ed { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hp-ed .hp-cap {
+  color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+  letter-spacing: .04em; white-space: nowrap;
+}
+/* the aligned form: captions in one column, controls in the other */
+.hp-form {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center; gap: 7px 12px;
+}
+.hp-form-end { padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.hp-fc { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hp-foot { display: flex; justify-content: flex-end; }
+.hp-ed select {
+  height: 26px; padding: 0 6px; border-radius: 6px; cursor: pointer;
+  background: var(--bg2); color: var(--fg); border: 1px solid var(--border);
+}
+.hp-ed select:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+/* the scale: a two-way segmented switch */
+.hp-seg {
+  display: inline-flex; padding: 2px; gap: 2px; border-radius: 999px;
+  background: var(--bg2); border: 1px solid var(--border);
+}
+.hp-seg button {
+  font-family: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1;
+  padding: 4px 9px; border: 0; border-radius: 999px; cursor: pointer;
+  background: none; color: var(--muted); white-space: nowrap;
+}
+.hp-seg button:hover { color: var(--fg); }
+.hp-seg button[aria-checked="true"] {
+  color: var(--fg); background: color-mix(in srgb, var(--accent) 24%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.hp-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* one row per bucket: lane cell (the colour picker sits on it) · a code
+   sample under the inline tint · the threshold · its range · remove */
+.hp-rows { display: flex; flex-direction: column; gap: 2px; }
+.hp-row {
+  display: grid; grid-template-columns: 30px 46px auto minmax(0, 1fr) 24px;
+  align-items: center; gap: 9px; padding: 3px 4px; border-radius: 7px;
+}
+.hp-row:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.hp-swatch { position: relative; width: 30px; height: 22px; }
+.hp-cell {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  border-radius: 5px; font-family: var(--mono); font-weight: 650;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 14%, transparent);
+  pointer-events: none;
+}
+.hp-swatch .hp-color {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer;
+}
+.hp-swatch:hover .hp-cell { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 55%, transparent); }
+.hp-swatch:focus-within .hp-cell { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hp-sample {
+  display: inline-flex; align-items: center; justify-content: center; height: 22px;
+  background: var(--bg); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 5px;
+}
+.hp-code {
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  color: var(--fg); padding: 1px 3px; border-radius: 2px;
+}
+.hp-from { display: inline-flex; align-items: center; gap: 5px; }
+.hp-th {
+  width: 7ch; height: 24px; padding: 0 5px; border-radius: 5px;
+  background: var(--bg2); color: var(--fg); border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.hp-th:focus { border-color: var(--accent); outline: none; }
+.hp-unit { color: var(--muted); min-width: 1ch; }
+.hp-range { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-del {
+  width: 22px; height: 22px; padding: 0; display: grid; place-items: center;
+  font-family: inherit; font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1))); line-height: 1;
+  color: var(--muted); background: none; border: 1px solid transparent; border-radius: 5px; cursor: pointer;
+}
+.hp-del:hover:not(:disabled), .hp-del:focus-visible { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); outline: none; }
+.hp-del:disabled { opacity: .3; cursor: default; }
+.hp-under { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.hp-ed button.hp-add, .hp-ed button.hp-reset {
+  font-family: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1;
+  height: 24px; padding: 0 9px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+  color: var(--fg); background: color-mix(in srgb, var(--chip) 70%, transparent);
+  border: 1px solid var(--border);
+}
+.hp-ed button.hp-add { border-style: dashed; color: var(--muted); }
+.hp-ed button.hp-add:hover:not(:disabled), .hp-ed button.hp-reset:hover:not(:disabled) {
+  color: var(--fg); border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--chip));
+}
+.hp-ed button:disabled { opacity: .45; cursor: default; }
+.hp-note {
+  margin-left: auto; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  font-variant-numeric: tabular-nums; text-align: right;
+}
+.hp-sl input[type="range"] { flex: 1 1 auto; min-width: 0; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.hp-sl input[type="range"]:disabled { opacity: .4; cursor: default; }
+.hp-val { flex: none; width: 4.5ch; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.hp-layers { flex-wrap: wrap; gap: 6px; }
+.hp-chk {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 7px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); cursor: pointer; user-select: none;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); border-radius: 999px;
+}
+.hp-chk:has(input:checked) {
+  color: var(--fg); border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.hp-chk input { margin: 0; accent-color: var(--accent); cursor: pointer; }
+.hp-chk:has(input:disabled) { cursor: default; }
+
+/* the settings dialog row: the editor sits under its header row, framed */
+.kss-body .hp-ed:not(.hp-compact) {
+  max-width: 600px; margin: 4px 0 12px 4px; padding: 12px 14px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+}

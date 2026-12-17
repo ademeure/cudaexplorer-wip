@@ -1,0 +1,94 @@
+/* srcide.css: the source IDE layer. Lines 3592 to 3684 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ---- source IDE layer (srcide.js, docs/SOURCE_IDE.md) ----
+   Occurrence decorations: the symbol under the cursor (mn-occ, the one at the
+   cursor mn-occ-cur) and matches of the selection (mn-occ-sel). They are
+   OVERLAY boxes (srcide.js paints Monaco `className`, not `inlineClassName`):
+   one box per range per line, a full line tall, in the layer UNDER the text.
+   The heat / role / pin classes above are inline, on the text's own band, so
+   they paint over the box's middle; a hover (.mn-hi) still wins there. The
+   ring and the band above and below the text stay clear of them, so the box
+   reads on a heat tint in every theme. Stacking, bottom to top: the
+   occurrence box, the text's band (the heat tint, or a hover / role / pin
+   class, whose !important background replaces it), the text. */
+.mn-occ { border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 75%, transparent); }
+.mn-occ-cur { border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent); }
+.mn-occ-sel { border-radius: 3px;
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 80%, transparent); }
+/* the status bar under the editor: one row of small buttons */
+.src-status { flex: none; display: flex; flex-wrap: wrap; align-items: center;
+  order: 99;               /* always the pane's last row: a compile-error body
+                              parked after #mon (liveedit _statusChildren) must
+                              land ABOVE it, or the bar moves (test_cls_ui) */
+  gap: 2px 6px; padding: 2px 8px; border-top: 1px solid var(--border);
+  background: var(--panel); color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.5; }
+.src-status[hidden] { display: none; }
+.src-status button { font: inherit; color: inherit; background: none; border: 0;
+  padding: 0 5px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+.src-status button:hover { color: var(--fg); background: var(--chip); }
+.src-status .src-st-bad { color: var(--bad); }
+.src-status .src-st-warn { color: var(--warn); }
+.src-status .src-st-heat { color: var(--fg); font-variant-numeric: tabular-nums; }
+.src-status .src-st-heat[hidden] { display: none; }
+.src-status .src-st-sp { flex: 1 1 auto; }
+/* chrome.css makes the footer's buttons inline-flex, which drops the space
+   before " commands": the key keeps its own gap, so it never reads "F1commands" */
+.src-status .src-st-kbd { color: var(--accent); margin-right: 1ch; }
+/* the problems list: rows from the last build's markers, click = go there */
+.src-problems { flex: none; max-height: 32%; overflow: auto;
+  border-top: 1px solid var(--border); background: var(--bg2);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.src-problems[hidden] { display: none; }
+.src-prob-hd { display: flex; gap: 10px; align-items: center; padding: 3px 10px;
+  color: var(--muted); border-bottom: 1px solid var(--border); position: sticky; top: 0;
+  background: var(--panel); }
+.src-prob-hd button { font: inherit; color: var(--accent); background: none; border: 0;
+  padding: 0 4px; cursor: pointer; }
+.src-prob-hd button:hover { text-decoration: underline; }
+.src-prob-hd .src-prob-x { margin-left: auto; color: var(--muted); }
+/* "compiler output" opens the build's stderr fold, so it is offered only while the last build left one. The :has()
+   looks inside the small status body alone, never the whole pane. */
+#edStatusBody:not(:has(details.ed-stderr)) ~ #srcProblems .src-prob-hd button[data-act="stderr"] { display: none; }
+.src-prob-row { display: flex; gap: 8px; padding: 2px 10px; cursor: pointer; width: 100%;
+  font: inherit; font-family: var(--mono); white-space: pre-wrap; text-align: left;
+  color: inherit; background: none; border: 0; }
+.src-prob-row:hover { background: var(--chip); }
+/* the list scrolls, so a ring outside a full-width row would be clipped away */
+.src-prob-row:focus-visible { outline-offset: -2px; }
+.src-prob-row .src-prob-sev { flex: none; width: 1.2em; }
+.src-prob-row .sev-error { color: var(--bad); }
+.src-prob-row .sev-warning { color: var(--warn); }
+.src-prob-row .src-prob-at { flex: none; color: var(--info); }
+.src-prob-empty { padding: 6px 10px; color: var(--muted); }
+/* the shortcut dialog: sections (Anywhere, SASS pane, Source editor) in
+   columns when the window is wide, the body scrolling under a fixed title
+   (ux-keys-focus) */
+dialog.src-keys { background: var(--panel); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 16px; width: min(1040px, 94vw); max-height: calc(100vh - 48px);
+  overflow: hidden; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+dialog.src-keys[open] { display: flex; flex-direction: column; }
+dialog.src-keys::backdrop { background: color-mix(in srgb, var(--bg) 60%, transparent); }
+dialog.src-keys h3 { margin: 0 0 8px; font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1))); display: flex; align-items: center; flex: none; }
+dialog.src-keys .src-keys-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding-bottom: 6px;
+  display: flex; gap: 28px; align-items: flex-start; }
+/* two columns split where their row counts come closest (srcide.js shortcutColumns): today the editor list alone on the right */
+dialog.src-keys .src-keys-col { flex: 1 1 0; min-width: 0; }
+dialog.src-keys section { margin-bottom: 14px; }
+@media (max-width: 860px) {
+  dialog.src-keys .src-keys-body { display: block; }
+}
+dialog.src-keys h4 { margin: 0 0 4px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 600;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--muted); break-after: avoid; }
+dialog.src-keys table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+dialog.src-keys td { padding: 2px 8px 2px 0; vertical-align: top; border-bottom: 1px solid var(--border); }
+/* a long key list wraps at its spaces inside the column, so the descriptions keep their room at any width; a key
+   wider than the column (Ctrl+Shift+P at a large UI scale on a phone) breaks inside it rather than running over */
+dialog.src-keys td:first-child { color: var(--accent); font-family: var(--mono); width: 13em; overflow-wrap: anywhere; }
+@media (max-width: 560px) { dialog.src-keys td:first-child { width: 40%; } }
+dialog.src-keys .src-keys-note { flex: none; margin: 6px 0 0; color: var(--muted); }
+

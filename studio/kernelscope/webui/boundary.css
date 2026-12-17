@@ -1,0 +1,45 @@
+/* boundary.css: the KernelBox-MCP execution boundary chip, hints, preflight and provenance chips. Lines 2290 to 2333 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ── KernelBox-MCP execution boundary (boundary.js): header chip + GPU
+   selector, per-run override selects, provenance chips, hint blocks ─────── */
+.bnd-ctl { display: inline-flex; align-items: center; gap: 8px; }
+.bnd-chip { font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); padding: 2px 9px; border-radius: 10px;
+  cursor: pointer; border: 1px solid var(--border); background: var(--c0d1117);
+  color: var(--muted); }
+.bnd-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bnd-chip.bnd-ok { background: var(--c2ea04326); color: var(--c3fb950); border-color: var(--c2ea04355); }
+.bnd-chip.bnd-warn { background: var(--cbb800022); color: var(--ce3b341); border-color: var(--cbb800055); }
+.gpu-sel { color: var(--muted); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.gpu-sel select { max-width: 230px; }
+/* the operator hint of a structured mcp-* failure. The hint IS the fix, so it
+   never hides inside the error line. */
+.bnd-hint { margin-top: 4px; padding: 4px 9px; border-left: 3px solid var(--ce3b341);
+  background: var(--cbb800014); color: var(--ce8d3a3); border-radius: 0 6px 6px 0;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); line-height: 1.5; white-space: normal; max-width: 88ch; }
+.bnd-hint-tag { text-transform: uppercase; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); font-weight: 700;
+  letter-spacing: .06em; color: var(--ce3b341); margin-right: 6px; }
+/* a hint written for agents and scripts (boundary.js hintHtml), word for word under the plain sentence */
+.bnd-hint-agent { margin-top: 2px; }
+.bnd-hint-agent > summary { cursor: pointer; color: var(--muted); }
+.bnd-hint-raw { margin-top: 2px; color: var(--muted); overflow-wrap: anywhere; }
+/* the GPU cap refusal's offer of the queue (boundary.js hintHtml): a button as wide as its words */
+.bnd-hint .bnd-openq { font: inherit; line-height: 1.4; padding: 1px 9px; margin-left: 6px; border-radius: 6px;
+  cursor: pointer; border: 1px solid var(--accent); background: none; color: var(--accent); white-space: nowrap; }
+.bnd-hint .bnd-openq:hover { background: var(--accent); color: var(--bg); }
+/* a preflight refusal (boundary.js preflightHtml): one line, then the fix */
+.bnd-pre { display: block; line-height: 1.9; }
+.bnd-pre .bnd-rebuild, .bnd-pre .bnd-planlink { font: inherit; font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  line-height: 1.4; padding: 2px 10px; margin-left: 6px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--c161b22); color: var(--fg); }
+.bnd-pre .bnd-rebuild { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.bnd-pre .bnd-rebuild:hover:not(:disabled), .bnd-pre .bnd-planlink:hover { background: var(--accent); color: var(--bg); }
+.bnd-pre .bnd-rebuild:disabled { opacity: .6; cursor: progress; }
+.bnd-pre .bnd-pre-alt { line-height: 1.5; }
+.bnd-pre .bnd-pre-msg:empty { display: none; }
+/* run-provenance chips: runner / actual GPU / timings / submission id */
+.prov { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+.prov-chip { display: inline-block; padding: 1px 7px; border-radius: 9px;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); border: 1px solid var(--border); background: var(--c0d1117);
+  color: var(--muted); }
+.prov-chip.prov-runner { color: var(--accent); border-color: var(--c539bf555); }
+.prov-chip.prov-gpu { color: var(--c3fb950); border-color: var(--c2ea04355); }
+

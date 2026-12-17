@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rsi-core"
+version = "0.1.0"
+description = "The shared foundation every unit may import: paths, io, arches, ctrl, SASS text, process caps, env names."
+license = "MIT"
+license-files = ["LICENSE"]
+# 3.11: the MCP client (rsi_core/mcp.py) bounds its calls with asyncio.timeout and timeout_at.
+requires-python = ">=3.11"
+# Standard library only. sass-isa tools reach the same files through the
+# sass-isa/tools/rsi_core symlink under /usr/bin/python3 with no venv, so a
+# third-party dependency here would break them (api-check FOUNDATION rule).
+dependencies = []
+
+[project.scripts]
+rsi = "rsi_core.__main__:main"
+
+[tool.setuptools]
+packages = ["rsi_core", "rsi_core.nvdisasm", "rsi_core.pristine_waiver"]
+
+[tool.setuptools.package-data]
+rsi_core = ["env.tsv"]

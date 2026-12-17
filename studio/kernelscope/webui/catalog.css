@@ -1,0 +1,485 @@
+/* catalog.css — the kernel catalog's chrome (catalog.js, picker.js,
+   docs/CATALOG.md): the header's + New, the picker's category headings, ⋯
+   row menus, Archive row and "+ New kernel" button; the New kernel
+   gallery, the confirm dialog and the toast.
+   Colors: semantic tokens only (theme.css) — the settings test rejects raw
+   literals. Sizes ride --chrome-scale; form controls use
+   --control-font-size (docs/SETTINGS.md). */
+
+/* ---------------------------------------------------- the header's + New
+   Right after the crumb and its steps (chrome.js header() keeps the DOM
+   order; chrome.css orders the rest). The chip family of chrome.css (26 px,
+   7 px radius); the plus rides the accent, and the words "new kernel" follow it. */
+body.lp > header > #ksNewBtn { order: 3; margin: 0 2px; flex: none; }
+body.lp > header #ksNewBtn {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; box-sizing: border-box;
+  padding: 0 10px 0 7px; border: 1px solid var(--ch-line); border-radius: 7px;
+  background: var(--ch-soft); color: var(--fg); cursor: pointer;
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); font-weight: 500;
+  line-height: 1; white-space: nowrap;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+body.lp > header #ksNewBtn > .ki { color: var(--accent); }
+body.lp > header #ksNewBtn:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--chip));
+}
+body.lp > header #ksNewBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+body.lp > header #ksNewBtn[hidden], body.ks-mobile #ksNewBtn { display: none; }
+/* "+ new kernel" keeps its words until the line truly lacks room (chrome_header.css data-tight 3) */
+
+/* ------------------------------------------ picker: category headings */
+#ksPickRows .ks-pick-cat {
+  display: flex; align-items: center; gap: 8px;
+  margin: 10px 2px 3px; padding: 0 4px;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-weight: 700;
+  letter-spacing: .09em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 80%, var(--fg));
+  white-space: nowrap;
+}
+#ksPickRows .ks-pick-cat:first-child { margin-top: 3px; }
+#ksPickRows .ks-pick-cat::after {
+  content: ""; flex: 1 1 auto; height: 1px; min-width: 12px;
+  background: color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+
+/* ------------------------------------ picker: a group row's count and ⋯
+   The name takes the row's room; the count and the ⋯ end the row. */
+#ksPickRows .ks-pick-group { justify-content: flex-start; }
+#ksPickRows .ks-pick-group[data-info]::after { order: 1; margin-left: auto; }
+#ksPickRows .ks-pick-group:not([data-info]) > .ks-pick-gmore { margin-left: auto; }
+
+/* ------------------------------------------------ picker: the ⋯ button
+   Always in the layout (hover never moves a row), shown on hover or focus */
+.ks-pick-more {
+  order: 2; flex: 0 0 auto; align-self: center;
+  width: 22px; height: 18px; padding: 0; margin: 0 0 0 2px;
+  display: inline-grid; place-items: center;
+  font-family: var(--mono); font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1)));
+  line-height: 1; letter-spacing: 0; text-transform: none;
+  color: var(--muted); background: none;
+  border: 1px solid transparent; border-radius: 5px; cursor: pointer;
+  opacity: 0; transition: opacity .1s, background-color .1s;
+}
+/* a newest-first row with no actions: the ⋯'s room left empty (picker.js) */
+.ks-pick-nomore { order: 2; flex: 0 0 auto; width: 22px; margin: 0 0 0 2px; box-sizing: border-box; }
+.ks-pick-gmore { height: 16px; margin-block: -3px; }
+.ks-pick-gmore::before { content: "⋯"; }
+.ks-pick-rowwrap:hover > .ks-pick-more,
+.ks-pick-rowwrap:focus-within > .ks-pick-more,
+.ks-pick-group:hover > .ks-pick-more,
+.ks-pick-more:focus-visible,
+.ks-pick-more[aria-expanded="true"] { opacity: 1; }
+.ks-pick-more:hover, .ks-pick-more[aria-expanded="true"] {
+  color: var(--fg); border-color: var(--border);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ks-pick-more:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
+
+/* --------------------------------------------- picker: the Archive row
+   A group row at the bottom, set apart by a rule: its chevron in the same slot as
+   the groups' (picker.js .ks-pick-fold), then "Archive" and its count. The
+   whole row toggles it. */
+#ksPickRows .ks-pick-archrow {
+  display: flex; align-items: center; gap: .35em;
+  margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--border);
+  border-radius: 0; cursor: pointer;
+}
+#ksPickRows .ks-pick-archtoggle {
+  display: flex; align-items: center; gap: 7px; flex: 1 1 auto; min-width: 0;
+  padding: 4px 9px; border-radius: 6px;
+  font: inherit; color: var(--muted); text-align: left; cursor: pointer;
+  background: none; border: 0;
+}
+#ksPickRows .ks-pick-archrow:hover .ks-pick-archtoggle { color: var(--fg); }
+#ksPickRows .ks-pick-archtoggle:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.ks-pick-archn {
+  font-weight: 650; letter-spacing: 0; color: var(--fg);
+  background: color-mix(in srgb, var(--muted) 22%, transparent);
+  border-radius: 999px; padding: 0 6px; line-height: 1.5;
+}
+/* archived rows and group rows read as put away: muted, still fully usable */
+#ksPickRows :is(.ks-pick-rowwrap.ks-pick-arch > .ks-pick-row, .ks-pick-group.ks-pick-arch > .ks-pick-grow) {
+  color: var(--muted); }
+#ksPickRows :is(.ks-pick-rowwrap.ks-pick-arch > .ks-pick-row, .ks-pick-group.ks-pick-arch > .ks-pick-grow).ks-cur {
+  color: var(--fg); }
+
+/* ----------------------------------------------- picker: the row menu */
+#ksPickMenu {
+  position: fixed; z-index: 90; box-sizing: border-box;
+  min-width: 13.5em; max-width: min(24em, calc(100vw - 16px));
+  padding: 4px; display: flex; flex-direction: column; gap: 1px;
+  background: var(--panel); color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: 8px;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--c000000) 45%, transparent);
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+  text-transform: none; letter-spacing: normal; font-style: normal;
+}
+#ksPickMenu[hidden] { display: none; }
+#ksPickMenu .ks-pick-mi {
+  position: relative; display: flex; align-items: center;
+  width: 100%; min-height: 26px; padding: 3px 10px; margin: 0;
+  font-family: var(--mono); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+  text-align: left; white-space: nowrap; cursor: pointer;
+  color: var(--fg); background: none; border: 0; border-radius: 5px;
+}
+#ksPickMenu .ks-pick-mi:hover, #ksPickMenu .ks-pick-mi:focus-visible {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+/* the page's ring, inside the item: a tint alone left forced colours (which drop it) with no sign of the focus */
+#ksPickMenu .ks-pick-mi:focus-visible { outline-offset: -2px; }
+#ksPickMenu .ks-pick-mi.ks-pick-danger { color: var(--bad); margin-top: 5px; }
+#ksPickMenu .ks-pick-mi.ks-pick-danger::before {
+  content: ""; position: absolute; left: 6px; right: 6px; top: -3px; height: 1px;
+  background: var(--border);
+}
+#ksPickMenu .ks-pick-mi.ks-pick-danger:hover,
+#ksPickMenu .ks-pick-mi.ks-pick-danger:focus-visible {
+  background: color-mix(in srgb, var(--bad) 13%, transparent);
+}
+/* the inline category form */
+.ks-pick-catform { display: flex; flex-direction: column; gap: 7px; padding: 6px 6px 4px;
+  min-width: 18em; }
+.ks-pick-catlbl {
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ks-pick-catin {
+  height: 28px; padding: 0 9px; box-sizing: border-box; width: 100%;
+  font-family: var(--mono); font-size: var(--control-font-size);
+  color: var(--fg); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.ks-pick-catin:focus { outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); }
+.ks-pick-catbtns { display: flex; justify-content: flex-end; gap: 6px; }
+#ksPickMenu .ks-pick-catbtns .ks-pick-mi {
+  width: auto; min-height: 26px; padding: 0 12px; justify-content: center;
+  border: 1px solid var(--border);
+}
+#ksPickMenu .ks-pick-catbtns .ks-pick-primary {
+  color: var(--accent); font-weight: 600;
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* -------------------------------------------------------------- dialogs */
+dialog.kc-dlg {
+  width: min(500px, calc(100vw - 32px)); max-height: min(86vh, 760px);
+  box-sizing: border-box; padding: 0; overflow: hidden;
+  color: var(--fg); background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: 10px;
+  font: var(--ui-font-size)/1.45 var(--mono);
+  box-shadow: 0 22px 60px color-mix(in srgb, var(--c000000) 50%, transparent);
+}
+dialog.kc-dlg[open] { display: flex; flex-direction: column; animation: kc-in .14s ease-out; }
+dialog.kc-dlg::backdrop { background: color-mix(in srgb, var(--c000000) 50%, transparent); }
+dialog.kc-new { width: min(780px, calc(100vw - 32px)); max-height: min(92vh, 820px); }
+@keyframes kc-in { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+/* modules toggle parts with the hidden attribute: it must win over the
+   display rules below */
+.kc-dlg [hidden] { display: none !important; }
+
+.kc-frame { display: flex; flex-direction: column; min-height: 0; margin: 0; flex: 1 1 auto; }
+.kc-head {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 11px 14px 10px; border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+}
+.kc-head h2 {
+  flex: 1; min-width: 0; margin: 0;
+  font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1))); font-weight: 650; letter-spacing: .01em;
+  overflow-wrap: anywhere;
+}
+.kc-x {
+  flex: none; width: 26px; height: 26px; padding: 0; display: inline-grid; place-items: center;
+  font-family: var(--mono); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1;
+  color: var(--muted); background: none; cursor: pointer;
+  border: 1px solid transparent; border-radius: 6px;
+}
+.kc-x:hover, .kc-x:focus-visible { color: var(--fg); border-color: var(--border);
+  background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+.kc-body {
+  flex: 1 1 auto; min-height: 0; overflow: auto;
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 14px 16px 14px; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+}
+.kc-msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+.kc-msg:empty { display: none; }
+.kc-list {
+  margin: 0; padding: 7px 12px 7px 28px; max-height: 13em; overflow: auto;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.55;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+}
+.kc-list li { overflow-wrap: anywhere; }
+.kc-list li::marker { color: var(--muted); }
+.kc-list.kc-sub { margin-left: 24px; }
+.kc-list.kc-off { opacity: .45; }
+.kc-list.kc-off li { text-decoration: line-through; }
+.kc-check { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.kc-check input { width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--accent); }
+.kc-note {
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5;
+}
+.kc-note:empty { display: none; }
+.kc-alert .kc-note {
+  color: var(--fg); font-family: var(--mono); padding: 7px 10px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  max-height: 14em; overflow: auto;
+}
+
+.kc-foot {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-top: 1px solid var(--border); background: var(--bg2);
+}
+.kc-gap { flex: 1 1 auto; }
+.kc-where {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+
+/* one button family, sized like the toolbar's (toolbar.css), a notch taller */
+.kc-btn {
+  flex: none; height: 28px; padding: 0 14px; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-family: var(--mono); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+  font-weight: 500; white-space: nowrap; cursor: pointer;
+  color: var(--fg); background: color-mix(in srgb, var(--chip) 70%, transparent);
+  border: 1px solid var(--border); border-radius: 6px;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+.kc-new-files {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center; gap: 6px 14px;
+}
+.kc-new-files .kc-btn { justify-self: start; }
+.kc-new-files .kc-hint { margin: 0; }
+.kc-new #kcNewExamples:has(option:checked:not(:disabled)) {
+  border-color: var(--accent); box-shadow: inset 3px 0 var(--accent);
+}
+/* Scroll the dialog body on short screens. Shrinking this box hid the
+   instructions even after the user scrolled to the end of the dialog. */
+.kc-new .kc-preview { flex: none; }
+.kc-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--chip));
+}
+.kc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.kc-btn:disabled { opacity: .45; cursor: default; }
+.kc-btn.kc-primary {
+  /* --bg is the page's darkest (dark) or lightest (light) surface: the
+     readable text on the accent in both */
+  font-weight: 650; color: var(--bg);
+  background: var(--accent); border-color: var(--accent);
+}
+.kc-btn.kc-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 85%, var(--fg));
+  border-color: color-mix(in srgb, var(--accent) 85%, var(--fg));
+}
+.kc-btn.kc-danger {
+  color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent);
+  border-color: color-mix(in srgb, var(--bad) 60%, var(--border));
+}
+.kc-btn.kc-danger:hover:not(:disabled) {
+  color: var(--fg); background: color-mix(in srgb, var(--bad) 30%, transparent);
+  border-color: var(--bad);
+}
+.kc-btn.kc-alt { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+/* ------------------------------------------------ the New kernel dialog */
+.kc-lbl {
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.kc-lbl + .kc-input { margin-top: -3px; }
+/* flex: none: a dialog body full of cards squeezed the field to 25 px (18 px on a phone), its text against its border */
+.kc-input {
+  flex: none; height: 32px; padding: 0 11px; box-sizing: border-box; width: 100%;
+  font-family: var(--mono); font-size: var(--control-font-size);
+  color: var(--fg); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 7px;
+}
+.kc-input:focus { outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.kc-input[aria-invalid="true"] { border-color: var(--bad);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 16%, transparent); }
+.kc-input:disabled { opacity: .6; }
+/* flex: none: a min-height replaces a flex item's content floor, so in a tall dialog on a phone the
+   column squeezed a wrapped hint to one line and it ran over the label under it */
+.kc-hint {
+  flex: none; margin-top: -4px; min-height: 1.5em;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.5;
+}
+.kc-hint.kc-ok { color: var(--ok); }
+.kc-hint.kc-bad { color: var(--bad); }
+#kcNewStartLbl { margin-top: 4px; }
+.kc-lbl-note { margin-left: 8px; font-weight: 400; letter-spacing: 0; text-transform: none;
+  color: color-mix(in srgb, var(--muted) 80%, transparent); }
+/* the line under the cards when the GPU greys one (ux-newkernel-gpu): why, and
+   the one-click switch */
+.kc-gpunote { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
+  margin-top: -2px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.5;
+  color: var(--muted); }
+.kc-gpunote[hidden], .kc-gpunote [hidden] { display: none; }
+.kc-gpunote .kc-btn { height: 24px; padding: 0 10px; }
+/* the gallery: one card per starting point; a click selects it */
+.kc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 8px; }
+/* Keep the two SASS examples together on the second row at full width. */
+.kc-cards:where(:has(> :nth-child(5))) { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.kc-card {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr; column-gap: 10px; row-gap: 2px; align-items: start;
+  min-height: 80px; box-sizing: border-box; margin: 0; padding: 9px 11px 9px 9px;
+  text-align: left; cursor: pointer; font: inherit; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  transition: border-color .12s, background-color .12s, box-shadow .12s;
+}
+.kc-cicon {
+  grid-row: 1 / span 3; display: inline-grid; place-items: center;
+  width: 26px; height: 26px; border-radius: 7px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.kc-cname { font-weight: 650; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.35;
+  overflow-wrap: anywhere; }
+.kc-cdoc {
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+}
+.kc-ctags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; align-self: end; }
+.kc-tag {
+  padding: 0 5px; border-radius: 4px; line-height: 1.55;
+  font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); letter-spacing: .02em;
+  color: var(--muted); border: 1px solid var(--border);
+}
+.kc-tag-sass { color: var(--purple); border-color: color-mix(in srgb, var(--purple) 40%, var(--border)); }
+/* Copy of the kernel on screen: slightly more prominent than the templates, short of hover and selection */
+.kc-card[data-start="copy"] { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.kc-card[data-start="copy"] .kc-cicon { color: var(--bg); background: var(--accent); }
+.kc-card[data-start="copy"] .kc-cname { color: var(--accent); }
+.kc-card:hover, .kc-card.kc-shown {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg));
+}
+.kc-card.kc-sel {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.kc-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kc-card.kc-off { cursor: not-allowed; border-style: dashed; }
+.kc-card.kc-off > :not(.kc-cdoc) { opacity: .55; }
+.kc-card.kc-off .kc-cdoc { color: var(--warn); }
+/* a GPU-greyed card (catalog.js paintCards): its doc reads as the others, faded, and its floor chip keeps
+   full strength, because the line under the cards says the why */
+.kc-tag-floor { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
+.kc-card.kc-off:has(.kc-tag-floor) .kc-cdoc { color: var(--muted); opacity: .55; }
+.kc-card.kc-off:has(.kc-tag-floor) > .kc-ctags { opacity: 1; }
+.kc-card.kc-off:has(.kc-tag-floor) .kc-tag:not(.kc-tag-floor) { opacity: .55; }
+.kc-cards.kc-locked .kc-card { cursor: progress; }
+.kc-cards.kc-locked .kc-card:not(.kc-busy) { opacity: .45; }
+.kc-card.kc-busy::after {
+  content: ""; position: absolute; top: 9px; right: 9px; width: 11px; height: 11px;
+  border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent); animation: kc-spin .8s linear infinite;
+}
+/* the preview: the shown card's glimpse, at a fixed height (no shift) */
+.kc-preview { border: 1px solid var(--border); border-radius: 8px; background: var(--bg); overflow: hidden; }
+.kc-pcap {
+  display: flex; align-items: baseline; gap: 12px; padding: 5px 10px;
+  border-bottom: 1px solid var(--border); background: var(--bg2);
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); color: var(--muted); white-space: nowrap;
+}
+.kc-pfile { flex: none; color: var(--fg); font-weight: 600; }
+.kc-pnote { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+.kc-glimpse {
+  box-sizing: border-box; margin: 0; padding: 7px 10px; overflow: auto; white-space: pre;
+  height: calc(8 * 1.5 * 11px * var(--chrome-scale) + 14px);
+  font: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)))/1.5 var(--mono); color: var(--fg);
+}
+.kc-glimpse:focus { outline: none; }
+.kc-status {
+  min-height: 1.5em; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5;
+}
+.kc-status:empty { min-height: 0; }
+.kc-status.kc-busy { display: flex; align-items: center; gap: 8px; color: var(--fg); }
+.kc-status.kc-busy::before {
+  content: ""; flex: none; width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent); animation: kc-spin .8s linear infinite;
+}
+@keyframes kc-spin { to { transform: rotate(360deg); } }
+.kc-status.kc-bad {
+  color: var(--bad); padding: 8px 10px; max-height: 11em; overflow: auto;
+  background: color-mix(in srgb, var(--bad) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: 6px;
+}
+
+/* ------------------------------------------------------------ the toast */
+.kc-toast {
+  position: fixed; left: 50%; bottom: 22px; z-index: 120; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; box-sizing: border-box;
+  max-width: min(640px, calc(100vw - 32px)); padding: 7px 7px 7px 14px;
+  color: var(--fg); background: var(--panel);
+  border: 1px solid var(--border); border-left: 3px solid var(--ok); border-radius: 8px;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--c000000) 45%, transparent);
+  font: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)))/1.4 var(--mono);
+  animation: kc-toast-in .16s ease-out;
+}
+.kc-toast[hidden] { display: none; }
+.kc-toast.kc-bad { border-left-color: var(--bad); }
+.kc-toast.kc-warn { border-left-color: var(--warn); }
+@keyframes kc-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.kc-toast-msg { min-width: 0; overflow-wrap: anywhere; }
+.kc-toast-act {
+  flex: none; height: 26px; padding: 0 10px; cursor: pointer;
+  font-family: var(--mono); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); font-weight: 650;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 6px;
+}
+.kc-toast-act:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.kc-toast-x {
+  flex: none; width: 24px; height: 24px; padding: 0; cursor: pointer;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  color: var(--muted); background: none; border: 1px solid transparent; border-radius: 6px;
+}
+.kc-toast-x:hover { color: var(--fg); border-color: var(--border); }
+.kc-toast :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+@media (max-width: 520px) {
+  .kc-new-files { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  /* max-width: the browser's own modal limit (100% less 2em and 6px) otherwise keeps a 16 px gutter each side */
+  dialog.kc-dlg, dialog.kc-new { width: 100vw; max-width: 100vw; max-height: 100vh; border-radius: 0; }
+  .kc-cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ux-projects-picker (UX audit 2) ----------------------------------------
+   Version segment: the short name ("latest", "v1") beside a menu row, and an
+   inert crumb segment (no list behind it) reads as plain muted text, not as
+   a button that does nothing. The empty-state button's label is centred on
+   its box and shares a line with the guide link. */
+#ksCrumbMenu { width: max-content; }
+#ksCrumbMenu .ks-crumb-face { flex: 0 0 auto; min-width: 3.2em; padding-left: 8px;
+  color: var(--accent); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); white-space: nowrap; }
+body.lp > header #ksCrumb .ks-crumb-seg[disabled] { color: var(--muted); font-weight: 400;
+  cursor: default; }
+.ks-welcome-actions .ed-btn { display: inline-flex; align-items: center; line-height: 1.2; }
+/* the green look of Build without Build's hidden unsaved-edit dot, which left room after the words */
+.ks-welcome-actions .ed-go::after { content: none; }
+/* the project pane's project select: the other panes' control face, not the browser's 16 px */
+.proj-toolbar select { height: 24px; box-sizing: border-box; padding: 0 8px; background: var(--bg2);
+  color: var(--fg); border: 1px solid var(--border); border-radius: 6px; }
+
+/* ---------------------------------------------------- a share link's dialog
+   share.js: the link in a read-only field beside its Copy button, then the one sentence of what it shares. */
+.ks-share-row { display: flex; gap: 8px; align-items: center; }
+.ks-share-url { flex: 1 1 auto; min-width: 0; height: 28px; box-sizing: border-box; padding: 0 8px;
+  font-family: var(--mono); font-size: var(--control-font-size); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px; }

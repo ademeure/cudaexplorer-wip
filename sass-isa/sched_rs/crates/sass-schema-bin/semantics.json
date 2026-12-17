@@ -1,0 +1,81 @@
+{
+  "scoreboard_producers": [
+    "LD", "LDG", "LDL", "LDCU", "LDGMC", "S2R", "S2UR", "B2R", "BREV", "FCHK",
+    "REDUX", "POPC", "FLO", "MATCH", "QSPC",
+    "TEX", "TLD", "TLD4", "TMML", "TXD", "TXQ", "SULD", "SUATOM",
+    "MUFU", "I2F", "F2I", "F2F", "SHFL", "LDS", "LDSM", "LDTM", "MOVM", "FRND", "CLMAD",
+    "ATOM", "ATOMG", "ATOMS", "ATOMCAS", "DMMA", "SYNCS"
+  ],
+  "fp64_scoreboard_producers": ["DADD", "DMUL", "DFMA", "DSETP", "DSET", "DMNMX"],
+  "hfp16_scoreboard_producers": ["HSET2", "HSETP2", "HFMA2", "HMUL2", "HADD2"],
+  "async_scoreboard_producers": [
+    "HGMMA", "QGMMA", "IGMMA", "BGMMA", "UTCHMMA", "UTCQMMA", "UTCIMMA", "UTCOMMA",
+    "UTMALDG", "UTMASTG", "LDGSTS", "UBLKCP", "UBLKRED"
+  ],
+  "store_async_read_roots": [
+    "ST", "STG", "STL", "STS", "STSM", "STTM", "RED", "REDG", "REDAS",
+    "LDGSTS", "USTGR", "UREDGR", "SUST", "SURED", "SUATOM", "UMEMSETS",
+    "ATOM", "ATOMG", "ATOMS", "ATOMCAS",
+    "STAS", "UTMALDG", "UTMASTG", "UTMACCTL", "UTMACMDFLUSH", "UTMAREDG",
+    "UBLKCP", "UBLKRED", "UTCHMMA", "UTCQMMA", "UTCOMMA", "UTCIMMA",
+    "UTCBAR", "UTCCP", "UGETNEXTWORKID", "UBLKPF", "UBLKL2CCTL"
+  ],
+  "war_async_read_roots": [
+    "LDG", "LD", "LDL", "LDC", "LDS", "LDSM", "LDTM", "SHFL",
+    "MUFU", "I2F", "F2I", "F2F", "DMMA", "LDGMC", "CCTL", "CCTLL", "CCTLT",
+    "POPC", "TLD", "FLO", "MATCH", "REDUX", "FRND", "MOVM", "BREV", "FCHK", "SULD", "TEX", "TLD4", "TMML", "TXD", "TXQ",
+    "LDSLK", "LDT", "LDTRAM", "PIXLD", "IPA", "ALD", "B2R", "S2R", "S2UR"
+  ],
+  "barrier_only_roots": [
+    "BAR", "BARRIER", "MEMBAR", "FENCE", "LDGDEPBAR", "ERRBAR", "CGAERRBAR", "DEPBAR"
+  ],
+  "sb_raw_law_producers": ["DADD", "DMUL", "DFMA", "DSETP", "IMMA"],
+  "sb_waw_law_producers": ["IMMA"],
+  "issue_floor_breaks": [
+    "BRA", "BRX", "BRXU", "JMP", "JMX", "JMXU", "CALL", "RET", "EXIT", "KILL",
+    "BSYNC", "WARPSYNC", "ENDCOLLECTIVE", "NANOSLEEP", "BPT", "BREAK", "CONT"
+  ],
+  "wide_imad_roots": ["IMAD"],
+  "wide_imad_mods": ["WIDE", "X"],
+  "pred_bank_ops": {
+    "P2R": { "kind": "P", "write_pred": false, "read_pred": true, "whole_bank": false },
+    "R2P": { "kind": "P", "write_pred": true, "read_pred": true, "whole_bank": true },
+    "UP2UR": { "kind": "UP", "write_pred": false, "read_pred": true, "whole_bank": false },
+    "UR2UP": { "kind": "UP", "write_pred": true, "read_pred": true, "whole_bank": false }
+  },
+  "memory_addr_ops": [
+    "LD", "LDG", "LDL", "LDS", "LDSLK", "LDSM", "LDT", "LDTM", "LDTRAM", "LDC", "LDCU", "LDGMC",
+    "ST", "STG", "STL", "STS", "STSM", "STT", "STTM", "STUL", "USTGR", "UREDGR",
+    "ATOM", "ATOMG", "ATOMS", "ATOMCAS", "RED", "REDG", "REDAS", "LDGSTS", "ALD", "AST",
+    "UTMALDG", "UTMASTG", "UTMAPF", "UTMAREDG", "CCTL", "CCTLL", "CCTLT", "SULD", "SUST", "SUATOM", "SURED"
+  ],
+  "flow_map": {
+    "BRA": "branch",
+    "JMP": "branch",
+    "BRX": "indirect_branch",
+    "BRXU": "indirect_branch",
+    "JMX": "indirect_branch",
+    "JMXU": "indirect_branch",
+    "CALL": "call",
+    "RET": "ret",
+    "EXIT": "exit",
+    "KILL": "trap",
+    "BPT": "trap",
+    "BSSY": "set_sync",
+    "BSYNC": "sync",
+    "BREAK": "barrier",
+    "WARPSYNC": "collective_start",
+    "ENDCOLLECTIVE": "collective_end",
+    "BAR": "barrier",
+    "BARRIER": "barrier",
+    "SYNCS": "barrier",
+    "MEMBAR": "barrier",
+    "FENCE": "barrier",
+    "ERRBAR": "barrier",
+    "CGAERRBAR": "barrier"
+  },
+  "mma_roots": [
+    "HMMA", "DMMA", "IMMA", "BMMA", "QMMA", "OMMA",
+    "HGMMA", "QGMMA", "IGMMA", "BGMMA", "UTCHMMA", "UTCQMMA", "UTCIMMA", "UTCOMMA"
+  ]
+}

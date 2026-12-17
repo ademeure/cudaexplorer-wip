@@ -1,0 +1,691 @@
+/* The Welcome dialog (welcome.js, docs/WELCOME.md). Tokens only; the look
+   follows the What's new dialog (chrome.css .ks-wn). */
+/* Recompute the sizes where the poster controls opt out of the dialog's font step. */
+#ksWelcome { --wc-font-step: 0.5px; }
+.ks-wc-overviews, .ks-wc-arrow { --wc-font-step: 0px; }
+#ksWelcome, .ks-wc-overviews, .ks-wc-arrow {
+  --wc-text: calc(max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))) + var(--wc-font-step));
+  --wc-small: calc(max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))) + var(--wc-font-step));
+  --wc-label: calc(max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))) + var(--wc-font-step));
+  --wc-fine: calc(max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))) + var(--wc-font-step));
+  --wc-control: calc(var(--control-font-size) + var(--wc-font-step));
+}
+/* Its width grows smoothly with the window, from 640 px at a 1280 px window to 820 px at 1600 px and wider, so no
+   single width makes it jump (owner). A phone keeps 16 px on each side. */
+dialog.ks-wc {
+  --wc-max-height: min(90vh, 1320px);
+  width: min(calc(100vw - 32px), clamp(640px, calc(56.25vw - 80px), 820px)); max-height: var(--wc-max-height); padding: 0;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--ch-pop-line);
+  border-radius: 12px; box-shadow: var(--ch-shadow); overflow: hidden;
+  font: var(--wc-text)/1.45 var(--mono);
+  /* Show me where moves it aside through its insets, not a transform: a transform would make the dialog the ring's
+     containing block, and the ring is placed in window coordinates (welcome.js placeRing) */
+  transition: left .28s ease, right .28s ease, top .28s ease, bottom .28s ease,
+              background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+/* Leave 36 px above and below on a 1440 px desktop so the larger text fits with Discover More folded. */
+@media (min-width: 701px) and (height >= 1320px) {
+  dialog.ks-wc { --wc-max-height: min(95vh, 1368px); }
+}
+dialog.ks-wc[open] { display: flex; flex-direction: column; }
+dialog.ks-wc::backdrop { background: color-mix(in srgb, black 45%, transparent); transition: background-color .2s ease; }
+.ks-wc-head {
+  display: flex; align-items: flex-start; gap: 8px; padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--ch-line); flex: none;
+}
+.ks-wc-heading {
+  display: flex; flex: 1; min-width: 0; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  min-height: 26px; overflow-wrap: anywhere;
+}
+.ks-wc-head h2 {
+  margin: 0; text-align: left;
+  font-size: calc(max(min(15px, var(--chrome-floor, 10px)), calc(15px * var(--chrome-scale, 1))) + var(--wc-font-step));
+  font-weight: 700;
+}
+/* The notice is a request to the reader, so it is in the theme's error red (owner). */
+.ks-wc-notice {
+  margin-left: auto; text-align: right; text-wrap: balance; color: var(--bad); font-weight: 600;
+  font-size: var(--wc-small);
+}
+.ks-wc-notice:empty { display: none; }
+@media (max-width: 520px) {
+  .ks-wc-head { padding-inline: 8px; }
+}
+/* On a computer the notice stays beside the title, at the right, in at most two balanced lines. */
+@media (min-width: 521px) {
+  .ks-wc-heading { flex-wrap: nowrap; }
+  .ks-wc-heading h2 { flex: none; }
+  .ks-wc-notice {
+    min-width: 0;
+    font-size: var(--wc-label);
+  }
+}
+.ks-wc-x {
+  flex: none; width: 26px; height: 26px; border: 1px solid transparent; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer; font: inherit;
+  font-size: calc(max(min(16px, var(--chrome-floor, 10px)), calc(16px * var(--chrome-scale, 1))) + var(--wc-font-step));
+  line-height: 1;
+}
+.ks-wc-x:hover { color: var(--fg); background: var(--ch-hover); }
+/* a link's words stay together, so a row of them wraps between links */
+.ks-wc-main a { display: inline-block; max-width: 100%; }
+/* A row of links (welcome.js flush): each link's dot hangs centred in the gap before it, and the row clips what passes
+   its edge, so the dot of a link that starts a line is never seen and no line ends on one. The dot is drawn, not text
+   (its alt text is empty), so it is never read aloud or copied. The 4 px clip margin keeps a link's focus ring. */
+.ks-wc-body p.ks-wc-links { display: flex; flex-wrap: wrap; column-gap: 1.4em; overflow: clip; overflow-clip-margin: 4px; }
+.ks-wc-li { position: relative; min-width: 0; max-width: 100%; }
+.ks-wc-li::before { content: "·" / ""; position: absolute; right: 100%; width: 1.4em; text-align: center;
+  color: var(--muted); }
+/* positioned, so a {*:words} tooltip is placed in its scrolled text and scrolls with it (welcome.js wireTips) */
+.ks-wc-main { position: relative; padding: 4px 20px 12px; overflow: auto; flex: 1 1 auto; min-height: 0;
+  /* scroll shadows: a cut-off last line reads as "more below", not as the end
+     (the two local covers hide each shadow once its edge is reached) */
+  background:
+    linear-gradient(var(--panel) 30%, transparent) center top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--panel) 70%) center bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--fg) 22%, transparent), transparent) center top / 100% 10px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--fg) 22%, transparent), transparent) center bottom / 100% 10px no-repeat scroll;
+}
+.ks-wc-body p { margin: 8px 0; }
+/* the title's tag ("BETA", welcome.js show) */
+.ks-wc-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; vertical-align: 2px;
+  font-size: var(--wc-fine); font-weight: 700;
+  letter-spacing: .08em; color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+/* {small:words} (welcome.js inline), also inside an upper-case heading */
+.ks-wc-small {
+  margin-left: .5em; font-size: .95em; font-weight: 400; text-transform: none; letter-spacing: normal;
+  color: var(--muted);
+}
+/* {*:words}: a small * and its tooltip, placed by welcome.js wireTips inside the scroll box (.ks-wc-main). The star's
+   padding makes a touch area of about 15x24 px; the negative margin keeps it out of the line's height, and nothing
+   reaches sideways past the line, which would widen the scroll box at a line's end */
+.ks-wc-ast-btn {
+  padding: 7px 4px; margin: -7px 0; border: 0; background: none; font: inherit; font-weight: 700; line-height: 1;
+  color: var(--accent); cursor: help; vertical-align: super; font-size: .85em;
+}
+.ks-wc-ast-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -5px; border-radius: 5px; }
+.ks-wc-tip {
+  display: none; position: absolute; z-index: 2; box-sizing: border-box; padding: 6px 10px; border-radius: 6px;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--ch-pop-line, var(--border));
+  box-shadow: var(--ch-shadow); font-weight: 400; line-height: 1.4; text-align: left;
+}
+@media (hover: hover) { .ks-wc-ast:not([data-hush]):hover .ks-wc-tip { display: block; } }
+.ks-wc-ast:not([data-hush]) > .ks-wc-ast-btn:focus-visible + .ks-wc-tip,
+.ks-wc-ast-btn[aria-expanded="true"] + .ks-wc-tip { display: block; }
+/* a folded section (welcome.js section): its heading opens and closes it, with a turning arrow before it */
+.ks-wc-fold > summary { list-style: none; cursor: pointer; }
+.ks-wc-fold > summary::-webkit-details-marker { display: none; }
+.ks-wc-fold > summary > h3::before {
+  content: "\25B8" / ""; display: inline-block; width: 1.2em; transition: transform .15s ease;
+}
+.ks-wc-fold[open] > summary > h3::before { transform: rotate(90deg); }
+.ks-wc-fold > summary:hover > h3 { color: var(--fg); }
+.ks-wc-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+/* The guest bar (welcome.js guestBar): one highlighted line above the opening paragraph, which a visitor opens to read
+   what a guest can do here and how to register. Closed, its two halves are one line on a computer and two on a
+   phone, where the dot between them goes. While places are left its second half is the register link
+   (.ks-wc-gb-reg), and once fewer than ten places are left they follow on a line of their own (.ks-wc-gb-left),
+   under the first half. */
+.ks-wc-guestbar {
+  margin: 10px 0 8px; border-radius: 8px; border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.ks-wc-guestbar > summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding: 8px 12px;
+  list-style: none; cursor: pointer; font-weight: 700;
+}
+.ks-wc-guestbar > summary::-webkit-details-marker { display: none; }
+.ks-wc-guestbar > summary::before { content: "\25B8" / ""; display: inline-block; transition: transform .15s ease; }
+.ks-wc-guestbar[open] > summary::before { transform: rotate(90deg); }
+.ks-wc-guestbar > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.ks-wc-gb-dot { color: var(--muted); }
+.ks-wc-gb-reg { color: var(--accent); }
+.ks-wc-gb-gone .ks-wc-gb-reg { color: inherit; }
+.ks-wc-gb-left { flex-basis: calc(100% - 2em); margin-left: 1.2em; }
+.ks-wc-gb-body { padding: 2px 12px 10px; border-top: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.ks-wc-gb-body p { margin: 8px 0 0; }
+/* the preview's note inside the bar is the bar's own text, not a second box, and so is the theme row that starts a
+   list (welcome.js render) */
+.ks-wc-gb-body .ks-wc-note, .ks-wc-body li > .ks-wc-note { margin: 0; padding: 0; border: 0; background: none; }
+.ks-wc-gb-join { font-weight: 700; }
+/* on a phone the first half fills the first line beside the arrow, and the second half, a link no wider than its
+   words, starts the second line under it */
+@media (max-width: 520px) {
+  .ks-wc-gb-dot { display: none; }
+  .ks-wc-gb-what { flex-basis: calc(100% - 2em); }
+  .ks-wc-gb-reg { margin-left: 1.2em; }
+}
+/* The three choices share one row in equal widths, or stack where the longest name would not fit on one line. The
+   disabled reason works even with KTooltips off. */
+.ks-wc-entry { margin: 10px 0 8px; }
+.ks-wc-entry-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ks-wc-entry-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box;
+  min-height: 28px; padding: 4px 5px; border-radius: 6px; cursor: pointer; text-decoration: none;
+  color: var(--fg); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font: inherit; font-weight: 700; text-align: center; overflow-wrap: anywhere;
+}
+.ks-wc-body a.ks-wc-entry-btn { display: inline-flex; color: var(--fg); }
+.ks-wc-entry-btn:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.ks-wc-entry-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Guest (compile only) is what holds unless another choice is pressed, so its button is a shade stronger */
+.ks-wc-entry-btn[data-wc-entry="guest"] { border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 21%, transparent); }
+.ks-wc-entry-btn[data-wc-entry="guest"]:hover { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.ks-wc-entry-btn[aria-expanded="true"], .ks-wc-entry-primary {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.ks-wc-entry-primary:hover { background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.ks-wc-entry-err { margin: 6px 0 0; color: var(--bad); }
+/* a section's own button (Start a temporary account, Login) sits centred under its words */
+.ks-wc-entry .ks-wc-note .ks-wc-entry-btn { display: flex; width: fit-content; margin: 8px auto 0; padding-inline: 10px; }
+.ks-wc-entry-btn:disabled { cursor: not-allowed; opacity: .55; }
+/* a temporary account's two buttons (welcome.js accountEntry), faintly green and faintly red as in the account box */
+.ks-wc-entry-grid.ks-wc-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ks-wc-entry-btn.ks-wc-keep { border-color: color-mix(in srgb, var(--ok) 55%, var(--border));
+  background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.ks-wc-entry-btn.ks-wc-keep:hover { background: color-mix(in srgb, var(--ok) 26%, transparent); }
+.ks-wc-entry-btn.ks-wc-leave { border-color: color-mix(in srgb, var(--bad) 55%, var(--border));
+  background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.ks-wc-entry-btn.ks-wc-leave:hover { background: color-mix(in srgb, var(--bad) 24%, transparent); }
+@media (max-width: 670px) {
+  .ks-wc-entry-grid, .ks-wc-entry-grid.ks-wc-two { grid-template-columns: 1fr; }
+}
+/* a picture in the text (welcome.js picture), centred; the 16:10 box holds its place before it loads */
+.ks-wc-shot { margin: 14px 0; }
+.ks-wc-shot img {
+  display: block; margin: 0 auto; width: 100%; max-width: 560px; height: auto; aspect-ratio: 16 / 10;
+  object-fit: contain;
+  border-radius: 8px; border: 1px solid var(--ch-line);
+}
+/* a bare address (www.github.com/...) has no break point, so a narrow window breaks it rather than overflow; a long
+   word ("microarchitecture") breaks too, where a window of 200 px leaves a list item less room than the word */
+.ks-wc-body a { overflow-wrap: anywhere; }
+.ks-wc-body { overflow-wrap: break-word; }
+/* each section opens with a rule and its heading, so a paragraph added under one joins it */
+.ks-wc-body h3 {
+  margin: 16px 0 8px; padding-top: 12px; border-top: 1px solid var(--ch-line);
+  font-size: var(--wc-small); font-weight: 700;
+  text-transform: uppercase; letter-spacing: .07em; color: color-mix(in srgb, var(--fg) 70%, var(--muted));
+}
+.ks-wc-body > h3:first-child { margin-top: 10px; padding-top: 0; border-top: 0; }
+.ks-wc-body ul, .ks-wc-body ol { margin: 6px 0 10px; padding-left: 18px; }
+.ks-wc-body ol { padding-left: 24px; }
+.ks-wc-body li { margin: 4px 0; }
+.ks-wc-body li::marker { color: var(--muted); }
+.ks-wc-body a { color: var(--accent); }
+.ks-wc-body code {
+  padding: 0 4px; border-radius: 4px; background: var(--ch-soft); border: 1px solid var(--ch-line);
+  white-space: nowrap;          /* a name in code never breaks in two */
+}
+/* a callout: a plain note, or a card that points at a place on the page (welcome.js pointCard) */
+.ks-wc-card, .ks-wc-note {
+  margin: 8px 0; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.ks-wc-discover .ks-wc-card, .ks-wc-discover .ks-wc-note {
+  border-color: var(--ch-line); background: transparent;
+}
+.ks-wc-card p, .ks-wc-note p { margin: 0; }
+/* a block's paragraphs (welcome.js paras), apart as the text's own are */
+.ks-wc-card p + p, .ks-wc-note p + p { margin-top: 8px; }
+/* the sign-up block (welcome.js signUpBlock): the invite's line, the file's words and the door's join page in a frame,
+   which sizes the frame to its form (studio/cloud/_frontdoor_pages.py JOIN_HTML); 150 px holds it until it has */
+.ks-wc-register p + p { margin-top: 4px; }
+.ks-wc-join iframe { display: block; width: 100%; height: 150px; margin-top: 6px; border: 0; }
+/* the panes note for the screen in use (welcome.js): the page's mobile mode is one pane at a time */
+body.ks-mobile .ks-wc-on-computer, body:not(.ks-mobile) .ks-wc-on-phone { display: none; }
+/* A pointing card's controls (the Tips switch, then Show me where) float at its top right, the same spot in every
+   card, and its words flow round them. Each button is as wide as its words. On a phone's width the words come first
+   and the controls take the row under them, at its right end. */
+.ks-wc-card { display: flow-root; }
+.ks-wc-ctl { float: right; display: flex; align-items: center; gap: 8px; margin: 0 0 6px 14px; }
+/* the Tips switch reads "Tips", as the app header's copy of it does (chrome.css) */
+.ks-wc-tips-switch {
+  font-size: calc(max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))) + var(--wc-font-step));
+}
+.ks-wc-tips-switch .kts-state { font-size: var(--wc-label); }
+.ks-wc-tips-switch .kts-long { display: none; } .ks-wc-tips-switch .kts-short { display: inline; }
+@media (max-width: 520px) {
+  .ks-wc-card { display: flex; flex-direction: column-reverse; }
+  .ks-wc-ctl { float: none; justify-content: flex-end; margin: 8px 0 0; }
+}
+.ks-wc-btn {
+  flex: none; height: 24px; padding: 0 10px; border-radius: 6px; cursor: pointer; color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font: inherit; font-size: var(--wc-control); white-space: nowrap;
+}
+.ks-wc-btn:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+/* the theme row (welcome.js block "theme"): its words, then the Settings theme's select */
+.ks-wc-theme-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* the select may shrink below its longest option, so a narrow window never scrolls */
+.ks-wc-theme-sel { font: inherit; font-size: var(--wc-control); min-width: 0; max-width: 100%; }
+.ks-wc-theme-sel option { font-size: inherit; }
+/* the faces of the controls a note names (welcome.js FACES), drawn as the panes show them: the grip and maximise
+   window buttons (chrome.css .pane-head .pane-winbtn), and the SASS pane's columns button (sasscols.css .sc-btn).
+   A faint rim marks each as a button in the sentence. */
+.ks-wc-face {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; box-sizing: border-box;
+  margin: 0 1px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--ch-line, var(--border)) 70%, transparent);
+}
+.ks-wc-face-win { width: 22px; height: 22px; color: color-mix(in srgb, var(--muted) 85%, transparent); }
+.ks-wc-face-cols {
+  gap: 2px; height: 18px; padding: 0 5px; border-radius: 5px; font-weight: 500;
+  font-size: var(--wc-small);
+  color: color-mix(in srgb, var(--fg) 80%, var(--muted));
+}
+.ks-wc-face-cols .ki { width: 10px; height: 10px; }
+.ks-wc-foot {
+  display: flex; align-items: center; gap: 12px; padding: 12px 20px 14px; flex: none;
+  border-top: 1px solid var(--ch-line); color: var(--muted);
+}
+.ks-wc-hint { flex: 1 1 auto; min-width: 0; }
+.ks-wc-hint b { color: var(--fg); }
+.ks-wc-ok {
+  flex: none; height: 26px; padding: 0 14px; border-radius: 6px; cursor: pointer; color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  font: inherit; font-size: var(--wc-control); font-weight: 700;
+}
+.ks-wc-ok:hover { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+.ks-wc-ok:focus-visible, .ks-wc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* the quiet update: a dot on the help button (the same dot as What's new's) */
+body.lp > header #ksHelpBtn.ks-has-welcome::after {
+  content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+/* "Show me where" (welcome.js showWhere): the backdrop clears so the page reads plainly, the dialog moves aside by
+   --ks-wc-dx/--ks-wc-dy where it covered the place, or fades where no move fits, and a ring pulses round the place. */
+dialog.ks-wc.ks-wc-pointing::backdrop { background: transparent; }
+dialog.ks-wc.ks-wc-aside {
+  left: var(--ks-wc-dx, 0px); right: calc(-1 * var(--ks-wc-dx, 0px));
+  top: var(--ks-wc-dy, 0px); bottom: calc(-1 * var(--ks-wc-dy, 0px));
+  /* shorter where only the room above or below the place is free (welcome.js aside); no transition, so welcome.js
+     reads the full height the moment it lets go of this one */
+  max-height: var(--ks-wc-h, var(--wc-max-height));
+}
+/* faded, the dialog's own parts go nearly clear and the ring, its child, stays whole (an opacity on the dialog would
+   fade the ring with it) */
+dialog.ks-wc > :not(.ks-wc-ring) { transition: opacity .2s ease; }
+dialog.ks-wc.ks-wc-faded { background-color: transparent; border-color: transparent; box-shadow: none; }
+dialog.ks-wc.ks-wc-faded > :not(.ks-wc-ring) { opacity: .04; }
+/* in the top layer with the dialog, so above every pane and clipped by none of them; fixed in window coordinates */
+.ks-wc-ring {
+  position: fixed; z-index: 1; box-sizing: border-box; pointer-events: none; border-radius: 8px;
+  border: 3px solid var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--panel) 85%, transparent);
+  animation: ks-wc-ring 1.1s ease-in-out infinite;
+}
+@keyframes ks-wc-ring {
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--panel) 85%, transparent),
+                         0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); }
+  50% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--panel) 85%, transparent),
+                    0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+/* the sentence a screen reader says when a ring lights (welcome.js say), kept off the screen */
+.ks-wc-said {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+/* reduced motion: the dialog snaps aside and back, and the ring holds still */
+@media (prefers-reduced-motion: reduce) {
+  dialog.ks-wc, dialog.ks-wc::backdrop, dialog.ks-wc > :not(.ks-wc-ring),
+  .ks-wc-fold > summary > h3::before, .ks-wc-guestbar > summary::before { transition: none; }
+  .ks-wc-ring { animation: none; }
+}
+
+/* The first frame covers the picture without moving the play button as it loads. */
+.ks-wc-film { position: relative; max-width: 560px; margin: 8px auto; container: wc-film / inline-size; }
+.ks-wc-film img, .ks-wc-film .ks-wc-poster {
+  box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: contain;
+}
+.ks-wc-film .ks-wc-poster { position: absolute; inset: 0; height: 100%; pointer-events: none; }
+.ks-wc-film:has(.ks-wc-poster:not([hidden])) img { visibility: hidden; }
+.ks-wc-body > hr { border: 0; border-top: 1px solid var(--ch-line); margin: 8px 0; }
+.ks-wc-film > .ks-wc-play {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 12px; height: 46px; padding: 0 20px 0 6px; border-radius: 23px;
+  white-space: nowrap;
+}
+.ks-wc-play {
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--panel) 90%, transparent); color: var(--fg); box-shadow: var(--ch-shadow);
+  font: inherit; font-size: var(--wc-control); cursor: pointer;
+}
+.ks-wc-play:hover { background: var(--panel); }
+.ks-wc-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ks-wc-play b { font-weight: 700; }
+.ks-wc-play-dot { color: var(--muted); }
+.ks-wc-play-disc, .ks-fp-toggle {
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--accent); color: var(--bg);
+}
+.ks-wc-play-disc .ks-fp-ico { width: 15px; height: 15px; margin-left: 2px; }
+/* Keep the poster's centre clear between the stage name and the row of play buttons. */
+.ks-wc-film figcaption {
+  position: absolute; z-index: 1; top: 10px; left: 10px; padding: 4px 10px; border-radius: 6px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent); font-weight: 700;
+}
+/* Each Overview button is a play disc, then the name over its length, about as tall as the tutorial's. They are equally
+   wide, and a larger type moves the last onto a second row rather than out of its button. */
+.ks-wc-overviews {
+  position: absolute; bottom: 5%; inset-inline: 2%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+}
+.ks-wc-overviews .ks-wc-play {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  flex: 1; min-width: max-content; padding: 5px 10px 5px 5px; border-radius: 22px; font-size: var(--wc-text); line-height: 1.2;
+  background: color-mix(in srgb, var(--panel) 96%, transparent); border-color: var(--accent);
+}
+.ks-wc-overviews .ks-wc-play-disc { width: 30px; height: 30px; }
+.ks-wc-play-words { display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
+.ks-wc-duration { min-height: 1.2em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ks-wc-overviews .ks-wc-play:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 24%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--accent), var(--ch-shadow);
+}
+/* The busy message replaces the Overview heading or sits under the tutorial pill. */
+.ks-wc-body .ks-wc-film-note {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); box-sizing: border-box;
+  width: max-content; max-width: calc(100% - 20px); margin: 0; padding: 4px 10px; border-radius: 6px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--fg); text-align: center;
+  font-size: var(--wc-text);
+}
+.ks-wc-film:has(.ks-wc-film-note) figcaption { display: none; }
+.ks-wc-overviews ~ .ks-wc-film-note {
+  top: 5px; bottom: auto; left: 5px; transform: none; max-width: calc(100% - 112px);
+}
+/* Both tutorial arrows reserve the same space, including the second line on Next. */
+.ks-wc-arrow {
+  position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  box-sizing: border-box; width: 8.25em; height: 6em; padding: 2px; white-space: nowrap;
+  border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 65%, var(--panel));
+  color: var(--fg); background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  box-shadow: var(--ch-shadow); cursor: pointer; font: inherit; font-size: var(--wc-text); font-weight: 700; line-height: 1.1;
+}
+.ks-wc-arrow .ks-fp-ico { width: 34px; height: 34px; color: var(--accent); }
+.ks-wc-arrow[data-film="tutorial"] { top: 10px; transform: none; }
+.ks-wc-arrow[data-film="overview"] { left: 10px; right: auto; }
+.ks-wc-arrow[data-film="overview"] .ks-fp-ico { transform: rotate(180deg); }
+.ks-wc-arrow:enabled:is(:hover, :focus-visible) { background: var(--accent); color: var(--bg); }
+.ks-wc-arrow:enabled:is(:hover, :focus-visible) .ks-fp-ico { color: inherit; }
+.ks-wc-arrow:focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; }
+.ks-wc-next {
+  cursor: default; color: var(--muted); background: var(--panel); border-color: var(--border); box-shadow: none;
+}
+.ks-wc-next .ks-fp-ico { color: inherit; }
+.ks-wc-next small {
+  font-weight: 400; font-size: var(--wc-fine);
+}
+/* On a phone, each Overview button is as wide as its words. This follows the window (panes.js isMobile), not the film,
+   because a container rule measures the film after the page's own scale, which shrinks it on a large screen too. A
+   phone's page draws at about 70 %, so these sizes keep the buttons large enough for a finger. */
+body.ks-mobile .ks-wc-overviews { bottom: 4%; gap: 4px; }
+body.ks-mobile .ks-wc-overviews .ks-wc-play {
+  flex: none; gap: 5px; padding: 7px 10px 7px 7px;
+  font-family: Arial, sans-serif; font-size: var(--wc-small);
+}
+body.ks-mobile .ks-wc-overviews .ks-wc-play-disc { width: 22px; height: 22px; }
+body.ks-mobile .ks-wc-overviews .ks-fp-ico { width: 13px; height: 13px; margin-left: 1px; }
+@container wc-film (max-width: 450px) {
+  .ks-wc-arrow, .ks-wc-arrow[data-film="tutorial"] {
+    top: 5px; right: 5px; transform: none; height: 5em; gap: 0;
+    font-size: var(--wc-small);
+  }
+  .ks-wc-arrow[data-film="overview"] { left: 5px; right: auto; }
+  .ks-wc-arrow .ks-fp-ico { width: 24px; height: 24px; }
+  .ks-wc-film > .ks-wc-play { gap: 6px; padding-right: 12px; }
+}
+@container wc-film (max-width: 300px) {
+  .ks-wc-film > .ks-wc-play { top: auto; bottom: 6%; transform: translateX(-50%); }
+  body.ks-mobile .ks-wc-overviews .ks-wc-play {
+    padding: 5px 6px 5px 5px; font-size: var(--wc-fine);
+  }
+}
+/* On a narrow poster a multi-line error could cover the button needed to retry. */
+@media (max-width: 450px) {
+  .ks-wc-film:has(.ks-wc-film-note) { margin-bottom: 6em; }
+  .ks-wc-body .ks-wc-film-note {
+    top: 100%; bottom: auto; left: 0; transform: none; width: 100%; max-width: 100%;
+  }
+}
+
+/* Welcome (welcome.js wireWelcomeButton) sits just left of ? for visitors and temporary accounts.
+   Its icon matches Welcome in the ? menu. */
+body.lp > header > #ksWelcomeBtn { order: 15; }
+#ksWelcomeBtn {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; height: 26px; box-sizing: border-box;
+  padding: 0 9px 0 7px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  font-family: var(--mono); color: var(--accent); font-weight: 600;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+}
+#ksWelcomeBtn[hidden] { display: none; }
+#ksHelpWelcome { color: var(--accent); font-weight: 700; }
+#ksWelcomeBtn:is(:hover, :focus-visible) { background: var(--accent); color: var(--bg); }
+#ksWelcomeBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 440px) {
+  /* Keep the icon and label beside the visitor controls and leave room for the size stepper. */
+  #ksWelcomeBtn { padding-inline: 4px; gap: 3px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Start both pulses when loading.css reveals the header, even on a slow first load. */
+  :is(body.ks-booted, html.ks-boot-late) #ksWelcomeBtn.ks-wb-pulse { animation: ks-wb-glow 1.2s ease-in-out 2; }
+  @keyframes ks-wb-glow {
+    50% { box-shadow: 0 0 8px 2px color-mix(in srgb, var(--accent) 50%, transparent); }
+  }
+}
+#ksHelpWelcome:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+#ksHelpWelcome:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ks-wb-ico { display: inline-flex; }
+.ks-wb-ico:empty { display: none; }
+
+/* While it plays the Welcome is put away under the player, whose own backdrop dims the page. The light themes give
+   the Welcome's backdrop a rule of their own (theme.css), which this one must outrank, or the two dims would stack. */
+dialog.ks-wc.ks-wc-under { visibility: hidden; }
+dialog.ks-wc.ks-wc-under::backdrop { background: transparent !important; }
+dialog.ks-fp {
+  padding: 0; border: 0; background: none; max-width: none; max-height: none; overflow: visible; color: var(--fg);
+  font: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)))/1.45 var(--mono);
+}
+dialog.ks-fp::backdrop { background: color-mix(in srgb, black 70%, transparent); }
+/* The film as wide as the window allows, 1280 px at most, at 16:9, with its bar and chapter row under it (150 px). It
+   is never narrower than its bar at its smallest (240 px), unless the window is: a short window would leave the bar
+   too little width, and Close with it. The box is a container (ks-fp), so the bar's tighter forms at the end answer
+   to its width, whatever made it narrow, a narrow window or a short one. */
+.ks-fp-box {
+  width: min(1280px, calc(100vw - 32px), calc((100vh - 150px) * 16 / 9)); min-width: min(240px, calc(100vw - 16px));
+  overflow: hidden; container: ks-fp / inline-size;
+  border-radius: 12px; border: 1px solid var(--ch-pop-line); background: var(--panel); box-shadow: var(--ch-shadow);
+}
+.ks-fp-box:fullscreen {
+  width: 100vw; height: 100vh; display: flex; flex-direction: column; border: 0; border-radius: 0;
+}
+.ks-fp-screen { position: relative; aspect-ratio: 16 / 9; background: black; container-type: size; }
+.ks-fp-box:fullscreen .ks-fp-screen { flex: 1 1 auto; min-height: 0; aspect-ratio: auto; }
+.ks-fp-video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ks-fp-screen canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: black; pointer-events: none;
+}
+.ks-fp-video:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ks-fp-ico {
+  flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.ks-fp-solid { fill: currentColor; stroke: none; }
+.ks-fp kbd {
+  display: inline-block; padding: 0 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px;
+  color: var(--muted); font: inherit; line-height: 15px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+/* The Overview audio switch sits between the scrub bar and the volume controls shared by both stages. */
+.ks-fp-bar {
+  display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 10px 0 8px;
+  border-top: 1px solid var(--ch-line);
+}
+.ks-fp-toggle { flex: none; width: 32px; height: 32px; padding: 0; border: 0; cursor: pointer; }
+.ks-fp-toggle .ks-fp-ico { width: 15px; height: 15px; }
+.ks-fp-time {
+  flex: none; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+}
+.ks-fp-time b { color: var(--fg); font-weight: 600; }
+.ks-fp-track { position: relative; display: flex; align-items: center; flex: 1; min-width: 48px; }
+.ks-fp-scrub, .ks-fp-volume { min-width: 0; margin: 0; height: 28px; accent-color: var(--accent); cursor: pointer; }
+.ks-fp-scrub { width: 100%; }
+.ks-fp-volume { flex: 0 1 96px; min-width: 60px; }
+.ks-fp-cuts {
+  display: flex; border: 1px solid var(--border); border-radius: 7px; background: var(--bg);
+}
+.ks-fp-cuts button {
+  padding: 0 9px; height: 30px; border: 0; border-radius: 0; cursor: pointer;
+  background: transparent; color: var(--fg); font: inherit; font-weight: 600; line-height: 1.1;
+}
+.ks-fp-cuts button + button { border-left: 1px solid var(--border); }
+.ks-fp-cuts button:first-child { border-radius: 6px 0 0 6px; }
+.ks-fp-cuts button:last-child { border-radius: 0 6px 6px 0; }
+.ks-fp-cuts button:hover { background: var(--ch-hover); }
+.ks-fp-cuts button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.ks-fp-ticks { position: absolute; inset: 0; pointer-events: none; }
+.ks-fp-tick { position: absolute; top: 50%; width: 2px; height: 10px; margin: -5px 0 0 -1px; background: var(--panel); }
+.ks-fp-btn {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 28px;
+  min-width: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; background: none;
+  color: color-mix(in srgb, var(--fg) 80%, var(--muted)); font: inherit; cursor: pointer;
+}
+.ks-fp-btn:hover { color: var(--fg); background: var(--ch-hover); }
+/* full screen on iPhone Safari, off until the film's first data is there (welcome.js fullScreen) */
+.ks-fp-btn:disabled { opacity: .45; background: none; cursor: default; }
+.ks-fp-sep { flex: none; width: 1px; height: 20px; background: var(--ch-line); }
+.ks-fp button:focus-visible, .ks-fp-bar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the chapter row: one line of the chapters, each its name and start, the one playing lit; it scrolls sideways
+   where the window is too narrow for every name */
+.ks-fp-chapters {
+  display: flex; gap: 3px; padding: 4px 8px 6px; border-top: 1px solid var(--ch-line); overflow-x: auto;
+}
+.ks-fp-ch {
+  display: flex; flex: 1 1 0; align-items: baseline; gap: 6px; min-width: 6.5em; padding: 4px 7px;
+  border: 1px solid transparent; border-radius: 6px; background: none; text-align: left; white-space: nowrap;
+  color: color-mix(in srgb, var(--fg) 85%, var(--muted)); font: inherit; cursor: pointer;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+}
+.ks-fp-ch:hover { background: var(--ch-hover); }
+.ks-fp-ch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ks-fp-ch-t {
+  flex: none; color: var(--muted); font-variant-numeric: tabular-nums;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.ks-fp-ch.ks-fp-on {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--fg); font-weight: 600;
+}
+/* "your turn": the film paused itself at a chapter's end. The card sits over the picture's lower part, just above the
+   film's own caption, which says the same. The caption is part of the film's frames, and its band takes at most 22 %
+   of the picture's height (two lines and the band's soft top edge, 229 px of 1080), so the card's foot is that far up
+   the picture and 32 px more, which keeps the card's shadow off the caption's words. It is measured from the picture,
+   not from the screen around it: in full screen the screen has the window's shape, and the picture sits in it at 16:9
+   with black strips above and below it or at its sides (object-fit: contain). The screen is a size container, so the
+   picture's height is min(100cqh, 56.25cqw) (--ks-fp-pic), and the strip above it is half of the screen's height that
+   is left. The card is never wider or taller than the picture. Its top is the line its foot rests on, and it is moved
+   up by its own height (translate -100%), but never past 4 px under the picture's top: a picture too short for the
+   card above the caption (a short window) has the card at its top, over the caption's band. No line of words in it
+   wraps: a long chapter name is cut with an ellipsis, and Try it now goes under Continue where the two do not fit.
+   uisize.js scales the 32 px of top with the page's UI scale, so transform, which it does not mirror, scales its own. */
+.ks-fp-turn {
+  --ks-fp-pic: min(100cqh, 56.25cqw);
+  position: absolute; left: 50%; z-index: 1; box-sizing: border-box;
+  width: min(560px, calc(.92 * min(100cqw, 100cqh * 16 / 9)));
+  top: calc((100cqh - var(--ks-fp-pic)) / 2 + .78 * var(--ks-fp-pic) - 32px);
+  transform: translate(-50%, max(-100%, calc(36px * var(--box-scale, 1) - .78 * var(--ks-fp-pic))));
+  padding: 12px 16px; border-radius: 10px; border: 1px solid var(--ch-pop-line);
+  background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: var(--ch-shadow);
+}
+.ks-fp-turn-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin: 0; color: var(--fg); }
+.ks-fp-turn-of { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ks-fp-tag {
+  flex: none; padding: 1px 7px; border-radius: 4px; font-weight: 700; letter-spacing: .08em;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+  text-transform: uppercase; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ks-fp-turn-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.ks-fp-go, .ks-fp-try {
+  display: inline-flex; align-items: center; gap: 10px; height: 32px; padding: 0 14px; border-radius: 6px;
+  color: var(--fg); font: inherit; font-size: var(--control-font-size); white-space: nowrap; cursor: pointer;
+}
+.ks-fp-go {
+  min-width: 0; max-width: 100%; font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.ks-fp-try {
+  flex: none; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ks-fp-next { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-weight: 400; }
+.ks-fp-next:empty { display: none; }
+.ks-fp-keys {
+  margin-left: auto; color: var(--muted);
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+}
+/* a class's display would undo the hidden attribute: hidden is hidden */
+.ks-fp [hidden] { display: none; }
+/* Narrow the volume slider and gaps first. Keep both ranges, the audio choices and Close in the same row. */
+@media (max-width: 470px) {
+  .ks-fp-box.ks-fp-overview:not(:fullscreen) { width: min(calc(100vw - 8px), calc((100vh - 100px) * 16 / 9)); }
+}
+@container ks-fp (max-width: 880px) {
+  .ks-fp-bar { gap: 6px; padding: 0 6px; }
+  .ks-fp-volume { flex-basis: 64px; min-width: 48px; }
+  .ks-fp-cuts button { padding-inline: 5px; }
+  .ks-fp-x kbd { display: none; }
+}
+@container ks-fp (max-width: 710px) {
+  .ks-fp-bar { gap: 3px; padding: 0 4px; }
+  .ks-fp-btn { padding: 0; }
+  .ks-fp-cuts button {
+    font-family: Arial, sans-serif;
+    font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+  }
+  .ks-fp-overview :is(.ks-fp-sep, .ks-fp-of) { display: none; }
+}
+@container ks-fp (max-width: 540px) {
+  .ks-fp-overview :is(.ks-fp-pip, .ks-fp-time) { display: none; }
+  .ks-fp-cuts button { padding-inline: 3px; }
+}
+@container ks-fp (max-width: 500px) {
+  .ks-fp-turn { padding: 8px 10px; }
+  .ks-fp-turn-acts { margin-top: 8px; }
+  .ks-fp-keys { display: none; }
+}
+@container ks-fp (max-width: 440px) {
+  .ks-fp-sep { display: none; }
+  .ks-fp-bar { gap: 2px; padding: 0 3px; }
+  .ks-fp-toggle, .ks-fp-btn { width: 24px; min-width: 24px; height: 34px; }
+  .ks-fp-volume { flex-basis: 44px; min-width: 40px; }
+  .ks-fp-track { min-width: 36px; }
+  .ks-fp-cuts button {
+    height: 34px; padding-inline: 2px; font-weight: 500; letter-spacing: -.02em;
+    font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+  }
+}
+@container ks-fp (max-width: 330px) {
+  .ks-fp-pip, .ks-fp-of { display: none; }
+  .ks-fp-bar { gap: 1px; padding-inline: 1px; }
+  .ks-fp-track, .ks-fp-volume { min-width: 30px; }
+  .ks-fp-cuts button { padding-inline: 1px; }
+}
+@container ks-fp (max-width: 285px) {
+  .ks-fp-overview .ks-fp-full { display: none; }
+}

@@ -1,0 +1,15 @@
+/* sasscomments.css — the SASS pane's `comments` column (sasscomments.js, docs/SASS_COLUMNS.md "The comments column"):
+   the comments written inside inline SASS blocks, right of the SASS text. A row that carries one holds its text three
+   characters wider than its block's widest instruction (the cm-b<k> width rules sasscomments.js writes), so every
+   comment of a block starts at one place: a register token's own padding spills into those characters, never moving the
+   comment. A row wider than the cap keeps its own width and the same gap (cm-long). The gap is counted in the SASS
+   text's own font, as the header's label is (sasscols.js endBoxes). The text may still shrink, so a blocks-view card
+   narrower than the row ends it in its ellipsis as before (sasscols.css); the comment takes the rest of the row, cut
+   with an ellipsis (the hover holds it whole). Tokens only, no colour literals (tests/test_settings_ui.py). */
+
+#sass .row.cm-row > .code { flex: 0 1 auto; }
+#sass .row.cm-row.cm-long > .code { width: auto; padding-right: 3ch; }
+#sass .sc-comments {
+  flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre;
+  color: var(--muted); font-style: italic; cursor: help;
+}

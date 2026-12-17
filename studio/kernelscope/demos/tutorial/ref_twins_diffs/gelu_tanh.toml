@@ -1,0 +1,17 @@
+# Launch plan for gelu_tanh.
+grid = "(ceil_div(T * F, 256), 1, 1)"
+block = [256, 1, 1]
+smem = 0
+atol = 0.0                    # the tolerance Compare vs ref applies (chapter 3)
+rtol = 0.0
+bench = { benchtime = 0.25 }
+trace = { warp = 0 }
+
+[dims]
+T = 8192
+F = 3072
+
+[args]
+x = { fill = "randn", shape = ["T", "F"], seed = 2 }
+y = { fill = "zero", shape = ["T", "F"] }
+n = "T * F"

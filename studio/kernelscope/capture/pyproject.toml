@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kscope-capture"
+version = "0.2.0"
+description = "Capture DSL-built cubins (Triton, CuTe DSL, cuTile) with their Python sources and IR, and send them to KernelScope as import bundles."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []   # standard library only: it installs wherever the DSL runs
+
+[project.scripts]
+kscope-capture = "kscope_capture.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["kscope_capture*"]

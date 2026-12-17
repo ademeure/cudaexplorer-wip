@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" class="atlas-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SASS atlas</title>
+<script src="mount.js"></script>
+<link rel="stylesheet" href="atlas.css">
+<style>
+  html, body { margin: 0; background: #0a0d13; min-height: 100%; }
+  html[data-atlas-theme="light"], html[data-atlas-theme="light"] body { background: #f6f7f9; color-scheme: light; }
+  .atlas-topbar { display: flex; justify-content: flex-end; padding: 10px 22px 0; }
+</style>
+<script src="vreg_names.js"></script>
+<script src="inline_copy.js"></script>
+<script src="tooltips.js"></script>
+<script src="tipswitch.js"></script>
+</head>
+<body>
+<!-- the standalone page's top strip: Tooltips on/off (tipswitch.js); the embed has none (its host's switch governs it) -->
+<div class="atlas-topbar" id="atlasTopbar"><span data-tipswitch></span></div>
+<div id="atlas"></div>
+<script type="module">
+// Standalone door to the atlas. Routes (atlas.js parseRoute/buildRoute):
+//   #arch:sm_103a                      the instruction map
+//   #arch:sm_103a/IMAD                 one instruction
+//   …/IMAD/m:x1=WIDE,x2=U32/o:B=I/f:IMAD_0825[/hyp:1]   pinned modifiers, operand kinds, form,
+//                                                        hypotheses on
+//   …/IMAD/p:mul.wide.u32  or  …/IMAD/h:WIDE.U32   the PTX bridge's focus: a PTX pin or a head
+// `v:<variant>` (the classic viewer's spelling) selects a form too.
+// ?embed=1&host=<origin>[&theme=dark|light]: the compact page another app
+// frames, talking sass-isa/atlas-embed@1 with that origin (atlas_embed.js).
+import { mountAtlas, parseRoute, buildRoute } from './atlas.js';
+import { startEmbed } from './atlas_embed.js';
+import { Lifetime } from './lifecycle.mjs';
+const lifecycle = new Lifetime(document.body);
+
+const qs = new URLSearchParams(location.search);
+const embed = qs.get('embed') === '1';
+if (embed) document.getElementById('atlasTopbar').remove();
+const theme = qs.get('theme') === 'light' ? 'light' : qs.get('theme') === 'dark' ? 'dark' : null;
+
+// The hash this page set itself: any other hash change is the browser's Back or Forward (or a typed address), which
+// keeps the place the browser restored instead of starting the instruction at its title.
+let ownHash = null;
+const atlas = mountAtlas(document.getElementById('atlas'), {
+  embed, theme, standalone: true, parent: lifecycle,
+  navigate(r) {
+    const h = buildRoute(r);
+    if (h !== location.hash) { location.hash = h; ownHash = location.hash; }   // read back as the browser spells it
+    else apply();
+  },
+  onState(r) {
+    const h = buildRoute(r);
+    if (h !== location.hash) history.replaceState(null, '', h);
+    document.title = r.op ? `${r.op} · ${r.arch} · SASS atlas` : `${r.arch} · SASS atlas`;
+  },
+  classicHref(arch, op, vk, ic) {
+    return 'index.html#arch:' + encodeURIComponent(arch) + '/' + encodeURIComponent(op) + (vk ? '/v:' + encodeURIComponent(vk) : '') + (ic ? '/ic:' + ic : '');
+  },
+  crossHref(r) {
+    return 'index.html#arch:' + encodeURIComponent(r.arch) + '/view:ptx/' + (r.head ? 'sass:' + encodeURIComponent(r.head) : 'ptx:' + encodeURIComponent(r.ptx));
+  },
+  // the embed's map: the viewer app itself (its sidebar and pages) on this SM, the address KernelScope's
+  // IsaLinks.viewerHref gives (…/viewer/#arch:<sm>)
+  viewerHref: embed ? arch => new URL('./#arch:' + encodeURIComponent(arch), location.href).href : null,
+  // the timing chip's "all values": the viewer's Timing law page on this arch, filtered to the opcode
+  timingHref(arch, op) {
+    return 'index.html#arch:' + encodeURIComponent(arch) + '/view:timing/tla:' + encodeURIComponent(arch) + '/top:' + encodeURIComponent(op);
+  },
+});
+if (embed) startEmbed(atlas, { host: qs.get('host') });
+
+let primary = null;
+async function apply(historyStep = false) {
+  const mine = lifecycle.attempt('route');
+  const { arch, op, pins, ops, form, ptx, head, hyp } = parseRoute(location.hash);
+  let a = arch;
+  if (!a) {
+    if (!primary) {
+      try { primary = (await (await lifecycle.fetch('/api/atlas_index', {signal: mine.signal})).json()).arch; } catch (_) { primary = null; }
+      // a route that came while the index loaded (the embed's open, a
+      // click) is newer: the map this one would show must not cover it
+      if (!mine.current()) return;
+    }
+    a = primary || 'sm_103a';
+  }
+  if (op) atlas.show(a, op, { pins, ops, form, ptx, head, hyp, keepScroll: historyStep });
+  else atlas.showMap(a);
+}
+lifecycle.listen(window, 'hashchange', () => {
+  const step = location.hash !== ownHash;
+  ownHash = null;
+  apply(step);
+});
+lifecycle.listen(window, 'pagehide', event => { if (!event.persisted) lifecycle.close(); });
+lifecycle.own(() => atlas.destroy());
+apply();
+</script>
+</body>
+</html>

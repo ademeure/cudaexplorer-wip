@@ -1,0 +1,145 @@
+/* busy.css: the busy indicator (busy.js, window.KBusy; docs/WEBUI_MAP.md "The busy indicator").
+   --busy (scripts/gen_theme.py) is the one colour of "an op is out": the top bar, the pane-bar
+   chip, and every busy line's spinner and edge. Errors keep --bad, warnings --warn. */
+
+/* ---- the top cue: 3 px on the window's top edge, over the header's padding; no layout, no pointer */
+#ksBusyBar {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1000; pointer-events: none;
+  overflow: hidden; opacity: 0; transition: opacity .2s ease;
+  background: color-mix(in srgb, var(--busy) 30%, transparent);
+}
+body.ks-busy #ksBusyBar { opacity: 1; }
+#ksBusyBar::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
+  background: linear-gradient(90deg, transparent, var(--busy) 25%, var(--busy) 75%, transparent);
+  transform: translateX(-100%); animation: ks-busy-sweep 1.4s cubic-bezier(.45, 0, .25, 1) infinite;
+}
+@keyframes ks-busy-sweep { to { transform: translateX(250%); } }
+/* still: the whole bar in the busy colour (style.css stops every animation) */
+@media (prefers-reduced-motion: reduce) {
+  #ksBusyBar { background: var(--busy); }
+  #ksBusyBar::before { display: none; }
+}
+
+/* The chip takes the pane bar's room after its controls. A flex basis of zero keeps the controls in place. */
+/* clip, not a scroll box, so a focus ring may draw 3 px out; no padding, so the bar's row never grows; the
+   bar's 4 px gap moves inside (margin -4 px, the chip's own 4 px), so a bar with no room left gains no width */
+.pane-bar > #ksBusy { order: 52; flex: 1 1 0; min-width: 0; overflow: clip; overflow-clip-margin: 3px;
+  margin-left: -4px; display: flex; align-items: center; gap: 6px; }
+.pane-bar > #ksBusy > .kb-chip { margin-left: 4px; }
+/* room for less than the ring and a word: no sliver of a chip (the top bar and the title still say it) */
+.pane-bar > #ksBusy { container-type: inline-size; }
+@container (max-width: 64px) { #ksBusy > * { visibility: hidden; } }
+.pane-bar > #ksBusy[hidden] { display: none; }
+/* The recordings note and the stale-values note give the chip their spot at the bar's end. */
+.pane-bar:has(> #ksBusy:not([hidden])) > :is(.ks-seededslot, .valstale) { display: none; }
+#ksBusy .kb-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 24px; box-sizing: border-box;
+  padding: 0 10px 0 3px; border-radius: 999px; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--busy) 60%, transparent);
+  background: color-mix(in srgb, var(--busy) 14%, var(--bg)); color: var(--busy);
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 600;
+}
+/* the ring spins; with a [cancel] to press it holds the stop square and is the button */
+#ksBusy .kb-ring {
+  flex: none; position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; min-height: 0;
+  padding: 0; margin: 0; border: 0; border-radius: 50%; background: none; color: var(--busy); cursor: default;
+}
+#ksBusy .kb-ring::before {
+  content: ""; position: absolute; inset: 1px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--busy) 28%, transparent); border-top-color: var(--busy);
+  animation: edspin .8s linear infinite;
+}
+#ksBusy .kb-sq { display: none; width: 6px; height: 6px; border-radius: 1px; background: currentColor; }
+#ksBusy .kb-ring.kb-can { cursor: pointer; }
+#ksBusy .kb-ring.kb-can .kb-sq { display: block; }
+#ksBusy .kb-ring.kb-can:hover { background: color-mix(in srgb, var(--busy) 24%, transparent); }
+#ksBusy .kb-ring.kb-going { opacity: .55; }
+#ksBusy .kb-ring:focus-visible { outline: 2px solid var(--busy); outline-offset: 1px; }
+#ksBusy .kb-op {
+  min-width: 0; min-height: 0; overflow: hidden; text-overflow: ellipsis; padding: 0; margin: 0; border: 0;
+  background: none; font: inherit; color: inherit; cursor: pointer;
+}
+#ksBusy .kb-op:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* as wide as its reading (over .ks-elapsed's 9ch box, which KElapsed gives it), so the pill keeps no empty room in
+   it and its words get that room: the chip is the bar's last item, so a longer reading moves only the "+N" after it */
+#ksBusy .kb-clock { flex: none; width: auto; min-width: 0; white-space: nowrap; font-weight: 400; color: var(--fg);
+  font-variant-numeric: tabular-nums; }
+#ksBusy .kb-more { flex: none; font-weight: 400; color: var(--muted); cursor: default; }
+#ksBusy .kb-more[hidden] { display: none; }
+#ksBusy .kb-extra { flex: none; display: inline-flex; align-items: center; }
+#ksBusy .kb-extra:empty { display: none; }
+/* the GPU-wait chip (outputpane.js paintGpuWait): the busy line's own, after the stop */
+#ksBusy .op-gpuwait {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; box-sizing: border-box;
+  padding: 0 3px 0 7px; border-radius: 999px; white-space: nowrap; color: var(--fg);
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  border: 1px solid color-mix(in srgb, var(--warn) 60%, var(--border));
+  background: color-mix(in srgb, var(--warn) 12%, var(--bg));
+}
+#ksBusy .op-gpuwait[hidden] { display: none; }
+#ksBusy .op-gpuwait > .ki { color: var(--warn); }
+#ksBusy .op-gpuwait-secs { min-width: 9ch; font-variant-numeric: tabular-nums; color: var(--muted); }
+#ksBusy .op-gpuwait-run {
+  font: inherit; padding: 0 2px 0 6px; border: 0; border-left: 1px solid var(--ch-line);
+  background: transparent; color: var(--fg); cursor: pointer;
+}
+/* a scrolling pane bar (narrow windows, phones) keeps the same rule: the chip takes only the room the pills
+   leave, never scroll width of its own; with none left the top bar and the tab title are the glance */
+
+/* ---- every busy line wears the same colour: a spinner, the Execution line's edge, the build tick */
+.ed-spin { border-color: color-mix(in srgb, var(--busy) 28%, transparent); border-top-color: var(--busy); }
+#outputPane > .op-headline:has(> .op-verdict > .op-busy-meta) {
+  box-shadow: inset 3px 0 0 var(--busy); background: color-mix(in srgb, var(--busy) 10%, var(--bg));
+}
+#outputPane .op-verdict > .op-busy-meta .op-busy-clock { color: var(--busy); }
+.src-foot > #edStatus:has(.ed-spin)::before {
+  background: var(--busy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--busy) 24%, transparent);
+}
+.src-foot > #edStatus:has(.ed-spin) > #edStatusHead,
+.src-foot > #edStatus:has(.ed-spin) .ed-ms { color: var(--busy); }
+#outputPane .tm-measuring {
+  border-color: color-mix(in srgb, var(--busy) 45%, var(--border)); background: color-mix(in srgb, var(--busy) 7%, transparent);
+}
+/* a tick behind a leading badge (phase B, an inline-SASS patch) has no dot: its spinner shows instead */
+.src-foot > #edStatus:has(> #edStatusHead > .badge:first-child, > #edStatusHead > .ed-tick-pre:not([hidden]):first-child > .badge:first-child) .ed-spin { display: inline-block; }
+
+/* Progress clocks keep their final width from their first frame. The reading starts at the box's left, right after
+   its words, so the room kept for a longer reading is empty space after it ("Loading version…    0.8 s" read as a
+   gap between the words and their clock). */
+.ks-elapsed, .ed-tick-run > .ed-ms, .op-busy-clock {
+  display: inline-block; width: 9ch; min-width: 9ch; flex: none;
+  font-variant-numeric: tabular-nums; text-align: left; white-space: nowrap;
+}
+.ks-elapsed { margin-inline-start: .5ch; }
+
+/* Loading uses the existing sticky header, so idle and held listings have identical geometry. */
+.ks-progress-slot { display: inline-block; flex: 0 1 28ch; min-width: 0; width: 28ch; max-width: 45%;
+  order: 9970; visibility: hidden; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.ks-wait { display: inline-flex; align-items: center; gap: .4ch; max-width: 100%; vertical-align: middle; }
+.ks-wait-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* The invisible label measures the busy button before its first press. */
+button[data-wait-label]::after { content: attr(data-wait-label); display: block; height: 0;
+  overflow: hidden; visibility: hidden; padding-inline-end: calc(12ch + 16px); }
+.svs-clock-label { display: inline-flex; align-items: center; gap: .4ch; vertical-align: middle; }
+
+
+button[data-wait-label] { min-width: 26ch; vertical-align: top; }
+button[data-wait-label] > .ks-wait { vertical-align: top; }
+
+.kt-emptyact .kt-openstored { min-width: 28ch; }
+
+.svs-clock-label { max-width: 100%; }
+
+.ks-progress-slot:not(.ks-loading-progress) { display: none; }
+
+/* A listing load uses the free header space, or the core's space in a narrow pane. */
+#sassPane > h2 > .ks-loading-progress {
+  position: absolute; top: 0; bottom: 0; z-index: 2; display: flex; align-items: center;
+  width: auto; max-width: none; padding: 0; background: var(--panel);
+}
+#sassPane > h2 > .ks-loading-progress > .ks-wait { min-width: 0; }
+
+/* A plan wait keeps the settled text’s line box. */
+#exTop .ex-plansum > .ks-wait { vertical-align: top; }

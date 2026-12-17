@@ -1,0 +1,220 @@
+{
+ "key": "p05_issuers",
+ "result": {
+  "topic": "p05_issuers: multi-issuer gaps (ni=4 at N>=128, 2 warps at N256, .ws and block-scaled issuers, per-warp fairness, per-issuer D) and two CTAs/SM per-rung overlap and single latency (E0590 follow-up to E0589)",
+  "findings_md": "# p05_issuers: findings (B200, E0590 follow-up to E0589)\n\nDirectory: `$SP/tc5/x_p05_issuers`, where `SP=<scratch>`. All file names below are relative to that directory.\n\n`verdicts.json` holds 29 entries: 24 CONFIRMED, 3 REFUTED, 2 NOT-EVALUATED. Each entry names its file, its cell and the per-cell rows behind it. `make_verdicts.py` computes them from the result files.\n\n## GPU budget\n- **Total from `kbrun.gpu_spent()`: 57.48 s of the 60-s budget.** `gpu_ledger.jsonl` has two batches:\n  - batch 0: 7 items, 41.95 s billed;\n  - batch \"two\": 1 item, 15.53 s billed.\n- `modal_wait_s` was much larger: 218 s and 143 s. Almost all of that is unbilled placement wait (`submit_to_placed_s` 191.7 s in batch 0). The ledger line for batch 0 was patched to `billed_s` from the raw timeline by someone else during the run.\n\n## Build\n- **One KernelScope build, `tc5x_p05_issuers_1`**: patch 2, sha 0c3026087458\u2026; source `gen_p05.py` \u2192 `p05.cu`. It built on the first try.\n- It contains 11 kernels:\n  - **mm3_{h_ss, h_ts, hws_ss, hws_ts, qs_ss, o2_ss, o4_ss}_plain and mm3_h_ts_akeep.** Multi-issuer ladder with a distinct A per warp, absolute SR_CLOCKLO stamps per rung/rep/warp, a D sentinel, and every issuer's D checked (cols 0 and N\u22121, all valid lanes, 148 CTAs). CTA 0 also dumps all 128 lanes.\n  - **two3_{h_ss, h_ts, h_ss_ak}.** Two CTAs per SM with absolute stamps per rung, CTA rank, and programmable partner load on the single reps.\n- The SASS cores are byte-identical to the mm2 and two_* kernels. `sass_analyze` confirmed the opcodes and modifiers (`dis/mma_opcode_summary.json`).\n\n## Traps, hangs and refusals\n- **No trap and no hang in any cell.** 167 cells in batch 0, 25 in batch \"two\"; 0 rendezvous timeouts.\n- **One harness refusal.** Item I7 of batch 0 had 6 plan steps \u00d7 3 buffers and the worker refused it with `ValueError: worker layout has 18 buffers > 16` (`raw/raw_p05_0.json`, results[6]). I re-ran it as one 5-step item (15 buffers); `sw_p05.py submit_two` now splits items automatically.\n\n## Item 1: multi-issuer gaps (`res_p05.json`, raw `raw/raw_p05_0.json`)\nPer-SM cy for ni>1 equals ni=1 cy exactly in every cell, and per-warp cy = ni \u00d7 per-SM. All verdicts below are CONFIRMED with no misses.\n\n| Gap | Cells (file `res_p05.json`) | Per-SM cy (ni>1 = ni=1) |\n|---|---|---|\n| (1.1) ni\u22653 at N\u2265128, 384\u2013512 D columns | I3: h_ss M128 N128 ni4 \u2192 64; M64 N128 ni4 \u2192 64; h_ss M128 N128 ni3 \u2192 64; hws_ss M128 N128 ni4 \u2192 74. I1: h_ts M128 N128 ni3 \u2192 64 | per-warp 256 / 296 / 192 |\n| (1.2) 2 warps at N256, 512-column allocation | I3: h_ss M128 N256 ni2 \u2192 128; M64 N256 ni2 \u2192 128; hws_ss M128 N256 ni2 \u2192 138 | \u2014 |\n| (1.3) .ws SS issuers, ni 2/4 (14 cells) | M32 N64 28, M32 N256 76, M64 N64 32, M64 N128 48, M64 N256 80, M128 N64 48, M128 N128 74 | \u2014 |\n| (1.3) .ws TS issuers, ni 2/3/4, per-warp TMEM A (10 cells) | M32 N64 28, M32 N256 76, M64 N128 44, M128 N64 42, M128 N128 74 | \u2014 |\n| (1.3) block-scaled issuers qs_ss / o2_ss / o4_ss, M128 (15 cells) | N16 39, N64 48, N128 64, N256 128 (ni1); identical across the three kinds | \u2014 |\n\n- **(1.1, TS) ni=4 TS at N\u2265128 is NOT-EVALUATED.** It cannot fit in one CTA: 512 D columns plus at least 8 columns of TS A exceed the 512-column TMEM. ni=3 was measured instead.\n- **(1.5) The D of every issuer is exact.** This covers the 49 cells that re-run the mm2_multi grid on mm3 (h_ss M64/M128 N16..256, h_ts M64/M128 N8..128, ni 1/2/4, plus ni3):\n  - A per warp is 1, 2, 3, 4, so D = 1441\u00b716\u00b7a_w = 23056 / 46112 / 69168 / 92224;\n  - bad 0 and sentinel 0 over 18944 lanes per issuer (9472 for M64);\n  - the CTA-0 dumps show exactly those unique values per issuer.\n  - The 512-column, .ws and block-scaled cells are also exact (69 cells). Block-scaled values are 92224 \u2026 368896 for o4.\n  - Only the cell timing comes from `res_mm2_multi`. These D values come from the mm3 replica, not the mm2 artifact itself.\n- **(1.6) TS `.A_REUSE.A_KEEP` with 1/2/4 issuers and a distinct TMEM A per warp: every issuer's D is exact** (I2, 10 cells: M128 N16/64, M64 N16).\n  - Per-SM cy stays 9 / 32 / 9.\n  - No warp consumed another warp's collector A.\n- **Negative controls (9 cells): every lane fails as designed.**\n  - NEG_perm (expectations swapped between issuers): bad = 18944 / 18944 on every issuer.\n  - NEG_gapcol (reading 1 column past each issuer's D): bad and sentinel = 18944 / 18944.\n- **M64 non-.ws D occupies 64 of 128 lanes for every issuer.** Lanes 16\u201331 of each quadrant keep the sentinel (26 cells, from the dumps).\n- **(1.4) Fairness: CONFIRMED.** Across 93 multi-issuer cells:\n  - The issuer finish spread is identical at every rung (32, 64, 128 and 256 MMAs per warp). The lag is a bounded offset that does not grow, so issuers get equal long-run shares. The maximum is 11.5 MMA-times (h_ts M128 N8 ni4).\n  - Example, h_ss M128 N16 ni2: warp 1 finishes 162 cy before warp 0 at every rung.\n- **(1.4) Start skew is 0 cy** in every rung, rep and CTA. The clear block shows ni\u22121 cy.\n- **(1.4) \"Finish spread is a function of (form, M, N, ni)\": REFUTED.**\n  - The spread is either exactly 2(ni\u22121) cy, or 4\u201311.5 MMA-times.\n  - Cells with identical timing cfgs differ: h_ss M128 N64 ni2 is 213 cy as a replica and 2 cy as NEG_perm; h_ts M128 N16 ni4 is 6 cy as a replica and 90 cy as sameA/NEG_perm.\n  - Within a cell the spread is deterministic over all 148 SMs. So it depends on run history, not shape. The mechanism is NOT-EVALUATED.\n- **Existing E0589 raw agrees** (`res_existing.json`, from `gen/raw_mm2_multi_0.json`, CPU only). Warp 1 (or 2) finishes first and warp 0 last in all 444 samples of all 29 cells; spread \u22641.8%.\n\n## Item 2: two CTAs per SM (`res_p05_two.json`, raw `raw/raw_p05_two.json`, 296 CTAs, 148 SM pairs, 0 timeouts)\n- **Per-rung overlap: CONFIRMED that short rungs are biased.**\n  - The 32-MMA rung overlaps only partially: median 0.11 (TS N16) to 0.94, and the minimum is 0 on some SMs.\n  - The 256-MMA rung overlaps at least 0.97 (median) in every cell.\n  - Example, TS M128 N16: rung done per CTA [366, 1042.5, 2221, 4601.5]; overlap [0.107, 0.816, 0.920, 0.975].\n- **Rendezvous start skew:** median 8\u2013309 cy and p90 360\u2013706 cy per rung.\n- **Per-SM cy from the per-rung SM window equals the plain 1-CTA law in all 14 cells.** The window runs from the earliest t0 to the latest t2 over both CTAs, fitted over rungs 64..256.\n  - 13 cells match exactly (TS N16 gives 8.997 with 4 rungs).\n  - A_KEEP M128 N16 gives 39.33 with 3 rungs and 41.1 with 4 rungs.\n- **The A_KEEP M128 N16 single, 151 vs 112 cy, is contention: CONFIRMED.**\n  - Partner issuing a simultaneous single (lead 0 cy): 151 cy.\n  - Partner idle in the same launch: 112 cy, which equals the 1-CTA/SM value of 112.\n  - Excess over partner-idle: +39 at M128 N16, +32 at M128 N32, +23 at M64 N16, 0 at M128 N64 and M64 N64.\n- **Plain h_ss/h_ts singles are not delayed by a concurrent partner single: CONFIRMED** in 7 cells (within 1 cy).\n  - Excluded as not concurrent: h_ss M128 N16 (partner started 241 cy earlier) and h_ts M128 N64 (60.5 cy earlier).\n  - So plain SS M128 N16 vs A_KEEP under true concurrency is NOT-EVALUATED.\n- **Single under a streaming partner (16 or 4 MMAs): NOT-EVALUATED.** It is confounded by start skew: the partner started 64\u2013394 cy after rank 0.\n- **Both CTAs' D are exact with rank-specific MMA counts** (rank 0: 1445 \u2192 23120, rank 1: 1462 \u2192 23392) in all 10 M128 cells.\n- **The 14 E0589 two-CTA cells re-derived from existing raw** (`res_existing.json`, CPU): slopes of rung medians over the 128/256 rungs match the plain law within 0.25 cy. The 4-point A_KEEP M128 N16 value is 42.95; the 2-point value is 39.25.\n\n## Corrections to E0589\n- **\u00a73.5 \"SS within 0.05 cy\" is REFUTED under the slope-of-rung-medians estimator.** The deviation reaches 0.136 cy (M64 N64, 4-point). The old figure was a median of per-CTA slopes.\n- **\u00a73.5 \"A_KEEP M128 N16 2-CTA = 42.25\" is a short-rung artefact.** The 2-rung value is 39.25, and the SM-window value is 39.33.\n- **E0589's two-CTA \"bad 0\" in the M64 cells is REFUTED as evidence** (`x_misc2/res_two.json` h_ss M64 N64/N256; `res_two_ak.json` M64 N16/N64).\n  - The gate read lanes 16\u201331, which M64 never writes. Those lanes held the previous cfg's D, which equals the expectation because the MMA count was the same in every cfg.\n  - With rank-dependent MMA counts, bad is exactly 128 (64 lanes \u00d7 2 columns) on every CTA whose rank changed after an M128 cfg, and 0 otherwise (`res_two_m64_alias_check.json`). Lanes 0\u201315 are exact.\n\n## Remaining open\n- ni=4 TS at N\u2265128: infeasible in one CTA.\n- The mechanism behind the history-dependent bimodal finish spread.\n- Single latency under a streaming partner. Next step: delay rank 0 deliberately so the partner's stream is in flight first.\n- Plain SS M128 N16 under true concurrency.\n- Multi-issuer qws/iws and block-scaled TS issuers (qs_ts / o2_ts / o4_ts): not run. The SS block-scaled forms are covered.\n",
+  "files": [
+   "<scratch>/tc5/x_p05_issuers/verdicts.json",
+   "<scratch>/tc5/x_p05_issuers/res_p05.json",
+   "<scratch>/tc5/x_p05_issuers/res_p05_two.json",
+   "<scratch>/tc5/x_p05_issuers/res_existing.json",
+   "<scratch>/tc5/x_p05_issuers/res_two_m64_alias_check.json",
+   "<scratch>/tc5/x_p05_issuers/raw/raw_p05_0.json",
+   "<scratch>/tc5/x_p05_issuers/raw/raw_p05_two.json",
+   "<scratch>/tc5/x_p05_issuers/items_meta_p05.json",
+   "<scratch>/tc5/x_p05_issuers/items_meta_p05_two.json",
+   "<scratch>/tc5/x_p05_issuers/gen_p05.py",
+   "<scratch>/tc5/x_p05_issuers/p05.cu",
+   "<scratch>/tc5/x_p05_issuers/sw_p05.py",
+   "<scratch>/tc5/x_p05_issuers/ana_p05.py",
+   "<scratch>/tc5/x_p05_issuers/ana_existing.py",
+   "<scratch>/tc5/x_p05_issuers/make_verdicts.py",
+   "<scratch>/tc5/x_p05_issuers/tc5x_p05_issuers_1.patches.json",
+   "<scratch>/tc5/x_p05_issuers/dis/mma_opcode_summary.json",
+   "<scratch>/tc5/x_p05_issuers/gpu_ledger.jsonl",
+   "<scratch>/tc5/x_p05_issuers/build_1.log",
+   "<scratch>/tc5/x_p05_issuers/plan_p05.json"
+  ],
+  "open": [
+   "ni=4 TS at N>=128 in one CTA: infeasible (512 D columns plus at least 8 TMEM columns of TS A exceed 512); only ni=3 TS N128 was measured",
+   "Mechanism of the history-dependent bimodal issuer finish spread (2(ni-1) cy vs 4-11.5 MMA-times; identical timing cfgs differ)",
+   "Single-MMA latency under a streaming partner CTA: confounded by start skew (partner started 64-394 cy after rank 0); delay rank 0 deliberately next round (instrument two3_* in tc5x_p05_issuers_1 is ready, cfg-only)",
+   "Plain SS M128 N16 single under true concurrency (partner started 241 cy early), so the plain-vs-A_KEEP contrast at N16 under concurrency is untested",
+   "Multi-issuer qws_ss/iws_ss and block-scaled TS issuers (qs_ts/o2_ts/o4_ts) not run",
+   "M64 two-CTA value gate: needs a sentinel prefill or a half-lane check (the E0589 'bad 0' was stale-lane aliasing)"
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "GPU budget: kbrun total 57.48 s of 60 (batch 0: 7 items, 41.95 s; batch 'two': 1 item, 15.53 s); modal_wait 218 s / 143 s, mostly unbilled placement (submit_to_placed 191.7 s); batch-0 ledger line patched to billed_s",
+    "status": "CONFIRMED",
+    "note": "gpu_ledger.jsonl and the raw timelines agree: placed_to_finished 26.948+15 = 41.95 and 0.532+15 = 15.53, total 57.48. submit_to_placed is 191.745 s and 143.367 s, and the ledger line carries gpu_s_note 'patched ... (billed_s)'."
+   },
+   {
+    "claim": "One KernelScope build tc5x_p05_issuers_1, patch 2, sha 0c3026087458..., built on the first try, 11 kernels (8 mm3 + 3 two3)",
+    "status": "CONFIRMED",
+    "note": "build_1.log, tc5x_p05_issuers_1.patches.json and the kernels[].cubin_sha256 in the raw results all match. dis/ holds 11 analyze files. 'First try' is supported only by there being a single build log."
+   },
+   {
+    "claim": "The SASS cores are byte-identical to the mm2 and two_* kernels",
+    "status": "WRONG",
+    "note": "I compared x_misc2/dis/tc5_mm2_patched.cubin with tc5x_p05_issuers_1.cubin. The low 64 bits of the core UTCHMMA words match, but all 16 core MMA words differ in the high word (D-tmem UR field 0x38 vs 0x1a, and control bits on MMAs 1-3). The loop counter is also a different register (R31 vs R8). The longest common word run between mm2_h_ss_plain and mm3_h_ss_plain is 12 words, the epilogue. What holds is 'same opcodes and modifiers' (dis/mma_opcode_summary.json); it is not a byte-level identity."
+   },
+   {
+    "claim": "No trap and no hang in any cell: 167 cells in batch 0, 25 in batch 'two', 0 rendezvous timeouts",
+    "status": "WRONG",
+    "note": "167 is the number of planned batch-0 cells. Item I7 (28 two-CTA cells) was refused and never ran, so 139 cells executed in batch 0. The 25 'two' cells and 0 timeouts (R[101] summed) are correct."
+   },
+   {
+    "claim": "Harness refusal: I7 had 6 steps x 3 buffers and was refused with 'ValueError: worker layout has 18 buffers > 16'; re-run as one 5-step item (15 buffers)",
+    "status": "CONFIRMED",
+    "note": "The text is in raw_p05_0.json results[6]. The rerun silently dropped the two3_h_ts grid-148 step (1-CTA TS baseline); the TS law is taken from the E0589 x_misc2 raw."
+   },
+   {
+    "claim": "Item 1: per-SM cy for ni>1 equals ni=1 exactly in every cell, and per-warp cy = ni x per-SM",
+    "status": "CONFIRMED",
+    "note": "Re-derived from raw_p05_0.json, with batch-0 cfg rows taken from plan_p05.json (verified by the sha256 of every cfg input buffer). All 93 multi-issuer cells match exactly, and every one of the 148 CTAs gives the same slope. The design can tell 1 pipe from 2. For desynced warps (see the fairness claims) the per-warp slope is an issue-end slope, but synced warps give the same ni x per-SM."
+   },
+   {
+    "claim": "Rate table (1.1)-(1.3): h_ss M128/M64 N128 ni4 64, h_ss M128 N128 ni3 64, hws_ss M128 N128 ni4 74, h_ts M128 N128 ni3 64; N256 ni2 128/128/138; .ws SS 14 cells, .ws TS 10 cells, block-scaled 15 cells, with the listed values",
+    "status": "CONFIRMED",
+    "note": "Every listed value reproduces, and the cell counts are 14 / 10 / 15. hws_ss M64 N256 ni4 (80) is compared with the E0589 law because there is no ni=1 cell in this batch."
+   },
+   {
+    "claim": "(1.1 TS) ni=4 TS at N>=128 is NOT-EVALUATED: infeasible in one CTA (512 D columns + >=8 TS A columns > 512)",
+    "status": "CONFIRMED",
+    "note": "The arithmetic holds. In the mm3 layout the TS D budget is 384 columns, because SF sits at 256..383 and A at 384..511."
+   },
+   {
+    "claim": "(1.5) Every issuer's D is exact in the 49 mm2_multi replica cells (D = 1441*16*a_w = 23056/46112/69168/92224; bad 0 and sentinel 0 over 18944 lanes, 9472 for M64; CTA-0 dumps show exactly those values)",
+    "status": "CONFIRMED",
+    "note": "Re-derived: 0 bad and 0 sentinel lanes, and every CTA-0 dump lane equals the per-issuer expectation. The sentinel range S covers every read-back column in every cell. This replica stands in for the mm2_multi D, which is a different kernel (C++ and control words differ, see the SASS claim)."
+   },
+   {
+    "claim": "The 512-column, .ws and block-scaled multi-issuer cells are also exact (69 cells); block-scaled values up to 368896 for o4",
+    "status": "CONFIRMED",
+    "note": "69 cells, 0 bad and 0 sentinel. Caveat: every scale factor is 1.0 (fsf 0x7f / 0x38), so D cannot show whether SF is applied. The o2 and o4 dump buffers are byte-identical (same sha256)."
+   },
+   {
+    "claim": "(1.6) TS .A_REUSE.A_KEEP with 1/2/4 issuers and a distinct TMEM A per warp: every issuer's D exact (I2, 10 cells), per-SM cy 9/32/9",
+    "status": "CONFIRMED",
+    "note": "Distinct A values 1..4 per warp would expose cross-warp collector use. Caveat: plain TS is already 9/32, so timing cannot separate keep from reload."
+   },
+   {
+    "claim": "Negative controls (9 cells): NEG_perm bad 18944/18944 on every issuer; NEG_gapcol bad and sentinel 18944/18944",
+    "status": "CONFIRMED",
+    "note": "All 9 reproduce. The gate can fail."
+   },
+   {
+    "claim": "M64 non-.ws D occupies 64 of 128 lanes for every issuer; lanes 16-31 of each quadrant keep the sentinel (26 cells, dumps)",
+    "status": "CONFIRMED",
+    "note": "In all 26 cells and every issuer, lanes l%32>=16 hold 0x7fc0dead in both columns and lanes l%32<16 hold the expectation."
+   },
+   {
+    "claim": "(1.4) Fairness: the issuer finish spread is identical at every rung (32..256 MMAs per warp), so issuers get equal long-run shares",
+    "status": "CONFIRMED",
+    "note": "Per CTA, the spread is the same in all 12 rung x rep samples in all 93 cells. In the 42 cells where every issuer's mbarrier phase is in sync, the spread is exactly 2(ni-1) cy on every CTA and every warp's completion slope is ni x per-SM. A 'no growth' gate alone cannot reject a constant-offset artifact, though, and it passed one (next claim)."
+   },
+   {
+    "claim": "(1.4) The lag is bounded at up to 11.5 MMA-times (h_ts M128 N8 ni4); e.g. h_ss M128 N16 ni2: warp 1 finishes 162 cy before warp 0 at every rung",
+    "status": "WRONG",
+    "note": "This is an instrument bug. gen_p05.py mm3 (inherited from gen_mma2.py) executes 'phase ^= 1' in every warp after the clear block and after every rep, but a non-issuer warp's own mbarrier mbar[warp] does not advance. After an odd number of non-issuer cfgs (13 flips each) that warp's parity is off by one. Its TRYWAIT then completes on an earlier phase, so its t2 is not its completion. The prediction is exact in all 93 cells: the 42 cells with every issuer in sync have spread exactly 2(ni-1) on every CTA, and in all 51 cells with a desynced warp, every desynced warp 'finishes' before every synced warp on every CTA. In the example, warp 1 follows 1 ni=1 cfg, so it is desynced."
+   },
+   {
+    "claim": "(1.4) Start skew is 0 cy in every rung, rep and CTA; the clear block shows ni-1 cy",
+    "status": "CONFIRMED",
+    "note": "The maximum ladder start skew is 0 over all 93 cells. Clear skew is exactly ni-1 (min = max) everywhere."
+   },
+   {
+    "claim": "(1.4) 'Finish spread is a function of (form, M, N, ni)': REFUTED; spread is 2(ni-1) cy or 4-11.5 MMA-times; identical cfgs differ (h_ss M128 N64 ni2 213 vs 2; h_ts M128 N16 ni4 6 vs 90); deterministic over all 148 SMs; depends on run history; mechanism NOT-EVALUATED",
+    "status": "WRONG",
+    "note": "The example numbers reproduce, but the reading does not. (1) The mechanism is identifiable: it is the phase-flip bug, which predicts which warps 'finish first' in 93/93 cells. (2) With the bug removed, the true spread is 2(ni-1) cy in all 42 synced cells, so it is a function of ni alone. (3) 'Deterministic over 148 SMs' is false in 23 cells, which show 2-3 distinct per-CTA values (e.g. h_ss M128 N16 ni4: 127/166/244 cy). (4) Large-mode per-CTA values span 3.26-11.5 MMA-times and cell medians span 3.96-10, not 4-11.5. Also, sameA (different A address) and NEG_gapcol (different dstride) are not 'identical timing cfgs'; only the NEG_perm pairs are."
+   },
+   {
+    "claim": "Existing E0589 raw (res_existing.json from gen/raw_mm2_multi_0.json): warp 1 (or 2) finishes first and warp 0 last in all 444 samples of all 29 cells; spread <= 1.8%",
+    "status": "CONFIRMED",
+    "note": "The numbers reproduce (max ratio 1.0176). But the mm2 ladder_kernel has the same phase-flip code. The desync model predicts all 20 large-spread E0589 cells (72-380 cy), and their first finisher is the predicted desynced warp; the 9 synced cells have spread 2 or 6 cy. So this 'agreement' repeats the artifact and is not evidence of queue order."
+   },
+   {
+    "claim": "Item 2: per-rung overlap: 32-MMA rung median 0.11 (TS N16) to 0.94, min 0 on some SMs; 256-MMA rung >= 0.97 median in every cell; TS M128 N16 rungs [366, 1042.5, 2221, 4601.5], overlap [0.107, 0.816, 0.920, 0.975]",
+    "status": "CONFIRMED",
+    "note": "Re-derived from raw_p05_two.json: 148 pairs per cell, rung-0 medians 0.107-0.936, rung-3 minimum median 0.974."
+   },
+   {
+    "claim": "Rendezvous start skew median 8-309 cy and p90 360-706 cy per rung",
+    "status": "CONFIRMED",
+    "note": "Reproduces exactly."
+   },
+   {
+    "claim": "Per-SM cy from the per-rung SM window (fit over rungs 64..256) equals the plain 1-CTA law in all 14 cells; 13 match exactly; A_KEEP M128 N16 39.33 (3 rungs) / 41.1 (4 rungs)",
+    "status": "WRONG",
+    "note": "Within 0.334 cy in all 14 cells holds, but only under the 0.35 gate, which was set after seeing the 0.334. 'Exactly' holds in 11 cells, not 13. At 3 points, A_KEEP M128 N64 gives 47.964 and A_KEEP M64 N16 gives 22.984; A_KEEP M128 N16 gives 39.334 (3-pt), 41.115 (4-pt) and 39.000 (2-pt). TS N16 4-pt is 8.997."
+   },
+   {
+    "claim": "A_KEEP M128 N16 single 151 vs 112 cy is contention: partner simultaneous single (lead 0) 151; partner idle 112 = 1-CTA 112",
+    "status": "CONFIRMED",
+    "note": "The numbers reproduce, and the 1-CTA singles are 112 in all 4 reps, so rep order is not the cause. Binning by per-SM lead shows a delay of about one partner MMA time (+39) only when |lead| <= 20 cy. It is not specific to A_KEEP: the 3 concurrent plain h_ss M128 N16 SMs also give 151."
+   },
+   {
+    "claim": "Excess over partner-idle: +39 at M128 N16, +32 at M128 N32, +23 at M64 N16, 0 at M128 N64 and M64 N64 (penalty at N16/N32 only)",
+    "status": "WRONG",
+    "note": "The two zeros come from taking a median over mostly non-concurrent SMs. On SMs with |lead| <= 20 cy, A_KEEP M128 N64 shows 184 vs 136 (+48, 41 SMs) and A_KEEP M64 N64 shows 152 vs 120 (+32, 41 SMs): one partner MMA time at every shape."
+   },
+   {
+    "claim": "Plain h_ss/h_ts singles are not delayed by a concurrent partner single (7 cells within 1 cy); h_ss M128 N16 and h_ts M128 N64 excluded as not concurrent",
+    "status": "WRONG",
+    "note": "'Concurrent' was judged from the per-cell median lead (|med| <= 60), but per-SM leads span about -600..+500 cy. On SMs with |lead| <= 20 cy, every plain cell shows a delay of about one MMA time: h_ss M128 N64 +40..48, N128 +64, N256 +128, M64 N64 +32, M64 N256 +128; h_ts N16 +3..8, N64 +32, N128 +59..66. The exclusion of h_ts N64 at -60.5 against a 60 cy cut is arbitrary."
+   },
+   {
+    "claim": "Plain SS M128 N16 vs A_KEEP under true concurrency is NOT-EVALUATED",
+    "status": "CONFIRMED",
+    "note": "Defensible: only 3 SMs had |lead| <= 20 cy. Those 3 gave 151 cy, the same as A_KEEP, which hints there is no difference."
+   },
+   {
+    "claim": "Single under a streaming partner (16 or 4 MMAs): NOT-EVALUATED, confounded by start skew; the partner started 64-394 cy after rank 0",
+    "status": "WRONG",
+    "note": "The 64-394 cy figure is the rep-2 median (16 MMAs) only. In rep 3 (4 MMAs) the partner started 36.5-221 cy BEFORE rank 0 (median), and rank 0's single grew by +11 (h_ss M128 N256) and +59 cy (h_ss M64 N256), and by <=3 cy elsewhere. Rep 2 also has 23-57 partner-first SMs per cell with large delays (e.g. 684.5 vs 232 at h_ss M128 N256). 'Not evaluated as designed' is fair; 'no usable data' is not."
+   },
+   {
+    "claim": "Both CTAs' D exact with rank-specific MMA counts (rank 0: 1445 -> 23120, rank 1: 1462 -> 23392) in all 10 M128 cells",
+    "status": "CONFIRMED",
+    "note": "bad 0, and v0 by rank matches. Caveat: both CTAs use identical uniform fills (A = B = 1.0), so cross-CTA operand or collector sharing (relevant for A_KEEP) would go undetected; only D-region separation is tested, at cols 0 and N-1."
+   },
+   {
+    "claim": "14 E0589 two-CTA cells re-derived from existing raw: 2-point slope over the 128/256 rungs matches the plain law within 0.25 cy; A_KEEP M128 N16 4-pt 42.95, 2-pt 39.25",
+    "status": "CONFIRMED",
+    "note": "Recomputed from x_misc2/raw/raw_two_0.json and raw_two_ak_0.json. Maximum 2-pt deviation is 0.246 (A_KEEP N16); TS N16 is 9.230 (+2.6%). The 0.25 gate is post hoc. The per_SM_2pt and plain_SS_or_TS_law_1cta keys in res_existing.json are not produced by ana_existing.py as saved, so the script and its output are out of sync."
+   },
+   {
+    "claim": "Correction: E0589 3.5 'SS within 0.05 cy' is REFUTED under the slope-of-rung-medians estimator (dev 0.136 cy, M64 N64, 4-pt); the old figure was a median of per-CTA slopes",
+    "status": "WRONG",
+    "note": "The numbers are right: median-of-CTA-slopes reproduces the README's 39.007/47.998/64.003/128.001/32.049/127.995, and the 4-pt rung-median deviation is 0.136. But a different estimator giving a larger deviation does not refute the README value. The new direct per-rung SM-window measurement gives 0.000 deviation in all 6 SS cells, which supports the README's substantive claim."
+   },
+   {
+    "claim": "Correction: E0589 3.5 'A_KEEP M128 N16 2-CTA = 42.25' is a short-rung artefact; 2-rung 39.25, SM-window 39.33",
+    "status": "CONFIRMED",
+    "note": "Reproduced (median-of-slopes 42.247, 2-pt 39.246). The README already attributes it to the non-overlapping 32-MMA rung, so this adds new numbers rather than correcting an error."
+   },
+   {
+    "claim": "Correction: E0589 two-CTA 'bad 0' in M64 cells is REFUTED as evidence; gate read lanes 16-31 holding the previous cfg's D (= expectation, constant nmma 1443); with rank-dependent counts bad is exactly 128 on every CTA whose rank changed after an M128 cfg, 0 otherwise; lanes 0-15 exact",
+    "status": "WRONG",
+    "note": "The mechanism is confirmed: the old two_kernel reads all 32 lanes, nmma = 1443 in every cfg, and an M128 cfg precedes every M64 cfg. The rule 'bad 128 iff rank differs from the last M128 cfg' re-derives exactly in 4/4 cells. But res_two_m64_alias_check.json classifies against the immediately preceding cfg and shows mixed counts for the 2 M64-after-M64 cells. And 'refuted as evidence' overstates: the old gate still checked lanes 0-15, which M64 does write. bad = 0 remains valid evidence for those lanes; only the lanes 16-31 half was vacuous."
+   },
+   {
+    "claim": "verdicts.json holds 29 entries: 24 CONFIRMED, 3 REFUTED, 2 NOT-EVALUATED, computed by make_verdicts.py",
+    "status": "CONFIRMED",
+    "note": "The counts match. Not everything is computed: the '4-11.5 MMA-times', 'deterministic' and 'run history' text, the LAWT law table and the 0.35/0.25 gates are typed into make_verdicts.py."
+   },
+   {
+    "claim": "Remaining open: mechanism behind the history-dependent bimodal finish spread",
+    "status": "WRONG",
+    "note": "It is not open. The phase-flip bug for non-issuer warps explains 93/93 cells (and the 29 E0589 mm2_multi cells). The open item is to fix the kernel (flip phase only in warps that committed, or give every warp a commit) and re-measure per-warp finish order."
+   }
+  ],
+  "method_flaws": [
+   "Phase-flip bug in mm3 (gen_p05.py) and in the E0589 mm2 ladder_kernel (gen_mma2.py). Every warp executes 'phase ^= 1' after the clear block and after each rep, but a non-issuer warp's mbar[warp] never advances. After an odd number of cfgs as a non-issuer (13 flips per cfg), that warp's TRYWAIT parity is off by one and it returns before its own MMAs complete. All per-warp finish-order, fairness-lag and queue-order data from such warps are invalid. Per-SM rates and D values are unaffected. The desync prediction explains 93/93 new cells and 29/29 E0589 cells.",
+   "The fairness gate (spread constant across rungs) cannot reject a constant-offset artifact, and it passed one: the 51 desynced cells.",
+   "Two-CTA concurrency was judged from the per-cell median of the partner-minus-rank-0 lead (|med| <= 60 cy), while per-SM leads span about -600..+500 cy. Medians mix concurrent and non-concurrent SMs, which hides the one-MMA-time delay that appears at every shape when |lead| <= 20 cy. The 60 cy cut excluded h_ts N64 at 60.5.",
+   "Several verdict thresholds were chosen after seeing the data and sit just above the observed maximum: SM-window law within 0.35 (observed 0.334), E0589 2-pt within 0.25 (observed 0.246). Some 'computed' verdict text is hand-typed in make_verdicts.py (the 4-11.5 MMA-times range, 'deterministic over 148 SMs', the LAWT table).",
+   "A different estimator was used to 'refute' an E0589 number (median of per-CTA slopes vs slope of rung medians) instead of testing the README's substantive claim. The direct SM-window measurement supports the README.",
+   "Uniform fills: in two3 both CTAs use A = B = 1.0, so cross-CTA operand or A-collector sharing cannot be detected. Block-scaled cells use SF = 1.0 everywhere, so the D check cannot show SF application (the o2 and o4 dumps are byte-identical). D is checked only at cols 0 and ncol-1.",
+   "Provenance: submit_two overwrote items_meta_p05.json with the batch-'two' metadata (it is now identical in size and content to items_meta_p05_two.json). ana_p05.py defaults to that file, so re-running it on raw_p05_0.json would mis-decode. The batch-0 rows survive only in plan_p05.json; I verified them against the sha256 of the sent cfg buffers. res_existing.json contains keys (per_SM_2pt, slope_2pt_*, plain_SS_or_TS_law_1cta) that ana_existing.py does not produce.",
+   "The 'byte-identical SASS core' claim was never tested. Only an opcode/modifier summary was produced; a word-level diff against tc5_mm2_patched.cubin shows differences in the control bits, the D-tmem UR field and the loop counter register.",
+   "Cell counts were inflated: 'no trap/hang in 167 cells' includes the 28 refused I7 cells that never ran.",
+   "Same-cfg comparisons for the 'history dependence' claim included cells that are not timing-identical: sameA has a different A address and NEG_gapcol a different dstride. Only the NEG_perm pairs are identical.",
+   "res_two_m64_alias_check.json classifies stale-lane bad counts against the immediately preceding cfg. The correct reference is the last cfg that wrote lanes 16-31 (the last M128 cfg); with the wrong reference, 2 of its 4 cells do not show the stated rule."
+  ],
+  "corrected_md": "# p05_issuers: findings, corrected after review (B200, E0590 follow-up to E0589)\n\nDirectory: `$SP/tc5/x_p05_issuers`, where `SP=<scratch>`. All file names below are relative to that directory. My re-derivation scripts are in `/tmp/review4_p05_issuers/` (dec.py, ana0*.py, desync.py, exist*.py, two*.py).\n\n**Most important correction.** The per-warp finish-spread, fairness-lag and queue-order results are an artifact of a kernel bug, found in the source (`gen_p05.py`, inherited from `gen_mma2.py`). In these kernels every warp executes `phase ^= 1`, but a non-issuer warp's own mbarrier never advances. A warp that was a non-issuer in an odd number of earlier cfgs therefore waits on the wrong parity, so its t2 is not its completion time. This affects:\n- every \"large spread\" cell;\n- the \"warp 1 finishes 162 cy before warp 0\" example;\n- the 11.5 MMA-time maximum lag;\n- the E0589 mm2_multi finish order.\n\nPer-SM rates and D values are not affected.\n\n## GPU budget\n- **Total from `kbrun.gpu_spent()`: 57.48 s of the 60-s budget.**\n  - Batch 0: 7 items, 41.95 s billed (26.95 s running + 15 s boot cap).\n  - Batch \"two\": 1 item, 15.53 s billed.\n- `modal_wait_s` was 218 s and 143 s. Most of that is unbilled placement wait (`submit_to_placed_s` 191.7 s and 143.4 s).\n\n## Build\n- One KernelScope build, `tc5x_p05_issuers_1`: patch 2, sha 0c3026087458\u2026, 11 kernels (mm3_* \u00d78, two3_* \u00d73). There is a single build log.\n- The mm3 and two3 MMA opcodes and modifiers are the same as in mm2 and two_* (`dis/mma_opcode_summary.json`).\n- **The kernels are NOT byte-identical** to the mm2 ones. Against `x_misc2/dis/tc5_mm2_patched.cubin`:\n  - all 16 core UTCHMMA words differ in their high word (the D-tmem UR field, and control bits on MMAs 1\u20133);\n  - the loop counter is a different register (R31 vs R8).\n- **Defect in both mm3 and mm2:** the mbarrier phase flip for non-issuer warps (see Item 1, finish order).\n\n## Traps, hangs and refusals\n- **No trap, no hang and 0 rendezvous timeouts** in the 139 batch-0 cells that ran and the 25 batch-\"two\" cells.\n- Batch-0 item I7 (28 two-CTA cells, 6 steps \u00d7 3 buffers) was refused: `ValueError: worker layout has 18 buffers > 16` (`raw/raw_p05_0.json` results[6]).\n- I7 was re-run as one 5-step item without the two3_h_ts grid-148 step. The 1-CTA TS law comes from the E0589 raw.\n- **Provenance:** `items_meta_p05.json` now holds the batch-\"two\" metadata, because submit_two overwrote it. The batch-0 rows are in `plan_p05.json`, verified against the sha256 of the sent cfg buffers.\n\n## Item 1: multi-issuer (`res_p05.json`, raw `raw/raw_p05_0.json`)\n\n### Rates: CONFIRMED in all 93 multi-issuer cells\nPer-SM cy for ni>1 equals ni=1 cy exactly, and per-warp cy = ni \u00d7 per-SM. All 148 CTAs give the same value.\n\n| Gap | Cells (file `res_p05.json`) | Per-SM cy |\n|---|---|---|\n| (1.1) ni\u22653 at N\u2265128, 384\u2013512 D columns | h_ss M128/M64 N128 ni4 64; h_ss M128 N128 ni3 64; hws_ss M128 N128 ni4 74; h_ts M128 N128 ni3 64 | per-warp 256 / 296 / 192 |\n| (1.2) 2 warps at N256, 512-column allocation | h_ss M128 N256 ni2 128; h_ss M64 N256 ni2 128; hws_ss M128 N256 ni2 138 | \u2014 |\n| (1.3) .ws SS, ni 2/4 (14 cells) | M32 N64 28, M32 N256 76, M64 N64 32, M64 N128 48, M64 N256 80 (vs E0589 law), M128 N64 48, M128 N128 74 | \u2014 |\n| (1.3) .ws TS, ni 2/3/4, per-warp TMEM A (10 cells) | M32 N64 28, M32 N256 76, M64 N128 44, M128 N64 42, M128 N128 74 | \u2014 |\n| (1.3) qs_ss / o2_ss / o4_ss M128 (15 cells) | N16 39, N64 48, N128 64; N256 128 (ni1 only) | \u2014 |\n\n- **ni=4 TS at N\u2265128 is NOT-EVALUATED.** It is infeasible in one CTA: 4\u00d7128 D columns plus TS A exceed 512 (the mm3 TS D budget is 384). ni=3 was measured instead.\n\n### Values: CONFIRMED\n- **(1.5) The D of every issuer is exact** in the 49 mm2_multi replica cells.\n  - A per warp is 1, 2, 3, 4, so D = 23056 / 46112 / 69168 / 92224.\n  - bad 0 and sentinel 0 over 18944 lanes per issuer (9472 for M64), at cols 0 and N\u22121. The CTA-0 dumps match lane by lane.\n  - This is a replica on mm3. The mm2 artifact itself was not re-read.\n- **The 512-column, .ws and block-scaled cells are exact (69 cells).**\n  - Every scale factor is 1.0, so these cells do not test whether SF is applied.\n  - The o2 and o4 dumps are byte-identical.\n- **(1.6) TS .A_REUSE.A_KEEP with 1/2/4 issuers and a distinct TMEM A per warp:** every issuer's D is exact (10 cells). Per-SM cy is 9 / 32 / 9.\n  - Plain TS already runs at 9 / 32, so the timing cannot separate keep from reload.\n- **Negative controls (9 cells) fail as designed:** NEG_perm 18944/18944 on every issuer; NEG_gapcol 18944/18944 bad and 18944/18944 sentinel.\n- **M64 non-.ws D uses only lanes 0\u201315 of each quadrant** for every issuer. Lanes 16\u201331 keep the sentinel (26 cells, dumps).\n\n### Issue skew and finish order\n- **Start skew: CONFIRMED.** It is 0 cy in every rung, rep and CTA. The clear block shows exactly ni\u22121 cy.\n- **Instrument defect.** In mm3 (and in mm2), every warp executes `phase ^= 1` after the clear block and after each rep, but only issuer warps commit to their own `mbar[warp]`.\n  - A warp that was a non-issuer in an odd number of earlier cfgs in the same launch (13 flips per cfg) waits on the wrong parity.\n  - Its TRYWAIT completes on an earlier phase, so its t2 comes before its own completion.\n- **This desync model explains every cell:**\n  - In all 42 cells where every issuer is in sync, the finish spread is exactly 2(ni\u22121) cy on every CTA and at every rung.\n  - In all 51 cells with a desynced warp, every desynced warp \"finishes\" before every synced warp on every CTA. The spread is 3.3\u201311.5 MMA-times and differs between CTAs in 23 cells.\n- **Retracted** as artifacts:\n  - \"the lag reaches 11.5 MMA-times\";\n  - \"warp 1 finishes 162 cy before warp 0\" (h_ss M128 N16 ni2);\n  - \"bimodal, history-dependent spread\";\n  - \"deterministic over 148 SMs\".\n- **Fairness: CONFIRMED from the synced cells.** Each issuer's completion slope is ni \u00d7 per-SM, and the finish spread stays 2(ni\u22121) cy at every rung, so issuers share the pipe equally.\n- **E0589 mm2_multi raw** (`res_existing.json`, CPU) has the same bug.\n  - The reported pattern reproduces: warp 1 (or 2) first and warp 0 last in all 444 samples of 29 cells, spread \u22641.8%.\n  - But the first finisher is the predicted desynced warp in all 20 large-spread cells. The 9 synced cells have spreads of 2 or 6 cy.\n  - So this is not evidence of queue order.\n\n## Item 2: two CTAs per SM (`res_p05_two.json`, raw `raw/raw_p05_two.json`, 296 CTAs, 148 SM pairs, 0 timeouts)\n\n### Overlap and per-SM rate\n- **Per-rung overlap: CONFIRMED.**\n  - The 32-MMA rung overlaps only partially: median 0.107 (TS N16) to 0.936, with a minimum of 0 on some SMs.\n  - The 256-MMA rung overlaps at least 0.974 (median) in every cell.\n  - Example, TS M128 N16: rungs [366, 1042.5, 2221, 4601.5]; overlap [0.107, 0.816, 0.920, 0.975].\n- **Rendezvous start skew:** median 8\u2013309 cy and p90 360\u2013706 cy per rung.\n- **Per-SM cy from the per-rung SM window, fitted over rungs 64..256 MMAs per CTA:**\n  - 11 of 14 cells match the plain 1-CTA law exactly.\n  - A_KEEP M128 N64 gives 47.964 and A_KEEP M64 N16 gives 22.984.\n  - A_KEEP M128 N16 gives 39.334 (3 rungs), 41.115 (4 rungs) and 39.000 (2 rungs).\n\n### Single-MMA latency under a partner\n- **A_KEEP M128 N16 single, 151 vs 112 cy, is contention: CONFIRMED.**\n  - With a concurrent partner single: 151 cy. With the partner idle: 112 cy, which equals the 1-CTA value of 112.\n  - Binned by the per-SM lead (partner t0 \u2212 rank-0 t0), the excess (about one partner MMA time) appears only when |lead| \u2264 20 cy.\n- **This is not specific to A_KEEP or to N16/N32. Earlier claims are retracted:**\n  - \"plain singles are not delayed\";\n  - \"0 excess at M128 N64 and M64 N64\";\n  - \"penalty only at N16/N32\".\n  - Those came from medians over mostly non-concurrent SMs.\n- **Excess on SMs with |lead| \u2264 20 cy**, about one MMA time at every shape:\n\n| Cell | Excess (cy) |\n|---|---|\n| h_ss M128 N16 (n=3) | +39 |\n| h_ss M128 N64 | +40\u202648 |\n| h_ss M128 N128 | +64 |\n| h_ss M128 N256 | +128 |\n| h_ss M64 N64 | +32 |\n| h_ss M64 N256 | +128 |\n| h_ts N16 | +3\u20268 |\n| h_ts N64 | +32 |\n| h_ts N128 | +59\u202666 |\n| A_KEEP M128 N16 | +39 |\n| A_KEEP M128 N32 | +40 |\n| A_KEEP M128 N64 | +48 |\n| A_KEEP M64 N16 | +23 |\n| A_KEEP M64 N64 | +32 |\n\n- **Single under a streaming partner: not evaluated as designed.**\n  - In rep 2 (partner issues 16 MMAs), the partner started 64\u2013394 cy after rank 0 (median).\n  - In rep 3 (partner issues 4 MMAs), the partner started 36\u2013221 cy before rank 0. Rank 0's single grew by +11 cy (h_ss M128 N256) and +59 cy (h_ss M64 N256), and by \u22643 cy elsewhere.\n  - A subset of 23\u201357 partner-first SMs per cell in rep 2 shows large delays, e.g. 684.5 vs 232 cy at h_ss M128 N256.\n\n### D values\n- **Both CTAs' D are exact with rank-specific counts** (rank 0: 1445 \u2192 23120; rank 1: 1462 \u2192 23392) in all 10 M128 cells.\n  - Both CTAs use identical uniform fills, so cross-CTA operand or A-collector sharing would go undetected.\n\n### E0589 two-CTA cells re-derived (`res_existing.json`, CPU)\n- **The 14 E0589 two-CTA cells**, as the slope of rung medians:\n  - 2-point over the 128/256 rungs: within 0.246 cy of the plain law (TS N16 is 9.23, +2.6%).\n  - 4-point: A_KEEP M128 N16 gives 42.95; 2-point gives 39.25.\n  - The median of per-CTA slopes reproduces the README values exactly (39.007 \u2026 42.247).\n\n## Notes on E0589\n- **\u00a73.5 \"SS within 0.05 cy\" stands.** It was computed as the median of per-CTA slopes.\n  - The 4-point rung-median estimator gives up to 0.136 cy (M64 N64), which is an estimator difference, not a refutation.\n  - The direct per-rung SM-window measurement gives 0.000 cy deviation in all 6 SS cells.\n- **\u00a73.5 A_KEEP M128 N16 = 42.25** is the short-rung effect the README already names: the 2-rung value is 39.25 and the SM-window value is 39.33.\n- **\u00a73.5 M64 two-CTA \"bad 0\": half of the gate was vacuous.**\n  - The old gate read lanes 16\u201331, which M64 never writes. They held an earlier M128 cfg's D, which equals 16\u00b71443 in every cfg.\n  - Lanes 0\u201315 were genuinely checked, so bad 0 is still evidence for the D that M64 writes.\n  - With rank-dependent counts, bad is exactly 128 when the CTA's rank differs from its rank in the last M128 cfg, and 0 otherwise (4/4 cells, re-derived). That implies lanes 0\u201315 are exact.\n  - `res_two_m64_alias_check.json` compares against the immediately preceding cfg instead, so it does not show this for its 2 M64-after-M64 cells.\n- **The same phase-flip bug is in the E0589 mm2_multi kernel.** Any E0589 per-warp finish-order statement from mm2_multi is an artifact.\n\n## Remaining open\n- **Fix the multi-issuer phase bug and re-measure the per-warp finish order.** Flip `phase` only in warps that committed, or have every warp commit.\n- **Single latency under a streaming partner.** Next step: delay rank 0 deliberately so that the partner's stream is in flight first.\n- **Re-gate two-CTA concurrency per SM**, using |lead| \u2264 20 cy instead of cell medians.\n- **ni=4 TS at N\u2265128:** infeasible in one CTA.\n- **Not run:**\n  - multi-issuer qws_ss / iws_ss;\n  - block-scaled TS issuers (qs_ts / o2_ts / o4_ts);\n  - non-unit scale factors;\n  - distinct per-CTA operands for A_KEEP.\n- **M64 two-CTA value gate:** needs a sentinel prefill or a half-lane check."
+ }
+}

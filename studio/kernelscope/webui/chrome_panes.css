@@ -1,0 +1,615 @@
+/* chrome_panes.css: the pane bar, pane frames, header headroom, the SASS footer, floating boxes, the source stack and footer, the output pane and the launch tab. Lines 828 to 1442 of the former chrome.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ======================================================== the pane bar */
+body.lp .pane-bar {
+  gap: 4px; padding: 3px 10px; min-height: calc(26px + 7px * var(--density));
+  background: var(--bg); border-bottom: 1px solid var(--border); box-shadow: none;
+}
+body.lp .pane-bar .pb-sep { width: 1px; height: 16px; align-self: center; margin: 0 6px; background: var(--ch-line); }
+body.lp .pane-bar .pb-pills { gap: 3px; }
+/* Workspace: the layouts door */
+body.lp .pb-layout-menu > summary, body.lp .pb-focus-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box;
+  padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: none;
+  color: var(--muted); font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 500;
+}
+body.lp .pb-layout-menu > summary::after { content: none; }
+body.lp .pb-layout-menu > summary:hover, body.lp .pb-layout-menu[open] > summary {
+  color: var(--fg); background: var(--ch-hover); border-color: transparent;
+}
+/* ---- hit areas (UX audit 2): every pane-bar and status-bar control can be hit
+   over 24 px. Padding or a transparent ::after, never a bigger drawing. */
+body.lp .pb-lay-opt { min-height: 24px; align-items: center; margin-bottom: 4px; }
+.pb-lay-row .pb-lay-showhit { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; cursor: pointer; }
+.pb-lay-row .pb-lay-showhit .pb-lay-show { margin: 0; }
+/* the source footer is a fixed 28 px row that clips its children, so a
+   transparent ::after cannot reach: the buttons are 24 px tall themselves
+   (the hover tint is taller, the row is not) */
+.src-foot > .src-status button { display: inline-flex; align-items: center; justify-content: center;
+  min-height: 24px; min-width: 24px; }
+body.lp .pb-focus-chip[hidden] { display: none; }
+body.lp .pb-focus-chip { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 8%, transparent); }
+body.lp .pb-focus-chip:hover { color: var(--warn); border-color: var(--warn); }
+body.lp .pb-layout-pop { background: var(--panel); border: 1px solid var(--ch-pop-line);
+  border-radius: 10px; box-shadow: var(--ch-shadow); }
+body.lp .pb-layout-pop button { background: var(--ch-soft); border-color: var(--ch-line); border-radius: 7px; }
+/* Reset first: the way back for a lost workspace */
+body.lp .pb-layout-pop .pb-lay-reset { color: var(--accent); margin-bottom: 4px; }
+body.lp .pb-layout-pop button:hover:not(:disabled) { color: var(--fg);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--chip)); }
+/* saved-layout chips: presets, a quieter family than the pane toggles */
+body.lp .pb-laychip {
+  height: 24px; box-sizing: border-box; display: inline-flex; align-items: center;
+  gap: 5px; padding: 0 9px 0 7px; border-radius: 6px; border: 1px solid var(--ch-line);
+  background: var(--ch-soft); color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+body.lp .pb-laychip .ki { opacity: .75; }
+body.lp .pb-laychip:hover { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+/* the Advanced menu door: a pane tab's face, quieter */
+body.lp .pb-adv-menu > summary { height: 24px; font-family: var(--mono); font-weight: 500; }
+body.lp .pb-adv-menu > summary:hover, body.lp .pb-adv-menu[open] > summary {
+  background: var(--ch-hover); border-color: transparent; }
+body.lp .pb-adv-pop { background: var(--panel); border: 1px solid var(--ch-pop-line);
+  border-radius: 10px; box-shadow: var(--ch-shadow); }
+body.lp .pb-adv-pop .pb-adv-item { font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  background: var(--ch-soft); border-color: var(--ch-line); border-radius: 7px; }
+body.lp .pb-adv-pop .pb-adv-item:hover { color: var(--fg);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 8%, var(--chip)); }
+/* the pane toggles: an identity dot, filled when the pane is open */
+.pill-wrap[data-pane="orig"] { --pane-accent: var(--cf0a868); }
+.pill-wrap[data-pane="sass"] { --pane-accent: var(--c56d364); }
+.pill-wrap[data-pane="regs"] { --pane-accent: var(--cbc8cff); }
+.pill-wrap[data-pane="split"] { --pane-accent: var(--ce3b341); }
+.pill-wrap[data-pane="ptx"] { --pane-accent: var(--c6cb6ff); }
+.pill-wrap[data-pane="lat"] { --pane-accent: var(--c39c5cf); }
+.pill-wrap[data-pane="output"] { --pane-accent: var(--cf778ba); }
+.pill-wrap[data-pane="proj"] { --pane-accent: var(--info); }
+.pill-wrap[data-pane="history"] { --pane-accent: var(--purple); }
+.pill-wrap[data-pane="h5"] { --pane-accent: var(--cyan); }
+body.lp .pane-bar .pane-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 24px; min-height: 24px; box-sizing: border-box; padding: 0 9px 0 8px;
+  border: 1px solid transparent; border-radius: 6px; background: none; box-shadow: none;
+  color: var(--muted); font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 500;
+  transition: color .12s, background-color .12s, border-color .12s;
+}
+body.lp .pane-bar .pane-pill::before {
+  content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--pane-accent, var(--accent)) 70%, var(--muted));
+  background: transparent; transition: background-color .12s, border-color .12s;
+}
+body.lp .pane-bar .pane-pill:hover { color: var(--fg); background: var(--ch-hover); }
+body.lp .pane-bar .pane-pill.on {
+  color: var(--fg); background: var(--ch-soft); border-color: var(--ch-line);
+}
+body.lp .pane-bar .pane-pill.on::before {
+  border-color: var(--pane-accent, var(--accent)); background: var(--pane-accent, var(--accent));
+}
+/* Forced colours repaint the filled dot in the canvas colour, so an open pane's tab looked closed: it keeps a
+   system-coloured fill there. */
+@media (forced-colors: active) {
+  body.lp .pane-bar .pane-pill.on::before { forced-color-adjust: none; border-color: CanvasText; background: CanvasText; }
+}
+body.lp .pane-bar .pane-pill.focused {
+  color: var(--fg); border-color: color-mix(in srgb, var(--warn) 60%, transparent);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+}
+/* the dock glyph (bottom-lane pane): quieter */
+body.lp .pill-wrap[data-zone="bottom"] > .pane-pill::after {
+  content: "↓"; margin-left: -2px; color: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); opacity: .8;
+}
+
+/* ========================================================= pane frames */
+.pane > h2.pane-head {
+  gap: 5px; border-top-width: 2px;
+  border-top-color: color-mix(in srgb, var(--pane-accent, var(--accent)) 62%, transparent);
+  box-shadow: none;
+}
+/* the grip: drag to move, click for the layout menu (the ONE entry point) */
+.pane-head > .pane-grip {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  margin: 0 0 0 -4px; border-radius: 6px; color: color-mix(in srgb, var(--muted) 80%, transparent);
+  letter-spacing: normal; outline: 0;
+}
+.pane-head > .pane-grip:hover, .pane-head > .pane-grip:focus-visible,
+.pane-head > .pane-grip[aria-expanded="true"] {
+  color: var(--fg); background: var(--ch-hover); outline: 0;
+}
+.pane-head > .pane-grip:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+@media (forced-colors: active) { .pane-head > .pane-grip:focus-visible { outline: 2px solid Highlight; } }
+.pane-head .pane-winbtns > .pane-menu > summary { display: none; }
+.pane-head > .pane-setbtn .ki { width: 15px; height: 15px; }
+.pane-head .pane-winbtns { gap: 2px; padding-left: 0; background: transparent; }
+.pane-head .pane-winbtn {
+  width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0;
+  border: 1px solid transparent; border-radius: 6px; background: none;
+  color: color-mix(in srgb, var(--muted) 85%, transparent);
+}
+.pane-head .pane-winbtn:hover, .pane-head .pane-winbtn:focus-visible {
+  color: var(--fg); background: var(--ch-hover); border-color: transparent;
+}
+.pane-head .pane-winclose:hover, .pane-head .pane-winclose:focus-visible {
+  color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); border-color: transparent;
+}
+.pane-head .pane-winmax:hover, .pane-head .pane-winmax:focus-visible { color: var(--fg); background: var(--ch-hover); border-color: transparent; }
+.pane-head .pane-winbtn[aria-pressed="true"] { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border-color: transparent; }
+/* the whole-page button beside a maximised pane's restore (panes.js btnFull): the accent, outlined, so it reads as
+   another step and not a second restore; the page then hides everything above the panes */
+.pane-head .pane-winbtn.pane-winfull { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.pane-head .pane-winbtn.pane-winfull[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+body.ks-fullpage > :is(header, #ksNotices, #ksStateBar, #ksCopyBanner, #variantBanner, #regTop),
+body.ks-fullpage .pane-bar { display: none !important; }
+/* the layout menu (panes.js .pane-menu-pop), in the popover family */
+.pane-menu-pop {
+  padding: 5px; border-radius: 10px; background: var(--panel);
+  border: 1px solid var(--ch-pop-line); box-shadow: var(--ch-shadow); min-width: 200px;
+}
+.pane-menu-pop button {
+  display: flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: 6px;
+  font-family: var(--mono); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+}
+.pane-menu-pop button:hover:not(:disabled) { color: var(--fg); background: var(--ch-hover); }
+.pane-menu-pop button:disabled { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+/* panes.js raises the header while its menu is open: the menu opening upward draws over the pane above */
+.pane > h2.pane-head.pane-menu-open { z-index: 60; }
+
+/* ------------------------------------ header headroom (the 1280 budget)
+   At 1280 two-column the source core must hold Build, the loop chip, heat
+   with its palette and levels. The frame's own furniture gives back the
+   room: the dirty mark rides on Build's corner instead of reserving a slot
+   beside its label (still no reflow on the first keystroke), the separator
+   drops its extra margin, the ⋯ door and the window buttons pack tighter. */
+#edGo.ed-go { position: relative; }
+#edGo.ed-go::after {
+  content: ""; position: absolute; top: -3px; right: -3px; margin: 0;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--warn);
+  box-shadow: 0 0 0 2px var(--panel); visibility: hidden;
+}
+#edGo.ed-go.ed-dirty::after { visibility: visible; }
+.pane-head .tb-sep { margin: 0; }
+
+/* ============================================================ the SASS footer
+   Sticky under the listing it describes (the pane scrolls; the footer stays
+   at its bottom edge). Left, a FIXED column: the hovered or selected row's
+   provenance (`7 line · 5 op` or `N SASS`, and the source stack button,
+   app.js). Its width is the function's widest face (--sf-w, in ch, set by
+   app.js when the function's indexes build) and never changes on a hover, so
+   the register view beside it never re-flows. Then the register view
+   (#livebar, sassflow.js) when it sits here, and the `regs` button that
+   brings a hidden view back. docs/CHROME.md "SASS footer". */
+#sassPane > .sass-foot {
+  position: sticky; bottom: 0; left: 0; z-index: 4;
+  display: flex; align-items: flex-start; gap: 0 8px;
+  min-height: 28px; max-height: 45%; overflow-y: auto; scrollbar-width: thin;
+  padding: 0 10px 0 12px; box-sizing: border-box;
+  background: var(--panel); border-top: 1px solid var(--border);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted);
+}
+#sassPane.sass-editing > .sass-foot { display: none !important; }
+/* the listing always reaches the pane's bottom edge, so the footer sits
+   there even under a short function (--sfh = the footer's height,
+   sassflow.js measures it) */
+#sassPane:has(> .sass-foot) > #sass {
+  min-height: calc(100% - 36px - var(--sfh, 28px) - var(--sfind-h, 0px)); padding-bottom: 6px; }
+.sass-foot > .sf-src {
+  /* the face's ch, plus the pin and the stack button (64px) */
+  flex: none; width: clamp(17ch, calc(var(--sf-w, 0) * 1ch + 64px), 32ch); max-width: 100%;
+  height: 28px; display: flex; align-items: center; gap: 6px;
+  white-space: nowrap; overflow: hidden;
+}
+.sf-src .sf-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+.sf-src .sf-n b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sf-src .sf-idle { opacity: .9; }
+.sf-src .sf-via { color: var(--info); }
+.sf-src .sf-n.sf-tight .sf-via:not(.sf-keep) { display: none; }
+.sf-src .sf-pin { display: inline-flex; flex: none; color: var(--hlborder); cursor: help; }
+/* the pin keeps its slot: a selection never moves the numbers */
+.sf-src .sf-pin[hidden] { visibility: hidden; }
+.sf-src .sf-stack {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; margin-left: auto;
+  height: 20px; padding: 0 7px; border: 1px solid var(--ch-line); border-radius: 5px;
+  background: none; color: var(--fg); font: inherit; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.sf-src .sf-stack:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.sf-src .sf-stack[aria-expanded="true"] { background: var(--ch-soft); border-color: var(--accent); }
+.sf-src .sf-stack:disabled { opacity: .4; cursor: default; }
+/* the same button at the right end of the SELECTED row (app.js
+   placeRowStack): sticky, so a pane scrolled sideways keeps it in view, over
+   the tail of a long row's code. Selecting a row must not change its height
+   (every row below would shift): the negative block margins keep the button
+   out of the row's height, and it is never taller than the row's line box
+   (the SASS code size times the line height; 16.2px in the compact preset) */
+#sass .row > .row-stack {
+  flex: none; position: sticky; right: 4px; z-index: 1; margin: -8px 0 -8px auto; align-self: center;
+  display: inline-flex; align-items: center; gap: 3px;
+  height: min(17px, calc(var(--code-font-size) * var(--line-height)));
+  padding: 0 6px; border: 1px solid var(--ch-line); border-radius: 5px;
+  background: var(--panel); color: var(--fg); font: inherit; line-height: 1;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-variant-numeric: tabular-nums;
+  cursor: pointer; user-select: none;
+}
+#sass .row > .row-stack:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+#sass .row > .row-stack[aria-expanded="true"] { background: var(--ch-soft); border-color: var(--accent); }
+#sass .row > .row-stack .rs-depth::after { content: attr(data-n); }
+/* the icon shrinks with the button at the smallest sizes (12px otherwise) */
+#sass .row > .row-stack .ki { width: auto; height: min(12px, 100%); aspect-ratio: 1; }
+/* the range readout (sassrange.js): one row selected, another hovered.
+   Over the register view's first line, right of the provenance column, so
+   nothing in the footer moves while it shows */
+.sass-foot > .sf-range {
+  position: absolute; top: 0; left: 0; right: 10px; z-index: 1; height: 28px;
+  padding-left: 8px; box-sizing: border-box; line-height: 28px;
+  border-left: 1px solid var(--ch-line); background: var(--panel); color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help;
+}
+.sass-foot > .sf-range[hidden] { display: none; }
+.sf-range b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sf-range .sr-ends { color: var(--fg); }
+.sf-range .sr-dot { opacity: .6; }
+.sass-foot > #livebar {
+  flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 0 0 8px; box-sizing: border-box;
+  border: 0; border-left: 1px solid var(--ch-line); background: none;
+  font-size: inherit; gap: 3px 4px; scrollbar-width: none;
+}
+.sass-foot > #livebar::-webkit-scrollbar { display: none; }
+/* a footer narrower than the chips: the bar scrolls sideways (no scrollbar), and its own controls
+   (used | live | all, hide) stay at its right edge, never scrolled out of reach */
+.sass-foot > #livebar:not(.lv-all) > .lv-ctl { position: sticky; right: 0; z-index: 1; background: var(--panel); }
+/* a footer too narrow for the bar's title and controls (or the regs button) beside the provenance column: they
+   take a line of their own (sassflow.js fitBar sets sf-wrap), with the SM pipeline view open or closed */
+#sassPane > .sass-foot.sf-wrap { flex-wrap: wrap; }
+#sassPane > .sass-foot.sf-wrap > #livebar:not(.lv-all) { flex-basis: 100%; padding-left: 0; border-left: 0; }
+/* the all-registers grid: its head wraps, so the same controls drop to a line of their own */
+.sass-foot > #livebar.lv-all > .lv-allhead { flex-wrap: wrap; }
+.sass-foot > #livebar.lv-all { height: auto; padding-block: 4px 6px; }
+.sass-foot > #lvShow { flex: none; margin: 4px 0 0 auto; }
+.sass-foot > #lvShow[hidden] { display: none; }
+/* under the SM pipeline view the footer holds the panel and then its own row, and a short pane
+   (its 85 % cap) scrolls it: the row (provenance and stack button, the register view's
+   used | live | all and hide, regs) sticks to the footer's bottom edge, never scrolled out of
+   sight (at 320x500 maximised and 768x500 it sat 6-14 px past the pane). The panel's
+   foot scrolls under it. Not with the all-registers grid: it is a tall block of its own line, and
+   stuck at the bottom it would cover the panel and the stack button (it keeps fitFoot's rule:
+   the drawing keeps a strip, the grid's rows scroll). */
+#sassPane > .sass-foot:has(> #sassPipe:not([hidden])):not(:has(> #livebar.lv-all)) > :is(.sf-src, #livebar, #lvShow) {
+  position: sticky; bottom: 0; z-index: 2; background: var(--panel); }
+/* ... wrapped (sf-wrap), the provenance column sticks one row higher, on top of the register view's
+   own line, so the two never stack when the footer scrolls */
+#sassPane > .sass-foot.sf-wrap:has(> #sassPipe:not([hidden])):not(:has(> #livebar.lv-all)) > #sassFootSrc { bottom: 28px; }
+#sassPane.sp-short-pane > .sass-foot.sf-wrap:has(> #sassPipe:not([hidden])):not(:has(> #livebar.lv-all)) > #sassFootSrc {
+  bottom: max(20px, 2em); }
+/* ... otherwise one row: the footer wraps for the panel, and the register view (basis 0) must not
+   wrap under the provenance column (it scrolls sideways, its controls pinned right, as without the
+   panel); the all-registers grid keeps its own full line */
+#sassPane > .sass-foot:not(.sf-wrap):has(> #sassPipe:not([hidden])) > #livebar:not(.lv-all) { flex-basis: 0; }
+/* a short SASS pane (under sasspipe.js SHORT_PANE, which sets sp-short-pane on it) keeps a shorter footer row, from
+   its first frame and with the SM pipeline view open or closed: the listing keeps its rows beside the compact
+   drawing, and the view opening once the serve's status is in moves no footer control (tests/test_cls_ui.py,
+   test_layout_atlas_fixes_ui.py). The footer's own floor follows the row, so the row sits at the pane's bottom
+   edge both ways. */
+#sassPane.sp-short-pane > .sass-foot { min-height: 0; }
+#sassPane.sp-short-pane > .sass-foot > :is(.sf-src, #livebar:not(.lv-all), .sf-range) { height: max(20px, 2em); }
+#sassPane.sp-short-pane > .sass-foot > .sf-range { line-height: max(20px, 2em); }
+/* the register view's other home: a full-width strip under the header
+   (sass.regViewPos = top), where it used to be */
+body.lp > .reg-top { flex: none; padding: 0 12px; background: var(--panel);
+  border-bottom: 1px solid var(--ch-line); }
+.reg-top > #livebar {
+  height: 28px; padding: 0; border: 0; background: none; box-sizing: border-box;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); scrollbar-width: none;
+}
+.reg-top > #livebar::-webkit-scrollbar { display: none; }
+.reg-top > #livebar.lv-all { height: auto; max-height: 35vh; overflow-y: auto; padding-block: 4px 6px; }
+/* the view's own controls: the used | live | all switch and hide */
+#livebar .lv-title { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); letter-spacing: .06em; }
+#livebar .lvchip { line-height: 18px; border-radius: 4px; }
+#livebar .lvchip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#livebar .lv-chips { display: inline-flex; gap: 3px; flex: none; }
+#livebar .lv-ctl { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: none; padding-left: 8px; }
+#livebar .lv-modes { display: inline-flex; border: 1px solid var(--ch-line); border-radius: 5px; overflow: hidden; }
+#livebar .lv-mode {
+  font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); height: 18px; padding: 0 6px;
+  border: 0; background: none; color: var(--muted); cursor: pointer;
+}
+#livebar .lv-mode + .lv-mode { border-left: 1px solid var(--ch-line); }
+#livebar .lv-mode:hover { color: var(--fg); }
+#livebar .lv-mode[aria-pressed="true"] { background: var(--ch-soft); color: var(--fg); }
+#livebar .lvmore, .sass-foot > #lvShow {
+  height: 20px; padding: 0 7px; border-radius: 5px; background: none;
+  border-color: var(--ch-line); color: var(--muted);
+}
+#livebar .lvmore:hover, .sass-foot > #lvShow:hover { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+
+/* ======================================================= floating boxes
+   KChrome.float (docs/CHROME.md "Floating boxes"): the handle drags the
+   box (its buttons stay buttons), the grip is the keyboard handle, a copy
+   button flashes its result without changing width. */
+.kf-handle { cursor: move; user-select: none; -webkit-user-select: none; touch-action: pinch-zoom; }
+.kf-handle :is(button, a[href]) { cursor: pointer; }
+.kf-grip { cursor: move; }
+.kf-float.kf-drag { border-color: var(--accent); }
+button.kf-copied { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 60%, var(--ch-line)); }
+button.kf-copyfail { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 60%, var(--ch-line)); }
+
+/* ======================================================= the source stack
+   Opened from the footer's stack button; a floating box (above), anchored
+   by its TOP edge: a step keeps the pressed arrow where it was and moves
+   the box instead (app.js settleStack). Each level has two navs, its
+   sub-expression's (.op) over its line's (.line). */
+.sass-source-stack {
+  position: fixed; z-index: 2100; width: min(660px, calc(100vw - 16px));
+  overflow: auto; padding: 0 6px 6px; box-sizing: border-box;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--ch-pop-line);
+  border-radius: 10px; box-shadow: var(--ch-shadow); font-size: var(--code-font-size);
+  /* A level's inner height, from the fonts: .ss-go's two 4px paddings, its
+     11px location line and its code line. The two nav rows share it and
+     never make a level taller: --ss-b is each row's height and each
+     arrow's side, (level - the 4px gap) / 2, at most 22px x chrome-scale.
+     --ss-kw (app.js renderStack) is the widest k/N, at least 8ch. */
+  --ss-lvl: calc(8px * var(--box-scale, 1) + var(--line-height) * (11px * var(--chrome-scale) + var(--code-font-size)));
+  --ss-b: min(calc((var(--ss-lvl) - 4px * var(--box-scale, 1)) / 2), calc(22px * var(--chrome-scale)));
+}
+.sass-source-stack:focus { outline: none; }
+.ss-bar {
+  display: flex; gap: 8px; align-items: center; position: sticky; top: 0; z-index: 1;
+  padding: 7px 2px 5px; background: var(--panel); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.ss-bar b { color: var(--fg); font-weight: 600; }
+.ss-grip { flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 22px; margin: 0 -4px 0 -2px; border-radius: 4px; color: var(--muted); }
+.ss-grip:hover { color: var(--fg); background: var(--ch-hover); }
+.ss-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--fg); }
+.ss-copy { flex: none; font: inherit; height: 20px; min-width: calc(6ch + 16px); padding: 0 7px;
+  border: 1px solid var(--ch-line); border-radius: 5px; background: none; color: var(--muted); }
+.ss-copy:hover { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.ss-copy:focus-visible, .ss-x:focus-visible, .ss-navrow button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px; }
+.ss-dir { flex: 1; color: var(--muted); }
+.ss-x { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
+.ss-x:hover { background: var(--ch-hover); color: var(--fg); }
+.ss-ins { display: flex; gap: 8px; align-items: baseline; padding: 0 8px 6px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; }
+.ss-ins .ss-num { flex: none; font-variant-numeric: tabular-nums; }
+.ss-ins code { overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
+/* `op` over `line`, right above the counts: the count column ends an arrow
+   + 3px + the nav's 6px + the frame's 1px border from the box's inner right
+   edge, this row's own padding is 8px. It hangs 5px into that padding, so
+   the row keeps its one-line height. */
+.ss-legend { flex: none; display: flex; flex-direction: column; align-self: flex-end;
+  width: var(--ss-kw, 8ch); margin: 0 calc(var(--ss-b) + 2px) -5px auto;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.1; cursor: help; }
+.ss-legend span { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); text-align: center; color: var(--muted); }
+.ss-frame { display: flex; align-items: stretch; gap: 4px; margin-top: 3px;
+  border: 1px solid transparent; border-radius: 6px; background: var(--bg); }
+.ss-frame.ss-on { border-color: var(--accent); background: var(--hl); }
+.ss-go { flex: 1; min-width: 0; text-align: left; padding: 4px 8px; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.ss-go .ss-loc { display: block; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* the row's own attribution: its location reads in the text's colour and
+   weight (the other levels' are muted), no word beside it */
+.ss-frame.ss-own .ss-go .ss-loc { color: var(--fg); font-weight: 600; }
+.ss-go .ss-sr { position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; }
+/* one line even when the source line is blank (or past the file's end): a
+   level's height is its text column's, never its nav's */
+.ss-go code { display: block; min-height: 1lh; overflow: hidden; text-overflow: ellipsis; white-space: pre; color: var(--fg); }
+.ss-go code mark { background: color-mix(in srgb, var(--hlborder) 28%, transparent); color: inherit; border-radius: 2px; }
+.ss-go code i { color: var(--muted); }
+.ss-nav2 { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  padding-right: 6px; }
+.ss-navrow { display: flex; align-items: center; gap: 3px; height: var(--ss-b); }
+.ss-navrow button { flex: none; box-sizing: border-box; width: var(--ss-b); height: var(--ss-b); padding: 0;
+  border: 1px solid var(--ch-line); border-radius: 4px; background: none; color: var(--fg);
+  font: inherit; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1; cursor: pointer; }
+.ss-navrow button:hover:not(:disabled) { border-color: var(--accent); }
+.ss-navrow button:disabled { opacity: .3; cursor: default; }
+.ss-nb { flex: none; width: var(--ss-b); }
+.ss-k { flex: none; width: var(--ss-kw, 8ch); text-align: center; white-space: nowrap;
+  font-variant-numeric: tabular-nums; color: var(--fg); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  line-height: 1.3; cursor: help; }
+.ss-kn { padding: 0 3px; border-radius: 3px; }
+/* the op count sits on the faint yellow of the sub-expression marked in
+   the code line */
+.ss-navrow.op .ss-kn { background: color-mix(in srgb, var(--hlborder) 28%, transparent); }
+.ss-navrow.ss-none .ss-k { color: var(--muted); cursor: default; }
+/* the selected level's active grouping: what the source lights and the
+   SASS pane marks */
+.ss-navrow.ss-act .ss-kn { font-weight: 700; text-decoration-line: underline;
+  text-decoration-thickness: 2px; text-decoration-color: var(--accent); text-underline-offset: 2px; }
+.ss-note { padding: 6px 8px 0; color: var(--warn); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* every row of the selected frame's group, in the SASS pane */
+#sass .row.ss-grp { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+/* ================================================ the source pane footer
+   Build status on the left: one state word in its token colour, a dot for
+   the state, the details open UPWARD as a popover (chrome.js places it). */
+.src-foot > #edStatus { display: flex; align-items: center; gap: 6px; }
+.src-foot > #edStatus > #edStatusHead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-foot > #edStatus::before {
+  content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--muted) 16%, transparent);
+}
+.src-foot > #edStatus.ed-ok::before { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
+.src-foot > #edStatus.ed-warn::before { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 20%, transparent); }
+.src-foot > #edStatus.ed-bad::before { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 22%, transparent); }
+.src-foot > #edStatus.ed-busy::before, .src-foot > #edStatus:has(.ed-spin)::before {
+  background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  animation: bnd-probe 1s ease-in-out infinite;
+}
+.src-foot > #edStatus:has(.ed-spin) .ed-spin { display: none; }
+/* a verdict that opens with its own badge (edited, compile error, ✓) needs
+   no second marker: the dot is for the badge-less states (ready, building) */
+.src-foot > #edStatus:has(> #edStatusHead > .badge:first-child, > #edStatusHead > .ed-tick-pre:not([hidden]):first-child > .badge:first-child)::before { display: none; }
+/* a tick behind a prefix (an inline-SASS patch after its build's summary): the running label and its seconds
+   never give way, nor does the build's verdict badge. Every tick's head is one flex row, so a note with no prefix
+   before it ellipsizes too instead of falling past the edge. The prefix's parts sit in the head's own row (display:
+   contents), so each gives way in its turn: the build's timings and any plain words first, then the tick's live
+   note, then the sched posture's words (all whole in the face's hover), and last a second badge such as "inline
+   SASS", which only a phone-narrow strip reaches */
+.src-foot > #edStatus > #edStatusHead:has(> .ed-tick-run) { display: flex; align-items: center; gap: 0.35em; }
+.src-foot #edStatusHead > .ed-tick-pre { display: contents; }
+.src-foot #edStatusHead > .ed-tick-pre > * { flex: none; }
+/* the shrink weights are far apart so each part is cut only once the one before it is down to its least (a
+   share of even a fraction of a pixel would draw its "…"; the least weight is 1, because weights summing
+   below 1 take only that fraction of the overflow); a timing keeps one "…" so its separators never stand alone */
+.src-foot #edStatusHead > .ed-tick-pre > :is(.ed-clientms, .bp-clock, .ed-mode, .ed-clamp, .ed-tick-txt) { flex: 0 1000000000 auto; min-width: 1ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-foot #edStatusHead > .ed-tick-run { flex: none; }
+.src-foot #edStatusHead > .ed-tick-pre > .ed-ms { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-foot #edStatusHead > .ed-tick-pre > .badge:not(:first-child) { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.src-foot #edStatusHead > .ed-tick-note { flex: 0 10000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.src-foot #edStatus .ed-idle { color: var(--muted); }
+.src-foot #edStatus .ed-idle b { color: var(--fg); font-weight: 600; }
+.src-foot #edStatus .badge {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 7px; margin-right: 2px;
+  border-radius: 999px; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+}
+/* the running clock takes busy.css's box: its reading starts right after "building…" */
+.src-foot #edStatus .ed-ms { color: var(--muted); font-variant-numeric: tabular-nums; }
+.src-foot #edStatusHead > .ed-tick-pre[hidden], .src-foot #edStatus .ed-ms[hidden] { display: none; }
+.bp-clock > b { display: inline-block; min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
+.bp-clock[data-e2e-kind="total"] > b { width: 9ch; }
+.src-foot #edStatus a.ed-fold-toggle {
+  color: var(--muted); text-decoration: none; margin-left: 4px; padding: 1px 7px;
+  border: 1px solid var(--ch-line); border-radius: 999px; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+}
+.src-foot #edStatus a.ed-fold-toggle:hover { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+/* open details: the toggle keeps its word (pageacts.js) and looks pressed */
+.src-foot #edStatus a.ed-fold-toggle[aria-expanded="true"] { color: var(--fg); border-color: var(--accent); }
+@media (forced-colors: active) { .src-foot #edStatus a.ed-fold-toggle[aria-expanded="true"] { border-color: Highlight; } }
+/* the verdict ellipsizes as ONE line (a first error or a clamped phrase
+   runs inline so the line cuts it mid-text instead of dropping it whole);
+   its actions sit beside it and never shrink (chrome.js hoistActs) */
+.src-foot #edStatus :is(.ed-firsterr, .ed-clamp) { display: inline; max-width: none; }
+/* an open stderr fold shows the first error line, and so does an open problems list when that error is in one
+   of this document's files (livestatus.js marks it .ed-inlist; an error in another header, a ptxas one or a
+   catastrophic one has no row). Then the face keeps only its badge and times. The arch refusal's own words
+   (.ed-arch) are in neither, so they stay. Hidden, not removed: the strip keeps its width, so nothing after
+   it (the fold toggle, the problems chip) moves under the pointer */
+#srcPane:has(#edStatusBody details.ed-stderr[open] .ed-errhi) #edStatus .ed-firsterr:not(.ed-arch),
+#srcPane:has(#srcProblems:not([hidden]) .src-prob-row > .sev-error) #edStatus .ed-firsterr.ed-inlist { visibility: hidden; }
+/* ...and the head draws no "…" at the end of the blank place */
+#srcPane:has(#edStatusBody details.ed-stderr[open] .ed-errhi) #edStatusHead:has(> .ed-firsterr:not(.ed-arch)),
+#srcPane:has(#srcProblems:not([hidden]) .src-prob-row > .sev-error) #edStatusHead:has(> .ed-firsterr.ed-inlist) { text-overflow: clip; }
+.src-foot #edStatus > .ed-acts { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.src-foot #edStatus > .ed-acts a.ed-fold-toggle { margin-left: 0; line-height: 16px; }
+button[data-ks-act^="source-"] {
+  font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  color: var(--fg); background: var(--ch-soft); border: 1px solid var(--ch-line);
+  border-radius: 6px; padding: 1px 6px; line-height: 16px; cursor: pointer; vertical-align: middle;
+}
+button[data-ks-act^="source-"]:hover { background: var(--ch-hover); border-color: var(--accent); }
+button[data-ks-act^="source-"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* "compile time analysis" is a secondary action: in the footer it is a
+   timer icon (its words stay for screen readers, its title explains) */
+.src-foot #edStatus > .ed-acts a.ed-ctadv {
+  font-size: 0; width: 24px; height: 18px; padding: 0; box-sizing: border-box;
+  display: inline-grid; place-items: center;
+}
+.src-foot #edStatus > .ed-acts a.ed-ctadv::before {
+  content: ""; width: 12px; height: 12px; background: currentColor;
+  -webkit-mask: var(--ki-timer) center / contain no-repeat; mask: var(--ki-timer) center / contain no-repeat;
+}
+/* the editor's status bar never clips mid-word: the build status gives way first. A narrow footer gives the bar its
+   own row, which drops only the items that do not fit (srcpane.css) */
+.src-foot > .src-status { flex: none; }
+/* the details: a popover that opens upward from the footer */
+.src-foot .ed-fold.ks-foot-pop {
+  position: fixed; z-index: 85; display: block; box-sizing: border-box;
+  max-width: min(720px, calc(100vw - 24px)); max-height: 55vh; overflow: auto;
+  padding: 10px 12px; border-radius: 10px; white-space: normal; line-height: 1.5;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--ch-pop-line); box-shadow: var(--ch-shadow);
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+}
+/* a build refused saved_during_build: the serve's sentence, then what the button does (livestatus.js savedLine) */
+.src-foot .ed-fold.ed-saved p { margin: 0; }
+.src-foot .ed-fold.ed-saved p + p { margin-top: 4px; }
+
+/* ==================================================== the output pane */
+/* the header holds the title and the tabs (right-aligned); the verdict has
+   the line under it (#opHeadline): one quiet line, a
+   full pane wide, that never changes height */
+#outputPane > h2.pane-head .op-tabs {
+  flex: 0 1 auto; overflow: hidden; gap: 2px; align-items: center; margin-left: auto;
+}
+#outputPane > .op-headline {
+  flex: none; display: flex; align-items: center; min-width: 0; box-sizing: border-box;
+  height: calc(max(22px, 18px * var(--chrome-scale)) + 4px); padding: 0 12px;
+  border-bottom: 1px solid var(--ch-line);
+  background: color-mix(in srgb, var(--panel) 60%, var(--bg));
+}
+#outputPane > .op-headline .op-verdict { flex: 1 1 auto; line-height: 1.4; }
+#outputPane > h2.pane-head .op-tablist { gap: 1px; }
+#outputPane > h2.pane-head .op-tabbtn {
+  height: 24px; box-sizing: border-box; padding: 0 8px; border: 1px solid transparent; border-radius: 6px;
+  display: inline-flex; align-items: center; white-space: nowrap;
+  color: color-mix(in srgb, var(--fg) 82%, var(--muted)); font-family: var(--mono);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 500; background: none;
+}
+#outputPane > h2.pane-head .op-tabbtn:hover { color: var(--fg); background: var(--ch-hover); border-color: transparent; }
+#outputPane > h2.pane-head .op-tabbtn.op-on {
+  color: var(--fg); background: color-mix(in srgb, var(--pane-accent, var(--accent)) 14%, transparent);
+  border-color: color-mix(in srgb, var(--pane-accent, var(--accent)) 38%, transparent);
+}
+/* no results yet: muted, still legible; once selected it is the tab the row marks, drawn as the selected tab is */
+#outputPane > h2.pane-head .op-tabbtn.op-empty:not(.op-on) { color: var(--muted); font-weight: 400; }
+#outputPane > h2.pane-head .op-tabbtn.op-empty:hover { color: var(--fg); }
+/* nothing measured at the state on screen: the muted face alone says it (the
+   hover names the state); no "not measured" words on the tab */
+#outputPane > h2.pane-head .op-tabbtn.op-lookmiss:not(.op-on) { color: var(--muted); font-weight: 400; }
+#outputPane > h2.pane-head .op-tabbtn.op-lookmiss:hover { color: var(--fg); }
+#outputPane > h2.pane-head .op-tabbtn.op-tab-h5 { margin-left: 6px; position: relative; }
+#outputPane > h2.pane-head .op-tabbtn.op-tab-h5::before {
+  content: ""; position: absolute; left: -4px; top: 5px; bottom: 5px; width: 1px; background: var(--ch-line);
+}
+#outputPane > h2.pane-head .op-tabbtn.op-spilled { display: none; }
+#outputPane > h2.pane-head .op-more {
+  flex: none; height: 24px; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px;
+  border: 1px solid var(--ch-line); border-radius: 6px; background: none; color: var(--muted); cursor: pointer;
+  font-family: var(--mono); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); font-weight: 600;
+}
+#outputPane > h2.pane-head .op-more[hidden] { display: none; }
+/* one digit's width even while empty, and every digit as wide (ui.fontFamily may pick proportional digits), so the
+   overflow pass measures ⋯ as wide as it is drawn (chrome.js) */
+#outputPane > h2.pane-head .op-more-n { min-width: 1ch; font-variant-numeric: tabular-nums; }
+#outputPane > h2.pane-head .op-more:hover, #outputPane > h2.pane-head .op-more.ks-open {
+  color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: var(--ch-hover);
+}
+.op-more-menu { min-width: 200px; }
+
+/* ------------------------------------------------------ the launch tab */
+/* dense rows (the plan editor below must keep its height at 1280x800) */
+#launchBody.lx-body { padding: 4px 12px 8px; gap: 2px; container-type: inline-size; }
+#launchBody .lx-sub { color: var(--muted); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+#launchBody .lx-sub b { color: var(--fg); font-weight: 600; }
+/* the verbs and their options live on Overview now: execpane.css */
+#launchBody .lx-foot select {
+  height: max(24px, calc(1.2em + 6px)); padding: 0 22px 0 8px; border-radius: 6px; background-color: var(--bg2);
+  border: 1px solid var(--ch-line); color: var(--fg); cursor: pointer;
+}
+#launchBody .lx-sum summary, #launchBody details > summary { color: var(--muted); }
+#launchBody .lx-sum summary:hover, #launchBody details > summary:hover { color: var(--fg); }
+#launchBody .lx-ed { border-color: var(--ch-line); border-radius: 8px; overflow: hidden; }
+/* the footer: one aligned row of quiet controls */
+#launchBody .lx-foot { gap: 6px; padding-top: 2px; }
+#launchBody .lx-foot > label { gap: 7px; color: var(--muted); }
+#launchBody .lx-foot button {
+  height: 24px; box-sizing: border-box; padding: 0 9px; border-radius: 6px;
+  display: inline-flex; align-items: center;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  background: none; border: 1px solid var(--ch-line); color: var(--fg); cursor: pointer;
+}
+#launchBody .lx-foot button:hover:not(:disabled) { background: var(--ch-hover); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+#launchBody .lx-foot button:disabled { color: var(--muted); opacity: .6; }
+#launchBody .lx-foot .lx-chip { border-style: dashed; color: var(--muted); }
+/* The compile chip and the file name share what the row has left, so neither takes a row of its own, which would make
+   a docked plan body scroll. The chip takes it first and is whole whenever it can be; the name keeps a floor. */
+#launchBody .lx-foot #lxBuildChip { display: block; margin-left: auto; flex: 3 1 8em; min-width: 0; max-width: max-content;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#launchBody .lx-foot #lxPath { flex: 1 1 0; min-width: 3em; max-width: max-content; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); cursor: default; }
+/* the gap between label groups is wider than a label's own gap, so 'Multi-GPU' and 'GPUs 1' read as two */
+#launchBody #lxGpuFields { column-gap: 18px; }
+#launchBody .lx-foot #lxPath:empty { display: none; }
+

@@ -1,0 +1,199 @@
+{
+ "key": "p04_cg2",
+ "result": {
+  "topic": "p04_cg2 (E0590): 2-CTA legality at N%16==8, out-of-sample tests of the 2-CTA SS refit, M256 table and TS laws, 2-CTA sparse rates, same-board slow-pair test, device-side gate controls",
+  "findings_md": "## p04_cg2: results (B200; dir `x_p04_cg2/`)\n\nAll CORE 4 and CORE 6 items were run in two batches. Batch A held 24 packed items, batch B held 25 isolated risky items. No new KernelScope build was needed. The kernels came from tc5x_cg2b_1 (patch 1), tc5x_cg2b_4 (patch 1) and tc5_mma_all (patch 3), with SHAs in `cub/shas.json`. One cubin was binary-edited: `cub/tc5x_cg2b_1_skip1.cubin`, made by `skip_edit.py` (see `skip_edit_report.json`).\n\nPredictions were written to `prereg.json` at 23:28:09Z, while both batches were still running and before any result was read. `predictions.json` holds the CPU-validated per-cell W, nmma, predicted gate counts and the expected lane-0 col-0 value.\n\n**GPU budget overrun.** `kbrun.gpu_spent()` = **210.9 s against the 90 s budget.**\n- Batch A cost 34.8 s (`raw/A_0.json`).\n- Batch B cost 176.1 s (`raw/B_0.json`). About 160 s of that was Modal machine start-up: on_modal from 1.8 s to 177.9 s, `placed: false`, and only 5.6 s of worker time.\n- I submitted both batches at the same time, when the ledger read 0 s. The budget check runs only before a submit, so it could not stop the second batch.\n- Lesson: submit sequentially, or merge everything into one batch, so the check can refuse once the budget is spent. The cold-start wait is billed whether or not any kernel runs.\n- No further GPU work was done.\n\n### CORE 4a: legality at N%16==8 (`res_B.json`, `ana.json` legality)\n- **2-CTA, N72..248, N%16==8: all 16 isolated cells trap with `CUDA_ERROR_ILLEGAL_INSTRUCTION (715)`. CONFIRMED** (tag `a_leg`).\n  - Design: each of bf16, e4m3, s8, u8, tf32, nvf4, mxf8 and mxf4 appears twice, each (SS|TS, M128|M256) combination appears 4 times, and every N in {72, 88, \u2026, 248} appears at least once.\n  - This is a 16-cell sample of 384 possible cells. The other 368 are not individually evaluated.\n  - In-batch positive control: the 5 non-trap items of batch B ran (c_sp16 \u00d72, slow2, slow1, a_leg_sp1 N24).\n- **2-CTA sparse s8 at N%16==8 traps 715: 2/2 CONFIRMED** (M128 N72 and M256 N248, tag `a_leg_sp2`).\n- **1-CTA sparse kind::i8 follows the dense i8 rule: CONFIRMED** (tag `a_leg_sp1`, `mma_i_ss`).\n  - s8 M128 N24 runs with bad 0.\n  - s8 M128 N72 and M64 N40 trap 715.\n  - Bonus, out of sample: the 1-CTA sparse law max(F_M, M/4+N/2) predicts 44 cy at s8 M128 N24, and 44.0 was measured.\n\n### CORE 4b: a priori tests on cells never run before (`res_A.json`, `ana.json` b rows with per-rung data)\n- **SS M128 refit max(N/4, 16+N/8+[N\u226496]): 122/122 CONFIRMED.**\n  - Covers e4m3/s8/mxf8/mxf4 at N144..240 (tag `b_ss_new`).\n  - Covers f16/tf32/e5m2/e2m3/e3m2/e2m1/u8 at 14 values of N each (tag `b_ss_kind`).\n- **SS M256 measured table: 122/122 CONFIRMED.** The 7 new kinds give 45.337 at N80 and 49.3315 at N96, for example u8 M256 N80 with rungs [1594, 3046, 5946, 11750].\n- **The old stated laws stay REFUTED.** max(17+N/8, N/4) and max(39, 35+N/8, N/2) each score 108/122. The 28 misses are exactly M128 N112/N128 and M256 N80/N96 for each of the 7 new kinds; every other new cell hits.\n- **TS laws: 36/36 at M128 and 36/36 at M256. CONFIRMED** on e4m3/s8/mxf8/mxf4 at N48/80/112/144..240 (tag `b_ts_new`).\n- **Gate:** every non-control 2-CTA cell that ran passes the both-rank 128\u00d7256 gate, with nmma and tags exact (`ana.json` gate_fail = []).\n\n### CORE 4c: 2-CTA sparse rates (`res_A.json` tag `c_sp`, `res_B.json` tag `c_sp16`; per-rung data in `ana.json` c rows)\n- **2-CTA sparse bf16 at N16 is legal: CONFIRMED.** SS M128 runs at 23 cy and SS M256 at 39 cy, gate 0.\n- **All pre-registered sparse candidate laws are REFUTED:**\n\n  | candidate | hits |\n  |---|---|\n  | TS N/2 (N \u2265 32) | 16/18 (misses only N32: 18 vs 16, at both M) |\n  | SS M128 max(39, N/2) | 15/28 |\n  | SS M128 max(39, 31+N/8, N/2) | 15/28 |\n  | SS M256 max(51\\|52, N/2) | 10/46 |\n  | SS M256 max(51\\|52, 43+N/8, N/2) | 10/46 |\n\n- **Measured cy per instruction per SM pair.** Values marked * come from E0589 `res_legal_sp.json`.\n\n  | form | 16 | 32 | 48 | 64* | 80 | 96 | 112 | 128 | 160 | 192 | 224 | 256* |\n  |---|---|---|---|---|---|---|---|---|---|---|---|---|\n  | SS M128 | 23 | 28 | 34 | 39 | 44 | 50 | 56 | 64 | 80 | 96 | 112 | 128 |\n  | SS M256 (bf16/e4m3/s8) | 39 | 43 | 47 | 51 | 55 | 60 | 66 | 71 | 82 | 96 | 112 | 128 |\n  | SS M256 (mxf8/nvf4) | | 44 | 48 | 52 | 56 | 60 | 66 | 71 | 82 | 96 | 112 | 128 |\n  | TS M128 = TS M256 | | 18 | 24 | 32 | 40 | 48 | 56 | 64 | 80 | 96 | 112 | 128 |\n\n  Every value is an integer slope; for example SS M256 N96 has rungs [2054, 3974, 7814, 15494] for 32/64/128/256 MMAs.\n- **Kind independence: CONFIRMED.**\n  - bf16, e4m3 and s8 give identical rates at all 9 N, at both M128 and M256.\n  - Block-scaled M256 is the dense rate +1 at N32..80 and equal to it from N96 up.\n- **In-sample descriptions only (NOT-EVALUATED):**\n  - SS M256 = 35 + N/4 at N16..80 (5/5), and 36 + N/4 for block-scaled (4/4).\n  - SS sparse = N/2 for N \u2265 112 at M128 and N \u2265 192 at M256.\n  - M256 N96..160 (60, 66, 71, 82) and M128 N16..96 fit no law tested.\n\n### CORE 6.1: same-board slow pairs (`ana.json` slow; tags slow2_* on `cg2b_h_ts`, slow1_* on `mma_h_ts`)\n**The slowdown is 2-CTA-only, now shown on the same board. CONFIRMED on 2 boards.** Each batch ran on a single GPU UUID.\n\n| board | 2-CTA TS N16 slow pairs | 2-CTA rate (slow vs normal) | 1-CTA TS N16 |\n|---|---|---|---|\n| 778d5fdd (batch A) | (16,17), (20,21), (22,23), (24,25), (26,27), (28,29), (30,31) | 14 vs 13 (M128), 13 vs 12 (M256) | 9.0 on all 148 CTAs, including those 14 SMs |\n| 63703f8e (batch B) | (20,21), (26,27), (28,29), (30,31) | same pattern | 9.0 on all 148 CTAs |\n\nScope: bf16 TS N16 only.\n\n### CORE 6.2: device-side gate controls (`res_A.json`, `ana.json` ctl)\nEvery control hit its predicted count exactly, on both ranks.\n\n| control | how | result | verdict |\n|---|---|---|---|\n| One MMA skipped (`skip1_M256`, `skip1_M128`) | The first stamped `UTCHMMA.2CTA` predicated off as `@!UPT`; only SASS row 1159 changed | bad_val 606,208/606,208 at M256 N64 and 303,104/303,104 at M128 N64; bad_sent 0; D = 24128.0 = 1508\u00d716 | CONFIRMED |\n| Same patched binary, stamps off (`skip1_pos_nostamps`) | The skipped MMA is never reached | 0/0 | positive control passes |\n| Device footprint (`ctl_dev_footprint_*`) | idesc N wider than the gate width: M256 N80 vs W64; M128 N96 vs W32 | bad_sent exactly 151,552 = 74\u00b7128\u00b716 per rank, bad_val 0 | CONFIRMED |\n| Wrong expect (`ctl_expect`) | expect 16.5 instead of 16 | 606,208 per rank | CONFIRMED |\n| Positive (`ctl_pos`) | unchanged cell | 0 | CONFIRMED |\n\nThe M128 footprint result also confirms on the device that M128 2-CTA stores N/2 columns per CTA.\n\n### Remaining (not done; budget spent)\n- 2-CTA N%16==8: 368 of 384 cells were not run individually. 2-CTA sparse N%16==8 was run only for s8 at 2 cells.\n- 2-CTA sparse:\n  - TS at N16 was not run.\n  - tf32 and mxf4 2-CTA sparse rates were not run, and mxf4 2-CTA sparse legality is unknown.\n  - No out-of-sample test has been run for any 2-CTA sparse description; the next round should pre-register 35+N/4 at M256 and test it on new N.\n- The slow-pair same-board test covered bf16 TS N16 only; it was not run for SS or other kinds.",
+  "files": [
+   "<scratch>/tc5/x_p04_cg2/verdicts.json",
+   "<scratch>/tc5/x_p04_cg2/ana.json",
+   "<scratch>/tc5/x_p04_cg2/res_A.json",
+   "<scratch>/tc5/x_p04_cg2/res_B.json",
+   "<scratch>/tc5/x_p04_cg2/raw/A_0.json",
+   "<scratch>/tc5/x_p04_cg2/raw/B_0.json",
+   "<scratch>/tc5/x_p04_cg2/prereg.json",
+   "<scratch>/tc5/x_p04_cg2/predictions.json",
+   "<scratch>/tc5/x_p04_cg2/results_index.json",
+   "<scratch>/tc5/x_p04_cg2/p04_cells.py",
+   "<scratch>/tc5/x_p04_cg2/p04_run.py",
+   "<scratch>/tc5/x_p04_cg2/p04_ana.py",
+   "<scratch>/tc5/x_p04_cg2/mk_verdicts.py",
+   "<scratch>/tc5/x_p04_cg2/skip_edit.py",
+   "<scratch>/tc5/x_p04_cg2/skip_edit_report.json",
+   "<scratch>/tc5/x_p04_cg2/fetch_cubins.py",
+   "<scratch>/tc5/x_p04_cg2/cub/shas.json",
+   "<scratch>/tc5/x_p04_cg2/gpu_ledger.jsonl"
+  ],
+  "open": [
+   "GPU budget overrun: 210.9 s spent vs 90 s budget; batch B (25 isolated items) was billed 176 s, of which ~160 s was Modal machine start-up and 5.6 s worker time. Both batches were submitted concurrently at ledger 0, so the package budget check could not intervene. Future packages should submit sequentially or as one batch.",
+   "2-CTA N%16==8 legality: only 16 of 384 dense cells (plus 2 sparse s8 cells) run; the remaining cells are NOT-EVALUATED individually.",
+   "2-CTA sparse: no law survives. Pre-registered candidates REFUTED; in-sample descriptions (SS M256 35+N/4 at N<=80, block-scaled 36+N/4; N/2 for N>=112 at M128 and N>=192 at M256; TS N/2 from N48 with 18 at N32) need an out-of-sample test. M256 N96..160 (60/66/71/82) and M128 N16..96 (23/28/34/39/44/50) are unexplained.",
+   "2-CTA sparse TS N16, tf32 sparse rates, mxf4 2-CTA sparse legality and rates: not run.",
+   "Same-board slow-pair test covers bf16 TS N16 (M128/M256 2-CTA, M128/M64 1-CTA) on 2 boards only; SS and other kinds not compared same-board."
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "GPU budget: kbrun.gpu_spent() = 210.9 s vs 90 s; batch A 34.8 s, batch B 176.1 s; B on_modal 1.8-177.9 s, placed false, worker_s 5.6 s",
+    "status": "CONFIRMED",
+    "note": "gpu_ledger.jsonl: 34.8272 + 176.0774 = 210.9046. raw/B_0.json history on_modal 1.779, collecting 177.856, timeline.placed false, worker_s 5.6344. But batch A also shows placed:false, so the flag says nothing about a cold start."
+   },
+   {
+    "claim": "About 160 s of batch B was Modal machine start-up; the cold-start wait is billed whether or not any kernel runs",
+    "status": "UNSUPPORTED",
+    "note": "worker_s 5.63 is the sum of container_total_s over the 5 items that returned. The 20 trapped items report no timings, so worker_s cannot show where the remaining ~170 s went. run_B.err polled the batch as on_modal at 31 s, then 'starting' at 63/94/126 s, then on_modal at 160 s: the machine was already up at 31 s and then restarted mid-batch. That fits worker restarts after traps. (176.1 - 5.6 - ~6 s fixed)/20 is about 8.2 s per trap. The current HARNESS.md and kbrun.estimate_cost cite this same batch as costing ~8 s per trap. No raw field supports a ~160 s machine start-up."
+   },
+   {
+    "claim": "Both batches were submitted together at ledger 0; the budget check runs only before a submit, so it could not stop batch B",
+    "status": "CONFIRMED",
+    "note": "kbrun.py.bak_ledger2 (the version in use at submit time) only refuses when spent > budget. Both run_*.err files show the submits at about the same time."
+   },
+   {
+    "claim": "Lesson: submit sequentially, or merge into one batch, so the check can refuse once the budget is spent",
+    "status": "WRONG",
+    "note": "Under the check as it was (spent > budget), a sequential B would have seen 34.8 s < 90 s and been submitted, and a merged batch is checked at 0 s. Neither prevents the overrun. Two things would have: the pre-submit cost estimate added later (8 + 0.85/item + 8/risky item, about 213 s for B, so B is refused alone), or not isolating 20 cells whose trap outcome was already predicted by the recorded rule."
+   },
+   {
+    "claim": "Batch A held 24 packed items, batch B held 25 isolated risky items",
+    "status": "WRONG",
+    "note": "predictions.json and p04_cells.PLAN: B = 23 isolated risky items (a_leg 16, a_leg_sp2 2, a_leg_sp1 3, c_sp16 2) plus 2 packed slow-pair items (slow2 and slow1, 3 cells each), 29 cells in all. A = 24 packed items, 419 cells."
+   },
+   {
+    "claim": "prereg.json written 23:28:09Z while both batches were in flight, before any result was read",
+    "status": "CONFIRMED",
+    "note": "File mtime 23:28:09. Batch A's post-batch clock sample is 23:28:17 (server time). res_A.json was written 23:30:15 and res_B.json 23:31:46. p04_ana.py (23:28:51) uses the same candidate laws and tolerances as prereg."
+   },
+   {
+    "claim": "Kernels from tc5x_cg2b_1 p1, tc5x_cg2b_4 p1, tc5_mma_all p3 (cub/shas.json); one binary edit tc5x_cg2b_1_skip1 changing only SASS row 1159",
+    "status": "CONFIRMED",
+    "note": "The sha256 of each cubin/b64 matches shas.json and the cubin_sha256 of every item that ran. The skip1 cubin differs from tc5x_cg2b_1 in exactly one byte (offset 873457, 0x75->0xf5, bit 15 = predicate negate), sha ad5d92cc. The 20 trapped items record no cubin sha, so the binary they ran is known only from the plan."
+   },
+   {
+    "claim": "CORE 4a: 2-CTA N%16==8, N72..248, 16 isolated cells (8 kinds x2, each (SS|TS,M) x4, all 12 N) all trap 715",
+    "status": "CONFIRMED",
+    "note": "raw/B_0.json items 2-17 all report CUDA_ERROR_ILLEGAL_INSTRUCTION (715). I regenerated the rows from p04_cells: each differs from the same kind/M/form at N+8 only in the idesc N field (plus the gate width W and the unused id1), so the trap is attributable to N. The design balance checks out. This is a 16-of-384 sample; 368 cells are not individually evaluated."
+   },
+   {
+    "claim": "In-batch positive control: the 5 non-trap items of batch B ran (c_sp16 x2, slow2, slow1, a_leg_sp1 N24)",
+    "status": "CONFIRMED",
+    "note": "All 5 ran with gate 0 and bad 0 on uuid 63703f8e. The control is weak: it covers only the 2-CTA h_ss/h_ts forms and the 1-CTA mma_h_ts/mma_i_ss forms. The legal-N contrast for the other forms (q/i/qs/o2 SS and TS) comes from batch A (another board) and E0589. o4_ts (nvf4 TS) ran at no legal N in this package."
+   },
+   {
+    "claim": "2-CTA sparse s8 at N%16==8 traps 715, 2/2 (M128 N72, M256 N248)",
+    "status": "CONFIRMED",
+    "note": "Items 18-19 trap 715. Contrast: 2-CTA sparse s8 at N%16==0 ran in batch A (c_sp, 18 cells, gate 0)."
+   },
+   {
+    "claim": "1-CTA sparse kind::i8 follows the dense i8 rule: s8 M128 N24 runs (bad 0), s8 M128 N72 and M64 N40 trap 715",
+    "status": "CONFIRMED",
+    "note": "Item 20 ran at 44.0 cy with bad 0; items 21 and 22 trap 715. Only 3 cells were run. No non-i8 sparse cell at N%16==8 with N>=40 was run, in this package or in E0589 (gen/res_sp_ss.json has none), so the data cannot tell 'the i8 rule' apart from 'sparse traps at N%16==8, N>=40 for every kind'. The 1-CTA gate checks only columns 0 and N-1."
+   },
+   {
+    "claim": "Bonus out of sample: 1-CTA sparse law max(F_M, M/4+N/2) predicts 44 cy at s8 M128 N24; 44.0 measured",
+    "status": "CONFIRMED",
+    "note": "All 148 CTAs read 44.0. The cell is not in E0589 res_sp_ss.json. But the prediction is not in prereg.json, and linear interpolation between the in-sample s8 M128 N16 (40) and N32 (48) points also gives 44, so the cell does not discriminate. It does show that the sparse bit takes effect: the dense law gives 39."
+   },
+   {
+    "claim": "CORE 4b: SS M128 refit max(N/4,16+N/8+[N<=96]) 122/122 out of sample",
+    "status": "CONFIRMED",
+    "note": "My own decoder of raw/A_0.json gives 122/122 at tol 0.01, with a cluster spread of at most 1 cy. Only 14 of the 122 cells (N112/N128 for the 7 new kinds) separate the refit from the refuted old law. The 24 b_ss_new cells (N144..240) sit in the N/4 regime that every candidate predicts."
+   },
+   {
+    "claim": "SS M256 measured table 122/122; the 7 new kinds give 45.337 at N80 and 49.3315 at N96 (u8 N80 rungs [1594,3046,5946,11750])",
+    "status": "CONFIRMED",
+    "note": "Recomputed 122/122. The rungs match exactly. Only 14 cells (N80/N96 x 7 kinds) separate the table from the old law. Because the table is a lookup, this tests kind independence, not generalisation in N."
+   },
+   {
+    "claim": "Old laws max(17+N/8,N/4) and max(39,35+N/8,N/2) each 108/122; the 28 misses are exactly M128 N112/128 and M256 N80/96 for the 7 new kinds",
+    "status": "CONFIRMED",
+    "note": "Recomputed: 14 misses per law, at exactly those N, for f16/tf32/e5m2/e2m3/e3m2/e2m1/u8."
+   },
+   {
+    "claim": "TS laws 36/36 at M128 and 36/36 at M256 (e4m3/s8/mxf8/mxf4 at N48/80/112/144..240)",
+    "status": "CONFIRMED",
+    "note": "Recomputed from raw at tol 0.01."
+   },
+   {
+    "claim": "Every non-control 2-CTA cell that ran passes the both-rank 128x256 gate, nmma and tags exact (gate_fail = [])",
+    "status": "CONFIRMED",
+    "note": "415 cells (410 in A including skip1_pos_nostamps, plus 5 in B), with bad_val, bad_sent and bad_own all 0, nmma = host nmma on both ranks, and v00 = nmma*expect on all 74 clusters and both ranks. The verdicts.json detail '419 in A + 6 in B' is a miscount. Fills are uniform, so the gate checks MMA count and footprint but not operand or row mapping."
+   },
+   {
+    "claim": "2-CTA sparse bf16 SS at N16 is legal: M128 23 cy, M256 39 cy, gate 0",
+    "status": "CONFIRMED",
+    "note": "Items 23-24. With uniform fills a sparse MMA writes the same D as a dense one, and at M256 N16 the sparse rate (39) equals the dense rate (39), so that one cell does not show that sparse executed. The M128 cell does: its half-lane footprint passes and its rate (23) differs from dense (19)."
+   },
+   {
+    "claim": "Pre-registered sparse candidates refuted: TS N/2 16/18 (misses N32 18 vs 16), M128 L1/L1b 15/28, M256 L2/L2b 10/46",
+    "status": "CONFIRMED",
+    "note": "Recomputed exactly."
+   },
+   {
+    "claim": "Sparse rate table (SS M128, SS M256 dense and block-scaled, TS) with integer slopes; SS M256 N96 rungs [2054,3974,7814,15494]",
+    "status": "CONFIRMED",
+    "note": "Every value recomputed. All medians are integers. The rungs match (bf16). The starred N64/N256 values match the E0589 cells in laws_cg2b.json."
+   },
+   {
+    "claim": "Kind independence: bf16 = e4m3 = s8 at all 9 N (M128 and M256); block-scaled M256 = dense +1 at N32..80, equal from N96",
+    "status": "CONFIRMED",
+    "note": "An observation over 3 dense and 2 block-scaled kinds. mk_verdicts.py hard-codes this verdict, but the data support it."
+   },
+   {
+    "claim": "In-sample descriptions: SS M256 35+N/4 at N16..80 (5/5), block-scaled 36+N/4 (4/4); N/2 for N>=112 (M128) and N>=192 (M256); TS N/2 from N48",
+    "status": "CONFIRMED",
+    "note": "The fit counts are right. They are correctly labelled NOT-EVALUATED (in-sample, no prediction tested)."
+   },
+   {
+    "claim": "Same board: 2-CTA TS N16 slow pairs (A: 16/17,20/21,22/23,24/25,26/27,28/29,30/31; B: 20/21,26/27,28/29,30/31) at 14 vs 13 (M128), 13 vs 12 (M256); 1-CTA TS N16 9.0 on all 148 CTAs including those SMs",
+    "status": "CONFIRMED",
+    "note": "Recomputed per-cluster and per-CTA slopes. The slow2/slow1 items share one uuid per batch. 1-CTA covers smid 0..147 with all slopes exactly 9.0. slow2_a and slow2_b ran in the same launch, so they share one cluster placement and are not independent replicates."
+   },
+   {
+    "claim": "The slowdown is 2-CTA-only",
+    "status": "UNSUPPORTED",
+    "note": "The comparator stream (1-CTA TS N16) runs at 9 cy/MMA, a different binding limit from the 13-cy 2-CTA stream. A resource that is slow on these SMs but not saturated at 9 cy would give the same data. Supported claim: the slowdown is not visible in 1-CTA bf16 TS N16 (M128/M64) on the same SMs, on 2 boards."
+   },
+   {
+    "claim": "Each batch ran on a single GPU UUID",
+    "status": "CONFIRMED",
+    "note": "Batch A: 24/24 items on 778d5fdd. Batch B: all 5 items that returned are on 63703f8e. The 20 trapped items record no uuid, so their board is not checkable from raw. This does not affect the slow-pair test."
+   },
+   {
+    "claim": "Device-side control: one MMA predicated off (skip1_M256, skip1_M128) gives bad_val 606208/606208 and 303104/303104, bad_sent 0, D = 24128 = 1508x16",
+    "status": "CONFIRMED",
+    "note": "v00 and v(lane127, col W-1) are 24128.0 on all 74 clusters and both ranks. nmma reads 1509, so the count is unchanged and exactly one MMA is missing."
+   },
+   {
+    "claim": "Same patched binary with stamps off (skip1_pos_nostamps) gives 0/0",
+    "status": "CONFIRMED",
+    "note": "nmma 1445, v = 23120 = 1445x16, gate 0."
+   },
+   {
+    "claim": "Footprint control: idesc N wider than W (M256 N80 vs W64; M128 N96 vs W32) gives bad_sent 151552 per rank, bad_val 0; confirms M128 2-CTA stores N/2 columns per CTA",
+    "status": "CONFIRMED",
+    "note": "2048 per cluster per rank. The alternatives give different counts: N columns per CTA would give 606208 bad_sent, and 64 lanes x N would give bad_val 151552 with bad_sent 303104. Rates of 45.34 and 29 match idesc N80 and N96, so the device honoured the wider N."
+   },
+   {
+    "claim": "Wrong expect (16.5) fails by 606208 per rank; positive control 0",
+    "status": "CONFIRMED",
+    "note": "Recomputed. This control changes the host-supplied expected value, so it tests the device comparator, not a device-side fault."
+   },
+   {
+    "claim": "Remaining/OPEN list (368 of 384 not run; sparse TS N16, tf32/mxf4 sparse not run, mxf4 sparse legality unknown; slow pairs only bf16 TS N16)",
+    "status": "CONFIRMED",
+    "note": "Accurate. tf32 2-CTA sparse does exist in-sample at N64/N256 (laws_cg2b.json), and block-scaled sparse M128 2-CTA (mxf8, nvf4) traps in E0589. The budget OPEN entry repeats the unsupported start-up attribution and the wrong remedy."
+   }
+  ],
+  "method_flaws": [
+   "mk_verdicts.py hard-codes CONFIRMED for 4b-1, 4b-2, 4b-4, 4c-4 and 6-1 with no condition on the data, so those verdicts could not have failed. My independent re-decode of raw/A_0.json and raw/B_0.json agrees with them, but the script is not a check. Its 4b-5 detail '419 in A + 6 in B' is also a miscount: the gated non-control 2-CTA cells are 410 + 5.",
+   "The GPU-cost post-mortem misattributes batch B's 176 s to Modal start-up. worker_s counts only the 5 items that returned; the 20 trapped items have no timings; and the poll log shows on_modal, then 'starting' mid-batch. The proposed remedy (sequential or merged submits) would not have engaged the spent > budget check, because A alone left 55 s. The real cause was isolating 20 cells whose trap outcome was already predicted by the recorded rule, at about 8 GPU-s per trap, inside a 90-s package.",
+   "Low discriminating power in 4b: of 122 SS M128 cells only 14 (N112/128 x 7 new kinds) separate the refit from the refuted old law, and of 122 M256 cells only 14 (N80/96). The 24 b_ss_new cells at N144..240 lie in the N/4 and N/2 regime that every candidate predicts. '122/122' overstates the strength of the test.",
+   "Fills are uniform, so the gate checks MMA count and D footprint but cannot detect operand or row mapping errors. It also cannot tell sparse from dense execution by value, because sparse D = dense D. Sparse-ness rests on rate differences and the M128 half-lane footprint. At 2-CTA SS M256 N16 the sparse and dense rates are equal (39), so that cell alone does not show that sparse executed.",
+   "The slow-pair comparator (1-CTA TS N16 at 9 cy) is bound differently from the 2-CTA stream (13 cy), so 'not slow in 1-CTA' does not establish '2-CTA-only'. slow2_a and slow2_b share one launch and one cluster placement, so they are not independent replicates.",
+   "The 4a positive controls in batch B cover only the h_ss/h_ts 2-CTA and the mma_h_ts/mma_i_ss 1-CTA forms. Contrasts for the other forms come from batch A on another board, or from E0589; o4_ts ran at no legal N in this package. This is mitigated because the trapping rows differ from legal rows only in the idesc N field (verified by regenerating them).",
+   "1-CTA sparse i8: 3 cells, and no non-i8 sparse N%16==8 (N>=40) control, so i8-specificity is untested. The '44 cy' bonus was not pre-registered and equals linear interpolation between the in-sample N16 and N32 values. The 1-CTA gate checks only columns 0 and N-1.",
+   "Trapped items record neither the gpu uuid nor the cubin sha in raw/B_0.json, so for those 20 items the board and the binary are known only from the submit plan."
+  ],
+  "corrected_md": "## p04_cg2: results (B200; dir `x_p04_cg2/`), reviewed\n\nAll CORE 4 and CORE 6 items ran in two batches; no KernelScope build was needed.\n- Batch A: 24 packed items, 419 cells.\n- Batch B: 25 items, 29 cells. 23 items are isolated risky cells; the other 2 are the packed slow-pair items (slow2 and slow1, 3 cells each).\n\nKernels: tc5x_cg2b_1 (patch 1), tc5x_cg2b_4 (patch 1) and tc5_mma_all (patch 3). Their SHAs are in `cub/shas.json` and match the `cubin_sha256` of every item that ran. One cubin was binary-edited: `cub/tc5x_cg2b_1_skip1.cubin`, made by `skip_edit.py`. It differs from tc5x_cg2b_1 in a single byte, the predicate-negate bit of SASS row 1159 (`skip_edit_report.json`).\n\nPredictions went into `prereg.json` at 23:28:09Z, while both batches were in flight and before any result existed on the client. `predictions.json` holds the CPU-validated W, nmma, gate counts and lane-0 col-0 value for every cell.\n\n**GPU budget overrun: `kbrun.gpu_spent()` = 210.9 s against a 90 s budget** (`gpu_ledger.jsonl`).\n- Batch A cost 34.8 s (`raw/A_0.json`).\n- Batch B cost 176.1 s (`raw/B_0.json`): on_modal from 1.8 s to 177.9 s.\n- B's `worker_s` of 5.6 s sums only the 5 items that returned. The 20 trapped items report no timings.\n- The poll log (`run_B.err`) reads on_modal at 31 s, 'starting' at 63, 94 and 126 s, then on_modal at 160 s. The machine was up early and restarted mid-batch.\n- The likeliest reading is worker restarts after the 20 traps, at about 8 GPU-s each: (176 \u2212 5.6 \u2212 ~6 s fixed) / 20 \u2248 8.2 s. A ~160 s machine start-up is not supported by any raw field.\n- Both batches were submitted at ledger 0, and the check in use then (`spent > budget`, kbrun.py.bak_ledger2) runs only before a submit.\n- Submitting sequentially or as one batch would not have prevented the overrun: after A the ledger read 34.8 s, which is below 90 s.\n- What would have prevented it:\n  - the pre-submit cost estimate that kbrun now has (about 213 s for B, so B is refused);\n  - or not isolating 20 cells whose trap outcome the recorded rule already predicted.\n- No further GPU work was done.\n\n### CORE 4a: legality at N%16==8 (`res_B.json`, `raw/B_0.json`)\n- **2-CTA, N72..248, N%16==8: all 16 isolated cells trap `CUDA_ERROR_ILLEGAL_INSTRUCTION (715)`. CONFIRMED for these 16 cells** (tag `a_leg`).\n  - Design: each of bf16, e4m3, s8, u8, tf32, nvf4, mxf8 and mxf4 appears twice; each (SS|TS, M128|M256) appears 4 times; all 12 N values appear.\n  - Each trapping row differs from the legal row at N+8 only in the idesc N field.\n  - 368 of the 384 cells are not individually evaluated.\n- In-batch positive controls: the 5 items of batch B that ran (c_sp16 \u00d72, slow2, slow1, a_leg_sp1 N24).\n  - They cover only the 2-CTA h_ss/h_ts forms and the 1-CTA mma_h_ts/mma_i_ss forms.\n  - The legal-N contrast for the other forms comes from batch A (another board) and from E0589.\n  - o4_ts ran at no legal N in this package.\n- **2-CTA sparse s8 at N%16==8 traps 715: 2/2 CONFIRMED** (M128 N72, M256 N248). 2-CTA sparse s8 at N%16==0 runs (batch A).\n- **1-CTA sparse s8: CONFIRMED on 3 cells.**\n  - M128 N24 runs (44.0 cy, bad 0; this gate checks only columns 0 and N\u22121).\n  - M128 N72 and M64 N40 trap 715.\n  - This matches the dense kind::i8 rule. No non-i8 sparse cell at N%16==8 with N \u2265 40 was run, so whether the trap is specific to i8 is untested.\n- s8 M128 N24 sparse = 44.0 equals max(F_M, M/4+N/2) = 44. This was not pre-registered, and linear interpolation of the in-sample N16 (40) and N32 (48) values also gives 44, so the cell does not discriminate. It does show that the sparse bit takes effect (the dense law gives 39).\n\n### CORE 4b: a priori tests on never-run cells (`res_A.json`; re-derived from `raw/A_0.json`)\n- **SS M128 refit max(N/4, 16+N/8+[N\u226496]): 122/122 CONFIRMED** (tol 0.01).\n  - Covers e4m3/s8/mxf8/mxf4 at N144..240 (`b_ss_new`) and f16/tf32/e5m2/e2m3/e3m2/e2m1/u8 at 14 values of N each (`b_ss_kind`).\n  - Only 14 of the 122 cells separate the refit from the old law: N112/N128 for the 7 new kinds.\n- **SS M256 measured table: 122/122 CONFIRMED.**\n  - The 7 new kinds reproduce the non-integer 45.337 (N80) and 49.3315 (N96); for example u8 N80 has rungs [1594, 3046, 5946, 11750].\n  - Only 14 cells (N80/N96 \u00d7 7 kinds) separate the table from the old law. Because the table is a lookup, this tests kind independence.\n- **Old laws REFUTED again:** max(17+N/8, N/4) and max(39, 35+N/8, N/2) each score 108/122. The 28 misses are exactly M128 N112/N128 and M256 N80/N96 for the 7 new kinds.\n- **TS laws: 36/36 at M128 and 36/36 at M256, CONFIRMED** (e4m3/s8/mxf8/mxf4 at N48/80/112/144..240).\n- **Gate:** all 415 non-control 2-CTA cells that ran (410 in A, 5 in B) pass the both-rank 128\u00d7256 gate.\n  - nmma is exact and v00 = nmma\u00b7expect on all clusters.\n  - Fills are uniform, so the gate checks MMA count and footprint, not operand mapping.\n\n### CORE 4c: 2-CTA sparse rates (`res_A.json` `c_sp`, `res_B.json` `c_sp16`)\n- **2-CTA sparse bf16 SS at N16 is legal: CONFIRMED.** M128 runs at 23 cy and M256 at 39 cy, gate 0.\n  - With uniform fills, sparse and dense D are equal.\n  - At M256 N16 the sparse rate also equals the dense rate (39), so that cell alone does not show that sparse executed.\n- **Every pre-registered candidate is REFUTED:**\n\n  | candidate | hits |\n  |---|---|\n  | TS N/2 (N \u2265 32) | 16/18 (misses: N32 = 18 vs 16, both M) |\n  | SS M128 max(39, N/2) | 15/28 |\n  | SS M128 max(39, 31+N/8, N/2) | 15/28 |\n  | SS M256 max(51\\|52, N/2) | 10/46 |\n  | SS M256 max(51\\|52, 43+N/8, N/2) | 10/46 |\n\n- **Measured cy per 2-CTA instruction.** Values marked * are E0589 cells.\n\n  | form | 16 | 32 | 48 | 64* | 80 | 96 | 112 | 128 | 160 | 192 | 224 | 256* |\n  |---|---|---|---|---|---|---|---|---|---|---|---|---|\n  | SS M128 | 23 | 28 | 34 | 39 | 44 | 50 | 56 | 64 | 80 | 96 | 112 | 128 |\n  | SS M256 (bf16/e4m3/s8) | 39 | 43 | 47 | 51 | 55 | 60 | 66 | 71 | 82 | 96 | 112 | 128 |\n  | SS M256 (mxf8/nvf4) | | 44 | 48 | 52 | 56 | 60 | 66 | 71 | 82 | 96 | 112 | 128 |\n  | TS M128 = TS M256 | | 18 | 24 | 32 | 40 | 48 | 56 | 64 | 80 | 96 | 112 | 128 |\n\n  Every value is an integer slope; for example SS M256 N96 bf16 has rungs [2054, 3974, 7814, 15494].\n- **Kind independence (observed):** bf16 = e4m3 = s8 at all 9 N, at M128 and M256. Block-scaled M256 is the dense rate +1 at N32..80 and equal to it from N96 up.\n- **In-sample descriptions only (NOT-EVALUATED):**\n  - SS M256 = 35+N/4 at N16..80 (5/5), and 36+N/4 for block-scaled (4/4).\n  - N/2 for N \u2265 112 (M128) and N \u2265 192 (M256).\n  - TS = N/2 from N48, with 18 at N32.\n  - M256 N96..160 (60, 66, 71, 82) and M128 N16..96 fit no law tested.\n\n### CORE 6.1: same-board slow pairs (tags slow2_* on `cg2b_h_ts`, slow1_* on `mma_h_ts`)\nOn each board, the slow 2-CTA pairs run 1-CTA TS N16 at the board median. **CONFIRMED on 2 boards** (one uuid for the slow items of each batch).\n\n| board | 2-CTA TS N16 slow pairs | 2-CTA rate (slow vs normal) | 1-CTA TS N16 (M128, M64) |\n|---|---|---|---|\n| 778d5fdd (A) | (16,17), (20,21), (22,23), (24,25), (26,27), (28,29), (30,31) | 14 vs 13 (M128), 13 vs 12 (M256) | 9.0 on all 148 CTAs |\n| 63703f8e (B) | (20,21), (26,27), (28,29), (30,31) | same | 9.0 on all 148 CTAs |\n\n- The 1-CTA comparator runs at 9 cy/MMA, a different binding limit from the 13-cy 2-CTA stream. So the supported statement is: **the slowdown is not visible in 1-CTA bf16 TS N16 on the same SMs.** That the slowdown is 2-CTA-only is UNSUPPORTED.\n- slow2_a and slow2_b share one launch and one cluster placement, so they are not independent replicates.\n- Scope: bf16 TS N16 only.\n\n### CORE 6.2: device-side gate controls (`res_A.json`)\nEvery control hit its predicted count exactly, on both ranks and in all 74 clusters.\n\n| control | how | result | verdict |\n|---|---|---|---|\n| One MMA skipped (`skip1_M256`, `skip1_M128`) | first stamped `UTCHMMA.2CTA` \u2192 `@!UPT` (1 byte) | bad_val 606,208 and 303,104 per rank; bad_sent 0; D = 24128 = 1508\u00d716 on every cluster | CONFIRMED |\n| Same binary, stamps off (`skip1_pos_nostamps`) | skipped MMA never reached | 0/0; nmma 1445, D = 23120 | positive control passes |\n| Footprint (`ctl_dev_footprint_*`) | idesc N80 vs W64 (M256); N96 vs W32 (M128) | bad_sent 151,552 per rank, bad_val 0 | CONFIRMED; M128 2-CTA writes 128 lanes \u00d7 N/2 columns per CTA |\n| Wrong expect (`ctl_expect`) | host-set expect 16.5 instead of 16 (tests the comparator) | 606,208 per rank | CONFIRMED |\n| Positive (`ctl_pos`) | unchanged cell | 0 | CONFIRMED |\n\n### Remaining (not done; budget spent)\n- 2-CTA N%16==8: 368 of 384 dense cells were not run individually. 2-CTA sparse N%16==8 was run only for s8 at 2 cells.\n- 1-CTA sparse at N%16==8: whether the trap is specific to i8 is untested; it needs a non-i8 sparse cell at N \u2265 40.\n- 2-CTA sparse:\n  - TS at N16 was not run.\n  - tf32 (in-sample only at N64/256) and mxf4 rates were not run, and mxf4 2-CTA sparse legality is unknown.\n  - No out-of-sample test has been run for any 2-CTA sparse description.\n- Slow pairs: covered for bf16 TS N16 only. A 1-CTA comparator at a rate of 13 cy or more is needed before calling the slowdown 2-CTA-only.\n- Cost rule for next time: do not isolate cells whose trap outcome is already predicted (about 8 GPU-s per trap); probe only cells whose outcome is open, and pass the batch through the pre-submit estimate."
+ }
+}

@@ -1,0 +1,258 @@
+/* THE SWEEP TAB (sweeppane.js, sweepgrid.js): the form (the artifact's kernels, the plans' points as chips, the
+   Reference and Compare with choices, Run sweep and Cancel) in the shared section bar of execpane.css, then the
+   aggregate line, the reference, and one row per point as a table or a grid. Colours are theme tokens only
+   (theme.css), so light and dark both hold. */
+#outputPane .op-tab[data-tab="sweep"] { padding: 0; }
+
+.sw-body { font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+#outputPane .sw-points { gap: 4px 6px; }
+#outputPane .sw-points label.sw-pt { font-family: var(--mono); }
+#outputPane .sw-top label { white-space: nowrap; }
+#outputPane .sw-kernels label.sw-kn { font-family: var(--mono); }
+.sw-lead { color: var(--muted); font-weight: 600; }
+/* the kernels a point runs on, beside its name on the chip */
+.sw-pt .sw-on { color: var(--muted); font-size: .92em; }
+.sw-count { color: var(--muted); margin-left: 6px; }
+.sw-why-not { color: var(--muted); }
+
+/* Cancel, All, None and Show more: small buttons that hug their words */
+#outputPane button.sw-cancel {
+  flex: none; height: 24px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border);
+  background: transparent; color: var(--fg); font: inherit; cursor: pointer;
+}
+#outputPane button.sw-cancel:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+#outputPane button.sw-cancel:disabled { color: var(--muted); opacity: .55; cursor: not-allowed; }
+/* a failed cancel gives the link back as "cancel" (LaunchPanel.cancelChain): the button keeps its capital */
+#outputPane button#swCancel { text-transform: capitalize; }
+#outputPane button.sw-cancel:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.sw-note, .sw-result { padding: 7px 12px; }
+.sw-note { color: var(--muted); }
+/* a snippet is one box, so the Plan link after it never shares a line with half of it, and a snippet wider
+   than the line wraps inside that box rather than running past the pane (200 % UI scale on a phone) */
+.sw-note code { color: var(--fg); display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.sw-result > .sw-note { padding: 0; }
+.sw-refused { color: var(--bad); }
+.sw-refused.sw-stopped { color: var(--muted); }
+/* the Plan link is one box too: it moves to the next line whole, and wraps inside itself only when wider than the
+   line, its margin included */
+.sw-plan-link { margin-left: 4px; display: inline-block; max-width: calc(100% - 4px); overflow-wrap: anywhere; }
+
+.sw-agg { display: block; line-height: 1.6; }
+.sw-other-build { color: var(--warn); margin-bottom: 2px; }
+.sw-agg-why, .sw-agg-note { color: var(--muted); margin-top: 2px; }
+.sw-agg-why { color: var(--warn); }
+
+.sw-state { font-weight: 600; }
+.sw-pass, .sw-state.sw-pass { color: var(--ok); }
+.sw-bad, .sw-state.sw-bad { color: var(--bad); }
+.sw-calm, .sw-state.sw-calm { color: var(--muted); }
+
+/* the table scrolls sideways inside the tab on a narrow pane, never the page */
+.sw-tablewrap { max-width: 100%; overflow-x: auto; margin-top: 8px; container-type: inline-size; }
+/* at least a line's reading width, so a row's reason under a narrow table does not wrap every few words */
+table.sw-table { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: min(100%, 72ch); }
+table.sw-table th, table.sw-table td { text-align: left; padding: 2px 14px 2px 0; vertical-align: baseline;
+  white-space: nowrap; }
+table.sw-table .sw-num { text-align: right; }
+table.sw-table td.sw-c-point, table.sw-table td.sw-c-dims, table.sw-table td.sw-c-axis,
+table.sw-table td.sw-c-gpu { font-family: var(--mono); }
+table.sw-table td.sw-c-dims { color: var(--muted); }
+table.sw-table tbody.sw-row { border-top: 1px solid var(--border); }
+/* a row's reason, on its own line under it, always shown and wrapped: within the visible width of the tab, and held at
+   its left edge while a table wider than the tab scrolls sideways (a phone), so no reason runs out of sight */
+table.sw-table tr.sw-why td { white-space: normal; color: var(--muted); padding: 0 0 4px 12px;
+  max-width: 0; overflow-wrap: anywhere; }
+table.sw-table tr.sw-why td > div { position: sticky; left: 12px; max-width: calc(100cqw - 12px); }
+table.sw-table tbody:is(.sw-row-fail, .sw-row-error, .sw-row-refused) tr.sw-why td { color: var(--bad); }
+/* the headings are buttons that sort by their column */
+button.sw-sort { font: inherit; font-weight: 600; color: var(--muted); background: none; border: 0; padding: 0;
+  cursor: pointer; white-space: nowrap; }
+button.sw-sort:hover { color: var(--accent); }
+th[aria-sort="ascending"] button.sw-sort, th[aria-sort="descending"] button.sw-sort { color: var(--fg); }
+.sw-more { margin-top: 8px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* the reference: its line under the aggregate, and its row on top of the table with an accent edge */
+.sw-agg-ref { margin-top: 2px; }
+table.sw-table tbody.sw-row-ref > tr:first-child > td:first-child { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+table.sw-table tbody.sw-row-ref { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.sw-tag { display: inline-block; padding: 0 6px; border-radius: 6px; font-size: .92em; font-weight: 600;
+  color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+table.sw-table tr.sw-why.sw-why-ref td,
+table.sw-table tbody:is(.sw-row-fail, .sw-row-error, .sw-row-refused) tr.sw-why.sw-why-ref td { color: var(--muted); }
+.sw-out-same { color: var(--ok); }
+.sw-out-differ { color: var(--warn); font-weight: 600; }
+.sw-out-not_compared { color: var(--muted); }
+/* a row picked in the table or the grid */
+table.sw-table tbody.sw-row { cursor: default; }
+table.sw-table tbody.sw-selected { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: -2px; }
+/* Use as reference: a quiet text button at the row's end, plain until the row is pointed at or picked */
+table.sw-table td.sw-c-act { padding-right: 0; text-align: right; }
+button.sw-use { font: inherit; font-size: .92em; color: var(--muted); background: none; border: 1px solid transparent;
+  border-radius: 6px; padding: 0 6px; cursor: pointer; white-space: nowrap; }
+table.sw-table tbody:is(:hover, .sw-selected) button.sw-use:not(:disabled) { color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+button.sw-use:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+button.sw-use:disabled { cursor: not-allowed; opacity: .6; }
+button.sw-use:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Table or Grid */
+.sw-views { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+#outputPane button.sw-cancel.sw-view-on { border-color: var(--accent); color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* the grid view: one block per kernel, side by side while they fit, each with one small grid per value of a third axis */
+.sw-grids { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 8px; align-items: flex-start; }
+.sw-gblock { min-width: 0; max-width: 100%; }
+.sw-gblock-title { font-family: var(--mono); font-weight: 600; margin-bottom: 4px; }
+.sw-gparts { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-start; }
+.sw-gpart { min-width: 0; max-width: 100%; overflow-x: auto; }
+.sw-gpart-title { color: var(--muted); font-family: var(--mono); margin-bottom: 2px; }
+table.sw-grid { border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
+table.sw-grid th { font-family: var(--mono); font-weight: 600; color: var(--muted); padding: 0 6px; text-align: right;
+  white-space: nowrap; }
+table.sw-grid thead th { text-align: center; }
+table.sw-grid th.sw-gcorner { font-weight: 400; font-size: .92em; text-align: left; }
+table.sw-grid td.sw-gcell { padding: 0; vertical-align: top; min-width: 72px; }
+.sw-gnone { display: block; text-align: center; color: var(--muted); padding: 6px 0; }
+button.sw-cell { position: relative; display: flex; flex-direction: column; align-items: flex-end; width: 100%;
+  box-sizing: border-box; padding: 3px 18px 3px 8px; margin: 0 0 2px; border-radius: 6px; font: inherit;
+  border: 1px solid var(--border); background: var(--bg2); color: var(--fg); cursor: pointer; text-align: right; }
+button.sw-cell:last-child { margin-bottom: 0; }
+button.sw-cell.sw-pass { border-color: color-mix(in srgb, var(--ok) 55%, transparent);
+  background: color-mix(in srgb, var(--ok) 12%, var(--bg2)); }
+button.sw-cell.sw-bad { border-color: color-mix(in srgb, var(--bad) 60%, transparent);
+  background: color-mix(in srgb, var(--bad) 14%, var(--bg2)); }
+button.sw-cell.sw-calm { border-color: var(--border); background: var(--bg2); }
+button.sw-cell.sw-cell-ref { box-shadow: inset 0 0 0 1px var(--accent); border-color: var(--accent); }
+button.sw-cell.sw-selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.sw-cell:hover { border-color: var(--accent); }
+button.sw-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sw-cell-t { font-weight: 600; white-space: nowrap; }
+.sw-cell-s { color: var(--muted); font-size: .92em; white-space: nowrap; }
+button.sw-cell-ref .sw-cell-s { color: var(--accent); }
+.sw-mark { position: absolute; top: 2px; right: 5px; font-weight: 700; color: var(--warn); }
+button.sw-cell.sw-bad .sw-mark { color: var(--bad); }
+.sw-picked { margin-top: 6px; }
+.sw-picked .sw-tablewrap { margin-top: 0; }
+/* the rows the grid has no cell for, under the grids */
+.sw-gunplaced { margin-top: 10px; }
+.sw-gunplaced-cells { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.sw-gunplaced-cells button.sw-cell { width: auto; min-width: 72px; margin: 0; }
+/* a row's point, in a cell that holds more than one row or in the list of rows not on the grid */
+.sw-cell-p { font-family: var(--mono); color: var(--muted); font-size: .92em; white-space: nowrap; }
+
+/* the earlier sweeps (sweeplist.js): their picker under the form, a line beside Run sweep about the cap, and an
+   opened sweep's own line above its result. The picker shrinks to the tab's width and cuts its face, never the page */
+#outputPane .sw-history label.sw-lead { white-space: nowrap; }
+#outputPane .sw-history select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.sw-list-why, .sw-cap-note { color: var(--muted); }
+.sw-opened { color: var(--muted); margin-bottom: 4px; overflow-wrap: anywhere; }
+.sw-opened .sw-lead { margin-right: 4px; }
+.sw-opening { color: var(--muted); }
+
+/* a reference from an earlier sweep: its pick under the aggregate, the line that says where else sweeps may be, and
+   the reference line's note that the reference row ran in another dispatch */
+#outputPane .sw-foreign { margin-top: 6px; }
+#outputPane .sw-foreign label { white-space: nowrap; min-width: 0; max-width: 100%; }
+#outputPane .sw-foreign select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.sw-foreign-help { color: var(--muted); margin-top: 2px; }
+.sw-foreign-why { overflow-wrap: anywhere; }
+
+/* the chart (sweepchart.js), drawn as launchtimes.js draws the Launch times card (timingpane.css .lt-*): each loaded
+   row's time against one axis, one colour per kernel, the reference ringed or (from another sweep) a dashed line; the
+   time labels left of the plot, the axis's values under it. The plot stretches to the tab's width, its dots and lines
+   keep their size in pixels (vector-effect), so it reads at a phone's width too */
+.sw-chart { margin-top: 8px; max-width: 100%; }
+.sw-ch-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 4px; }
+.sw-ch-pick { white-space: nowrap; color: var(--muted); }
+.sw-ch-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 6px; }
+.sw-ch-y { display: flex; flex-direction: column; justify-content: space-between; height: 160px; color: var(--muted);
+  font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.sw-ch-area { position: relative; min-width: 0; }
+.sw-ch-svg { display: block; width: 100%; overflow: visible;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.sw-ch-svg .sw-ch-line { fill: none; stroke-width: 1.5; stroke-linejoin: round; opacity: .7; }
+/* a point: a dot centred on its place, its kernel's colour; the reference of this sweep a ring under it */
+.sw-ch-pt, .sw-ch-refpt { position: absolute; box-sizing: border-box; border-radius: 50%;
+  transform: translate(-50%, -50%); }
+.sw-ch-pt { width: 8px; height: 8px; background: var(--accent); cursor: default; z-index: 1; }
+.sw-ch-pt.sw-ch-calm { opacity: .8; }
+.sw-ch-pt:hover { width: 11px; height: 11px; }
+.sw-ch-refpt { width: 18px; height: 18px; border: 2px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 25%, transparent); }
+.sw-ch-pt.sw-ch-s0 { background: var(--accent); }
+.sw-ch-pt.sw-ch-s1 { background: var(--purple); }
+.sw-ch-pt.sw-ch-s2 { background: var(--cyan); }
+.sw-ch-pt.sw-ch-s3 { background: var(--pink); }
+.sw-ch-svg .sw-ch-refline { fill: none; stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.sw-ch-svg .sw-ch-s0 { stroke: var(--accent); }
+.sw-ch-svg .sw-ch-s1 { stroke: var(--purple); }
+.sw-ch-svg .sw-ch-s2 { stroke: var(--cyan); }
+.sw-ch-svg .sw-ch-s3 { stroke: var(--pink); }
+.sw-ch-reflbl { position: absolute; right: 4px; transform: translateY(-100%); color: var(--warn); pointer-events: none;
+  font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--bg) 75%, transparent); padding: 0 3px;
+  max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-ch-xaxis { position: relative; height: 1.5em; color: var(--muted); font-family: var(--mono); }
+.sw-ch-x { position: absolute; top: 2px; transform: translateX(-50%); white-space: nowrap; }
+/* a value label that would overlap the one before it (sweepchart.js wire) */
+.sw-ch-x.sw-ch-x-off { visibility: hidden; }
+.sw-ch-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; color: var(--muted); }
+.sw-ch-key { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); }
+.sw-ch-sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.sw-ch-sw.sw-ch-s0 { background: var(--accent); }
+.sw-ch-sw.sw-ch-s1 { background: var(--purple); }
+.sw-ch-sw.sw-ch-s2 { background: var(--cyan); }
+.sw-ch-sw.sw-ch-s3 { background: var(--pink); }
+.sw-ch-sw.sw-ch-ring { box-sizing: border-box; border: 2px solid var(--warn); width: 13px; height: 13px;
+  background: color-mix(in srgb, var(--warn) 25%, transparent); }
+.sw-ch-sw.sw-ch-dash { width: 16px; height: 0; border-radius: 0; border-top: 2px dashed var(--warn); }
+.sw-ch-note, .sw-ch-none { color: var(--muted); margin-top: 4px; }
+.sw-ch-left { margin-top: 4px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* the sweep editor (sweepedit.js): under the form, the named points as checkboxes, one row per generated axis with its
+   values, the most points, then Show change and Save, and the text diff a preview carries. Its buttons hug their words
+   (button.sw-cancel), and the diff scrolls sideways inside the tab, never the page */
+.sw-edit { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; min-width: 0;
+  max-width: 100%; box-sizing: border-box; }
+.sw-edit-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.sw-edit-where { color: var(--muted); overflow-wrap: anywhere; }
+.sw-edit-head button.sw-cancel { margin-left: auto; }
+fieldset.sw-edit-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sw-edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; }
+#outputPane .sw-edit label.sw-edit-pt { font-family: var(--mono); }
+.sw-edit-axlist { display: flex; flex-direction: column; gap: 4px; flex-basis: 100%; }
+.sw-edit-axis { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.sw-edit-axis .sw-edit-name { font-family: var(--mono); min-width: 6ch; }
+/* a control's text is --control-font-size (style.css "CONTROLS NEVER SHRINK"); the font: shorthand would reset it
+   to the pane's smaller size */
+.sw-edit input[type="text"] { font-family: var(--mono); font-size: var(--control-font-size); color: var(--fg);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; min-width: 0;
+  box-sizing: border-box; }
+.sw-edit input.sw-edit-vals { flex: 1 1 16ch; max-width: 48ch; }
+.sw-edit input.sw-edit-name { width: 12ch; }
+.sw-edit input[type="text"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.sw-edit fieldset:disabled input { color: var(--muted); }
+.sw-edit input.sw-edit-max { width: 10ch; }
+.sw-edit-draw { font-family: var(--mono); overflow-wrap: anywhere; }
+#outputPane .sw-edit-bar { margin-top: 8px; }
+#outputPane button.sw-cancel.sw-edit-save:not(:disabled) { border-color: var(--accent); color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sw-edit-line { margin-top: 6px; }
+.sw-edit-reach { color: var(--warn); }
+.sw-edit-note { color: var(--ok); }
+.sw-edit-warn { color: var(--warn); }
+.sw-edit-same { color: var(--muted); }
+.sw-edit .sw-refused { margin-top: 6px; overflow-wrap: anywhere; }
+.sw-diff { margin-top: 6px; max-width: 100%; overflow-x: auto; font-family: var(--mono); line-height: 1.45;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); border-radius: 6px; padding: 4px 0; }
+.sw-dl { display: grid; grid-template-columns: 4ch 4ch 2ch auto; white-space: pre; width: max-content;
+  min-width: 100%; }
+.sw-dl-n { color: var(--muted); text-align: right; padding-right: 6px; user-select: none; }
+.sw-dl-m { text-align: center; user-select: none; }
+.sw-dl-del { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.sw-dl-del .sw-dl-m { color: var(--bad); }
+.sw-dl-add { background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.sw-dl-add .sw-dl-m { color: var(--ok); }
+.sw-dl-gap { display: block; color: var(--muted); padding-left: 10ch; }

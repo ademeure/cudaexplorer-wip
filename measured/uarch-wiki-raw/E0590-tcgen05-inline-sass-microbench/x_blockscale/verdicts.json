@@ -1,0 +1,205 @@
+[
+ {
+  "question": "Q1 a_sf_id/b_sf_id 1X (UTCQMMA+SF mxf8f6f4)",
+  "verdict": "CONFIRMED",
+  "detail": "sf_id 0..3 legal; selects byte sf_id of the SF word; column/lane law unchanged; SS and TS",
+  "evidence": [
+   "an1_exp1.log",
+   "exp1_sfid_mxf8_mxf4_nvf4_mx4x8_an.json",
+   "exp7.log (TS qs_ts)",
+   "exp5.log (fp6/fp4 sf_id 1..3)"
+  ]
+ },
+ {
+  "question": "Q1 sf_id 2X (UTCOMMA mxf4)",
+  "verdict": "CONFIRMED",
+  "detail": "sf_id 0 -> bytes 0,1; sf_id 2 -> bytes 2,3; sf_id 1,3 trap 715",
+  "evidence": [
+   "an1_exp1.log"
+  ]
+ },
+ {
+  "question": "Q1 sf_id 4X (UTCOMMA.4X ue4m3 and ue8m0)",
+  "verdict": "CONFIRMED",
+  "detail": "sf_id 0 only (bytes 0..3); 1,2,3 trap 715; SS and TS",
+  "evidence": [
+   "an1_exp1.log",
+   "exp7.log"
+  ]
+ },
+ {
+  "question": "Q2 SF address column alignment",
+  "verdict": "CONFIRMED",
+  "detail": "even column required; odd -> CUDA_ERROR_MISALIGNED_ADDRESS 716; even offsets used as given (no rounding)",
+  "evidence": [
+   "an2_addr.json"
+  ]
+ },
+ {
+  "question": "Q2 SF address lane field",
+  "verdict": "CONFIRMED",
+  "detail": "lane 1/16/31 -> 716; lane 32/64/96 ignored (same result as lane 0)",
+  "evidence": [
+   "an2_addr.json"
+  ]
+ },
+ {
+  "question": "Q2 SF footprint past column 511",
+  "verdict": "CONFIRMED",
+  "detail": "SFA(M=128, 4 cols) at 510, 512, 600 and SFB(N=256, 8 cols) at 508, 512 -> CUDA_ERROR_ILLEGAL_ADDRESS 700; 508 / 504 legal",
+  "evidence": [
+   "an2_addr.json"
+  ]
+ },
+ {
+  "question": "Q3 bit23 legality",
+  "verdict": "CONFIRMED",
+  "detail": "ue4m3 (bit23=0) traps 715 on UTCQMMA+SF (e4m3, e2m3, e3m2, e2m1 data) and UTCOMMA 2X; UTCOMMA.4X accepts both",
+  "evidence": [
+   "exp3.log",
+   "exp8.log",
+   "an1_exp1.log"
+  ]
+ },
+ {
+  "question": "Q3 ue8m0 arithmetic",
+  "verdict": "CONFIRMED",
+  "detail": "D = K*2^(a-127)*2^(b-127) for all 65536 code pairs (x3 kinds); 0x00 = 2^-127; 0xff = NaN (0x7fffffff) even x zero data; overflow -> +inf; denormals kept, zero below 2^-149",
+  "evidence": [
+   "exp3.log",
+   "an3_special.json",
+   "exp15.log"
+  ]
+ },
+ {
+  "question": "Q3 ue4m3 arithmetic",
+  "verdict": "CONFIRMED",
+  "detail": "sign bit ignored (0x80=0, 0xb8=1.0); 0x7f/0xff NaN even with zero partner scale or zero data; subnormal codes exact",
+  "evidence": [
+   "exp3.log",
+   "an3_special.json",
+   "exp15.log"
+  ]
+ },
+ {
+  "question": "Q4 idesc bit 31 on B200",
+  "verdict": "CONFIRMED (ignored)",
+  "detail": "bit-identical D for all 4 kinds, K unchanged, no trap; cy/MMA and single-MMA completion unchanged",
+  "evidence": [
+   "an4_ksize.json",
+   "tm1.log"
+  ]
+ },
+ {
+  "question": "Q5 mxf8f6f4 with fp6/fp4",
+  "verdict": "CONFIRMED",
+  "detail": "all 25 A/B format pairs exact under chunk16 packing and the ue8m0 per-row/col scale model",
+  "evidence": [
+   "exp5.log",
+   "exp5_f6f4_result.json"
+  ]
+ },
+ {
+  "question": "Q5 format code 2 under (block-scaled and dense) f8f6f4",
+  "verdict": "CONFIRMED",
+  "detail": "E3M4 (bias 3, subnormals, 0x7f/0xff NaN); codes 6/7 trap 715",
+  "evidence": [
+   "an5c_e3m4.json",
+   "exp7.log"
+  ]
+ },
+ {
+  "question": "Q6 M=64 block-scaled",
+  "verdict": "CONFIRMED trap 715",
+  "detail": "also M=32, M=256 (1-CTA), N=0 trap",
+  "evidence": [
+   "exp4.log"
+  ]
+ },
+ {
+  "question": "Q6 M=128 N=8..256",
+  "verdict": "CONFIRMED legal",
+  "detail": "N in {8,16,24,32,40,48,56,72,104,120,136,200,248,256} correct, cols >= N untouched, all 4 kinds",
+  "evidence": [
+   "exp4.log",
+   "tm1.log"
+  ]
+ },
+ {
+  "question": "ARITH LAW-O (UTCOMMA 2X/4X)",
+  "verdict": "CONFIRMED",
+  "detail": "16-element chunks, grid 2^(max es over chunks with a nonzero product - 35), toward zero, exact sum, RZ32",
+  "evidence": [
+   "an9_final.json",
+   "exp13.log",
+   "exp14.log",
+   "retro_law.json"
+  ]
+ },
+ {
+  "question": "ARITH LAW-Q (UTCQMMA+SF)",
+  "verdict": "CONFIRMED",
+  "detail": "products on grid 2^(max(ea+eb)+es-25) toward zero, RZ32; accumulator C joins the reference (k=0) (EXP16: 4096/4096 x2 with C reference k=0; C-exact 4005/4019)",
+  "evidence": [
+   "an9_final.json",
+   "exp16.log",
+   "retro_law.json"
+  ]
+ },
+ {
+  "question": "data-independent grid reference",
+  "verdict": "REFUTED",
+  "detail": "zero-data chunks with huge scale do not coarsen the grid",
+  "evidence": [
+   "exp11.log",
+   "exp13.log"
+  ]
+ },
+ {
+  "question": "ARITH fp4 accumulator C alignment",
+  "verdict": "CONFIRMED",
+  "detail": "accumulating UTCOMMA (first MMA binary-edited to UPT, D_old = sentinel C): grid = 2^(max(E_chunks, floor(log2|C|)) - 35); F=35 unique (128/128 x4 cfgs; C-exact 118-119/128); EXP16 (D2 = D1 + MMA) consistent (Cgrid k=0)",
+  "evidence": [
+   "exp17.log",
+   "an17.json",
+   "exp17_cubin_edits.json",
+   "exp16.log",
+   "an16_Cref.json"
+  ]
+ },
+ {
+  "question": "Q1 sf_id 2X TS (UTCOMMA A from TMEM, artifact tc5x_blockscale_1)",
+  "verdict": "CONFIRMED",
+  "detail": "sf_id 0 -> bytes 0,1; 2 -> bytes 2,3; 1 and 3 trap 715 (A and B), same as SS",
+  "evidence": [
+   "exp18.log",
+   "exp18_result.json"
+  ]
+ },
+ {
+  "question": "Q2 SF footprint vs TMEM allocation size (alloc 256)",
+  "verdict": "CONFIRMED",
+  "detail": "no trap for SF columns >= the allocation end (254..257, 256.., 300.., 384..): bytes read as 0x00 in this run; footprint crossing column 512 still 700",
+  "evidence": [
+   "exp18.log",
+   "an18_unalloc.json"
+  ]
+ },
+ {
+  "question": "4X element-format field (UTCOMMA.4X)",
+  "verdict": "CONFIRMED",
+  "detail": "fmt 1..7 = E2M1; fmt 0 = sign-magnitude integer (0..7, -0..-7); UTCOMMA 2X: any fmt != 1 traps 715",
+  "evidence": [
+   "exp10.log",
+   "exp8.log"
+  ]
+ },
+ {
+  "question": "idesc negate bits 13/14 on block-scaled kinds",
+  "verdict": "CONFIRMED",
+  "detail": "honoured: D = -K for one, +K for both",
+  "evidence": [
+   "exp8.log"
+  ]
+ }
+]

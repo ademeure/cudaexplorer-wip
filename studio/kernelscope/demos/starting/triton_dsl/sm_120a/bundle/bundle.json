@@ -1,0 +1,156 @@
+{
+ "schema": "lineinfo-split/import-bundle@1",
+ "subject": "triton.vadd_kernel",
+ "producer": {
+  "dsl": "triton",
+  "version": "3.7.1",
+  "capture": "kscope_capture 0.2.0",
+  "host": "modal",
+  "captured_at": "2026-10-31T13:13:16Z",
+  "options": {
+   "num_warps": 4,
+   "num_ctas": 1,
+   "num_stages": 3,
+   "maxnreg": null,
+   "enable_fp_fusion": true,
+   "arch": "sm120",
+   "shared": 0,
+   "tmem_size": 0,
+   "launch_pdl": false,
+   "launch_cooperative_grid": false,
+   "hash": "188421ac85f200898da00b17f2050d956147a89f62e1245bcaa837699bb8fe59",
+   "cache_hit": false,
+   "specialization": {
+    "x_ptr": [
+     [
+      "tt.divisibility",
+      16
+     ]
+    ],
+    "y_ptr": [
+     [
+      "tt.divisibility",
+      16
+     ]
+    ],
+    "out_ptr": [
+     [
+      "tt.divisibility",
+      16
+     ]
+    ],
+    "n_elements": [],
+    "BLOCK": []
+   },
+   "constexprs": {
+    "BLOCK": 1024
+   }
+  },
+  "env": {}
+ },
+ "arch": "sm_120a",
+ "cubin": {
+  "path": "kernel.cubin",
+  "sha256": "d3e2d8214692255b265916de50de2ae18289a4d8f3f25c05f96bb1c4b05beb4a"
+ },
+ "ptx": {
+  "path": "kernel.ptx",
+  "sha256": "9ef20deb58d26f125e19ebf7ff498a0b6f78924757da22fe5e8d5974f3b28f58"
+ },
+ "kernels": [
+  {
+   "symbol": "vadd_kernel",
+   "name": "vadd_kernel",
+   "block": [
+    128,
+    1,
+    1
+   ],
+   "smem_static": 0,
+   "smem_dynamic": 0,
+   "params": [
+    {
+     "name": "x_ptr",
+     "kind": "ptr",
+     "elem": "fp32",
+     "offset": 0,
+     "bytes": 8
+    },
+    {
+     "name": "y_ptr",
+     "kind": "ptr",
+     "elem": "fp32",
+     "offset": 8,
+     "bytes": 8
+    },
+    {
+     "name": "out_ptr",
+     "kind": "ptr",
+     "elem": "fp32",
+     "offset": 16,
+     "bytes": 8
+    },
+    {
+     "name": "n_elements",
+     "kind": "scalar",
+     "elem": "i32",
+     "offset": 24,
+     "bytes": 4
+    },
+    {
+     "name": "global_scratch",
+     "kind": "ptr",
+     "hidden": true,
+     "buffer_bytes": 0,
+     "offset": 32,
+     "bytes": 8
+    },
+    {
+     "name": "profile_scratch",
+     "kind": "ptr",
+     "hidden": true,
+     "buffer_bytes": 0,
+     "offset": 40,
+     "bytes": 8
+    }
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "path": "sources/0.py",
+   "origin": "/kscope/src/triton_vadd.py",
+   "sha256": "b80cf1a087da8f925692f30f0768da59ec79c3342fefd22ebaefc0795777a21e"
+  }
+ ],
+ "ir": [
+  {
+   "stage": "source",
+   "dialect": "mlir",
+   "path": "ir/0.source.mlir",
+   "sha256": "7de10d7ce65236292eed2ac990ef4470103e2fbd255323b955dd7327645fd739"
+  },
+  {
+   "stage": "ttir",
+   "dialect": "mlir",
+   "path": "ir/1.ttir.mlir",
+   "sha256": "ee8801b28dd385bc7fec050a55d11d4c28017fa96112307bacd780b70a06574e"
+  },
+  {
+   "stage": "ttgir",
+   "dialect": "mlir",
+   "path": "ir/2.ttgir.mlir",
+   "sha256": "a231cc0286d0a39d27a7fd4f688880530ebd95ea6b9fdf5537689217e15f6e43"
+  },
+  {
+   "stage": "llir",
+   "dialect": "llvm",
+   "path": "ir/3.llir.ll",
+   "sha256": "48b5d39b7414b0974fc2292962118aa629b4567162b5c0df2c123c73db194d45"
+  }
+ ],
+ "launch": {
+  "path": "launch.json",
+  "sha256": "7396429a9f3e859928169342ab869beae3a25982309af181907dc7b5b6ce35ab"
+ }
+}

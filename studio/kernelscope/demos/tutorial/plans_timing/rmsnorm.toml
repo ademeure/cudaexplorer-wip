@@ -1,0 +1,28 @@
+# Launch plan for rmsnorm; grid and buffers follow [dims].
+grid = "(T, 1, 1)"
+block = [256, 1, 1]
+smem = 0
+atol = 1e-6
+rtol = 1e-5
+timeout = 20
+readback = { y = "min(T, 32) * H" }  # check up to 32 whole rows
+default_shape = "decode"
+
+[dims]
+T = 16
+H = 4096
+
+[shapes.decode]
+T = 16
+
+[shapes.prefill]
+T = 8192
+
+[sweep]
+product = { T = [64, 512, 4096] }
+
+[args]
+x = { fill = "randn", shape = ["T", "H"], seed = 2 }
+w = { fill = "randn", n = "H", seed = 3, mean = 1.0, std = 0.1 }
+y = { fill = "zero", shape = ["T", "H"] }
+eps = 1e-5

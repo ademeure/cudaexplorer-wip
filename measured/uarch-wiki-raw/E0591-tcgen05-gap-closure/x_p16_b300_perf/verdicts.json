@@ -1,0 +1,233 @@
+[
+ {
+  "claim": "B300 (sm_103a, tc5x_b300_2) 1-CTA MMA cost = E0580 laws law_dense/law_sparse (laws.py) on every legal cell: dense SS/TS/WS and sparse SS/TS/WS, M32/64/128, N8..256, kinds bf16/f16/tf32/e4m3/e5m2/e2m3/e3m2/e2m1/mxf8 (+ sparse mxf4/nvf4)",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json / an16.json core2",
+  "cell": "items dense, sparse_ss, sparse_ts, smalln, sparse_ws: 303 cells",
+  "note": "law misses 0; value gate bad=0 in all 303 cells"
+ },
+ {
+  "claim": "B300 = B200 cycle-for-cycle (same day, cy / single_done / icpt / bad) on the 1-CTA cells",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json vs res_p16_B200_b1.json",
+  "cell": "286 shared cells x 4 fields",
+  "note": "misses 0; B200 board 694808ff, B300 board 24db32d4"
+ },
+ {
+  "claim": "B300 = earlier B200 runs (gen/res_bf16_ss, res_fmt_*, res_sp_*) incl. legality",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json vs gen/res_*.json",
+  "cell": "303 shared cells (cy, single_done, icpt) + 3 trap cells",
+  "note": "misses 0"
+ },
+ {
+  "claim": "qs_ss mxf8 M64 N64 is illegal on B300 as on B200",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json",
+  "cell": "item trap_mxf8_M64",
+  "note": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+ },
+ {
+  "claim": "hws_ss bf16 M64 N32 is illegal on B300 as on B200",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json",
+  "cell": "item trap_ws_M64N32",
+  "note": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+ },
+ {
+  "claim": "hws_ss bf16 M64 N256 sp is illegal on B300 as on B200",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json",
+  "cell": "item trap_spws_M64N256",
+  "note": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+ },
+ {
+  "claim": "[E0391, row 99] B300 dense f16 M64 N16/64/128/256 = 46.08/45.98/63.73/127.90 cy",
+  "verdict": "REFUTED (N16, N64); CONFIRMED (N128, N256, within 0.27)",
+  "file": "res_p16_B300_b1.json",
+  "cell": "dense h_ss f16 M64 N16/N64/N128/N256",
+  "note": "B300 = 23.0/32.0/64.0/128.0; 46 = envelope, not hardware"
+ },
+ {
+  "claim": "[E0391, row 99] B300 f8 M64 N16 = 46.18, M64 N256 = 128.04 cy",
+  "verdict": "REFUTED (N16); CONFIRMED (N256)",
+  "file": "res_p16_B300_b1.json",
+  "cell": "dense q_ss e4m3 M64 N16 / N256",
+  "note": "B300 = 23.0 / 128.0"
+ },
+ {
+  "claim": "[wiki103, row 101] B300 f8f6f4 M64 N8 = 64.4-65.3 cy/iter",
+  "verdict": "REFUTED as a hardware cost",
+  "file": "res_p16_B300_b1.json",
+  "cell": "dense q_ss e4m3 M64 N8",
+  "note": "B300 = 23.0 (= B200)"
+ },
+ {
+  "claim": "[wiki103, row 33] B300 sparse f8f6f4 M128 N64/128/256 = 66.9/96.2/160.2 cy/iter",
+  "verdict": "REFINED: N64 = 64 (2.9 lower); N128/N256 CONFIRMED within 0.2",
+  "file": "res_p16_B300_b1.json",
+  "cell": "sparse_ss q_ss e4m3 M128 N64/128/256 sp",
+  "note": "B300 = 64.0/96.0/160.0"
+ },
+ {
+  "claim": "K=96 FP4 SS with a non-aliased layout (SBO 384 / 512) has the same cost and single latency as SBO 256 (72 cy N64, 144 N256) and exact values (192/MMA)",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json",
+  "cell": "dense steps core4_sbo: nvf4/mxf4 N64/N256 tags sbo384_aoff0, sbo384_tight, sbo512_aoff0",
+  "note": "12 cells, bad 0, fills A=1.0 B=2.0 e2m1"
+ },
+ {
+  "claim": "Default LBO 128 / SBO 256 at K=96: chunk 2 of 8-row group g is read from group g+1 (negative control: last group reads past A into B)",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json",
+  "cell": "dense core4_sbo tag alias_into_B (a_off 48K-4096), 4 cells",
+  "note": "exactly lanes 120-127 = 1445*256 (predicted 64*1*2 + 32*2*2 = 256/MMA); K=64 control at the same a_off: bad 0"
+ },
+ {
+  "claim": "A_KEEP (SS, A held in the collector) floor F' at M=128: K64 8/9/12 at N8/16/24 (= TS dense f16 law), K96 nvf4 10/10/12, mxf4 9/9/12, N/2 from N>=24",
+  "verdict": "CONFIRMED (measured)",
+  "file": "res_p16_B300_b1.json",
+  "cell": "mm2_main / mm2_smalln akeep cells",
+  "note": "{\"mxf4 K64 N8\": 8.07391304347826, \"mxf4 K64 N16\": 9.0, \"mxf4 K64 N24\": 12.0, \"mxf4 K64 N32\": 16.0, \"mxf4 K96 N8\": 9.0, \"mxf4 K96 N16\": 9.0, \"mxf4 K96 N24\": 12.0, \"mxf4 K96 N32\": 16.0, \"nvf4 K64 N8\": 8.07391304347826, \"nvf4 K64 N16\": 9.0, \"nvf4 K64 N24\": 12.0, \"nvf4 K64 N32\": 16.0, \"nvf4 K96 N8\": 10.0, \"nvf4 K96 N16\": 10.0, \"nvf4 K96 N24\": 12.0, \"nvf4 K96 N32\": 16.0} (K64 N8 = 8.07: rungs 354/610/1122/2162, the last rung +0.125 cy/MMA)"
+ },
+ {
+  "claim": "\"SS with A kept costs exactly TS\" (laws.py law_coll) at K=96 small N",
+  "verdict": "REFUTED",
+  "file": "res_p16_B300_b1.json vs x_b300/res_k96_B300.json",
+  "cell": "akeep K96 N16: nvf4 10 / mxf4 9 vs TS K96 N16 nvf4 18 / mxf4 14",
+  "note": "the TS K96 floor (14/18) is absent under A_KEEP"
+ },
+ {
+  "claim": "B-term coefficient under A_KEEP (N=128/192/256)",
+  "verdict": "NOT-EVALUATED",
+  "file": "res_p16_B300_b1.json",
+  "cell": "akeep N128/192/256 = 64/96/128 = N/2",
+  "note": "N/2 binds at every N >= 24 for both K (B term 3N/8 at K96, N/4 at K64 is always below N/2 at M=128), so the coefficient is not separable with 1-CTA M=128"
+ },
+ {
+  "claim": "Per-issuer D for issuers >= 1 (multi-issuer K96/K64 ladders, plain and A_KEEP): every issuer holds 1441 MMAs x per-MMA value",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json",
+  "cell": "mm2_main readback cfgs (nissue=0, d_rel = issuer*64)",
+  "note": "o4_ss plain K96 col 64 = 138336.0; o4_ss plain K96 col 128 = 138336.0; o4_ss plain K96 col 192 = 138336.0; o2_ss plain K64 col 64 = 92224.0; o4_ss akeep K96 col 64 = 138336.0. Controls: col 256 = fill_sf bits (match); unwritten col 128 in the K64 launch = 138336 (stale) != 92224; in the A_KEEP K96 launch the unwritten col 128 holds the stale 138336 of the preceding step = the issuer value, so that control is NOT distinguishing"
+ },
+ {
+  "claim": "The +18 cy K=96 SS single-latency penalty is the A fetch from smem",
+  "verdict": "REFUTED",
+  "file": "res_p16_B300_b1.json (+ CPU res_k96_icpt_cpu.json on x_b300 data)",
+  "cell": "mm2 akeep ladders: icpt K64 102 vs K96 120 (nvf4 124 at N>=192) at every N; plain SS single = icpt + slope holds exactly on 40/40 FP4 SS cells of x_b300/res_k9{6,4}_B300.json",
+  "note": "with A held in the collector (rate = N/2, no A smem traffic) the ladder intercept is still +18 (+22 nvf4 N>=192), the same as plain SS single; the penalty is also N-independent (B bytes). TS shows +2/+6. The penalty belongs to the SS form at K=96, not to A or B bytes; mechanism NOT-EVALUATED. Single-MMA latency under A_KEEP itself was not measured directly (mm2 does not time its first MMA); it is inferred via single = icpt + slope"
+ },
+ {
+  "claim": "B300 (24db32d4): in-kernel SM clock (SR_CLOCK / %globaltimer, 200 us windows x10, 148 SMs) idle = NVML clock",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json",
+  "cell": "clk step clk_idle0 / clk_idle1",
+  "note": "2.03048 / 2.02970 GHz vs NVML 2032 MHz"
+ },
+ {
+  "claim": "B300 (24db32d4): SM clock under a sustained bf16 M128 N256 MMA ladder (all 148 SMs) equals the NVML post-batch sample",
+  "verdict": "REFUTED",
+  "file": "res_p16_B300_b1.json",
+  "cell": "clk step clk_mma",
+  "note": "1.90492 GHz (range 1.90471-1.90513), -6.3% vs NVML; cy/MMA 140.39, D exact in 148/148 CTAs"
+ },
+ {
+  "claim": "B300 (b9c11d44): in-kernel SM clock (SR_CLOCK / %globaltimer, 200 us windows x10, 148 SMs) idle = NVML clock",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b2.json",
+  "cell": "clk step clk_idle0 / clk_idle1",
+  "note": "2.03251 / 2.03251 GHz vs NVML 2032 MHz"
+ },
+ {
+  "claim": "B300 (b9c11d44): SM clock under a sustained bf16 M128 N256 MMA ladder (all 148 SMs) equals the NVML post-batch sample",
+  "verdict": "REFUTED",
+  "file": "res_p16_B300_b2.json",
+  "cell": "clk step clk_mma",
+  "note": "1.90501 GHz (range 1.90474-1.90516), -6.2% vs NVML; cy/MMA 140.39, D exact in 148/148 CTAs"
+ },
+ {
+  "claim": "B200 (694808ff): in-kernel SM clock (SR_CLOCK / %globaltimer, 200 us windows x10, 148 SMs) idle = NVML clock",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B200_b1.json",
+  "cell": "clk step clk_idle0 / clk_idle1",
+  "note": "1.96485 / 1.96492 GHz vs NVML 1965 MHz"
+ },
+ {
+  "claim": "B200 (694808ff): SM clock under a sustained bf16 M128 N256 MMA ladder (all 148 SMs) equals the NVML post-batch sample",
+  "verdict": "REFUTED",
+  "file": "res_p16_B200_b1.json",
+  "cell": "clk step clk_mma",
+  "note": "1.81916 GHz (range 1.80946-1.82241), -7.4% vs NVML; cy/MMA 140.39, D exact in 148/148 CTAs"
+ },
+ {
+  "claim": "B200 idle clock from existing x_alloc/res_ptx4.json p_two hold200k records (~102 us windows) = 1965 MHz",
+  "verdict": "CONFIRMED",
+  "file": "res_clock_ptx4_B200.json",
+  "cell": "cells two_*_hold200k, three_*_hold200k",
+  "note": "median 1.96445 GHz (board 2b5a257c)"
+ },
+ {
+  "claim": "B300 is 3.4% faster than B200 per MMA in wall time only through its clock (E0589 \u00a76.8 last line, NVML 2032/1965)",
+  "verdict": "REFINED",
+  "file": "res_p16_B300_b1.json / res_p16_B200_b1.json",
+  "cell": "clk_mma",
+  "note": "same cy/MMA on both (140.39 / 140.39); under sustained MMA the clocks are 1.9049 (B300 boards 24db32d4; b9c11d44: 1.9050) / 1.8192 GHz (B200 board 694808ff; ramps 1.750 -> 1.844 over the 10 windows) -> B300 4.7% faster over the 2 ms window, 3.3% vs the B200 last window; one B200 board only"
+ },
+ {
+  "claim": "E0589 TMEM miss x1 nw16 ld_lat (29 vs 31, B300 vs B200, one run each) is an architecture difference (not noise)",
+  "verdict": "REFUTED",
+  "file": "res_p16_B300_b1.json + res_p16_B300_b2.json / res_p16_B200_b1.json + x_b300/res_tm_{B300,B200}.json",
+  "cell": "tm item, cell x1 nw16 ld_lat",
+  "note": "B300 [29.0, 31.0, 31.0, 31.0, 31.0, 31.0, 31.0] on boards ['15724bb4', '24db32d4', 'b9c11d44'] | B200 [31.0, 31.0, 31.0, 31.0] on boards ['694808ff', 'bf0bbac2']; value ranges overlap; 3 B300 boards, only 2 B200 boards (3 required) -> the B200 side is short one board"
+ },
+ {
+  "claim": "E0589 TMEM miss x1 nw16 ld_cy_per_op (5.75 vs 5.5, B300 vs B200, one run each) is an architecture difference (not noise)",
+  "verdict": "REFUTED",
+  "file": "res_p16_B300_b1.json + res_p16_B300_b2.json / res_p16_B200_b1.json + x_b300/res_tm_{B300,B200}.json",
+  "cell": "tm item, cell x1 nw16 ld_cy_per_op",
+  "note": "B300 [5.5, 5.5, 5.5, 5.5, 5.75, 5.75, 5.75] on boards ['15724bb4', '24db32d4', 'b9c11d44'] | B200 [5.5, 5.5, 5.5, 5.5] on boards ['694808ff', 'bf0bbac2']; value ranges overlap; 3 B300 boards, only 2 B200 boards (3 required) -> the B200 side is short one board"
+ },
+ {
+  "claim": "E0589 TMEM miss x1 nw16 st_lat (36 vs 34, B300 vs B200, one run each) is an architecture difference (not noise)",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json + res_p16_B300_b2.json / res_p16_B200_b1.json + x_b300/res_tm_{B300,B200}.json",
+  "cell": "tm item, cell x1 nw16 st_lat",
+  "note": "B300 [36.0, 36.0, 36.0, 36.5, 36.5, 36.5, 36.5] on boards ['15724bb4', '24db32d4', 'b9c11d44'] | B200 [34.0, 34.0, 34.0, 34.0] on boards ['694808ff', 'bf0bbac2']; value ranges separate; 3 B300 boards, only 2 B200 boards (3 required) -> the B200 side is short one board"
+ },
+ {
+  "claim": "E0589 TMEM miss x32 nw16 st_lat (89.5 vs 88.5, B300 vs B200, one run each) is an architecture difference (not noise)",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json + res_p16_B300_b2.json / res_p16_B200_b1.json + x_b300/res_tm_{B300,B200}.json",
+  "cell": "tm item, cell x32 nw16 st_lat",
+  "note": "B300 [89.5, 89.5, 89.5, 89.5, 89.5, 89.5, 89.5] on boards ['15724bb4', '24db32d4', 'b9c11d44'] | B200 [88.5, 88.5, 88.5, 88.5] on boards ['694808ff', 'bf0bbac2']; value ranges separate; 3 B300 boards, only 2 B200 boards (3 required) -> the B200 side is short one board"
+ },
+ {
+  "claim": "E0589 TMEM miss x32 nw16 st_cy_per_op (64.5 vs 66.5, B300 vs B200, one run each) is an architecture difference (not noise)",
+  "verdict": "CONFIRMED",
+  "file": "res_p16_B300_b1.json + res_p16_B300_b2.json / res_p16_B200_b1.json + x_b300/res_tm_{B300,B200}.json",
+  "cell": "tm item, cell x32 nw16 st_cy_per_op",
+  "note": "B300 [64.0, 64.0, 64.0, 64.0, 64.0, 64.0, 64.5] on boards ['15724bb4', '24db32d4', 'b9c11d44'] | B200 [66.5, 66.5, 66.5, 66.5] on boards ['694808ff', 'bf0bbac2']; value ranges separate; 3 B300 boards, only 2 B200 boards (3 required) -> the B200 side is short one board"
+ },
+ {
+  "claim": "The other 19 TMEM 32x32b fields are equal on B300 and B200 on every board and repeat",
+  "verdict": "REFUTED for 1 of 19",
+  "file": "res_p16_B300_b1.json + res_p16_B300_b2.json / res_p16_B200_b1.json + x_b300/res_tm_{B300,B200}.json",
+  "cell": "tm item, 19 fields",
+  "note": "equal on every run: 18; not: x1 nw16 st_cy_per_op: B300 [4.125, 4.125, 4.125, 4.125, 3.875, 3.875, 4.0] B200 [4.0, 4.0, 4.0, 4.0]"
+ },
+ {
+  "claim": "New miss x1 nw16 st_cy_per_op: B300 differs from B200",
+  "verdict": "REFUTED (B300 run-to-run noise around the B200 value)",
+  "file": "res_p16_B300_b1.json + res_p16_B300_b2.json / res_p16_B200_b1.json + x_b300/res_tm_{B300,B200}.json",
+  "cell": "tm item, cell x1 nw16 st_cy_per_op",
+  "note": "B300 [4.125, 4.125, 4.125, 4.125, 3.875, 3.875, 4.0] | B200 [4.0, 4.0, 4.0, 4.0]"
+ },
+ {
+  "claim": "Same-board repeat variance of the TMEM medians (3 repeats per board in one session)",
+  "verdict": "NONZERO on 1 of 3 boards",
+  "file": "res_p16_B300_b1.json + res_p16_B300_b2.json / res_p16_B200_b1.json + x_b300/res_tm_{B300,B200}.json",
+  "cell": "tm item, 3 repeats x 6 cells x 4 fields per board",
+  "note": "{\"B300 b9c11d44\": [\"x1 nw16 ld_cy_per_op [5.5, 5.75]\", \"x1 nw16 st_lat [36.0, 36.5]\", \"x1 nw16 st_cy_per_op [3.875, 4.125]\"]} ; all other boards: 3 identical repeats"
+ }
+]

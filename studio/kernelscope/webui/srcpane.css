@@ -1,0 +1,248 @@
+/* The source pane's own chrome (index.html #srcPane; docs/SOURCE_IDE.md
+   "The pane's chrome"): the notice row, the empty catalog, the status bar's
+   note and outline face. Theme tokens only (scripts/gen_theme.py). */
+
+/* ---- the notice row (#edHint, liveedit.js paintMode): one calm line, a
+   neutral badge when it has one; the why waits behind `details`, worn like
+   the build status's own `details` (muted, dotted, accent on hover; it was
+   the browser's link blue). A missing GPU draws no row: the header chip says it. */
+/* Monaco heads its F8 problem view with the model's name, which here is an internal number ('3'). The view opens
+   under the line in this file's own editor, so its count ('1 of 2 problems') says what the head needs. */
+#srcPane > #mon .peekview-title .filename { display: none; }
+
+#srcPane > .ed-hint { padding: 2px 10px; line-height: 20px; }
+#srcPane > .ed-hint a.ed-fold-toggle { color: var(--muted); text-decoration: none;
+  border-bottom: 1px dotted currentColor; }
+#srcPane > .ed-hint a.ed-fold-toggle:hover { color: var(--accent); }
+/* the fold opens inline right after its toggle, which has no space of its own, so it read "hidelive source…" */
+#srcPane > .ed-hint .ed-fold { margin-left: 1ch; }
+#srcPane > .ed-hint .badge {
+  display: inline-block; padding: 0 7px; line-height: 16px; margin-right: 4px;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--chip); color: var(--fg); font-weight: 600;
+}
+
+/* ---- an empty catalog (app.js showKernelWelcome): chrome.css owns the
+   blank editor under the welcome card (body.ks-nokernel hides #mon and keeps
+   its room, so the footer stays at the pane's bottom). A card drawn after a
+   kernel has landed (liveedit.js setKernel marks the pane `src-has-kernel`)
+   goes, so it never sits above that kernel's editor. */
+#srcPane.src-has-kernel > #srcNotes > .ks-welcome { display: none; }
+
+/* ---- the status bar (srcide.js): the no-SASS note and the outline face */
+.src-status .src-st-note { color: var(--muted); white-space: nowrap; padding: 0 4px; }
+.src-status .src-st-note[hidden] { display: none; }
+.src-status .src-st-note button { color: var(--accent); padding: 0 4px; }
+.src-status .src-st-note button:hover { color: var(--fg); }
+/* while the note speaks, the symbol, the caret count and the size and
+   palette buttons step aside, so the row never clips at 1366 two-column */
+.src-status.src-st-noting > :is(#srcStatSym, #srcStatHeat, #srcStatZoomOut, #srcStatZoomIn, #srcStatPal) { display: none; }
+/* a failed build's words need the room more than the outline door does, and "no problems" beside "build failed"
+   read as a contradiction, so both step aside then; the controls right of the spacer keep their place. A refusal
+   (srcide.js note, .src-st-warn) speaks in the outline's slot, and the control the focus is on stays until it leaves */
+#srcFoot:has(> #edStatus.ed-bad) > .src-status > :is(#srcStatSym, #srcStatProb):not(.src-st-bad, .src-st-warn, :focus) {
+  display: none; }
+/* A status note (srcide.js note, .src-st-warn: what a fold verb did, a command's refusal) is longer than the slot it
+   borrows. On the bar a refusal cut a failed build's words to 'flag -Xc…' and pushed A+, F1 and ? off for its 2.5 s,
+   a long answer wrapped onto the row the bar's fixed height clips, and a narrow footer hid the slot while the caret
+   was outside a function (the rule below), so a fold verb said nothing anyone could see and fold and
+   unfold seemed not to work at all. So every note floats just over the footer's right end, whole, at
+   every width, wrapping inside the pane, and the bar keeps its layout. The pane is its containing block, so the
+   bar's and the footer's clips do not reach it. */
+#srcFoot > .src-status > #srcStatSym.src-st-warn {
+  position: absolute; right: 6px; bottom: 32px; z-index: 20; display: inline-flex; box-sizing: border-box;
+  max-width: calc(100% - 12px); white-space: normal; text-align: left;
+  background: var(--panel); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border)); border-radius: 6px; }
+/* a narrow footer is two rows (56 px, below) */
+#srcFoot.ks-foot-narrow > .src-status > #srcStatSym.src-st-warn { bottom: 60px; }
+/* with no kernel (subject.js setNone) the footer holds only its sentence: the editor bar described the hidden, empty
+   editor and took the room the sentence needs */
+body.ks-nokernel #srcFoot > .src-status { display: none; }
+.src-status .src-st-outline { color: var(--muted); }
+/* and the build status keeps its verdict word, not a key hint cut mid-way */
+.src-foot:has(> .src-status.src-st-noting) > #edStatus .ks-helptext { display: none; }
+/* the note's two faces: a narrow footer (footerboot.js ks-foot-narrow, a phone
+   included) shows the short one, and Ln/Col steps aside while it speaks */
+.src-status .src-st-note-short { display: none; }
+.src-foot.ks-foot-narrow .src-st-note-long { display: none; }
+.src-foot.ks-foot-narrow .src-st-note-short { display: inline; }
+.src-foot.ks-foot-narrow > .src-status.src-st-noting > #srcStatPos { display: none; }
+/* a phone: the problems chip steps aside while the note speaks (at most
+   8 s; the build verdict, the squiggles and F8 still carry the problems) */
+.src-foot.ks-foot-narrow > .src-status.src-st-noting > #srcStatProb { display: none; }
+/* a narrow footer keeps the outline's door in Ctrl+Shift+O and F1, not on
+   the row: its word pushed the row past a phone */
+.src-foot.ks-foot-narrow > .src-status > #srcStatSym.src-st-outline { display: none; }
+/* a phone's footer drops its zoom and F1 buttons (docs/CHROME.md "Source footer"): a phone has no F1 key and scales
+   the page with the header's size control. A narrow desktop footer keeps them where they fit (Polish 10-31). */
+body.ks-mobile .src-foot.ks-foot-narrow > .src-status > :is(#srcStatZoomOut, #srcStatZoomIn, #srcStatPal) { display: none; }
+
+/* ---- the footer's priority (BUILDRUN-2/3, SRCSASS-26): the editor bar
+   (srcide.js) keeps a stable width while the build status uses the rest,
+   so a changing status does not move the editor controls. On narrow panes
+   the bar gives way item by item: its items
+   wrap onto a second line its fixed height clips, so a trailing item drops
+   whole (? and F1 first, Ln/Col last) and none is cut mid-word. The row
+   height never changes with the text (tests/test_cls_ui.py). These
+   override chrome.css's older order, hence #srcFoot. */
+#srcFoot > #edStatus { flex: 1 1 0; min-width: 0; }
+/* a pinned drawer in a short dock scrolls, so it never pushes the status bar out of the pane */
+#srcPane > .tb-drawer { max-height: 50%; overflow-y: auto; }
+#srcFoot > .src-status {
+  /* min-content: never narrower than its widest item, so Ln/Col (or any
+     item) is never cut; the status yields that much */
+  flex: 0 1 auto; min-width: min-content; max-width: 65%; height: 24px; overflow: hidden;   /* its 24 px buttons */
+  flex-wrap: wrap; align-content: flex-start; justify-content: flex-end; row-gap: 8px;
+}
+/* the bar, the footer and the pane all clip at the buttons' own 24 px, so a ring outside a button lost its top and
+   bottom and read as two side bars: the ring sits inside the button, clear of its words */
+#srcFoot > .src-status button:focus-visible { outline-offset: -2px; }
+/* the verdict cuts at its END, never from the left: a clip box cannot be
+   scrolled sideways by a focus or a scrollIntoView (a badge read "ito run
+   skipped") */
+#srcFoot > #edStatus > #edStatusHead { overflow: clip; }
+/* cancel sits at the row's right end and never shrinks (liveedit.js
+   setStatusHead moves it out of the ellipsized head) */
+#srcFoot > #edStatus > .ed-cancel-slot { flex: none; white-space: nowrap; }
+#srcFoot > #edStatus > .ed-cancel-slot .ed-cancel { margin-left: 0; }
+/* "cancel mine" and "cancel the … ahead" are two links: the slot drops the space between them, so they keep a gap */
+#srcFoot > #edStatus > .ed-cancel-slot .ed-cancel + .ed-cancel { margin-left: 0.8em; }
+/* The "compile time analysis" timer is a mask over a background (chrome.css), and forced colours paint backgrounds
+   in the canvas colour, so it vanished and left an empty oval: it keeps the link colour there. */
+@media (forced-colors: active) {
+  .src-foot #edStatus > .ed-acts a.ed-ctadv::before { forced-color-adjust: none; background: LinkText; }
+}
+/* a narrow footer (footerboot.js ks-foot-narrow, a phone included) is two
+   fixed rows: the build status on its own full-width row, the bar under it */
+#srcFoot.ks-foot-narrow {
+  height: 56px; flex-wrap: wrap; align-content: center; row-gap: 2px;
+}
+#srcFoot.ks-foot-narrow > #edStatus { flex: 1 0 100%; }
+#srcFoot.ks-foot-narrow > .src-status { flex: 1 1 100%; max-width: none; justify-content: flex-start; }
+
+/* ---- the state pair (srcpair.js, contract §1.7): with a B picked, a Monaco
+   diff of B's frozen source (left, read-only) and A takes the editor's
+   place; the strip above names both sides. A and B wear the colours of the
+   result tabs' "vs" heads. */
+body.src-pair-on #srcPane > #mon { display: none; }
+#srcPane > .src-pair-diff { flex: 1 1 auto; min-height: 0; }
+#srcPane > .src-pair-diff[hidden], #srcPane > .src-pair-bar[hidden] { display: none; }
+#srcPane > .src-pair-bar { flex: none; display: flex; align-items: center; gap: 6px;
+  flex-wrap: wrap; padding: 2px 10px; line-height: 20px; font-family: var(--mono);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--purple2) 7%, var(--panel)); }
+.src-pair-bar .spb-a { color: var(--accent); }
+.src-pair-bar .spb-b { color: var(--purple2); }
+.src-pair-bar .spb-note, .src-pair-bar .spb-path, .src-pair-bar .spb-more { color: var(--muted); }
+.src-pair-bar .spb-warn { color: var(--warn); }
+.src-pair-bar .spb-add { color: var(--ok); }
+.src-pair-bar .spb-del { color: var(--bad); }
+.src-pair-bar .spb-same { color: var(--muted); font-style: italic; }
+.src-pair-bar .spb-ro { margin-left: auto; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 8px; padding: 0 6px; }
+.src-pair-bar .spb-hunks { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.src-pair-bar .spb-hunk { font: inherit; padding: 0 6px; border-radius: 8px; cursor: pointer;
+  color: var(--fg); background: var(--panel); border: 1px solid var(--border); }
+.src-pair-bar .spb-hunk:hover, .src-pair-bar .spb-hunk:focus-visible {
+  border-color: var(--purple2); outline: none; }
+
+/* ---- the Editor pane (editorpane.js): a plain editor on the Source pane's
+   files, linked to nothing. Its note says so in the header, muted, and its
+   own tab strip picks the file. */
+#editorPane { display: flex; flex-direction: column; overflow: hidden; }
+#editorPane > h2 { flex: none; display: flex; align-items: center; gap: 6px; }
+/* a narrow pane keeps its title whole: the note yields first, cut with an ellipsis (its words are on hover) */
+:is(#editorPane, #diffPane) > h2 > .pane-title { flex: none; }
+#editorPane .ep-note { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  color: var(--muted); font-style: italic; white-space: nowrap;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#editorPane .file-tabs.multi { position: static; flex: none; padding-top: 6px; }
+#editorPane > #epMon { flex: 1 1 auto; min-height: 0; }
+
+/* ---- the PTX pane: a narrow pane keeps its name whole beside the "from the last build" chip (style.css). The title
+   box steps aside, so the name, its count and the chip are the header's own items: the count yields first, then the
+   chip, each cut with an ellipsis. The title box squeezed the name to "PT" beside a whole chip. A box that steps
+   aside clips nothing, so it says so: toolbar.css's clip for a title too long for its pane does not reach it (the
+   count clips itself), and a check that reads overflow saw the count cut by an empty box. */
+#ptxPane > h2 > .pane-title { display: contents; overflow: visible; }
+#ptxPane > h2 > .pane-title > #ptxCount { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#ptxPane > h2::after { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* the pane scrolls as a whole, and its header buttons cost the listing the browser's own Tab stop for a scroller, so
+   the listing is one itself (Page Down and the arrows scroll it); its ring sits inside the pane's clip. The Tab onto
+   it scrolled the pane by the sticky header's height, so its first row and the top of its ring went under the header.
+   A band taller than any header lets the listing stay where it is, because the pane cannot scroll above its top. */
+#ptx { scroll-margin-top: 100vh; }
+#ptx:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* The Diff pane keeps its controls and status in fixed rows while Monaco prepares a replacement. */
+#diffPane { display: flex; flex-direction: column; overflow: hidden; }
+/* A pane too narrow for one row wraps its header, as a toolbar header does (toolbar.css tb-wrap): the window buttons
+   took the end of one clipped row and covered the history select or the Next arrow, so a click there maximised. */
+#diffPane > h2 { flex: none; display: flex; align-items: center; gap: 6px;
+  flex-wrap: wrap; row-gap: 4px; height: auto; padding-block: 3px; }
+/* as wide as the chosen mode, not the longest (a native select sizes to 'Agent changes') */
+#diffMode { flex: none; field-sizing: content; }
+/* the arrows and the position between them wrap as one */
+#diffPane .diff-step { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
+#diffPane .diff-step[hidden] { display: none; }
+/* the pane's own grip, layout menu, window buttons and gear keep the face every other pane's have */
+#diffPane select, #diffPane :is(h2, .diff-controls) button:not(.pane-winbtn, .pane-setbtn, .pane-grip, .pane-menu-pop *) { color: var(--fg); background: var(--panel); border: 1px solid var(--border); }
+/* both selects take the header select face (toolbar.css), so one row stays as tall as the Source and SASS headers
+   beside it, the two faces match, and a larger text preset grows them rather than clipping the words */
+#diffPane select, #diffPane #diffHuman { height: max(24px, calc(1.2em + 6px)); padding-block: 0; }
+#diffPane :is(h2, .diff-controls) button:not(.pane-winbtn, .pane-setbtn, .pane-grip, .pane-menu-pop *) { flex: none; padding: 1px 4px; }
+#diffPane :is(h2, .diff-controls) button:not(.pane-winbtn, .pane-setbtn, .pane-grip, .pane-menu-pop *):disabled { opacity: .4; }
+/* Your edits sits among the labels, so it reads in their font rather than the browser's button face */
+#diffPane #diffHuman { font: inherit; padding-inline: 6px; }
+#diffPane #diffHuman[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 75%, transparent); }
+/* a readout beside controls: the size of the Context and Side by side labels (execpane.css "LABELS THAT NAME A
+   CONTROL"), not a step under them */
+#diffPosition { font-size: var(--ui-font-size); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* One row of controls, wrapping only when the pane is too narrow for it; a hidden agent control takes no room. */
+#diffCompare, #diffAgentBase { flex: none; max-width: 100%; }
+#diffPane .diff-controls { flex: none; min-height: 30px; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 2px 12px; padding: 2px 10px; white-space: nowrap; box-sizing: border-box; }
+#diffPane .diff-controls label { display: flex; align-items: center; gap: 4px; }
+#diffContext { width: 5ch; color: var(--fg); background: var(--panel);
+  border: 1px solid var(--border); }
+#diffMon { flex: 1 1 auto; min-height: 0; visibility: hidden; }
+#diffStatus { flex: none; height: 24px; line-height: 24px; padding: 0 10px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); visibility: hidden; }
+/* With nothing drawn, the status sentence is the pane's whole content, so it sits under the controls rather than at
+   the bottom edge of an empty pane; the hidden editor keeps its box below it, so nothing relayouts. */
+#diffPane.diff-none #diffMon { order: 1; }
+/* a comparison with no change says so above the file it compares (diffpane.js ready), where it is read first */
+#diffPane.diff-same #diffMon { order: 1; }
+#diffPane.diff-same #diffStatus { color: var(--fg); }
+
+/* ---- the strip of a kernel that lives only in this page (browserkernel.js, under the header): a share link's
+   name, read-only state and expiry with its Add buttons and ×, or the line that a link is gone (share.js). One
+   calm line on the accent's faint tint; it wraps on a narrow pane rather than pushing a button off. */
+#srcPane > .ks-browser-strip { display: flex; align-items: center; padding: 3px 10px; min-height: 26px;
+  box-sizing: border-box; border-bottom: 1px solid var(--border); color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+#srcPane > .ks-browser-strip[hidden] { display: none; }
+#srcPane .ks-share-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; }
+/* the words give way first: they wrap in their own box before a button wraps to a line of its own */
+/* the strip's words, and the door's on registering (preview.js appendNotPublic), share its row and wrap within it */
+#srcPane .ks-share-says, #srcPane .ks-share-strip > p { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+#srcPane .ks-share-strip > p { margin: 0; }
+#srcPane .ks-share-gone { color: var(--warn); }
+#srcPane .ks-share-x { flex: none; width: 22px; height: 22px; padding: 0; font: inherit; line-height: 1;
+  color: var(--muted); background: none; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
+#srcPane .ks-share-x:hover, #srcPane .ks-share-x:focus-visible { color: var(--fg); border-color: var(--border); }
+
+/* ---- prominent Share button in Source pane header (index.html #srcShareBtn, share.js): a soft blue tint, which
+   at 14 % read as barely there at 1440 px (review of 2026-12-15), so 22 % with a rim that shows */
+#srcShareBtn.src-share-btn {
+  flex: none; white-space: nowrap; padding: 0 5px; font-weight: 600;
+  color: var(--fg); background: color-mix(in srgb, var(--info2) 22%, var(--panel));
+  border-color: color-mix(in srgb, var(--info2) 38%, var(--border));
+}
+#srcShareBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--info2) 30%, var(--panel));
+  border-color: color-mix(in srgb, var(--info2) 55%, var(--border));
+}
+#srcShareBtn.src-share-btn[hidden] { display: none; }

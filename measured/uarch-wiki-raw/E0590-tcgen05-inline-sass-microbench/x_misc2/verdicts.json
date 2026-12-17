@@ -1,0 +1,338 @@
+[
+ {
+  "claim": ".ws (hws_ss bf16) N in {72,80,112,144,192,224} traps with CUDA_ERROR_ILLEGAL_INSTRUCTION at M=32, 64 and 128 (18/18 cells); only N in {64,128,256} run",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json (raw/raw_item2_*.json)",
+  "cell": "grp=ws_N form=hws_ss M=32/64/128 N=72/80/112/144/192/224",
+  "note": ""
+ },
+ {
+  "claim": ".ws TS (hws_ts bf16) M=128 N=80 and N=192 trap (715)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=hws_ts_N M=128 N=80/192",
+  "note": ""
+ },
+ {
+  "claim": "WS M=128 general law: no N outside {64,128,256} is legal, so 48/74/138 at N=64/128/256 is the complete .ws M=128 table",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=ws_N + grp=ws_ref (hws_ss M128 N64/128/256 = 48/74/138, rung_done_med stored)",
+  "note": ""
+ },
+ {
+  "claim": "hws_ts N=256 runs: cy/MMA M32 76, M64 76, M128 138; single_done 136/136/198; bad=0",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=hws_ts_256 M=32/64/128 N=256 (rung_done_med M32 [2492,4924,9788,19516], M128 [4476,8892,17724,35388])",
+  "note": ""
+ },
+ {
+  "claim": "Out-of-sample check of the ana_revalidate WS law cy=max(12+N/4, (M+N)/4 [A in smem only], N/2+10 [M=128 only]) on hws_ts N=256: predicts 76/76/138, measured 76/76/138 (3/3); the README row \"WS M=64 16+N/4\" mispredicts TS M64 N256 (80 vs 76)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=hws_ts_256",
+  "note": ""
+ },
+ {
+  "claim": "hws_ts single_done law 72+N/4 (M32/M64) and 70+N/2 (M128) holds at N=256 (136/136/198)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=hws_ts_256 single_done",
+  "note": ""
+ },
+ {
+  "claim": "WS N in {16,32,96} traps for non-bf16 kinds too: qws_ss e4m3 and iws_ss s8 at M=32/64/128 (18/18 cells, 715)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=ws_kind_N",
+  "note": ""
+ },
+ {
+  "claim": "Block-scaled TS at M=64 traps (715): qs_ts mxf8, o2_ts mxf4, o4_ts nvf4 at N=16/64/256 (9/9)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=bs_ts_M64",
+  "note": ""
+ },
+ {
+  "claim": "TS throughput law N=8->8, N=16->9, else N/2 holds for every N=8..256 step 8 (incl. N%16==8, e.g. N=24->12, 40->20, 248->124) for bf16 M128 (32/32), bf16 M64 (32/32), e4m3 M128 (32/32), s8 M128 (18/18 legal); nvf4 M128 = max(12, N/2) (32/32); resid 0 and bad 0 everywhere",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=ts_step8, ts_step8_M64",
+  "note": ""
+ },
+ {
+  "claim": "TS single_done (N stepped by 8): bf16 M128 = M64 = 78 for N<=24 else 70+N/2 (64/64); e4m3 77 / 69+N/2 (32/32); s8 84 / 75+N/2 (18/18); nvf4 77 for N<=16, 72+N/2 for 24<=N<=128, 74+N/2 for N>=136 (32/32)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=ts_step8 single_done",
+  "note": ""
+ },
+ {
+  "claim": "kind::i8 TS (i_ts s8) M=128 with N%16==8 and N>=40 traps (715) at all 14 such N (40..248); N=8 and N=24 run (8 and 12 cy/MMA)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=ts_step8 kind=s8 N=40,56,...,248 (errors) and N=8/24",
+  "note": ""
+ },
+ {
+  "claim": "kind::i8 (s8 and u8) with N%16==8 and N>=40 traps (715) in every tested form: i_ss M128 N40/56/72/248, i_ss M64 N40/56/248, i_ts M64 N40/56/248, u8 i_ss/i_ts M128 N40/248 (14/14); N=8 and N=24 are legal (res_item2 i_ts M128 N8/24; prior res_fmt_ss s8/u8 M64 N8/24)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2b.json (raw/raw_item2b_0.json)",
+  "cell": "grp=i8_ss_M128, i8_ss_M64, i8_ts_M64, u8_ss_M128, u8_ts_M128",
+  "note": ""
+ },
+ {
+  "claim": "N%16==8 with N>=40 is legal and gated (bad=0) for every non-i8 kind tested at M=128: h_ss bf16 N56/72/248, q_ss e4m3 N56/248, o4_ss nvf4 N56/248, qs_ss mxf8 N56/248, qs_ts mxf8 N56/248, h_ts tf32 N56/248 (13/13)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2b.json",
+  "cell": "grp=bf16_ss_M128, e4m3_ss_M128, nvf4_ss_M128, mxf8_ss_M128, mxf8_ts_M128, tf32_ts_M128",
+  "note": ""
+ },
+ {
+  "claim": "SS M=128 law max(39, 32+N/4, N/2) holds at the new N%16==8 points (N=56 -> 46, 72 -> 50, 248 -> 124; 9/9 SS cells)",
+  "verdict": "CONFIRMED",
+  "file": "res_item2b.json",
+  "cell": "SS cells (rung_done_med stored)",
+  "note": ""
+ },
+ {
+  "claim": "qws_ts (e4m3) and iws_ts (s8) exist and run; cy/MMA identical to hws_ts: M32/M64 = 12+N/4 (28/44/76), M128 = 42/74/138 at N=64/128/256 (18/18, bad 0, resid 0); fits the TS branch of the ana_revalidate WS law max(12+N/4, N/2+10 [M=128]) out of sample",
+  "verdict": "CONFIRMED",
+  "file": "res_b3.json (raw/raw_b3_0.json; artifact tc5x_misc2_3)",
+  "cell": "all qws_ts/iws_ts cells",
+  "note": ""
+ },
+ {
+  "claim": "qws_ts / iws_ts M=128 N=32 trap (715), as for the other .ws forms",
+  "verdict": "CONFIRMED",
+  "file": "res_b3.json",
+  "cell": "qws_ts e4m3 M128 N32; iws_ts s8 M128 N32",
+  "note": ""
+ },
+ {
+  "claim": "ws TS single_done: qws_ts e4m3 = 70+N/4 (M32/M64), 68+N/2 (M128); iws_ts s8 = 77+N/4 (M32/M64), 75+N/2 (M128)",
+  "verdict": "CONFIRMED",
+  "file": "res_b3.json",
+  "cell": "single_done of the 18 cells",
+  "note": ""
+ },
+ {
+  "claim": "A_KEEP on TS forms: the assembler accepts UTCHMMA tmem[A].A_REUSE.A_KEEP / .A_REUSE / .A_KEEP and it runs; cy/MMA is identical to plain TS at all 8 shapes (M128 N8/16/32/64/128 = 8/9/16/32/64, M64 N8/16/64 = 8/9/32) for akeep and alast; value (warp 0) correct",
+  "verdict": "CONFIRMED",
+  "file": "res_b4.json (raw/raw_b4_0.json; artifact tc5x_misc2_4)",
+  "cell": "mod=akeep/alast/plain nissue=1",
+  "note": "collector bits in the patched SASS: see dis/tc5x_misc2_4_dis.json"
+ },
+ {
+  "claim": "TS A_KEEP with 2 or 4 issuing warps (shared A): per-SM cy unchanged (M128 N16 9, N64 32) and per-warp cy = ni x SM cy",
+  "verdict": "CONFIRMED",
+  "file": "res_b4.json",
+  "cell": "mod=akeep nissue=2/4 M128 N16/64",
+  "note": ""
+ },
+ {
+  "claim": "The i_ss +6 cy offset of the old LDTM-poll probe is a scheduling artifact, not silicon: in the patched tc5_mm2 cubin the CS2R t0 just before the MMA carries stall S15 in lat_i_ss vs S9 in lat_h_ss (S6 in q_ss/qs_ss/o4_ss with the MMA at S3; S7 in h_ts), because the KernelScope scheduler keeps 32 cy between the idesc R2UR and UTCIMMA (16 cy for UTCHMMA); t0 is therefore read 6 cy earlier relative to the MMA issue. CS2R+MMA stall sums 11/17/9/9/9 reproduce every per-form offset (+6 i_ss, -2 q/qs/o4/h_ts) in ana_latency section 1",
+  "verdict": "CONFIRMED",
+  "file": "dis/tc5_mm2_lat_dis.json (sass_analyze of the patched tc5_mm2 cubin, patch in tc5_mm2.patches.json)",
+  "cell": "lat_h_ss rows 541-547, lat_i_ss rows 541-547, lat_q_ss/lat_qs_ss/lat_o4_ss/lat_h_ts row 546-549",
+  "note": ""
+ },
+ {
+  "claim": "Silicon check of the same mechanism in the new probe: measured t0->CS2R-after-MMA (tm) equals CS2R-t0 stall + MMA stall exactly for all 14 forms (h_ss 10 = 9+1, i_ss 16 = 15+1, i_ts 16, q_ss 7, q_ts 6 = 5+1, qs/o2/o4 SS+TS 7, h_ts 7, hws_ss 10, hws_ts 7) on 148 SMs x 64 samples",
+  "verdict": "CONFIRMED",
+  "file": "res_lat2.json (tm field) + an_lat2.json (stalls from dis/tc5x_misc2_1_dis.json)",
+  "cell": "all 119 cells, tm single-valued per form",
+  "note": ""
+ },
+ {
+  "claim": "gen_lat2 probe (dither block between MMA and poll loop) yields absolute first-visible times",
+  "verdict": "REFUTED",
+  "file": "res_lat2.json",
+  "cell": "polls == 1 in 117/119 cells",
+  "note": "the 6 predicated NOP blocks cost >=170 cy, so the first LDTM (177-200 cy after t0) already saw D in every sample; lat2 gives only upper bounds: every probed column (incl. N=256 col 255 at M128) is LDTM-visible by 194 cy after t0 (SS bf16, 185 after MMA issue), 191 (q_ss), 200 (i_ss), 177 (TS bf16/e4m3/scaled-SS), 186 (i_ts), 200 (scaled TS); fixed probe = gen_lat3 (multi-warp polling)"
+ },
+ {
+  "claim": "UTCBAR issue cost (item 5): settled by x_alloc, not re-run: t2-t1 = 2 cy incl. CS2R; stalls at issue only when the tcgen05 queue backs up (23-106 cy at k>=8 for M128N256)",
+  "verdict": "NOT-EVALUATED",
+  "file": "../x_alloc (reviewed in ../wf/gpu_alloc_reviewed.md)",
+  "cell": "gpu_alloc_reviewed.md section 5 (res_al2_cm_B2.json)",
+  "note": "skipped as already settled (task rule: skip items settled by x_alloc)"
+ },
+ {
+  "claim": "UTCBAR arrival vs number of outstanding MMAs (k=1,2,4,8,16,64): settled by x_alloc, not re-run: observed at t0 + T1 + (k-1)*MMA_cy (21/21 points)",
+  "verdict": "NOT-EVALUATED",
+  "file": "../x_alloc (reviewed in ../wf/gpu_alloc_reviewed.md)",
+  "cell": "gpu_alloc_reviewed.md section 5 table",
+  "note": "skipped as already settled"
+ },
+ {
+  "claim": "UTCBAR.MULTICAST inside a 2-CTA cluster: settled by x_alloc, not re-run (local arrival 122 cy after commit for masks 1 and 3; mask 2 reaches only the peer; one-way 64-96 ns)",
+  "verdict": "NOT-EVALUATED",
+  "file": "../x_alloc (reviewed in ../wf/gpu_alloc_reviewed.md)",
+  "cell": "gpu_alloc_reviewed.md section 7 (res_mc_v2.json, res_mc_v3.json)",
+  "note": "skipped as already settled"
+ },
+ {
+  "claim": ".ws B_KEEP dense N sweep at M=32 to pin 15/18/32: impossible as asked, because .ws accepts only N in {64,128,256} (every other tested N traps, res_item2.json grp=ws_N/ws_kind_N); the 3 legal points are the whole law domain",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=ws_N M=32",
+  "note": "the 15/18/32 values themselves are prior data (gen/res_mm2_coll.json, x_masks res_exp4.json)"
+ },
+ {
+  "claim": "A collector is per SM and not shareable across warps: with 2 or 4 warps concurrently issuing A_KEEP fill + .A_REUSE.A_KEEP ladders, per-SM cy/MMA equals the PLAIN SS law (M128 N16 39, N64 48, N128 64) in 10/10 cells, for identical A descriptors (astride 0) as well as distinct A (astride 8 KiB); a single issuer in the same kernel gets the A_KEEP speed (N16 9, N64 32)",
+  "verdict": "CONFIRMED",
+  "file": "res_cs.json (raw/raw_cs_0.json; artifact tc5x_misc2_2, kernel cs_kk)",
+  "cell": "var=kk nissue=1/2/4 astride=0/8192 (rung_done_med_per_warp stored)",
+  "note": ""
+ },
+ {
+  "claim": "Cross-warp A_REUSE never consumes another warp's collector contents: with distinct A per warp (values 1,2,3,4) every issuer's D equals nmma*16*a_w exactly (bad 0, all 128 lanes uniform) in all multi-issuer kk cells",
+  "verdict": "CONFIRMED",
+  "file": "res_cs.json",
+  "cell": "var=kk astride=8192 nissue=2/4 values",
+  "note": ""
+ },
+ {
+  "claim": "B collector (.ws B_KEEP/B_REUSE, BUFFER0) is likewise per SM: with 2 or 4 warps concurrently issuing B_KEEP/B_REUSE.B_KEEP ladders, per-SM cy equals the PLAIN WS law (M128 N64 48, N128 74; M32 N64 28, N256 76) in 12/12 cells, same B or distinct B; single issuer keeps the B_KEEP speed (M128 N64 39, M32 N64 15)",
+  "verdict": "CONFIRMED",
+  "file": "res_cs.json",
+  "cell": "var=bb nissue=1/2/4 bstride=0/8192",
+  "note": ""
+ },
+ {
+  "claim": "Cross-warp B_REUSE never consumes another warp's B buffer: distinct B per warp (1, .5, .25, .125) gives exact per-issuer D in all multi-issuer bb cells",
+  "verdict": "CONFIRMED",
+  "file": "res_cs.json",
+  "cell": "var=bb bstride=8192 values",
+  "note": ""
+ },
+ {
+  "claim": "A guard-predicated-off tcgen05 MMA (@!UP UTCHMMA[.WS] with UP false) does not execute (D counts exactly the active MMAs in 27/27 cells) but costs pipe time: alternating active/off MMAs, 1 issuer: M128 N16 akeep 51 cy and N64 75 cy per active MMA (vs 9 / 32 unpredicated); .ws bkeep M32 N64 37 (vs 15), M32 N256 85 (vs 32), M128 N64 75 (vs 39)",
+  "verdict": "CONFIRMED",
+  "file": "res_pred.json (raw/raw_pred_0.json; artifact tc5x_misc2_6, gen_pred.py)",
+  "cell": "force=2 nissue=1 cells",
+  "note": "the cost of the off MMA itself vs collector loss is not separated"
+ },
+ {
+  "claim": "Mixed roles via predication (warp 0 A_KEEP/A_REUSE, other warps plain; warp 0 B_KEEP vs others plain; warp 0 BUFFER0 vs others BUFFER1): per-issuer D exact in every cell (no cross-warp operand contamination); throughput is confounded by the predicated-off MMA cost (all variants 46/44 at N16, 62.5/56.75 at N64 per SM for ni 2/4, with plain-only control equal)",
+  "verdict": "CONFIRMED",
+  "file": "res_pred.json",
+  "cell": "var=pkp/pbp/pbb1 force=0/1/2",
+  "note": "eviction-by-other-warp-plain-MMA is shown cleanly only by the kk/bb result (any concurrent other-warp MMA removes the benefit)"
+ },
+ {
+  "claim": "Is another warp's plain MMA what evicts the collector (kp/bp variants with per-warp different SASS)?",
+  "verdict": "NOT-EVALUATED",
+  "file": "build_2_try3_bp_refused.log, build_2_try4_bbw_refused.log",
+  "cell": "inline_sass REFUSED_MATCH multi_entry_region for per-warp if/else blocks; predicated substitute is confounded (res_pred.json)",
+  "note": ""
+ },
+ {
+  "claim": "Two CTAs per SM (256-column TMEM alloc each, relinquished; 296 CTAs = 2 on every one of 148 SMs, execution windows overlapping on 148/148 SMs, 0 rendezvous timeouts) share one tensor pipe: per-CTA slope doubles and per-SM cy/MMA is unchanged for SS: M128 N16/64/128/256 39.007/47.998/64.003/128.001 (1 CTA/SM: 39/48/64/128), M64 N64/256 32.049/127.995 (32/128); bad 0",
+  "verdict": "CONFIRMED",
+  "file": "res_two.json (raw/raw_two_0.json; artifact tc5x_misc2_2, kernels two_h_ss/two_h_ts)",
+  "cell": "want=1 grid=148 vs want=2 grid=296, h_ss rows (rung_done_med stored)",
+  "note": ""
+ },
+ {
+  "claim": "Two CTAs per SM, TS: per-SM cy M128 N16 9.196 (1 CTA: 9), N64 32.168 (32), N128 64.004 (64); the N16 excess comes from the shortest rungs not overlapping (32-MMA rung 355 cy in both configurations), long rungs share: 256-MMA rung 4573 vs 2371 cy",
+  "verdict": "CONFIRMED",
+  "file": "res_two.json",
+  "cell": "h_ts want=1/2",
+  "note": "per-SM rate unchanged within 2%; cross-CTA start skew not measured"
+ },
+ {
+  "claim": "Co-residency of two tcgen05.alloc kernels per SM requires relinquish (admission gate, x_alloc) and works with 2x256 columns: every SM ran 2 CTAs whose TMEM bases were 0 and 256 (tbase_hist)",
+  "verdict": "CONFIRMED",
+  "file": "res_two.json",
+  "cell": "want=2 cells: ctas_per_sm_hist, tbase_hist",
+  "note": ""
+ },
+ {
+  "claim": "Sharper probe (warps 1-3 poll their own lane quadrant with a timestamp per LDTM from before the MMA; warp 0 issues after a 0..63-NOP sled) gives 1-2 cy first-visible intervals: no interval is inconsistent (L<U in all 119 cells with the tm-t0==2 filter); 74 CTAs x 64 dithers x 3 quadrants per cell",
+  "verdict": "CONFIRMED",
+  "file": "an_lat4b.json (from raw/raw_lat4_*.json; res_lat4.json; artifact tc5x_misc2_7, gen_lat4.py; frame: CS2R t0 immediately before the MMA, stalls S1/S1 per dis/tc5x_misc2_7_dis.json, samples with tm-t0==2)",
+  "cell": "all cells (width_t0)",
+  "note": ""
+ },
+ {
+  "claim": "Column writeback law SS M=128 (bf16/s8/e4m3): first-visible V(c) = a + c/2 with a in (41,42] cy after t0 (MMA issue = t0+1); slope feasible range [0.496, 0.509] over 10 columns of h_ss N256 (c0..c255: (32,44] (49,50] (57,58] (73,74] (89,90] (97,109] (121,123] (137,139] (153,155] (160,172]); identical for N=64; i_ss and q_ss identical to h_ss",
+  "verdict": "CONFIRMED",
+  "file": "an_lat4b.json (from raw/raw_lat4_*.json; res_lat4.json; artifact tc5x_misc2_7, gen_lat4.py; frame: CS2R t0 immediately before the MMA, stalls S1/S1 per dis/tc5x_misc2_7_dis.json, samples with tm-t0==2)",
+  "cell": "laws key ('h_ss','bf16',128,256), ('i_ss','s8',128,*), ('q_ss','e4m3',128,*)",
+  "note": ""
+ },
+ {
+  "claim": "Column law other forms (a at b=0.5, t0 frame): SS M64 bf16 a in (25,26]; SS M128 block-scaled (mxf8/mxf4/nvf4) a in (42,43]; TS bf16/e4m3 (M64 = M128) a in (9.5,10], i_ts (9,9.5]; TS block-scaled a in (12.5,13] at N64 and (14,15] at N256; .ws M64 SS (27,28] (N256 slope [0.489,0.511] over N/2=128 columns), .ws M128 = dense M128",
+  "verdict": "CONFIRMED",
+  "file": "an_lat4b.json (from raw/raw_lat4_*.json; res_lat4.json; artifact tc5x_misc2_7, gen_lat4.py; frame: CS2R t0 immediately before the MMA, stalls S1/S1 per dis/tc5x_misc2_7_dis.json, samples with tm-t0==2)",
+  "cell": "laws a_at_b05 per key",
+  "note": ""
+ },
+ {
+  "claim": ".ws M=32 columns are written at ~1 TMEM column per cy, not 2: hws_ss M32 N256 c0 (23,24], c32 (55,56], c63 (82,84] (no single line fits: slope 1.0 then 0.87); hws_ts M32 N256 c32 (47,48]",
+  "verdict": "CONFIRMED",
+  "file": "an_lat4b.json (from raw/raw_lat4_*.json; res_lat4.json; artifact tc5x_misc2_7, gen_lat4.py; frame: CS2R t0 immediately before the MMA, stalls S1/S1 per dis/tc5x_misc2_7_dis.json, samples with tm-t0==2); res_lat4.json for hws_ts unfiltered",
+  "cell": "laws ('hws_ss','bf16',32,256)",
+  "note": ""
+ },
+ {
+  "claim": "Writeback is progressive at 2 columns/cy (M>=64): column 0 is LDTM-visible ~N/2 cy before the last column; e.g. h_ss M128 N256 c0 by 42-44 cy, c255 by 172, while the commit-observed completion (t2-t0) is 222",
+  "verdict": "CONFIRMED",
+  "file": "res_lat4.json + an_lat4b.json",
+  "cell": "h_ss M128 N256 (cw_med 222)",
+  "note": ""
+ },
+ {
+  "claim": "Commit-observed completion trails the last column visibility by ~50 cy: t2-t0 minus V(last col): SS M128 N256 222-171.5, SS M64 N256 206-153.5, TS N256 190-137.5, .ws M64 SS N256 144-91, .ws M32 SS N256 136-83",
+  "verdict": "CONFIRMED",
+  "file": "res_lat4.json (cw_med) + an_lat4b.json",
+  "cell": "N256 cells",
+  "note": "consistent with the old \"commit_wait = fv + 46\" branch (ana_latency section 3); LDTM issue->sample offset is not separated"
+ },
+ {
+  "claim": "i_ss has no extra latency on silicon: with equal CS2R/MMA stalls (S1/S1 in tc5x_misc2_7) i_ss intervals equal h_ss in 6/6 cells and commit completion is 1 cy EARLIER (221 vs 222 at N256, 125 vs 126 at N64); i_ts col 63 is 1 cy earlier than h_ts",
+  "verdict": "CONFIRMED",
+  "file": "res_lat4.json, an_lat4b.json",
+  "cell": "i_ss vs h_ss, i_ts vs h_ts cells",
+  "note": ""
+ },
+ {
+  "claim": "Absolute first-visible time of a column in the true TMEM-write frame (removing the LDTM issue->sample offset)",
+  "verdict": "NOT-EVALUATED",
+  "file": "an_lat4b.json",
+  "cell": "-",
+  "note": "V is the issue time of the first LDTM that saw the new value; the LDTM sample point lies 0..~19 cy after issue (x1 load latency 19 cy, README)"
+ },
+ {
+  "claim": "Guard-predicated-off MMA cost (1 issuer, one active + one @!UP-off MMA per pair): the pair costs the same whether the active MMA is plain or A_KEEP/B_KEEP (7/7 shapes): SS/WS M128 N16/64/128 = 51/75/107 = 43+N/2 (plain alone 39/48/64), WS M32 N64/256 = 37/85 = 21+N/4 (plain 28/76); the collector benefit is lost and the off MMA adds 9-43 cy",
+  "verdict": "CONFIRMED",
+  "file": "res_pred2.json (raw/raw_pred2_0.json; artifact tc5x_misc2_6)",
+  "cell": "pkp/pbp force=1 vs force=2, nissue=1",
+  "note": "whether an off MMA invalidates the collector or just occupies the pipe is not separated (both give the same pair cost)"
+ },
+ {
+  "claim": "A collector is per SM across CTAs too: two co-resident CTAs (one issuing warp each, both A_KEEP fill + .A_REUSE.A_KEEP) lose the A_KEEP speed: per-SM cy M128 N16 42.25 / N32 40.08 / N64 48.17, M64 N16 23.13 (plain SS law 39/40/48/23), while one CTA per SM gets 9/16/32/9 (TS law); last-rung check M128 N16: 512 MMAs per SM in 20038 cy = 39.1 cy",
+  "verdict": "CONFIRMED",
+  "file": "res_two_ak.json (raw/raw_two_ak_0.json; artifact tc5x_misc2_8, gen_two_ak.py)",
+  "cell": "want=1 vs want=2 cells (rung_done_med stored)",
+  "note": "M128 N16 42.25 > 39 because the 32-MMA rung did not overlap (398 cy, as alone)"
+ },
+ {
+  "claim": "ana_latency zero-miss TS single law max(F, a + 8*floor(N/16)) (\"N rounded down to a multiple of 16\") at N%16==8, N>=40",
+  "verdict": "REFUTED",
+  "file": "res_item2.json",
+  "cell": "grp=ts_step8 bf16/e4m3 M128 N=40,56,...,248 single_done",
+  "note": "28/28 misses, measured = a + N/2 (e.g. bf16 N40: 90 vs 86); it only held at N=24 because N=24 sits on the floor (78)"
+ },
+ {
+  "claim": "The previous TS single law max(78, 70+N/2) misses only at N=24 (78 measured vs 82) in the N-step-8 sweep for bf16 M128/M64, e4m3 (77/69) and s8 (84/75): N=24 completes as fast as N=8/16 although its throughput is N/2=12",
+  "verdict": "CONFIRMED",
+  "file": "res_item2.json",
+  "cell": "grp=ts_step8 N=24 single_done",
+  "note": ""
+ }
+]

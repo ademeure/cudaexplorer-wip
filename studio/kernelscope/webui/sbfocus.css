@@ -1,0 +1,66 @@
+/* sbfocus.css — the SASS pane's scoreboard focus (sbfocus.js,
+   docs/SASS_COLUMNS.md "Scoreboard focus"): the ctrl column's scoreboard
+   sub-cells as click targets, the rows a focus lights, and its legend.
+   Tokens only, no colour literals (tests/test_settings_ui.py). */
+
+/* a scoreboard sub-cell (↑k, ↓k, the wait mask) is a click target */
+#sass .cg > [data-sbt] { cursor: pointer; border-radius: 3px; }
+#sass .cg > [data-sbt]:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* the sub-cell clicked, and the matching ones on the rows it lights */
+#sass .cg > .sbk-on {
+  outline: 1px solid currentColor; outline-offset: -1px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+#sass .cg > .sbk-hit { background: color-mix(in srgb, currentColor 22%, transparent); font-weight: 700; }
+
+/* the rows, in the Timeline pin's colours (style.css .kt-hl / .kt-prod-pin):
+   the wait amber, what set its scoreboard violet, and what an in-order queue
+   covers with it a lighter, dashed violet */
+#sass .row.sbf-wait {
+  background: color-mix(in srgb, var(--warn) 16%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+#sass .row.sbf-set {
+  background: color-mix(in srgb, var(--purple) 26%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--purple);
+}
+#sass .row.sbf-ord {
+  background: color-mix(in srgb, var(--purple) 10%, transparent) !important;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--purple) 55%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--purple) 55%, transparent); outline-offset: -1px;
+}
+/* high contrast: a tint alone is not enough */
+:root[data-theme="hc"] #sass .row.sbf-wait { outline: 1px solid var(--warn); outline-offset: -1px; }
+:root[data-theme="hc"] #sass .row.sbf-set { outline: 1px solid var(--purple); outline-offset: -1px; }
+
+/* the legend: an overlay under the column header (no row moves), like the
+   open bracket's banner (sassmarks.css) */
+.sbf-legend {
+  position: fixed; z-index: 96; padding: 4px 8px 4px 10px; border-radius: 8px;
+  background: var(--panel); color: var(--fg); box-shadow: var(--ch-shadow);
+  border: 1px solid var(--ch-line, var(--border));
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.5;
+}
+.sbf-legend[hidden] { display: none; }
+.sbf-legend .sbf-sw {
+  display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 1px;
+  border-radius: 2px; vertical-align: -1px; box-sizing: border-box;
+}
+.sbf-legend .sbf-sw-wait { background: color-mix(in srgb, var(--warn) 40%, transparent); border-left: 3px solid var(--warn); }
+.sbf-legend .sbf-sw-set { background: color-mix(in srgb, var(--purple) 50%, transparent); border-left: 3px solid var(--purple); }
+.sbf-legend .sbf-sw-ord {
+  background: color-mix(in srgb, var(--purple) 18%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--purple) 70%, transparent);
+}
+.sbf-legend .sbf-go {
+  border: 0; padding: 0 1px; background: none; color: var(--accent); font: inherit; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.sbf-legend .sbf-go:hover { text-decoration: underline; }
+.sbf-legend .sbf-why { color: var(--muted); }
+.sbf-legend .sbf-x {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: -2px;
+  margin-left: 6px; width: 18px; height: 18px; padding: 0; border-radius: 5px;
+  border: 1px solid var(--ch-line, var(--border)); background: none; color: var(--muted); cursor: pointer;
+}
+.sbf-legend .sbf-x:hover { color: var(--fg); background: var(--ch-hover, transparent); }

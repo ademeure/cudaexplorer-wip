@@ -1,0 +1,25 @@
+# Launch plan for tma_ring (docs/LAUNCH_PLAN.md): C = A x B^T, 512 x 512 x 512,
+# f16 in, f32 out, mma_tile's product and inputs. One 64 x 64 tile of C per
+# CTA: an 8 x 8 grid of 5-warp CTAs (warps 0-3 consume, warp 4 produces).
+# a_map and b_map are tensor maps over A and B (§1.7): 64 x 64 f16 boxes,
+# 128-byte rows with the 128-byte swizzle. The reference, a cp.async twin a
+# compare builds when it asks, reads A and B through the pointers instead.
+# smem: 3 stages of A and B (48 KB), 1 KB to align them, 7 mbarriers and the
+# TMEM slot.
+# A plain run checks nothing (no reference array ships); a compare run against
+# the reference on the same inputs passes within atol + rtol * |twin|.
+grid = [8, 8, 1]
+block = [160, 1, 1]
+smem = 50240
+atol = 1e-3
+rtol = 1e-4
+readback = { C = 262144 }                     # all of C: a compare judges every element
+bench = { benchtime = 0.5 }
+trace = { warp = 0 }
+
+[args]
+A = { fill = "randn", n = 262144 }            # 512 x 512 halfs, row m holds A[m][0..511]
+B = { fill = "randn", n = 262144 }            # 512 x 512 halfs, row n holds B[n][0..511]
+C = { fill = "zero", n = 262144 }             # 512 x 512 floats
+a_map = { tensor_map = "A", dtype = "float16", global_dim = [512, 512], global_strides = [1024], box_dim = [64, 64], swizzle = "128b" }
+b_map = { tensor_map = "B", dtype = "float16", global_dim = [512, 512], global_strides = [1024], box_dim = [64, 64], swizzle = "128b" }

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CUDA Explorer — User Guide</title>
+<link rel="stylesheet" href="theme.css">
+<script src="personstore.js"></script>
+<script src="themeboot.js"></script>
+<style>
+  /* Use the selected studio theme. */
+  :root {
+    --g-soft: color-mix(in srgb, var(--chip) 55%, transparent);
+    --g-glow1: color-mix(in srgb, var(--accent) 13%, transparent);
+    --g-glow2: color-mix(in srgb, var(--purple) 9%, transparent);
+    --g-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--fg);
+    /* two soft glows behind the first screen, faded out well inside their box */
+    background: radial-gradient(900px 560px at 85% 0, var(--g-glow1), transparent 72%) top / 100% 820px no-repeat,
+                radial-gradient(640px 460px at 0 150px, var(--g-glow2), transparent 72%) top / 100% 820px no-repeat,
+                var(--bg);
+    font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  code, pre, kbd, .ui { font-family: var(--g-mono); }
+  code { font-size: .86em; background: var(--g-soft); border-radius: 4px; padding: .05em .35em;
+    overflow-wrap: break-word; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px 96px; }
+
+  /* the first screen */
+  header.hero { padding: 34px 0 4px; }
+  .hero h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.5px; }
+  .hero h1 .dim { color: var(--muted); font-weight: 400; }
+  .hero p { font-size: 17px; margin: 0; max-width: 44em; }
+  .hero .jump { margin-top: 14px; font-size: 15px; }
+  nav.toc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 26px;
+    margin: 26px 0 0; padding: 16px 20px; border: 1px solid var(--border); border-radius: 12px;
+    background: color-mix(in srgb, var(--panel) 70%, transparent); }
+  nav.toc h4 { margin: 0 0 4px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; }
+  nav.toc a { display: block; padding: 2px 0; font-size: 14px; }
+  nav.toc .n, nav.side .n { display: inline-block; min-width: 1.6em; color: var(--muted);
+    font-variant-numeric: tabular-nums; }
+
+  /* sections */
+  section { margin-top: 68px; scroll-margin-top: 18px; }
+  section h2 { font-size: 25px; line-height: 1.25; margin: 0 0 6px; letter-spacing: -.3px; }
+  section h2 .n { color: var(--accent); margin-right: 10px; font-variant-numeric: tabular-nums; }
+  p.lead { color: var(--muted); font-size: 16px; margin: 0 0 18px; max-width: 48em; }
+  h3 { font-size: 17px; margin: 30px 0 6px; }
+  p, li { max-width: 50em; }
+
+  /* pictures: shown at their own size, never wider than the column */
+  figure { margin: 18px 0 26px; }
+  .shot { display: block; max-width: 100%; height: auto; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--panel); }
+  figure.wide .shot { width: 100%; }
+  figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); max-width: 62em; }
+  .duo { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .zoom { display: block; max-width: 100%; width: fit-content; cursor: zoom-in; }
+  .zoom:hover .shot { border-color: var(--accent); }
+  .zoom + .zoom { margin-top: 12px; }
+  .duo .zoom { margin-top: 0; }
+  .tp > * { min-width: 0; }
+  .card, p, td { overflow-wrap: anywhere; }
+  .tscroll code { white-space: nowrap; }
+  /* text beside a narrow picture; stacked on small screens */
+  .tp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 55%); gap: 8px 28px; align-items: start; }
+  .tp > figure { margin-top: 4px; max-width: 560px; }
+  .tp > div > :first-child { margin-top: 0; }
+
+  /* the task table and the reference tables */
+  .tscroll { overflow-x: auto; }
+  table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
+  table.t th, table.t td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border);
+    vertical-align: top; }
+  table.t th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase;
+    letter-spacing: .06em; }
+  table.t td:first-child { white-space: nowrap; font-weight: 600; }
+  table.t.ref td:first-child { font-weight: 400; white-space: normal; min-width: 8em; }
+
+
+  /* steps */
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 10px 0; }
+  ol.steps > li { position: relative; padding: 4px 0 4px 50px; margin: 12px 0; }
+  ol.steps > li::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 3px;
+    width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);
+    font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+  /* cards for the panes */
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; background: var(--panel); padding: 14px 18px; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  .card p b, .card p .ui { color: var(--fg); }
+
+  /* UI names, keys, notes */
+  .ui { display: inline-block; font-size: 12.5px; line-height: 1.5; padding: 0 6px; border: 1px solid var(--border);
+    border-radius: 5px; background: var(--panel); color: var(--fg); white-space: nowrap; }
+  kbd { font-size: 12px; padding: 0 6px; border: 1px solid var(--border); border-bottom-width: 2px;
+    border-radius: 5px; background: var(--panel); white-space: nowrap; }
+  .tip { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent);
+    padding: 10px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; font-size: 14px; max-width: 54em; }
+  .tip.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 7%, transparent); }
+  pre { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px;
+    overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  details { margin: 12px 0; }
+  details > summary { cursor: pointer; color: var(--accent); }
+  details > p { margin: 8px 0 0; font-size: 14px; }
+  .foot { margin-top: 76px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted);
+    font-size: 13px; }
+
+  /* the side contents on wide screens (filled from nav.toc by the script) */
+  nav.side { display: none; }
+  @media (min-width: 1520px) {
+    nav.side:not([hidden]) + .wrap nav.toc { display: none; }
+    nav.side:not([hidden]) { display: flex; flex-direction: column; position: fixed; top: 28px;
+      left: calc(50% - 540px - 218px); width: 206px; max-height: calc(100vh - 56px); overflow: auto; font-size: 13px; }
+    nav.side a { color: var(--muted); padding: 3px 10px; border-left: 2px solid var(--border); }
+    nav.side a:hover { color: var(--fg); text-decoration: none; }
+    nav.side a.on { color: var(--fg); border-left-color: var(--accent); }
+    nav.side .top { color: var(--fg); font-weight: 600; margin-bottom: 8px; border-left-color: transparent; }
+  }
+  @media (max-width: 900px) {
+    .tp { grid-template-columns: minmax(0, 1fr); }
+    .cards { grid-template-columns: 1fr; }
+    nav.toc { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 0 16px 72px; }
+    .hero h1 { font-size: 25px; }
+    section { margin-top: 52px; }
+    section h2 { font-size: 22px; }
+    ol.steps > li { padding-left: 44px; }
+    table.t td:first-child { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<nav class="side" aria-label="Sections" hidden></nav>
+<main class="wrap">
+<header class="hero" id="tasks">
+  <h1>CUDA Explorer <span class="dim">User Guide</span></h1>
+  <p>Follow a line of CUDA into the generated machine code, edit the instructions
+  and see whether the answer changes.</p>
+  <p class="jump"><a href="#quickstart">Try the first comparison without a GPU</a></p>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <div><h4>Start</h4>
+    <a href="#tutorials">Choose an example</a>
+    <a href="#quickstart"><span class="n">1</span>Compare two builds</a>
+    <a href="#around"><span class="n">2</span>Find controls</a>
+    <a href="#kernels"><span class="n">3</span>Kernels and projects</a>
+  </div>
+  <div><h4>Inspect and edit</h4>
+    <a href="#panes"><span class="n">4</span>Read the panes</a>
+    <a href="#heat"><span class="n">5</span>Count instructions</a>
+    <a href="#watch"><span class="n">6</span>Save and watch files</a>
+    <a href="#compiler"><span class="n">7</span>Compiler settings</a>
+  </div>
+  <div><h4>Go further</h4>
+    <a href="#realdata"><span class="n">8</span>Compare GPU results</a>
+    <a href="#sweep"><span class="n">9</span>Sweeps</a>
+    <a href="#sassloop"><span class="n">10</span>Work with SASS</a>
+    <a href="#ops"><span class="n">11</span>Choose a setup</a>
+    <a href="#trouble"><span class="n">12</span>Troubleshooting</a>
+  </div>
+</nav>
+
+<section id="tutorials">
+  <h2>Choose an example</h2>
+  <p>Start with <code>demo_saxpy_fma</code>. It computes <code>y[i] = a * x[i] + y[i]</code>
+  two ways. You can build and compare instructions in a <a href="#ops">Linux CPU studio</a>.
+  Checking numerical results and measuring time require a GPU. On Modal, the owner pays for
+  CPU work and GPU runs.</p>
+  <p>Use the magnifier in the header to find a saved kernel. To start fresh, press
+  <kbd>Alt+N</kbd>, pick a starter under <b>Starters, short examples and tutorials</b> below the
+  cards, give it a new name and choose <b>Create</b>. Each one includes its launch plans, and
+  <b>Tutorials</b> holds every longer lesson, including those a new workspace leaves out.</p>
+  <div class="tscroll"><table class="t ref">
+    <tr><th>Starter</th><th>Try this</th></tr>
+    <tr><td>Multiply-add rounding</td><td>Replace two instructions with one. Does every output match?</td></tr>
+    <tr><td>Manual scoreboards</td><td>Find the wait that protects a register while a store reads it.</td></tr>
+    <tr><td>Register banks</td><td>Find an aligned group of four registers in the listing.</td></tr>
+    <tr><td>Loop trace</td><td>Follow two lanes that exit a loop at different times.</td></tr>
+    <tr><td>Tiled matrix product</td><td>Count the instructions attributed to one multiply-add line.</td></tr>
+    <tr><td>Division precision</td><td>Compare the instructions from fast and precise division.</td></tr>
+  </table></div>
+  <p>The first three use inline SASS. Choose a supported target such as L4.
+  On Turing, try one of the last three. To install more demos in a local studio, stop it
+  and repeat the launch command with <code>--demos</code> and the same data directory.</p>
+</section>
+
+<section id="quickstart">
+  <h2><span class="n">1</span>Compare two builds</h2>
+  <p class="lead">An ordinary multiply followed by an add rounds twice. A fused multiply-add
+  rounds once. How can you tell which version the GPU will execute?</p>
+  <ol class="steps">
+    <li>Open <b>Multiply-add rounding</b> or <code>demo_saxpy_fma</code>. Press
+      <span class="ui">Build</span> in Source, then click <code>FMUL</code> in the source.
+      The SASS pane highlights the matching instructions. Click a SASS row to go back.</li>
+    <li>Place the source cursor on <code>FMUL</code> and press <kbd>Alt+I</kbd> to see it
+      in <a href="#atlas">ISA Atlas</a>. In the SASS pane, hold <kbd>Ctrl</kbd> or
+      <kbd>⌘</kbd> and click the opcode to open its exact instruction word in a new tab.
+      Choose <b>Find FMUL examples</b> to see where other kernels use it.</li>
+    <li>Use <span class="ui">ref</span> in the header to pin this version. In the source,
+      remove the <code>FMUL</code> and <code>FADD</code> lines and uncomment the
+      <code>FFMA</code> directly below them. Press <b>Build</b> again.</li>
+    <li>Turn on <span class="ui">diff</span> in SASS. Look for a new fused instruction
+      and the two lines it replaced. Use the version menu in the header to reopen the
+      original. If you have a GPU, <a href="#realdata">compare the answers</a>.</li>
+  </ol>
+  <figure class="wide">
+    <a class="zoom" href="guide/quickstart_click_open.png"><img class="shot" src="guide/quickstart_click_open.png" width="1450" height="757"
+      alt="Source line 8 and the matching FMUL instruction in the patched SASS listing" loading="lazy" decoding="async"></a>
+    <figcaption>The source uses named inputs and the SASS listing shows the registers the compiler chose.
+    Open any picture to see it at full size.</figcaption>
+  </figure>
+</section>
+
+<section id="around">
+  <h2><span class="n">2</span>Find controls</h2>
+  <p>The header shows the project, kernel, function and version. The target selector tells
+  you which architecture the next build will use. In CPU mode it says <b>Build for</b>.
+  Selecting a target here does not provision a GPU. On a GPU installation, check the
+  selected card before running.</p>
+  <figure>
+    <div class="duo">
+      <a class="zoom" href="guide/header_gpu.png"><img class="shot" src="guide/header_gpu.png" width="402" height="378"
+      alt="The Build for menu on a CPU studio with RTX-PRO-6000 selected" loading="lazy" decoding="async"></a>
+      <a class="zoom" href="guide/help_menu.png"><img class="shot" src="guide/help_menu.png" width="274" height="307"
+      alt="Help menu with Guide, keyboard shortcuts, editor commands and agent pairing" loading="lazy" decoding="async"></a>
+    </div>
+    <figcaption>The <b>?</b> menu opens this guide and the list of keyboard shortcuts.</figcaption>
+  </figure>
+  <p>Each pane has a <span class="ui">⋯</span> menu for controls that do not fit in
+  the header. Hover to peek, click to keep it open, then press <kbd>Esc</kbd> to close.</p>
+  <figure>
+    <a class="zoom" href="guide/pane_drawer.png"><img class="shot" src="guide/pane_drawer.png" width="726" height="120"
+      alt="Source controls for unrolling, highlighting and text size in the open menu" loading="lazy" decoding="async"></a>
+    <figcaption>The Source menu includes <b>all levels</b> for inlined code.</figcaption>
+  </figure>
+  <h3>Command palette</h3>
+  <p>Press <kbd>Ctrl+Shift+P</kbd> or <kbd>⌘+Shift+P</kbd>. Outside an editor,
+  <kbd>Ctrl+K</kbd> or <kbd>⌘+K</kbd> also works. Enter part of a name, move with
+  the arrow keys and press <kbd>Enter</kbd>. Use <code>&gt;</code> for commands,
+  <code>@</code> for functions, <code>#</code> for settings or <code>/</code> for kernels.</p>
+  <figure>
+    <a class="zoom" href="guide/command_palette.png"><img class="shot" src="guide/command_palette.png" width="764" height="590"
+      alt="Command palette results for SASS include heat, diff, settings and Copy the SASS" loading="lazy" decoding="async"></a>
+    <figcaption>Type <code>SASS</code> to find the diff switch even when the pane is hidden.</figcaption>
+  </figure>
+  <details><summary>Change a setting or undo a change</summary>
+    <p>Open the gear beside <b>?</b>. Search by name, or choose <b>Modified</b>
+    to find the settings you changed and reset them individually. In <b>Most useful</b>
+    you can turn basic help tips or automatic builds on and off.</p>
+    <figure>
+      <a class="zoom" href="guide/settings.png"><img class="shot" src="guide/settings.png" width="1008" height="828"
+      alt="Most useful settings with search, theme, tooltips and automatic build controls" loading="lazy" decoding="async"></a>
+    </figure>
+  </details>
+</section>
+
+<section id="kernels">
+  <h2><span class="n">3</span>Kernels and projects</h2>
+  <p>The search box in the header lists your projects. Expand a project to see its
+  kernels. The default project holds individual kernels. Choose <b>file contents</b>
+  to include the source in your search or <b>newest first</b> to find a recent edit.</p>
+  <figure>
+    <a class="zoom" href="guide/catalog_top.png"><img class="shot" src="guide/catalog_top.png" width="920" height="119"
+      alt="Search by name or file contents in the default project" loading="lazy" decoding="async"></a>
+    <a class="zoom" href="guide/catalog_menu.png"><img class="shot" src="guide/catalog_menu.png" width="920" height="178"
+      alt="The kernel menu offers Archive and Delete kernel" loading="lazy" decoding="async"></a>
+    <figcaption>Archive hides a kernel. You can restore it later. Deletion is permanent.</figcaption>
+  </figure>
+  <h3>Make a kernel</h3>
+  <p>Click <span class="ui">+</span> in the header or press <kbd>Alt+N</kbd>.
+  Start empty, copy the current kernel or try a template. <b>Latency Microbenchmark</b>
+  times a chain of dependent operations. <b>Inline SASS Playground</b> lets you try an
+  instruction. <b>SASS Microbenchmark</b> compares latency and throughput.
+  <b>Multi-File Project</b> includes two source files and a shared header.</p>
+  <figure>
+    <a class="zoom" href="guide/new_kernel.png"><img class="shot" src="guide/new_kernel.png" width="782" height="788"
+      alt="New kernel showing the Set and wait on a scoreboard example with a load, multiply and add" loading="lazy" decoding="async"></a>
+    <figcaption>Use the list below the six cards to preview a short example.
+    In this one the load sets <code>W0</code> and the add waits on <code>B0</code>.
+    Check the target in the footer before choosing <b>Create</b>.</figcaption>
+  </figure>
+  <h3>Use a project for several files</h3>
+  <p>Open the <b>Project</b> pane from the command palette. <b>New project</b>
+  creates <code>main.cu</code> and one build target. Choose <b>Both</b> to see kernels
+  and files side by side. Open <code>main.cu</code> to edit it. Use
+  <b>Manage files &amp; targets</b> for extra files or a different entry point.</p>
+  <figure class="wide">
+    <a class="zoom" href="guide/project_pane.png"><img class="shot" src="guide/project_pane.png" width="1450" height="470"
+      alt="A new project named vectors in Both mode showing one unbuilt target and main.cu" loading="lazy" decoding="async"></a>
+    <figcaption>The first build replaces provisional kernel names with the compiled entries.
+    <b>Compiler</b> edits flags for the target. <b>Plan</b> edits inputs for a kernel.</figcaption>
+  </figure>
+</section>
+
+<section id="panes">
+  <h2><span class="n">4</span>Read the panes</h2>
+  <p>Use the pane bar to show or hide a view. Choose <b>Source + SASS</b> to focus
+  on the code. Drag a pane by its title to rearrange the workspace. Use
+  <b>Workspace</b> to save a layout or restore the default.</p>
+  <figure class="wide">
+    <a class="zoom" href="guide/panes_overview.png"><img class="shot" src="guide/panes_overview.png" width="1450" height="310"
+      alt="Execution showing a CPU build on the left and the ISA Atlas reading the inline FMUL on the right" loading="lazy" decoding="async"></a>
+    <figcaption>A CPU studio can explain an instruction and show the launch plan without running it.</figcaption>
+  </figure>
+  <div class="cards">
+    <div class="card"><h4>Source</h4><p>
+      Click a line or select a sub-expression to find its instructions.
+      Build with <kbd>Ctrl+Enter</kbd> or <kbd>⌘+Enter</kbd>. The switch beside
+      <b>Build</b> starts automatic builds after a pause. Check which step follows a
+      clean build before switching it on, especially on a paid GPU.</p></div>
+    <div class="card"><h4>SASS</h4><p>
+      The pane groups instructions into basic blocks. Click <b>#</b> to switch between row
+      numbers and byte addresses. Hover over <b>ctrl</b> to read the barrier fields or
+      open <b>columns</b> for hidden columns. Click a row, then its stack button to
+      follow an inlined call back to its source.</p></div>
+    <div class="card"><h4>Execution</h4><p>
+      <b>Overview</b> shows the latest action and its result. <b>Plan</b> sets launch
+      dimensions and inputs. <b>Compiler</b> controls the next build.
+      On a GPU installation look here for timing, traces and performance counters.
+      Open <b>Logs</b> for the full message if a step fails.</p></div>
+    <div class="card"><h4>Diff</h4><p>
+      Use the header’s reference pin and reopen the version you want to compare.
+      Look for the lines that changed. Switch to SASS and turn on <b>diff</b> to
+      check how the generated instructions changed.</p></div>
+    <div class="card"><h4>Split Source</h4><p>
+      The compiler can attribute individual operations by putting expressions on
+      separate lines. CUDA Explorer checks whether this split produces the same
+      machine code. Hover over the build status to inspect the result.</p></div>
+    <div class="card"><h4>PTX and IR Ladder</h4><p>
+      Open PTX for the compiler’s intermediate instructions when available.
+      A kernel imported from a Python DSL can also carry intermediate representations.
+      Its IR Ladder lets you follow a source line across those stages.</p></div>
+    <div class="card"><h4>Bindings and registers</h4><p>
+      Use Bindings to map a variable to the registers that hold it.
+      The SASS footer’s <b>REGS</b> list shows which registers the selected row
+      uses. Choose <b>live</b> to see values that must survive past this point.</p></div>
+    <div class="card"><h4>SM Latency Timeline</h4><p>
+      Follow the dependency chain using a model of instruction issue times.
+      On a supported GPU, compare it with measured waits in <b>Warp timeline</b>.
+      A model estimate alone cannot establish a speedup.</p></div>
+    <div class="card"><h4>History</h4><p>
+      The timeline shows runs with their versions. Include builds to find compiled
+      versions. Choose runs for timing and result details or experiments to
+      follow branches of builds, patches and scheduling changes.</p></div>
+    <div class="card"><h4>H5 Explorer</h4><p>
+      Select a run and a buffer. For a compared pair, switch between its value,
+      reference and absolute error. Check the number of values saved before
+      interpreting a plot. <a href="#realdata">Try the rounding example</a>.</p></div>
+  </div>
+  <details id="attribution"><summary>What the attribution counts mean</summary>
+    <p><b>Sub-expr</b> connects an instruction to an expression.
+    <b>Library</b> and <b>project line-level</b> identify only a source line.
+    The latter includes control flow and work needed to enter or leave a function.
+    <b>Ambiguous</b> means several files match. <b>Unattributed</b> means no line
+    is known. Neither highlights a source line.</p>
+    <p>The totals cover the compiled function. The status lists hidden padding separately.
+    <b>Plain lineinfo</b> shows original source lines without expression links.</p>
+  </details>
+</section>
+
+<section id="heat">
+  <h2><span class="n">5</span>Count instructions</h2>
+  <p><b>SASS heat</b> shows how many instructions the compiler attributed to a line.
+  Hover over a number in the left margin, click to pin the highlight and press
+  <kbd>Esc</kbd> to release. The status bar under the editor also shows the count
+  for the line with the cursor.</p>
+  <figure class="wide">
+    <a class="zoom" href="guide/sass_heat_lane.png"><img class="shot" src="guide/sass_heat_lane.png" width="1450" height="689"
+      alt="Line 4 in the source highlights four SASS rows in the right pane" loading="lazy" decoding="async"></a>
+    <figcaption>Here the thread index expression on line 4 produced four instructions.
+    A count measures code size. A frequently executed loop may spend more time on a shorter line.</figcaption>
+  </figure>
+  <p>Open the Source menu and turn on <b>all levels</b> to include work inside
+  inlined functions at the call site. This can make the same instruction contribute to
+  several lines. Select the palette beside <b>SASS</b> to choose which counts get a color.</p>
+  <figure>
+    <a class="zoom" href="guide/sass_heat_palette.png"><img class="shot" src="guide/sass_heat_palette.png" width="730" height="457"
+      alt="The Traffic light palette with four thresholds and separate switches for line totals and expressions" loading="lazy" decoding="async"></a>
+    <figcaption>The margin shows line totals and the code tint shows sub-expressions.
+    Choose a fixed scale to compare two builds.</figcaption>
+  </figure>
+</section>
+
+<section id="watch">
+  <h2><span class="n">6</span>Save and watch files</h2>
+  <p>A successful build saves a version. To keep a copy on your computer, open
+  the chevron beside <b>Copy the source</b> in Source. Choose the current file or
+  all project files as a bundle, then press <span class="ui">download</span>.</p>
+  <p>On Modal, check the last successful save in <b>console</b> before an update or
+  shutdown. Download important results separately. Saving source does not guarantee
+  that a run’s output buffers will survive a restart.</p>
+  <div class="tp"><div>
+    <h3>Edit in another program</h3>
+    <p>Open <span class="ui">watch</span> in Source. In a Chromium browser use
+    <b>Save to a folder</b> to write the kernel and watch it there, or <b>Pick files</b>
+    to follow existing files. In Firefox and Safari use <b>Download files</b>
+    to take a copy.</p>
+    <p>With automatic builds off, saving in your editor updates the browser’s text.
+    Build when ready. If you edited in both places, check the conflict setting.
+    With <b>disk wins</b>, undo restores your browser edits.</p>
+    <p>For a coding agent in your terminal, choose <b>Pair in a folder</b>.
+    By default, the agent can build and GPU actions are off. On a GPU installation
+    choose the operations to enable. <b>time</b> also allows output checks.
+    This browser remembers your choices. See <a href="pair.html">Pair with an agent</a>.</p>
+  </div>
+  <figure>
+    <a class="zoom" href="guide/watch_files.png"><img class="shot" src="guide/watch_files.png" width="570" height="551"
+      alt="Watch files menu with automatic builds off, folder pairing and the disk wins rule" loading="lazy" decoding="async"></a>
+  </figure></div>
+</section>
+
+<section id="compiler">
+  <h2><span class="n">7</span>Compiler settings</h2>
+  <p>Open <b>Execution</b>, then <b>Compiler</b>. For a multi-file project select
+  the target first. Check the CUDA compiler and <b>Fast math</b> setting before
+  comparing numerical results. Use <b>Max registers</b> to limit register use per thread.
+  A low limit can add memory traffic if the compiler has to spill values.</p>
+  <figure>
+    <a class="zoom" href="guide/compiler_tab.png"><img class="shot" src="guide/compiler_tab.png" width="645" height="202"
+      alt="Compiler settings with fast math enabled, automatic register limit, extra flags and defines" loading="lazy" decoding="async"></a>
+    <figcaption>The command preview reflects the settings. Press <b>Build</b> to compile again.</figcaption>
+  </figure>
+  <p>Put additional compiler options in <b>Extra flags</b> and preprocessor names in
+  <b>Defines</b>. Available tools and flags depend on the installation. If you measure
+  compile time, record that choice when comparing builds.</p>
+</section>
+
+<section id="realdata">
+  <h2><span class="n">8</span>Compare GPU results</h2>
+  <p class="lead">The version pinned for a source diff and the reference used for a GPU
+  run are separate choices. Check both before drawing conclusions.</p>
+  <ol class="steps">
+    <li>Open the original <a href="#quickstart">multiply-add kernel</a>.
+      In <b>Execution</b>, read the <b>Plan</b> tab. Check the launch dimensions,
+      inputs, outputs and tolerances before running unfamiliar code.</li>
+    <li>In <b>Overview</b>, choose <b>source ref (else)</b> beside <b>Run</b>,
+      then <b>Compare vs ref</b>. This compares the inline instructions with
+      <code>fmaf</code> in the CUDA reference branch.</li>
+    <li>Open <b>H5 Explorer</b>. Choose the run on the left. If it is hidden,
+      expand <b>show all</b>. Check the version and GPU. Select <code>y</code>,
+      then <b>|Δ|</b> and <b>Line</b>. Look for differences even if the result
+      passed its tolerance check.</li>
+    <li>Repeat with the version that uses <code>FFMA</code>. Compare the maximum
+      absolute errors. To test performance choose <b>Perf</b> for both versions
+      with identical inputs on the same GPU.</li>
+  </ol>
+  <p class="tip">A run can check an entire buffer but save just a sample for plotting.
+  Use the verdict for the full comparison. To save more, inspect <b>Inputs</b> and
+  <b>Outputs</b> in Overview, choose <b>Whole buffers</b> and check the estimated size.
+  Download the <code>.h5</code> file for offline analysis.</p>
+  <details><summary>Use your own inputs</summary>
+    <p>If the installation supports file-backed plans, supply an HDF5 file in the
+    workspace and bind its dataset to a pointer argument. Check names, type and length
+    in your plan. For example, this fragment reads the dataset <code>values</code>
+    from a file you provide for a parameter named <code>inp</code>.</p>
+    <pre>[args]
+inp = { h5 = "inputs.h5", dataset = "values" }</pre>
+    <p>The binding applies to subsequent runs and traces. Check which input the run
+    reports before comparing it with earlier results.</p>
+  </details>
+</section>
+
+<section id="sweep">
+  <h2><span class="n">9</span>Sweeps</h2>
+  <p>For one kernel with several launch shapes, use <b>Sweep</b> in Execution.
+  Check the points in the launch plan first. For several kernels, use the filter in
+  <b>Project</b> and review the matching rows before choosing <b>Run shown</b>.</p>
+  <p class="tip warn">Start with one working launch. A broad filter can start many
+  GPU operations and increase the cost on Modal. Check each verdict before comparing times.</p>
+</section>
+
+<section id="sassloop">
+  <h2><span class="n">10</span>Work with SASS</h2>
+  <p class="lead">Use inline SASS to change a few operations within CUDA. Use the SASS
+  editor to change an instruction in the compiled function. Pin a version before you edit.</p>
+  <p class="tip warn">Vera Rubin (<code>sm_107a</code>) supports CUDA compilation and disassembly here.
+  Inline SASS, instruction editing, ISA data and scheduling are unavailable for that target
+  because they have not been validated on the hardware.</p>
+
+  <h3 id="inlinesass">Read a manual schedule</h3>
+  <p>Open <b>Manual scoreboards</b>. Its <code>__sass__</code> block names the CUDA
+  inputs and outputs. The build binds them to registers. Look for the store and add in
+  the block. A store can still be reading a register when the next instruction wants to
+  overwrite it.</p>
+  <pre>{S4 Y W- R2 B-}  STG.E desc[AUTO][$dst.64], V_tmp
+{S6 W- R- B1,2} FADD V_tmp, V_tmp, V_right</pre>
+  <p>The store requests four stall cycles (<code>S4</code>), allows the warp to yield
+  (<code>Y</code>) and tracks the read of <code>V_tmp</code> on scoreboard 2
+  (<code>R2</code>). The add waits on 1 for the second load and 2 for the store’s
+  read. In these words a dash after W, R or B means that field sets no scoreboard or wait. Compare with the two loads above, which set
+  <code>W0</code> and <code>W1</code> for their results.</p>
+  <p>Replace the stall and optional yield with <code>S-</code> on each row to let
+  the scheduler choose them while keeping the scoreboards. For example, the store’s
+  word becomes <code>{S- W- R2 B-}</code>. Build and compare the control fields.</p>
+
+  <h3 id="banks">Follow a register</h3>
+  <p>In <b>Register banks</b>, find the physical registers assigned to <code>E0</code>
+  and <code>O0</code>. One is even and one odd. The four components of <code>Q0</code>
+  occupy consecutive registers starting at a multiple of four. Replace <code>E0</code>
+  and <code>O0</code> throughout the block with <code>V0</code> and <code>V1</code>.
+  Build again and inspect the allocation.</p>
+  <p>Where the bank model is available, the <b>banks</b> column estimates reads
+  after reuse. <code>2+1</code> means two even-bank reads and one odd-bank read.
+  Hover over the cell to see the source registers, reuse and possible conflicts.
+  A question mark means the model could not settle the count.</p>
+
+  <h3>Edit a compiled function</h3>
+  <p>Choose <span class="ui">edit</span> in the SASS pane. Turn off automatic apply
+  while experimenting. Use <b>check</b> to inspect a draft without saving it.
+  <b>Apply</b> assembles the function and checks the result. A successful edit creates
+  a new version. If a check refuses, read the diagnostic before continuing.</p>
+  <figure class="wide">
+    <a class="zoom" href="guide/sass_edit.png"><img class="shot" src="guide/sass_edit.png" width="1450" height="462"
+      alt="SASS editor with control words visible and automatic apply off" loading="lazy" decoding="async"></a>
+    <figcaption>With <b>ctrl</b> set to <b>auto</b>, the scheduler chooses the controls.
+    <b>pins</b> preserves the controls you change or pin. <b>manual</b> uses every row as written.</figcaption>
+  </figure>
+  <p>To try another schedule on Blackwell (<code>sm_100a</code>, <code>sm_103a</code>
+  or <code>sm_120a</code>), open <span class="ui">⋯</span> in SASS and choose
+  <b>optimize order/regs</b>. The measured optimizer needs tables for that target.
+  Compare proposals with the original on the same GPU.</p>
+  <details><summary>Choose a comparison for a GPU run</summary>
+    <p>In Overview, <b>ref</b> uses the pinned version. <b>source ref (else)</b>
+    uses the source’s CUDA reference even if you pinned another version.
+    For a SASS patch on a plain CUDA kernel, <b>original</b> uses the unpatched
+    compile. For inline SASS, that intermediate compile contains markers and is
+    unsuitable as a reference.</p>
+    <p>In Project, use <b>A/B</b> to compare a patch against the original on
+    the same inputs. Inspect the output comparison before the timings.</p>
+  </details>
+
+  <h3 id="marks">Time a region on a GPU</h3>
+  <p>Open <b>Warp timeline</b> in Execution. In the SASS pane, use the flag column
+  to mark one instruction or begin a bracket and choose its end. Alternatively, add
+  <code>.mark name</code> or <code>.begin name</code> and <code>.end name</code>
+  inside an inline SASS block. In CUDA, <code>__mark__("name");</code> marks the
+  first instruction of the following line.</p>
+  <p>Choose <b>Markers only</b> to time entry, exits and marks without collecting
+  each wait. A capture draws marks as ticks and brackets as bands for each warp.
+  After editing the code, check that any mark flagged with a question mark still
+  names the intended row. Confirm it or move it before comparing captures.</p>
+  <p>To trace a value, open <b>Loop trace</b>. Compare <b>CUDA trace</b>
+  with <b>SASS trace</b> on the same warp and lanes to connect source values with
+  register writes. On installations with Nsight Compute, <b>NCU profile</b> can also
+  show stall samples for those instructions.</p>
+
+  <h3 id="atlas">Explore an instruction</h3>
+  <p>Place the cursor on an inline instruction and press <kbd>Alt+I</kbd>.
+  The embedded <b>ISA Atlas</b> follows the selected line unless pinned.
+  Inspect modifiers and operands, then check how the Atlas matched the line.
+  Applying a suggestion to the editor changes the draft. Build to check the result.</p>
+  <p>Hold <kbd>Ctrl</kbd> or <kbd>⌘</kbd> and click an opcode in the SASS listing
+  to open <b>Encoding Lab</b> in the full ISA Viewer. The decoded operands belong to
+  that instruction word. The counts by SM summarize a separate historical sample.
+  The example link searches the compiled examples distributed with this checkout.</p>
+  <ol class="steps">
+    <li>In the ISA Viewer, select <b>SM 89</b>. Open <b>Corpus Search</b>, keep
+      <b>Selected SM</b> and choose <b>Trace a multiply-add</b>.</li>
+    <li>Expand <code>sgemm_tiled</code> and turn on <b>PTX</b>. Click the highlighted
+      <code>FFMA</code> at <code>0x03e0</code> to see CUDA line 18 and PTX line 105.
+      Click again to release the selection.</li>
+    <li>Choose <b>New search</b>, then <b>Read a schedule</b>. Each match has
+      two consecutive multiply-adds. Hover over a control word or try a stall filter.</li>
+  </ol>
+</section>
+
+<section id="ops">
+  <h2><span class="n">11</span>Choose a setup</h2>
+  <p>Run one command from the checkout with <code>uv</code> installed. For prerequisites
+  see <code>docs/local.md</code> or <code>docs/modal.md</code>.</p>
+  <div class="tscroll"><table class="t ref">
+    <tr><th>Command</th><th>Where it runs and what it does</th></tr>
+    <tr><td><code>uv run local.py</code></td><td>Use the offline editor on macOS or Linux.
+      Save revisions in your browser and compare files without CUDA.</td></tr>
+    <tr><td><code>uv run local.py --viewer</code></td><td>Browse the ISA and search examples
+      locally without CUDA. Add a local Rust assembler with <code>--sass</code> for
+      SASS Static Check and Decode.</td></tr>
+    <tr><td><code>uv run local.py --cpu</code></td><td>Build and inspect kernels on Linux
+      with a CUDA Toolkit. No GPU is required.</td></tr>
+    <tr><td><code>uv run local.py --gpu</code></td><td>Run the studio with a local worker
+      on a dedicated Linux GPU server.</td></tr>
+    <tr><td><code>uv run deploy.py</code></td><td>Deploy Everything on your Modal account.
+      The separate <code>--kernelbox-only</code> option omits the web studio.</td></tr>
+  </table></div>
+  <p>Local commands print addresses on loopback. Stop them with <kbd>Ctrl+C</kbd> and
+  keep the same data directory to reopen a studio project. Keep the same address and
+  browser profile for offline editor revisions. Download important files.</p>
+  <details><summary>Take the ISA Viewer offline</summary>
+    <p>Run the first command online once. Use the second in the same checkout when offline.</p>
+    <pre>uv run local.py --viewer --prepare
+uv run --offline local.py --viewer --offline</pre>
+    <p>This prepares the reference viewer. The CPU studio needs its own preparation
+    and compiler. See <code>docs/local.md</code> for the full setup and
+    <code>docs/corpus.md</code> for terminal searches.</p>
+  </details>
+</section>
+
+<section id="trouble">
+  <h2><span class="n">12</span>Troubleshooting</h2>
+  <details><summary>I cannot find a control</summary>
+    <p>Try the <a href="#around">command palette</a> or the pane’s <b>⋯</b> menu.
+    A narrow window can move buttons into that menu. The CPU studio hides GPU
+    actions, and the offline editor has no compiler.</p>
+  </details>
+  <details><summary>My kernel or reference is missing</summary>
+    <p>Search the default project and check the Archive. If you restarted a local
+    studio, use the same data directory. To create a clean example without
+    overwriting edits, choose <b>Starters, short examples and tutorials</b> under <b>New kernel</b>.
+    A source reference needs a matching reference branch. A pinned version must
+    belong to the kernel and be compatible with the selected target.</p>
+  </details>
+  <details><summary>The plan fails or a run refuses</summary>
+    <p>Open <b>Logs</b> and read the first failing stage. Review argument names, shapes
+    and types in <b>Plan</b>. Re-evaluate after an edit. For a trace that exceeds the
+    transport limit, try a smaller input or fewer warps. Keep the same plan on both
+    sides of a comparison.</p>
+  </details>
+  <details><summary>The compiler target changed</summary>
+    <p>Build again for the selected GPU before using an earlier patch or run. A CUDA-only
+    target cannot assemble custom instructions. A target can support assembly without
+    the measured tables needed to optimize an entire schedule.</p>
+  </details>
+  <details><summary>An instruction has no source line</summary>
+    <p>Open the build status and inspect the <a href="#attribution">attribution counts</a>.
+    A library call, compiler-generated instruction or ambiguous file can prevent a
+    precise match. Check the inline stack and try <b>all levels</b>.</p>
+  </details>
+</section>
+
+<footer class="foot">CUDA Explorer · <a href="#tasks">Back to the guide</a> ·
+<a href="notices.txt" target="_blank" rel="noopener">Licenses</a></footer>
+</main>
+<script src="guidepage.js"></script>
+</body>
+</html>

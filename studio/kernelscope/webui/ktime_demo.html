@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ktime timeline — dev page</title>
+<!-- Standalone DEV page for webui/ktimeline.js: the widget and the demo
+     artifact, nothing else.  No /api and no build step.  The page reads
+     ktime_demo.json beside it, the one copy of the fixture the tests use,
+     so it needs to be served: the KernelScope serve shows it at
+     /ktime_demo.html under the app's own CSP.  Load your own ktime@1 file
+     with the picker to try a real capture. -->
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="layout_shell.css">
+<link rel="stylesheet" href="valtrace_defuse.css">
+<link rel="stylesheet" href="notices.css">
+<link rel="stylesheet" href="panes_dock.css">
+<link rel="stylesheet" href="waveform.css">
+<link rel="stylesheet" href="sassflow.css">
+<link rel="stylesheet" href="latency.css">
+<link rel="stylesheet" href="liveedit.css">
+<link rel="stylesheet" href="sassedit.css">
+<link rel="stylesheet" href="source_editor.css">
+<link rel="stylesheet" href="boundary.css">
+<link rel="stylesheet" href="history.css">
+<link rel="stylesheet" href="h5view.css">
+<link rel="stylesheet" href="outputpane.css">
+<link rel="stylesheet" href="patch_views.css">
+<link rel="stylesheet" href="srcide.css">
+<link rel="stylesheet" href="timeline_ux.css">
+<style>
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.kd-wrap { padding: 10px 14px 18px; display: flex; flex-direction: column;
+  gap: 6px; }
+.kd-hdr { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.kd-hdr h1 { font-size: 15px; margin: 0; font-weight: 600; }
+/* the capture's one-line summary has its own row, one line high before it arrives, so filling it moves nothing */
+.kd-meta { color: var(--muted); font-size: 11px; line-height: 16px; height: 16px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kd-note { color: var(--muted); font-size: 11px; }
+.kd-pick { color: var(--muted); font-size: 11px; }
+.kd-host { border: 1px solid var(--border); border-radius: 3px; padding: 6px; }
+.kd-out { color: var(--info); font-size: 11px; min-height: 1.3em; }
+</style>
+</head>
+<body>
+<div class="kd-wrap">
+  <div class="kd-hdr">
+    <h1>ktime — measured per-warp timeline</h1>
+    <label class="kd-pick">open a ktime@1 file <input type="file" id="kdFile" accept=".json"></label>
+  </div>
+  <div class="kd-meta" id="kdMeta"></div>
+  <div class="kd-note">Dev page for <code>webui/ktimeline.js</code>. The pane
+    this widget ships in is the Execution pane's <b>Warp timeline</b> tab.</div>
+  <div class="kd-ctl" id="kdCtl"></div>
+  <!-- both held until a capture draws, so nothing on the page moves when the timeline arrives -->
+  <div class="kd-host" id="kdHost" hidden></div>
+  <div class="kd-out" id="kdOut" hidden>no point pinned — click a band</div>
+</div>
+<!-- the timeline times its deferred draw of a big capture with KElapsed, so it loads first, as in index.html -->
+<script src="personstore.js"></script>
+<script src="elapsed.js"></script>
+<script src="fmt.js"></script>
+<!-- as index.html loads them: the theme and capability tables settings.js reads, the title layer and hover
+     intent the timeline's tips and cards open through, the settings store, and helptips.js, whose "cut" tier
+     opens the summary row's title only while the row is cut -->
+<script src="theme_tokens.js"></script>
+<script src="uicaps.js"></script>
+<script src="tooltips.js"></script>
+<script src="hoverintent.js"></script>
+<script src="settings_schema.js"></script>
+<script src="settings_migrate.js"></script>
+<script src="settings.js"></script>
+<script src="helptips.js"></script>
+<script src="ktmodel.js"></script>
+<script src="ktlayout.js"></script>
+<script src="ktsummary.js"></script>
+<script src="kttips.js"></script>
+<script src="ktquery.js"></script>
+<script src="ktpanel.js"></script>
+<script src="ktanswer.js"></script>
+<script src="ktdetail.js"></script>
+<script src="ktwire.js"></script>
+<script src="ktselect.js"></script>
+<script src="ktactivity.js"></script>
+<script src="ktcanvas.js"></script>
+<script src="ktimeline.js"></script>
+<script src="ktime_demo.js"></script>
+</body>
+</html>

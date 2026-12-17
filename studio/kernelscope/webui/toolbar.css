@@ -1,0 +1,447 @@
+/* toolbar.css — pane header core + ⋯ drawer (toolbar.js, docs/TOOLBAR.md),
+   and the one control language every header and drawer shares.
+   Colors: semantic tokens only (theme.css). No hex here: the settings test
+   rejects raw literals, and the theme must be able to recolor all of it. */
+
+/* ------------------------------------------------------------ header frame */
+.pane > h2.pane-head {
+  gap: 6px; min-height: 34px; height: 34px;
+  padding-block: 0; padding-left: 8px;
+  border-top-width: 2px;
+  /* The solid colour under the gradient is what forced colours (Windows High Contrast) keep: they drop background
+     images, and over a transparent colour the scrolled listing printed through the sticky header. */
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--pane-accent, var(--accent)) 7%, var(--panel)) 0%,
+    var(--panel) 38%) var(--panel);
+}
+/* toolbar.js sets tb-wrap when spilling every core item still leaves the header too wide: it wraps, never clips. */
+.pane > h2.pane-head.tb-wrap, #sassPane > h2.pane-head.tb-wrap {
+  flex-wrap: wrap; row-gap: 4px; height: auto; max-height: none; padding-block: 5px;
+}
+.pane > h2.pane-head > .pane-title {
+  flex: none; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 650;
+  letter-spacing: .07em; text-transform: uppercase; color: var(--fg);
+  display: inline-flex; align-items: baseline; gap: 6px;
+}
+.pane-title .pane-sub, #sassCount {
+  font-weight: 500; letter-spacing: 0; text-transform: none;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+/* A header with no ⋯ drawer has nothing to spill, so in a narrow pane its subtitle ran under the window buttons:
+   there the subtitle ends in an ellipsis instead, and a title still too long for the pane is clipped at its own box
+   rather than drawn over the gear and window buttons. A header with a drawer keeps its title whole while controls
+   spill. */
+.pane > h2.pane-head:not(:has(.tb-core)) > .pane-title { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.pane > h2.pane-head:not(:has(.tb-core)) > .pane-title > .pane-sub,
+.pane > h2.pane-head:not(:has(.tb-core)) > .pane-sub {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* the pane gear: an icon, first after the title (docs/SETTINGS.md) */
+.pane-head > .pane-setbtn {
+  flex: none; width: 24px; height: 24px; padding: 0;
+  display: inline-grid; place-items: center;
+  font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1))); line-height: 1;
+  color: var(--muted); background: transparent;
+  border: 1px solid transparent; border-radius: 6px; cursor: pointer;
+}
+.pane-head > .pane-setbtn:hover, .pane-head > .pane-setbtn:focus-visible {
+  color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* ---------------------------------------------------------------- the core */
+/* --tb-gap is the one gap between the row's controls. It is 5 px, not the drawer's 6, since the copy split button's
+   caret grew from 16 to 24 px for its hit area. */
+.tb-core {
+  --tb-gap: 5px;
+  flex: none; display: inline-flex; align-items: center; gap: var(--tb-gap);
+  min-width: 0; margin-left: 2px;
+  text-transform: none; letter-spacing: normal; font-weight: 400;
+}
+/* one gap between a header's controls (the SASS header's edit, bulk and copy had slightly uneven
+   gaps): an empty slot takes no gap, and the SASS core's groups drop their own margins and narrower gaps */
+.tb-core > .tb-grp > :empty, .tb-core .tb-cluster > :empty, #sassCore > .tb-grp > :empty,
+#sassCore :is(#seChip, .sd-ctl) > :empty { display: none; }
+#sassCore > *, #sassCore > .tb-grp > *, #sassCore :is(#seChip, .sd-ctl, .sd-toggle) { margin-left: 0; }
+#sassCore :is(#seChip, .sd-ctl) { gap: var(--tb-gap); }
+.tb-core .tb-cluster, .tb-core .src-hdr-ctl {
+  display: inline-flex; align-items: center; gap: var(--tb-gap); flex-wrap: nowrap;
+  white-space: nowrap; margin: 0; max-width: none;
+}
+.tb-sep {
+  flex: none; width: 1px; height: 16px; margin: 0 2px;
+  background: color-mix(in srgb, var(--border) 85%, transparent);
+}
+/* The row's groups (index.html): the pane's verbs, what it shows, how it links to the
+   other pane, what it does with the text. A thin line stands before each group but the first that shows anything
+   (toolbar.js sets tb-div). The line is drawn in the gap between two groups and takes no room of its own, so a
+   group that fills or empties moves nothing and no measured fit goes stale. */
+.tb-core > .tb-grp {
+  display: inline-flex; align-items: center; gap: var(--tb-gap); flex-wrap: nowrap; white-space: nowrap; position: relative;
+}
+/* 3 px more than the gap inside a group: at 1920 px two-column the whole Source row then fitted with unroll in it
+   (measured 2026-12-03: 5 px each left unroll 4 px short) */
+.tb-core > .tb-grp + .tb-grp, #sassCore > .tb-grp + .tb-grp { margin-left: 3px; }
+.tb-core > .tb-grp.tb-div::before {
+  content: ""; position: absolute; left: -5px; top: 3px; bottom: 3px; width: 1px;
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+/* a group with nothing in it (its slots not filled, or its controls hidden or moved into the drawer) takes no gap */
+.tb-core > .tb-grp:not(:has(> :not(:empty):not([hidden]))) { display: none; }
+
+/* ------------------------------------------------ one control language
+   Buttons, toggles and selects in a header core or a drawer look the same
+   whatever module made them (ed-btn, se-btn, ste-btn, sd-toggle, ed-auto…). */
+:is(.tb-core, .tb-drawer, .sfind-slot) :is(button, .ed-btn, .se-btn, .ste-btn, .sme-btn):not(.tb-bare),
+#atlasPane .atl-btn, .tb-drawer .pane-help, button.jump-btn {
+  height: 24px; padding: 0 9px; margin: 0;
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  line-height: 1; font-weight: 500; white-space: nowrap;
+  color: var(--fg); background: color-mix(in srgb, var(--chip) 70%, transparent);
+  border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+:is(.tb-core, .tb-drawer, .sfind-slot) :is(button, .ed-btn, .se-btn, .ste-btn, .sme-btn):not(.tb-bare):hover:not(:disabled),
+#atlasPane .atl-btn:hover:not(:disabled), .tb-drawer .pane-help:hover, button.jump-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--chip));
+}
+:is(.tb-core, .tb-drawer) :is(button, .ed-btn, .se-btn, .ste-btn):disabled, #atlasPane .atl-btn:disabled {
+  opacity: .45; cursor: default;
+}
+/* the family's display wins over the UA's [hidden] rule; a module that
+   hides a control must still hide it */
+:is(.tb-core, .tb-drawer) [hidden] { display: none !important; }
+:is(.tb-core, .tb-drawer, .sfind-slot) :is(button, .ste-btn)[aria-pressed="true"] {
+  color: var(--accent); border-color: color-mix(in srgb, var(--accent) 75%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+/* An icon-only control of the row is a 24 px square (copy, revert, find and the fold menu). Each has a tooltip
+   and an accessible name, and in the drawer, among worded controls, it says its word (data-word) as the reference
+   door does. */
+:is(.tb-core, .tb-drawer, .sfind-slot) .tb-icon:not(.tb-bare) {
+  width: 24px; padding: 0; justify-content: center;
+}
+.tb-drawer :is(.tb-icon, .tb-caret)[data-word]:not(.tb-bare) { width: auto; padding: 0 9px; }
+.tb-drawer :is(.tb-icon, .tb-caret)[data-word]::after { content: attr(data-word); }
+.tb-drawer .tb-caret[data-word] > .ki { display: none; }   /* there the caret is the word "bulk" */
+/* The two columns share the width equally so the divider sits under the button even when one column has
+   longer words. On a narrow screen the rows wrap so both columns stay in reach. */
+.ks-menu.tb-fold-menu {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  box-sizing: border-box; width: max-content; min-width: 0; max-width: calc(100vw - 16px);
+}
+.tb-fold-menu > [role=group]:first-child { padding-right: 6px; }
+.tb-fold-menu > [role=group]:last-child { border-left: 1px solid var(--border); padding-left: 5px; }
+.tb-fold-menu strong { display: block; padding: 4px 10px; }
+.tb-fold-menu .ks-mi { white-space: normal; overflow-wrap: anywhere; padding-block: 5px; }
+
+/* A split button (the copy icon and the caret that opens the export and import dialog) is one capsule:
+   no gap, one shared edge. */
+.tb-split { display: inline-flex; align-items: center; gap: 0; }
+/* while its word shows (toolbar.js said), a moved icon says that word in the drawer */
+.tb-drawer :is(.tb-icon, .tb-caret)[data-word][data-said]::after { content: attr(data-said); }
+:is(.tb-core, .tb-drawer) .tb-split > :not(:last-child):not([hidden]) {
+  border-top-right-radius: 0; border-bottom-right-radius: 0;
+}
+:is(.tb-core, .tb-drawer) .tb-split > :not([hidden]) + :not([hidden]) {
+  border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px;
+}
+:is(.tb-core, .tb-drawer) .tb-split > :is(:hover, :focus-visible) { position: relative; z-index: 1; }
+/* Each half of a capsule keeps a 24 px hit area of its own (test_header_settings_polish_ui.py measures it): the
+   caret is 24 px, not a 16 px sliver, and a half that the next one overlaps by the shared edge is 25 px. */
+.tb-core .tb-split > .tb-caret:not(.tb-bare) { width: 24px; padding: 0; justify-content: center; }
+.tb-core .tb-split > button:not(:last-child):not([hidden]):not(.tb-bare) { width: 25px; }
+/* the drawer's last button, the door to the Settings dialog: a quiet link that ends the last group's line. It has
+   no box, so it needs no room at its right, and neither does the last group: those 21 px kept the SASS drawer of a
+   1920 px two-column page on one line before it had a Help group. */
+.tb-drawer:not(.tb-two-lines) .tb-allbtn:not(.tb-bare) { background: transparent; border-color: transparent;
+  color: var(--accent); padding: 0 2px 0 6px; }
+.tb-drawer > .tb-group:last-child { padding-right: 0; }
+/* A two-line drawer (toolbar.js twoLines, the Source drawer): no group headings and no
+   lines between groups, no "Source text" before the size stepper (each is a tip now), and the door is a plain button
+   at the right end of the first line. When the header moved controls here, their group takes that whole line with the
+   door at its end, and the groups share the next. */
+.tb-two-lines > .tb-group { border-left: 0; padding: 0 12px 0 2px; }
+.tb-two-lines > .tb-spill:not([hidden]) { flex: 1 0 100%; box-sizing: border-box; padding-right: 0; }
+/* over the drawer buttons' margin: 0, and after the reference door, whose order is 9986 */
+.tb-drawer.tb-two-lines .tb-allbtn:not(.tb-bare) { margin-left: auto; order: 9999; }
+.tb-two-lines .ksz-step > .tb-cap { display: none; }
+/* Words go before controls (toolbar.js, data-tb-short): in a header short of room the build chip shows its arch
+   without the build time (the ⚠ of unbuilt edits stays). The drawer shows the full chip. */
+#sassPane > h2 > #sassArch.tb-short > :is(.sa-sep:not(.sa-stale), .sa-when) { display: none; }
+
+/* the jump buttons (nav.jumpSource in Source, nav.jumpSass in SASS, trace.jumpSource in the SASS trace's toolbar;
+   app_source.js wireJumpButtons, JumpButton): each one's three
+   words share one grid cell and only the chosen one shows, so the face keeps one width as a click steps hover,
+   select and no jump (no control moves). Before the script paints, each shows its pane's default. */
+/* a compact face: at 1600 px two-column the Source header has room for it only this tight. Every jump button wears
+   the header's face, the SASS trace's in its toolbar too (button.jump-btn above), so the three look alike. */
+:is(#edJump, #sassJump), button.jump-btn { padding: 0 6px; gap: 4px; }
+.jump-btn .jump-v { display: inline-grid; }
+.jump-btn .jump-v > span { grid-area: 1 / 1; visibility: hidden; }
+/* inherit, not visible: a pane still hidden before boot hides its words too ("select" showed alone) */
+.jump-btn .jump-v > span.on, #edJump:not([data-v]) .jump-v > span[data-v="hover"],
+#sassJump:not([data-v]) .jump-v > span[data-v="select"] { visibility: inherit; }
+
+/* the one primary action of a pane: green, or the colour a theme names for it (gen_theme.py EXTRA_THEMES `action`) */
+#edGo.ed-go, #atlasPane .atl-primary {
+  color: color-mix(in srgb, var(--action, var(--ok)) 85%, var(--fg));
+  border-color: color-mix(in srgb, var(--action, var(--ok)) 55%, transparent);
+  background: color-mix(in srgb, var(--action, var(--ok)) 12%, transparent);
+  font-weight: 650; padding: 0 11px;
+}
+#edGo.ed-go:hover:not(:disabled), #atlasPane .atl-primary:hover:not(:disabled) {
+  border-color: var(--action, var(--ok)); background: color-mix(in srgb, var(--action, var(--ok)) 20%, transparent);
+}
+
+/* a label that wraps a checkbox is a TOGGLE CHIP: the box shrinks to a dot
+   that fills when on, and the whole chip lights */
+:is(.tb-core, .tb-drawer) label:has(> input[type="checkbox"]) {
+  height: 24px; padding: 0 9px 0 7px; margin: 0;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted);
+  white-space: nowrap; cursor: pointer; user-select: none;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 999px; background: transparent;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+:is(.tb-core, .tb-drawer) label:has(> input[type="checkbox"]):hover {
+  color: var(--fg); border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+:is(.tb-core, .tb-drawer) label:has(> input[type="checkbox"]:checked) {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+:is(.tb-core, .tb-drawer) label > input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; margin: 0; flex: none;
+  width: 8px; height: 8px; border-radius: 50%;
+  border: 1.5px solid var(--muted); background: transparent; cursor: pointer;
+}
+:is(.tb-core, .tb-drawer) label > input[type="checkbox"]:checked {
+  border-color: var(--accent); background: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+:is(.tb-core, .tb-drawer) label > input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+:is(.tb-core, .tb-drawer) label > input[type="checkbox"]:disabled { opacity: .5; }
+/* Forced colours (Windows High Contrast) paint every background in the canvas colour, so an on dot drew the same
+   empty ring as an off one: an on dot keeps a system-coloured fill there. The browser keeps a system colour an
+   author gives, so the dot needs no opt-out of the repaint, which would also stop the browser correcting its focus
+   ring and leave a saved accent that can match the canvas. */
+@media (forced-colors: active) {
+  :is(.tb-core, .tb-drawer) label > input[type="checkbox"]:checked {
+    border-color: Highlight; background: Highlight; box-shadow: none;
+  }
+}
+
+/* selects and numbers: compact faces, the control font (docs/SETTINGS.md
+   "Controls never shrink" — the size comes from --control-font-size) */
+:is(.tb-core, .tb-drawer) select {
+  height: max(24px, calc(1.2em + 6px)); padding: 0 22px 0 7px; border-radius: 6px;
+  field-sizing: content;          /* as wide as the CHOSEN option, not the longest */
+  background-color: color-mix(in srgb, var(--bg2) 80%, transparent);
+  border: 1px solid var(--border); color: var(--fg); cursor: pointer;
+}
+:is(.tb-core, .tb-drawer) select:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+:is(.tb-core, .tb-drawer) input[type="number"], :is(.tb-core, .tb-drawer) input[type="text"] {
+  height: max(22px, calc(1.2em + 4px)); padding: 0 5px; border-radius: 5px;
+  background: color-mix(in srgb, var(--bg2) 80%, transparent);
+  border: 1px solid var(--border); color: var(--fg);
+}
+/* a caption beside a control inside one item (“then”, “s”) */
+.tb-cap { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); white-space: nowrap; }
+.tb-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+
+/* ----------------------------------------------------------- the reference door
+   The inline SASS reference (sassref.html) stays at the Source header's right end while it fits. Source can move it into
+   the drawer before workflow controls. */
+#srcHelp { order: 9986; flex: none; box-sizing: border-box; }
+#srcPane > h2 > .pane-help {
+  width: 24px; height: 24px; margin-left: auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); border: 1px solid color-mix(in srgb, var(--border) 90%, transparent); border-radius: 6px;
+}
+#srcPane > h2 > .pane-help:is(:hover, :focus-visible) {
+  color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); text-decoration: none;
+}
+#srcPane > h2 > .pane-help ~ .tb-more { margin-left: 6px; }
+/* in the drawer, among labelled controls, the door is one of them (the control language above) and says its name */
+.tb-drawer .pane-help { box-sizing: border-box; text-decoration: none; }
+#srcDrawer .pane-help::after { content: attr(aria-label); }
+
+/* The SASS drawer always shows the reference link and its question mark together. The info blue picks out
+   the Help group among the controls for the active cubin and the text size. */
+#sassHelp {
+  color: var(--info2); background: color-mix(in srgb, var(--info2) 9%, var(--panel));
+  border-color: color-mix(in srgb, var(--info2) 20%, var(--border));
+}
+#sassHelp:hover, #sassHelp:focus-visible {
+  background: color-mix(in srgb, var(--info2) 16%, var(--panel));
+  border-color: var(--info2);
+}
+
+/* ----------------------------------------------------------- the ⋯ button
+   The door to the drawer (toolbar.js), a gear from 2026-12-03 to 2026-12-14. Its small number is how many of the
+   row's controls a narrow header has moved into the drawer. The number is a badge on the button's corner and
+   takes no room in the header: a number beside ⋯ changed the header's width after the layout had measured it
+   (17 px, from no number to "1"), so the last control that would have fitted stayed in the drawer, or the header
+   overflowed until its next layout. */
+.pane-head > .tb-more {
+  order: 9990; margin-left: auto; flex: none; position: relative;
+  height: 24px; width: 24px; padding: 0; justify-content: center;
+  display: inline-flex; align-items: center;
+  color: var(--muted); background: transparent;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  border-radius: 6px; cursor: pointer; font-family: var(--mono);
+}
+.pane-head > .tb-more ~ .pane-winbtns { margin-left: 4px; }
+.pane-head > .tb-more .tb-n {
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 650; line-height: 1;
+  position: absolute; top: -5px; right: -4px; box-sizing: border-box; min-width: calc(1em + 4px); padding: 1px 3px;
+  text-align: center; pointer-events: none;
+  color: var(--fg); background: var(--panel); border: 1px solid color-mix(in srgb, var(--accent) 70%, var(--border));
+  border-radius: 999px;
+}
+.pane-head > .tb-more .tb-n:empty { display: none; }
+.pane-head > .tb-more:hover, .pane-head > .tb-more:focus-visible {
+  color: var(--fg); border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.pane-head > .tb-more.tb-on {
+  color: var(--accent); border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+/* ------------------------------------------------------------- the drawer */
+.tb-drawer { display: none; }
+.tb-drawer.tb-open {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0;
+  padding: 7px 10px 8px; flex: none;
+  background: color-mix(in srgb, var(--panel) 94%, var(--accent));
+  border-bottom: 1px solid var(--border);
+  text-transform: none; letter-spacing: normal;
+}
+/* under the header's real height (toolbar.js writes --tb-head-h), so a header wrapped onto more lines stays in sight */
+.tb-drawer.tb-pinned { position: sticky; top: var(--tb-head-h, 34px); z-index: 2; }
+.tb-drawer.tb-peek {
+  position: fixed; z-index: 70; max-height: 60vh; overflow: auto;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-top: 0; border-radius: 0 0 9px 9px;
+  box-shadow: 0 14px 30px color-mix(in srgb, black 55%, transparent);
+  animation: tb-peek-in .12s ease-out;
+}
+/* a press anywhere in the peek pins it; a press on a control also acts (toolbar.js) */
+@keyframes tb-peek-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+.tb-group {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 0 14px 0 12px; min-height: 26px;
+  border-left: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+.tb-group:first-child, .tb-group[hidden] + .tb-group { border-left: 0; padding-left: 2px; }
+.tb-group[hidden] { display: none; }
+.tb-glabel {
+  flex: none; margin-right: 2px;
+  font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); font-weight: 700;
+  letter-spacing: .09em; text-transform: uppercase; color: var(--muted);
+}
+.tb-group:not(:has([data-tb-id])) { display: none; }
+/* no fade-in on a spilled item: an item spills while the drawer is closed,
+   and Chromium can leave that fade stuck near opacity 0 once the drawer
+   opens, so a live control looks disabled (the watch chip at 1280 px) */
+
+/* -------------------------------------------------- the source pane footer
+   Build status on the left, the editor status bar (srcide.js) on the right,
+   ONE row under the code. Details of a build fold above it (liveedit.js
+   parks #edStatusBody right after the editor). */
+.src-foot {
+  flex: none; display: flex; align-items: center; gap: 10px; min-width: 0;
+  height: 28px; overflow: hidden; padding: 0 6px 0 10px;
+  border-top: 1px solid var(--border); background: var(--panel);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.src-foot > #edStatus {
+  flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; background: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.src-foot > #edStatus:empty { display: none; }
+.src-foot > .src-status { flex: 0 1 auto; flex-wrap: nowrap; border: 0; background: none;
+  padding: 0; min-width: 0; overflow: hidden; white-space: nowrap; }
+/* the footer is ONE fixed row: a status that changes length never moves
+   the editor above it (tests/test_cls_ui.py) */
+.src-foot > #edStatus, .src-foot > #edStatus * { line-height: 20px; }
+.src-foot > #edStatus .badge { padding-block: 0; }
+.src-foot > .src-status .src-st-sp { flex: 0 0 8px; }
+
+/* the SASS header scrolled sideways before the drawer existed; now it
+   clips and spills (toolbar.js) like every other header */
+#sassPane > h2.pane-head { overflow: hidden; height: 34px; min-height: 34px; max-height: 34px; }
+
+/* the build loop (chrome.js loopFace): ONE capsule, inline — the auto
+   switch, its idle seconds, then → the step after each clean build. The
+   capsule's outline is a ring (box-shadow), not a border, so its parts fill
+   the whole 24 px and each is a 24 px hit area (UX audit 2). Where the pane
+   has room, two small words read the group aloud: "auto … then …"
+   (.ed-loop-cap, shown from 1800 px viewports; the title says it always). */
+#edLoop {
+  --edl-ring: color-mix(in srgb, var(--border) 80%, transparent);
+  display: inline-flex; align-items: center; gap: 2px; height: 24px; box-sizing: border-box;
+  padding: 0 1px 0 4px; border-radius: 999px; white-space: nowrap;
+  border: 0; box-shadow: inset 0 0 0 1px var(--edl-ring);
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  transition: box-shadow .12s, background-color .12s;
+}
+#edLoop.ed-loop-on {
+  --edl-ring: color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+#edLoop:hover { --edl-ring: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+#edLoop .ed-loop-cap { display: none; color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); padding: 0 2px; }
+@media (min-width: 1800px) { #edLoop .ed-loop-cap { display: inline; } }
+#edLoop .ed-loop-auto { display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  border: 0 !important; background: none !important; padding: 0 !important; height: 24px; color: inherit; }
+#edAuto {
+  appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
+  width: 24px; height: 14px; border-radius: 999px; position: relative;
+  background: color-mix(in srgb, var(--muted) 45%, transparent); transition: background-color .15s;
+}
+#edAuto::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--fg); transition: transform .15s;
+}
+#edAuto:checked { background: var(--accent); }
+#edAuto:checked::after { transform: translateX(10px); background: var(--bg); }
+#edAuto:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Forced colours drew the switch as an empty pill with no knob, the same on and off: it keeps the settings switch's
+   system colours there (settings.css .ks-switch). It opts out of the repaint, so every colour it shows is set here. */
+@media (forced-colors: active) {
+  #edAuto { forced-color-adjust: none; background: Canvas; border-color: CanvasText; box-shadow: none; }
+  #edAuto::after { background: CanvasText; }
+  #edAuto:checked { background: Highlight; border-color: Highlight; }
+  #edAuto:checked::after { background: HighlightText; }
+  #edAuto:focus-visible { outline-color: Highlight; }
+}
+#edLoop .ed-loop-n { display: inline-flex; align-items: center; gap: 1px; }
+/* off: the idle delay and the step read quieter, but the unit "s" keeps its contrast */
+#edLoop:not(.ed-loop-on) #edAutoN, #edLoop:not(.ed-loop-on) #edAutoRun { opacity: .6; }
+#edAutoN {
+  width: 3.4ch; min-width: 24px; field-sizing: content; height: 24px !important; padding: 0 1px !important; margin: 0;
+  text-align: center; border: 0 !important; border-bottom: 1px dotted var(--muted) !important;
+  border-radius: 0 !important; background: transparent !important; color: var(--fg);
+  appearance: textfield; -moz-appearance: textfield;
+}
+#edAutoN::-webkit-inner-spin-button, #edAutoN::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+#edLoop #edAutoRun {
+  height: 24px !important; padding: 0 2px 0 3px !important; border-radius: 999px !important; cursor: pointer;
+  background: transparent !important; color: var(--fg); border: 1px solid transparent !important;
+  max-width: 17ch;   /* sized to the chosen step: field-sizing above */
+}
+#edLoop #edAutoRun:hover, #edLoop #edAutoRun:focus-visible { border-color: var(--ch-line, var(--border)) !important; }
+#edLoop #edAutoRun option { background: var(--panel); color: var(--fg); }
+/* the separators after build only, before everything and before the "also on manual builds" toggle */
+#edLoop #edAutoRun hr { border: 0; border-top: 1px solid var(--border); margin: 3px 0; }

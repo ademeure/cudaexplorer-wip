@@ -1,0 +1,822 @@
+/* ================================================= the Execution pane ====
+   execpane.css (docs/OUTPUT_PANE.md, docs/LAUNCH_PLAN.md). The pane is
+   `#outputPane` (id `output`); its first tab, Overview, carries the verbs and
+   their options (#exTop, mounted by launchpane.js) above the results
+   (#ovBody, painted by outputpane.js). The verbs moved here from the launch
+   tab, now Plan, on 2026-09-25: these rules were chrome.css's
+   `#launchBody .lx-bar` block. */
+
+/* Overview: the controls stay put, the results scroll under them */
+/* (a hidden tab's inline display:none still wins over the flex here) */
+/* A dock too short for the controls and the save line even with the results at nothing (a 600 px wide dock in a
+   1440x900 window, or the no-GPU line's extra row at 1440x900) scrolls the whole tab, so the save line is never out
+   of reach. The controls never scroll on their own: the no-GPU line, a compile error and the plan line stay whole at
+   the tab's top. The scroll draws no track, because a track would narrow the tab and so the lines whose fit
+   it decides; a shadow at the tab's foot says more is below instead, and fades as the scroll reaches the end. */
+/* Leave one pixel beyond scrollHeight's rounded edge so the whole save row can scroll into view. */
+#outputPane .op-tab[data-tab="overview"] { padding: 0 0 1px; scroll-padding-bottom: 1px;
+  overflow: hidden auto; scrollbar-width: none;
+  display: flex; flex-direction: column; }
+#outputPane .op-tab[data-tab="overview"]::after { content: ""; flex: none; position: sticky; bottom: 0;
+  height: 14px; margin-top: -14px; pointer-events: none; opacity: 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--fg) 28%, transparent));
+  /* a tab with nothing below has an inactive timeline, so the shadow keeps its base opacity, none */
+  /* The rounding pixel at the end is not content waiting below. */
+  animation: ov-more linear both; animation-timeline: scroll(nearest); animation-range-end: calc(100% - 1px); }
+@keyframes ov-more { from { opacity: 1; } to { opacity: 0; } }
+/* 3 px between its rows, so a no-GPU line still leaves the save line whole in a 1440x900 window's default dock */
+#exTop {
+  flex: none; display: flex; flex-direction: column; gap: 3px;
+  padding: 7px 12px 7px; container-type: inline-size;
+  border-bottom: 1px solid var(--ch-line); background: var(--bg);
+}
+/* The results' top and bottom space is part of what scrolls, not padding, so a short pane can take the results
+   down to nothing and the save line under them stays whole (a 1440x900 window's default dock is 212 px tall). */
+#ovBody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 12px; }
+/* A run's file actions need a scrollable viewport even when the controls fill the dock. Two text lines leave
+   room for a whole button; a wrapped toolbar scrolls inside it, and the whole tab can bring that viewport into
+   view. Result cards hold that viewport too, so a run that lands on earlier cards does not grow the results and
+   shift the Overview (test_p3_polish_ui, test_results_line_ui). Empty results and a lone state note may still
+   shrink away so the controls and save line keep their existing fit. */
+#ovBody:has(.op-tools, .ov-card) { min-height: 2lh; }
+#ovBody::before, #ovBody::after { content: ""; display: block; height: 8px; }
+#ovBody::after { height: 10px; }
+/* A state note the box cuts is not drawn, so a short dock shows it whole or not at all, never the top half of its
+   words; scrolling the results to it brings it back. A view timeline measures how much of it is in view. */
+#ovBody > .se-note { animation: ov-whole linear both; animation-timeline: view(); animation-range: cover; }
+@keyframes ov-whole { entry 0%, entry 100% { opacity: 0; } contain 0%, contain 100% { opacity: 1; }
+  exit 0%, exit 100% { opacity: 0; } }
+
+/* The controls take two lines in the usual pane: the verbs with "everything" beside them, then
+   the plan line with the run modes (.ex-status). Each width has its planned arrangement, never leftover wrapping:
+   below the width where the verbs and "everything" share a row, the verbs go four to a row
+   in four columns with "everything" beside them, or under them where that does not fit, and a phone-wide pane
+   wraps the verbs as words do. The breakpoints are the groups' widths in the verbs' own font size (#exTop's em, so
+   they follow the chrome scale; tests/test_exec_layout_ui.py and test_exec_overview_lines_ui.py measure them). So
+   the bar's paddings, gaps and icons are in that em too, each its px at 11.5 px text (calc(Nem / 11.5)), and follow
+   the text through the chrome scale and its floor: at the compact preset's 90 % fixed px left a band past the 59em
+   and 75.5em breakpoints where "everything" took a row of its own. Only the 1 px borders stay fixed. */
+#exTop { font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+#exTop .lx-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px calc(10em / 11.5); margin: 0; }
+#exTop .lx-verbs { display: flex; flex-wrap: wrap; min-width: 0; }
+#exTop .lx-chains { display: flex; align-items: center; gap: 4px; min-width: 0; }
+/* what the next run saves, a chip in the run file's row that opens the save settings (outputpane_insass.js paintH5Save) */
+#outputPane .op-tools > .ov-save { padding: 0; display: inline-flex; }
+#outputPane .op-tools > .ov-save > .h5s-chip { font-size: inherit; }
+#outputPane .op-tools > .ov-save[hidden] { display: none; }
+#outputPane .op-tools.ov-saveonly:not(:has(.ov-save:not([hidden]) .h5s-chip)) { display: none; }
+@container (max-width: 59em) {
+  /* four to a row in four columns, the verbs as separate buttons: each as wide as its words, its column's spare
+     room on its right (the space rule: no word loose in a box sized for a longer one) */
+  #exTop .lx-verbs { display: grid; grid-template-columns: repeat(4, max-content); gap: calc(4em / 11.5); justify-content: start; }
+  #exTop .lx-bar .lx-verbs > button.lx-verb { margin: 0; border-radius: 7px; justify-self: start; }
+}
+/* the verbs wrap as words do: four columns are wider than a phone's pane, and cut "Warp timeline" at its edge */
+@container (max-width: 45em) { #exTop .lx-verbs { display: flex; flex-wrap: wrap; } }
+/* the verbs: ONE segmented control, the Ctrl/⌘-Enter verb emphasised */
+#exTop .lx-bar button.lx-verb {
+  display: inline-flex; align-items: center; gap: calc(6em / 11.5);
+  height: 24px; min-height: 24px; box-sizing: border-box; padding: 0 calc(10em / 11.5); margin: 0 0 0 -1px;
+  border: 1px solid var(--border); border-radius: 0; background: var(--ch-soft);
+  color: var(--fg); font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); font-weight: 500;
+  line-height: 1; position: relative; transition: background-color .12s, color .12s, border-color .12s;
+}
+#exTop .lx-bar button.lx-verb:first-child { margin-left: 0; border-radius: 7px 0 0 7px; }
+#exTop .lx-bar button.lx-verb[data-verb="build"] { border-radius: 0 7px 7px 0; }
+/* the queue: the verbs in order, a section button beside the group */
+#exTop .lx-bar button.lx-queue { --ki: var(--ki-layers); color: var(--fg); font-weight: 500;
+  background: var(--ch-soft); border-color: var(--border); padding: 0 calc(8em / 11.5); gap: calc(5em / 11.5); }
+#exTop .lx-bar button#lxAll { --ki: var(--ki-stats); }
+/* a running chain's place fills its button from the left (the face keeps its word, so the bar never widens) */
+#exTop .lx-bar button.lx-queue.lx-q-run { background: linear-gradient(to right,
+  color-mix(in srgb, var(--busy) 30%, var(--ch-soft)) var(--q-done, 0%), var(--ch-soft) var(--q-done, 0%)); opacity: 1; color: var(--fg); }
+#exTop .lx-bar button.lx-verb:hover:not(:disabled) { z-index: 1; background: color-mix(in srgb, var(--accent) 10%, var(--chip));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); color: var(--fg); }
+/* The blue verbs' words: the accent alone on its own 14-22 % tint read at 3.4:1 in the light theme and 4.25:1 hovered
+   in the dark one, under the 4.5:1 small words need; a share of the text colour darkens it in light, lightens it in dark. */
+#outputPane { --verb-ink: color-mix(in srgb, var(--accent) 70%, var(--fg)); }
+#exTop .lx-bar button.lx-verb.lx-last {
+  z-index: 2; color: var(--verb-ink); font-weight: 650;
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+#exTop .lx-bar button.lx-verb:disabled { opacity: 1; color: color-mix(in srgb, var(--muted) 75%, transparent); background: transparent; cursor: not-allowed; }
+/* one queued follow-up (launchrun.js queueLook): while the person's own task runs, a verb a press would queue wears a
+   dashed outline in the highlight tint, and the queued one is filled in it; neither looks disabled. After the rules
+   above, at their weight, so they show. */
+#exTop .lx-bar button.lx-verb.lx-qnext, #outputPane button.op-sect-verb.lx-qnext {
+  border-style: dashed; border-color: var(--hlborder); }
+#exTop .lx-bar button.lx-verb.lx-queued, #outputPane button.op-sect-verb.lx-queued {
+  z-index: 2; border-color: var(--hlborder); color: var(--fg);
+  background: color-mix(in srgb, var(--hlborder) 30%, var(--panel)); }
+/* and keep them under the pointer, as a press there cancels or queues: the hover rules above weigh more */
+#exTop .lx-bar button.lx-verb.lx-qnext:hover:not(:disabled),
+#outputPane button.op-sect-verb.lx-qnext:hover:not(:disabled) { border-color: var(--hlborder); }
+#exTop .lx-bar button.lx-verb.lx-queued:hover:not(:disabled),
+#outputPane button.op-sect-verb.lx-queued:hover:not(:disabled) { border-color: var(--hlborder); color: var(--fg);
+  background: color-mix(in srgb, var(--hlborder) 40%, var(--panel)); }
+/* the verb in flight keeps its word (launchpaint.js), so the bar never widens; the pointer says it is running */
+#exTop .lx-bar button.lx-verb[aria-busy="true"], button.op-sect-verb[aria-busy="true"], #lxAgain[aria-busy="true"] { cursor: progress; }
+/* everything greys as the verbs do (no GPU: the same words on hover), not fainter under .ed-btn's opacity */
+#exTop .lx-bar button.lx-queue:disabled:not(.lx-q-run) { opacity: 1; color: color-mix(in srgb, var(--muted) 75%, transparent);
+  background: transparent; cursor: not-allowed; }
+#exTop .lx-bar button.lx-verb:focus-visible { z-index: 3; outline: 2px solid var(--accent); outline-offset: 1px; }
+#exTop .lx-bar .lx-verb[data-verb="run"] { --ki: var(--ki-play); }
+#exTop .lx-bar .lx-verb[data-verb="time"] { --ki: var(--ki-timer); }
+#exTop .lx-bar .lx-verb[data-verb="trace"] { --ki: var(--ki-wave); }
+#exTop .lx-bar .lx-verb[data-verb="sass_trace"] { --ki: var(--ki-rows); }
+#exTop .lx-bar .lx-verb[data-verb="profile"] { --ki: var(--ki-gauge); }
+#exTop .lx-bar .lx-verb[data-verb="ktime"] { --ki: var(--ki-gantt); }
+#exTop .lx-bar .lx-verb[data-verb="build"] { --ki: var(--ki-hammer); }
+#exTop .lx-bar .lx-verb::before, #exTop .lx-bar button.lx-queue::before { width: calc(13em / 11.5);
+  height: calc(13em / 11.5); opacity: .85; }
+/* the icons come back only where the verbs and "everything" still fit one row with them (858 px at 11.5 px) */
+@container (max-width: 75.5em) {
+  #exTop .lx-bar .lx-verb::before, #exTop .lx-bar button.lx-queue::before { display: none; }
+  #exTop .lx-bar button.lx-verb { padding: 0 calc(9em / 11.5); }
+}
+#exTop .lx-modes select, #exTop .lx-modes #lxSeed {
+  height: max(22px, calc(1.2em + 4px)); padding: 0 22px 0 8px; border-radius: 6px; background-color: var(--bg2);
+  border: 1px solid var(--ch-line); color: var(--fg); cursor: pointer; font-size: var(--control-font-size);
+}
+/* one seed, as wide as its number ("seed" while empty) */
+#exTop .lx-modes #lxSeed { padding: 0 6px; cursor: text; field-sizing: content; min-width: 4ch; font-family: inherit; }
+#exTop .lx-modes #lxSeed[aria-invalid="true"] { border-color: var(--bad); }
+/* the compare switch: one button, filled while on (its checkbox covers it, unseen). The face keeps one weight, so
+   nothing moves as it turns on or off. */
+#exTop .lx-modes .lx-cmp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; flex-shrink: 0;
+  max-width: 100%; white-space: nowrap; }
+#exTop .lx-seg { display: inline-flex; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+#exTop .lx-seg > label { position: relative; height: max(22px, calc(1.2em + 4px)); box-sizing: border-box; padding: 0 8px;
+  margin-left: -1px; border: 1px solid var(--ch-line); background: transparent; color: var(--fg); cursor: pointer;
+  font-size: var(--control-font-size); }
+#exTop .lx-seg > label:first-child { margin-left: 0; border-radius: 6px 0 0 6px; }
+#exTop .lx-seg > label:last-child { border-radius: 0 6px 6px 0; }
+#exTop .lx-seg > label:has(> input:checked) { z-index: 1; color: var(--verb-ink);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 26%, var(--panel)); }
+@media (forced-colors: active) {
+  #exTop .lx-seg > label:has(> input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  #exTop .lx-seg > label:has(> input:disabled) { color: GrayText; }
+}
+#exTop .lx-seg > label:has(> input:disabled) { color: color-mix(in srgb, var(--muted) 75%, transparent); cursor: not-allowed; }
+#exTop .lx-seg > label:has(> input:focus-visible) { z-index: 2; outline: 2px solid var(--accent); outline-offset: 1px; }
+#exTop .lx-seg > label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;
+  cursor: inherit; }
+
+/* the run modes (the compare choice, the input sets and the seed) end the status row. They arrive with the
+   subject's build metadata, all at once, so nothing moves after. In a narrow pane, past 60% of the row each one
+   wraps to a line of its own rather than cutting the face of the last one (an inline kernel at 1440). */
+#exTop .ex-status > .lx-modes { grid-area: 1 / 2; display: flex; gap: 4px 8px; align-items: center; min-width: 0;
+  flex-wrap: wrap; justify-content: safe flex-end;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#exTop .lx-modes:empty { display: none; }
+#exTop .lx-modes label { gap: 6px; flex-shrink: 0; white-space: nowrap; }
+#exTop details > summary { color: var(--muted); cursor: pointer; }
+#exTop details > summary:hover { color: var(--fg); }
+/* What the next run saves (outputpane_insass.js paintH5Save): a chip sized to its words in the H5 Explorer, which
+   opens one popover for the page (#h5SavePop); a buffer's "in .h5" cell on the Overview opens it too. */
+.h5s-host { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 12px 0; min-width: 0; }
+.h5s-host[hidden] { display: none; }
+.h5s-pending, .h5s-pending * { visibility: hidden; }
+.h5s-chip { font: inherit; font-size: var(--control-font-size); padding: 1px 9px; border: 1px solid var(--ch-line, var(--border));
+  border-radius: 999px; background: none; color: var(--fg); cursor: pointer; white-space: nowrap; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; }
+.h5s-chip::after { content: " \25BE"; color: var(--muted); }
+.h5s-chip:hover, .h5s-chip[aria-expanded="true"] { border-color: var(--accent); }
+/* the serve will refuse the next run: a compare with its outputs off (h5store.js saveView over) */
+.h5s-chip.h5s-over { color: var(--warn); border-color: var(--warn); }
+/* the popover is a small form: its words and its selects draw at the control size, so they match and follow the font
+   settings together (theme.css --control-font-size) */
+/* its width is its longest select face's, at least 36em and at most the window's: a cap below the window cut the
+   longest face, "all 1,048,576, reference first 10 · 8 MiB · may be cut to fit" (row 3 of h5-keep) */
+.h5s-pop { width: max-content; min-width: min(36em, calc(100vw - 16px)); max-width: calc(100vw - 16px);
+  padding: 10px 12px;
+  font-size: var(--control-font-size); }
+.h5s-pop .h5s-pophead { font-weight: 600; margin: 0 0 6px; }
+/* the selects' column grows to the longest face (a compare's "all 1,048,576, reference first 10 · 8.0 MiB" needs
+   about 28em) and shrinks only when the window is narrower than that (#1172 1) */
+.h5s-pop .h5s-picks { display: grid; grid-template-columns: max-content minmax(0, max-content); gap: 4px 10px;
+  align-items: center; }
+.h5s-pop .h5s-picks > label { display: grid; grid-template-columns: subgrid; grid-column: span 2; align-items: center; }
+/* a side with no buffers is not offered (h5store.js sideView) */
+.h5s-pop .h5s-picks > label[hidden] { display: none; }
+.h5s-pop .h5s-picks > label > span { color: var(--muted); }
+.h5s-pop select { font-family: inherit; font-size: var(--control-font-size); padding: 1px 2px; field-sizing: content; max-width: 100%; }
+.h5s-pop .h5s-effect { margin: 8px 0 6px; max-width: 34em; }
+/* the keep row fills the popover's width but adds nothing to it, so only a long select face widens the popover */
+.h5s-pop .h5s-keeprow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: var(--muted);
+  padding-top: 6px; border-top: 1px solid var(--ch-line, var(--border)); contain: inline-size; }
+.h5s-pop .h5s-keeprow[hidden] { display: none; }
+.h5s-pop .h5s-keeperr { color: var(--bad); }
+.h5s-pop .h5s-keepbox { display: inline-flex; align-items: center; gap: 4px; color: var(--fg); white-space: nowrap; cursor: pointer; }
+/* shown only while a pick differs from its default (h5store.js saveView custom) */
+.h5s-pop .h5s-defaults { display: block; margin-top: 8px; font: inherit; padding: 1px 8px; border-radius: 5px;
+  color: var(--accent); background: none; border: 1px solid var(--ch-line, var(--border)); cursor: pointer; }
+.h5s-pop .h5s-defaults[hidden] { display: none; }
+
+/* ============================================ a section's own action row ==
+   THE shared section button (UX round 5): each Execution tab's action
+   (Run NCU profile, and the other sections' own buttons) looks like one of
+   Overview's verbs, standing alone. Copied from #exTop .lx-bar
+   button.lx-verb; set --ki (an icons.js mask) for its glyph. */
+#outputPane .op-sect-top {
+  display: flex; flex-direction: column; gap: 5px; padding: 7px 12px;
+  border-bottom: 1px solid var(--ch-line); background: var(--bg); container-type: inline-size;
+}
+#outputPane .op-sect-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane button.op-sect-verb {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  height: 24px; min-height: 24px; box-sizing: border-box; padding: 0 10px; margin: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--verb-ink);
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); font-weight: 650;
+  line-height: 1; cursor: pointer; transition: background-color .12s, color .12s, border-color .12s;
+}
+#outputPane button.op-sect-verb::before {
+  content: ""; flex: none; width: 13px; height: 13px; opacity: .85; background: currentColor;
+  -webkit-mask: var(--ki) center / contain no-repeat; mask: var(--ki) center / contain no-repeat;
+}
+#outputPane button.op-sect-verb:not([data-verb])::before { display: none; }
+#outputPane button.op-sect-verb[data-verb="profile"] { --ki: var(--ki-gauge); }
+#outputPane button.op-sect-verb:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+/* one grey face for every disabled verb: #opLaunchNow also wears .se-btn, whose 42 % fade made it a ghost */
+#outputPane button.op-sect-verb:disabled { opacity: 1; color: color-mix(in srgb, var(--muted) 75%, transparent);
+  border-color: var(--border); background: transparent; cursor: not-allowed; }
+#outputPane button.op-sect-verb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* A visitor's capture button opens the sign-in dialog (launchpaint.js paintTabActions), so it wears the run bar's plain
+   face rather than the filled face of a live action. Its hover keeps the tint of the rule above. */
+#outputPane button.op-sect-verb.op-sect-signin { border-color: var(--border); background: var(--ch-soft); color: var(--fg);
+  font-weight: 500; }
+/* a select with a long option ("Cold L2: clear and read unrelated memory before each sample") shrinks to the bar's width on a
+   narrow pane and cuts its face, instead of running past the tab's right edge */
+#outputPane .op-sect-bar label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted);
+  min-width: 0; max-width: 100%; }
+#outputPane .op-sect-bar select {
+  min-width: 0; max-width: 100%; text-overflow: ellipsis;
+  height: max(22px, calc(1.2em + 4px)); padding: 0 22px 0 8px; border-radius: 6px; background-color: var(--bg2);
+  border: 1px solid var(--ch-line); color: var(--fg); cursor: pointer; font-size: var(--control-font-size);
+}
+/* an easy-to-hit checkbox: the whole chip is the target */
+#outputPane .op-sect-bar label.op-sect-check {
+  height: 24px; padding: 0 10px 0 8px; border-radius: 7px; cursor: pointer; user-select: none;
+  border: 1px solid var(--ch-line); color: var(--muted);
+}
+#outputPane .op-sect-bar label.op-sect-check:hover { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+#outputPane .op-sect-bar label.op-sect-check:has(> input:checked) {
+  color: var(--fg); border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+#outputPane .op-sect-bar label.op-sect-check > input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+#outputPane .op-sect-note { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .op-sect-note:empty { display: none; }
+#outputPane .op-tab[data-tab="profile"] { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+#outputPane #opProfBody { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 12px 10px; }
+#outputPane .op-prof-empty { color: var(--muted); padding: 4px 0; font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+
+/* the plan line: what the next launch resolves to, and the way to the plan */
+#exTop .ex-plan { display: flex; align-items: baseline; gap: 8px; min-width: 0;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); }
+#exTop .ex-plan:empty { display: none; }
+#exTop .ex-plan a { flex: none; color: var(--accent); text-decoration: none; font-weight: 600; }
+#exTop .ex-plan a::after { content: " ›"; }
+#exTop .ex-plan a:hover { text-decoration: underline; }
+#exTop .ex-plansum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#exTop .ex-plan.lx-stale .ex-plansum, #exTop .ex-plansum.ex-planmissing { color: var(--warn); }
+/* The status row: one cell for the plan line and a press's note, then the run modes, under the bar. The note had
+   a two-line band of its own above the verbs and the chips a row of their own, both empty almost always, which made
+   a large empty band. While the note says something, or a compile error stands (no launch resolves
+   until it is fixed), it has the cell and the plan line steps aside, keeping its box, so nothing moves; the whole
+   text is in the hover. */
+#exTop .ex-status { display: grid; grid-template-columns: minmax(40%, 1fr) minmax(0, auto); align-items: center; column-gap: 14px;
+  position: relative; min-width: 0; line-height: 1.4; min-height: max(24px, calc(1.2 * var(--control-font-size) + 6px));
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* positioned, so the later plan line paints over an empty note and keeps its link. Its box takes the row's height
+   and never sets it (size containment), and a long plan wraps into as many lines as that height holds: beside the
+   run modes' two or three rows it was cut on one line with their room empty around it, and beside one row it stays
+   one line with an ellipsis. The line sits in the middle of that height. */
+#exTop .ex-status > .ex-plan { grid-area: 1 / 1; position: relative; min-width: 0; align-self: stretch;
+  container: explan / size; flex-wrap: wrap; align-content: center; }
+#exTop .ex-status > .ex-plan > .ex-plansum { flex: 1 1 0; }
+@container explan (min-height: 2.8em) {
+  #exTop .ex-plansum { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
+@container explan (min-height: 4.2em) { #exTop .ex-plansum { -webkit-line-clamp: 3; } }
+@container explan (min-height: 5.6em) { #exTop .ex-plansum { -webkit-line-clamp: 4; } }
+/* From the width where the verbs take one row, the run modes take the room they need on one row and the plan line
+   gives way to them down to 6em, cut on one line with its whole text on its hover (launchpaint.js paintPlanLine), so
+   the controls take two lines. Only modes wider than that (a large control font) wrap. */
+@container (min-width: 59em) {
+  #exTop .ex-status { grid-template-columns: minmax(6em, 1fr) auto; }
+}
+/* A phone-wide pane puts the run modes under the plan line: beside them the line was a 99 px column of four clamped
+   lines, and the compare choice's three buttons alone are wider than its share. The line then has the row's width,
+   and the modes theirs. */
+@container (max-width: 45em) {
+  #exTop .ex-status:has(> .lx-modes > *) { grid-template-columns: minmax(0, 1fr); row-gap: 3px; }
+  #exTop .ex-status:has(> .lx-modes > *) > .lx-modes { grid-area: 2 / 1; justify-content: flex-start; }
+}
+#exTop .ex-status:has(#lxNoteText:not(:empty):not([hidden]), #exGpu:not([hidden])) > .ex-plan { visibility: hidden; }
+/* and an empty note is not drawn: its box stays centred in the row, which grows with the run modes on another kernel */
+#exTop .ex-status:not(:has(#lxNoteText:not(:empty):not([hidden]), #exGpu:not([hidden]))) > #lxNote { visibility: hidden; }
+/* The note has no clock of its own: a press's clock is its Execution line's. */
+#exTop .ex-status > #lxNote { grid-area: 1 / 1; display: flex; align-items: baseline; min-width: 0; height: 1.4em;
+  overflow: hidden; white-space: nowrap; }
+#exTop #lxNoteText { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#exTop #lxNote > .ex-gpu { order: -1; flex: 0 1 auto; min-width: 0; }
+#exTop #lxNote .lx-why { display: inline; }
+#exTop #lxNote .lx-why::before { content: " \2014  "; }
+#exTop #lxNote .ex-gpu { font-size: inherit; line-height: inherit; }
+#exTop #lxNote .ex-gpu > .badge.bad { padding: 0 4px; line-height: 1.2; }
+/* A compile diagnostic spans the reserved row without changing either grid cell's size. The modes keep their
+   room but yield their paint and interaction to the diagnostic and its restore button. */
+#exTop .ex-status > #lxNote:has(> #exGpu:not([hidden])) { overflow: visible; }
+#exTop .ex-status > #lxNote > #exGpu:not([hidden]) {
+  position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%); z-index: 1;
+}
+#exTop .ex-status:has(> #lxNote > #exGpu:not([hidden])) > .lx-modes { visibility: hidden; }
+/* the compile-error line is one line wherever it sits: its error cut, its line link whole */
+#exTop .ex-gpu:has(> .badge.bad) { flex-wrap: nowrap; gap: 8px; }
+#exTop .ex-gpu > .badge.bad { flex: none; }
+#exTop .ex-gpu:has(> .badge.bad) > .ex-gpu-why { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#exTop .ex-gpu > .ex-gpu-line { flex: none; white-space: nowrap; }
+/* an edit that does not compile: its one sentence alone, with no chip since it says so itself, on the one
+   line; "the error" is the line's link, and on a tutorial copy "Restore original" is a button as wide as its words.
+   A dock too narrow for it cuts the words before the button, never the button. */
+#exTop .ex-gpu:has(> .ex-gpu-broken) { flex-wrap: nowrap; gap: 0; align-items: baseline; }
+#exTop .ex-gpu > .ex-gpu-broken { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--fg); }
+#exTop .ex-gpu-broken .ex-gpu-line { color: var(--accent); }
+#exTop .ex-gpu > .ex-gpu-restore { flex: none; margin-inline-start: .6ch; border: 1px solid var(--border);
+  border-radius: 4px; padding: 0 6px; background: var(--panel); color: var(--fg); font: inherit; line-height: 1.2;
+  cursor: pointer; white-space: nowrap; }
+
+/* ------------------------------------------------------------- Plan tab */
+/* one line: whose plan, what it resolves to, and the Ctrl/⌘-Enter verb */
+#launchBody .lx-sub { align-items: center; gap: 4px 10px; min-height: 26px; padding: 0 0 5px; }
+#launchBody .lx-sub .lx-sum { flex: 1 1 12ch; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#launchBody .lx-sub .lx-sum.lx-stale { color: var(--warn); }
+#launchBody .lx-sub b.lx-none { color: var(--muted); font-weight: 400; }
+#launchBody .lx-sub button.lx-again {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; min-height: 22px; box-sizing: border-box; padding: 0 5px 0 8px; border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel)); color: var(--verb-ink);
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 600; line-height: 1; cursor: pointer;
+}
+#launchBody .lx-sub button.lx-again[hidden] { display: none; }
+#launchBody .lx-sub button.lx-again:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
+#launchBody .lx-sub button.lx-again:disabled { color: var(--muted); border-color: var(--ch-line); background: transparent; cursor: not-allowed; }
+#launchBody .lx-sub button.lx-again::before {
+  content: ""; flex: none; width: 12px; height: 12px; background: currentColor;
+  -webkit-mask: var(--ki) center / contain no-repeat; mask: var(--ki) center / contain no-repeat;
+}
+#launchBody .lx-again[data-verb="run"] { --ki: var(--ki-play); }
+#launchBody .lx-again[data-verb="time"] { --ki: var(--ki-timer); }
+#launchBody .lx-again[data-verb="trace"] { --ki: var(--ki-wave); }
+#launchBody .lx-again[data-verb="sass_trace"] { --ki: var(--ki-rows); }
+#launchBody .lx-again[data-verb="profile"] { --ki: var(--ki-gauge); }
+#launchBody .lx-again[data-verb="ktime"] { --ki: var(--ki-gantt); }
+/* the launch plan reference (planref.html), at the row's end */
+#launchBody .lx-sub a.lx-help {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  box-sizing: border-box; border-radius: 6px; border: 1px solid var(--ch-line); color: var(--fg); background: var(--bg2);
+}
+#launchBody .lx-sub a.lx-help::before {
+  content: ""; width: 14px; height: 14px; background: currentColor;
+  -webkit-mask: var(--ki-help) center / contain no-repeat; mask: var(--ki-help) center / contain no-repeat;
+}
+#launchBody .lx-sub a.lx-help:hover, #launchBody .lx-sub a.lx-help:focus-visible {
+  color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); text-decoration: none;
+}
+#launchBody .lx-again kbd {
+  font: inherit; font-weight: 500; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--muted);
+  padding: 1px 4px; border-radius: 4px; border: 1px solid var(--ch-line); background: var(--bg2);
+}
+#launchBody .lx-note:empty { display: none; }
+
+/* the no-plan state: in the editor's place, one line and one action */
+#launchBody > .lx-empty {
+  flex: 1 1 120px; min-height: 96px; display: flex; flex-direction: column; justify-content: center;
+  align-items: flex-start; gap: 6px; padding: 14px 18px;
+  border: 1px dashed var(--ch-line); border-radius: 8px; color: var(--muted);
+}
+#launchBody > .lx-empty[hidden] { display: none; }
+#launchBody .lx-emptyline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  color: var(--fg); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+#launchBody .lx-empty button.lx-emptyact {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; min-height: 24px; box-sizing: border-box;
+  padding: 0 10px; border-radius: 7px; cursor: pointer; line-height: 1;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--verb-ink);
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); font-weight: 600;
+}
+#launchBody .lx-empty button.lx-emptyact:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+#launchBody .lx-empty button.lx-emptyact:disabled { color: var(--muted); border-color: var(--ch-line); background: transparent; cursor: not-allowed; }
+#launchBody .lx-empty button.lx-emptyact[data-verb="build"]::before {
+  content: ""; flex: none; width: 13px; height: 13px; background: currentColor;
+  -webkit-mask: var(--ki-hammer) center / contain no-repeat; mask: var(--ki-hammer) center / contain no-repeat;
+}
+#launchBody .lx-emptywhy { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); max-width: 90ch; }
+#launchBody .lx-emptywhy > div { padding: 3px 0 0 12px; overflow-wrap: anywhere; }
+
+/* ------------------------------------------ section actions: their icons
+   The result tabs' own action (#opLaunchNow on the Warp timeline, CUDA
+   trace and SASS trace, first on the tab's .op-sect-head) is a .op-sect-verb (the rule above:
+   Overview's verb button, standing alone), and names its verb in
+   data-verb (launchpane.js paintTabActions). Its glyph is the Overview
+   verb's own (#exTop .lx-verb[data-verb] above). Without a mapping the
+   ::before mask is `none` and paints a filled square. */
+#outputPane button.op-sect-verb[data-verb="time"] { --ki: var(--ki-timer); }
+#outputPane button.op-sect-verb[data-verb="trace"] { --ki: var(--ki-wave); }
+#outputPane button.op-sect-verb[data-verb="sass_trace"] { --ki: var(--ki-rows); }
+#outputPane button.op-sect-verb[data-verb="ktime"] { --ki: var(--ki-gantt); }
+
+/* ============================================ polish (ux-panes 2026-10-03)
+   The run pane's audit (rsi-records:docs/ux/PANES_AUDIT.md, runpane). */
+
+/* LABELS THAT NAME A CONTROL sit at the body size. A select's face is
+   --control-font-size (style.css "CONTROLS NEVER SHRINK", the chosen 2 px
+   step above the body), so an 11 px chrome label beside a 15 px dropdown
+   read as broken. The control keeps its token; its label rises to the body
+   (--ui-font-size), the chosen step. The chips and verbs stay
+   chrome. The Plan tab's GPU fold sets its two tickboxes' labels at the same
+   size, so its one row of controls reads at one size. */
+#launchBody #lxGpuFields > label,
+#exTop .lx-modes .lx-cmp,
+#outputPane .op-sect-bar > label:not(.op-sect-check),
+#outputPane .tm-sol-method,
+#outputPane .op-kt-runbar label[for="ktRunSelect"],
+#outputPane .kt-canvasbar .kt-toolbar-main > label,
+#launchBody .lx-foot > label { font-size: var(--ui-font-size); }
+
+/* the no-GPU line: why the verbs above are grey, once, inline */
+#exTop .ex-gpu { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); color: var(--fg); }
+#exTop .ex-gpu[hidden] { display: none; }
+/* its chip is no taller than its words, so the line keeps one height whether it says "no GPU" or a compile error
+   takes its place, and the rows under it stay put */
+#exTop .ex-gpu > .badge { padding-block: 0; }
+#exTop .ex-gpu .ex-gpu-why { min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+/* the server's own why, in the fold: a long unbroken value (a token path) wraps */
+#exTop .ex-gpu .ex-gpu-srvwhy { overflow-wrap: anywhere; }
+#exTop .ex-gpu .ex-gpu-hint { min-width: 0; }
+#exTop .ex-gpu .ex-gpu-hint[open] { flex-basis: 100%; }
+#exTop .ex-gpu .ex-gpu-hint > summary { cursor: pointer; color: var(--accent, var(--fg)); }
+#exTop .ex-gpu .bnd-hint { margin: 4px 0 0; }
+
+/* the busy line: what runs, its clock right after it, then the server's stage (cut first, then the words), then
+   [cancel], never cut */
+#outputPane .op-verdict:has(> .op-busy-meta) { display: flex; align-items: center; gap: 6px; }
+#outputPane .op-verdict .op-busy-what { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The words, the clock and the stage are the line's own items, so only the words give way when room runs short and
+   the clock never slides under the cancel slot (polish-ui-1030 r19 fix). */
+#outputPane .op-verdict > .op-busy-meta { display: contents;
+  color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
+#outputPane .op-busy-clock { flex: none; }
+#outputPane .op-busy-clock::before { content: "· "; }
+#outputPane .op-busy-clock:empty::before { content: ""; }
+/* The stage takes only the room the lead words and the clock leave. Its box has no padding, border or gap of its own
+   (the clock's fixed-width box already ends in spare room), so at no room it is 0 px wide and the lead keeps its box;
+   the pill inside it is clipped (#661 review). */
+#outputPane .op-busy-stage { flex: 1 1 0; max-width: max-content; min-width: 0; overflow: hidden; white-space: nowrap;
+  margin-inline-start: -6px; }
+#outputPane .op-busy-pill { display: inline-block; max-width: 100%; box-sizing: border-box; overflow: hidden;
+  text-overflow: ellipsis; vertical-align: middle;
+  padding: 0 7px; border-radius: 999px; border: 1px solid var(--ch-line); background: var(--ch-soft); }
+#outputPane .op-busy-stage[hidden] { display: none; }
+#outputPane .op-verdict > .lx-cancel { flex: none; }
+#outputPane .op-verdict:has(> button[data-ks-act^="source-"]) { display: flex; align-items: center; gap: 6px; }
+#outputPane .op-verdict:has(> button[data-ks-act^="source-"]) > .se-reason {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#outputPane .op-verdict > button[data-ks-act^="source-"] { flex: none; }
+/* room for 'cancel' at rest, and once pressed for the whole 'cancelling…' wait: its word and clock. It sits
+   at the line's end. A narrow line drops the wait's own clock, so the operation's words keep room beside their clock
+   (the slot grew to 219 px at Large text and left the words 28 px on a phone). */
+#outputPane .op-busy-cancel { flex: none; min-width: 12ch; margin-inline-start: auto; }
+@container ophead (max-width: 38em) { #outputPane .op-busy-cancel .ks-elapsed { display: none; } }
+/* a select is as wide as the option it shows, not as its longest ("Python + comments", "vs reference"), so "TOML"
+   or "full" sits in a box that hugs it (what follows moves only when a person picks another option) */
+#lxFormat, #lxRefSet, #lxProfMode, #lxGpuFields select { field-sizing: content; }
+/* Modal has given the run no GPU for 10 s (outputpane.js paintGpuWait): one chip, last on the line */
+#outputPane .op-verdict > .op-gpuwait { flex: none; display: inline-flex; align-items: center; gap: 5px;
+  padding: 0 3px 0 7px; border-radius: 999px; font-weight: 400; color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--warn) 60%, var(--border));
+  background: color-mix(in srgb, var(--warn) 12%, transparent); }
+#outputPane .op-verdict > .op-gpuwait[hidden] { display: none; }
+#outputPane .op-gpuwait > .ki { color: var(--warn); }
+#outputPane .op-gpuwait-secs { min-width: 4ch; font-variant-numeric: tabular-nums; color: var(--muted); }
+#outputPane .op-gpuwait-run { font: inherit; padding: 0 2px 0 6px; border: 0; border-left: 1px solid var(--ch-line);
+  background: transparent; color: var(--fg); cursor: pointer; }
+
+/* Timing while a timed run is out: a chip of one line at every width, cut at its end only where a tab is narrower
+   than its words */
+#outputPane .tm-measuring { width: fit-content; max-width: 100%; box-sizing: border-box; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; margin: 0 0 8px; padding: 2px 10px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+/* an Overview timing card's CV in the Timing tab's steadiness colours (outputpane_render.js ovCv) */
+/* a result line's duration reads straight after its "·", its slot's spare room after it (as the shared clocks do) */
+#outputPane .op-clock-slot, #outputPane .op-clock-slot .bp-clock > b { text-align: left; }
+/* a line-ending duration and its "·" show together, once the clock reads something (outputpane_render.js clockChip) */
+#outputPane .op-clock-tail:has(.bp-clock:empty) { display: none; }
+#outputPane .ov-cv.tm-fair { color: var(--warn); }
+#outputPane .ov-cv.tm-poor { color: var(--bad); }
+
+/* Console and Logs before anything landed: say what will, not a blank. A run that printed nothing, or whose
+   printf output was not captured, says so in the same box (outputpane_render.js stdoutHtml). */
+#outputPane .op-tab[data-tab="stdout"]:empty::before,
+#outputPane .op-tab[data-tab="details"]:empty::before,
+#outputPane .op-tab[data-tab="stdout"] > :is(.se-stdout-empty, .se-stdout-na):only-child {
+  display: block; margin: 6px 4px; padding: 14px 16px; border-radius: 8px; opacity: 1;
+  border: 1px dashed var(--ch-line); color: var(--muted); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+#outputPane .op-tab[data-tab="stdout"]:empty::before {
+  content: "Nothing printed yet. A run\2019s printf output, from both sides of a compare, lands here."; }
+#outputPane .op-tab[data-tab="details"]:empty::before {
+  content: "No logs yet. A run\2019s launch, server stage times, buffers and any error land here."; }
+#outputPane.op-stored-run .op-tab[data-tab="stdout"]:empty::before {
+  content: "A stored run keeps no printf output. Run again to see it here."; }
+#outputPane.op-stored-run .op-tab[data-tab="details"]:empty::before {
+  content: "A stored run keeps no logs. Run again to see its launch, stage times and buffers here."; }
+/* A visitor's preview shows a recorded run and can run nothing: say what the recording printed and how to fill the tab.
+   A person waiting in the line (data-kg-line) is signed in already and keeps the words above. */
+html[data-kg-preview="1"]:not([data-kg-line]) #outputPane.op-stored-run .op-tab[data-tab="stdout"]:empty::before {
+  content: "This kernel prints nothing, so its recorded run has no printf output. Log in and run it, and your run\2019s output lands here."; }
+html[data-kg-preview="1"]:not([data-kg-line]) #outputPane.op-stored-run .op-tab[data-tab="details"]:empty::before {
+  content: "The recorded run is on Overview. Log in and run the kernel, and your run\2019s launch, stage times and buffers land here."; }
+
+/* keyboard: a visible ring on the Overview cards (they are buttons) and on the tabs, in every theme. The tab row
+   clips what overflows it, so a tab's ring sits inside the tab's own box: 1 or 2 px outside it, the row cut its top
+   and bottom edges off and left two vertical bars. */
+#outputPane .ov-card[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#outputPane .op-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* The Execution line clips what overflows it too, and so do the parts inside it (the Warp timeline's named spans, the
+   last run's head), each at its words' own height. So a link's ring sits inside the link, in side room the link keeps
+   for it, clear of its first and last letters. The ring and its room follow the UI scale like every other box, so the
+   ring is whole and clear in any box that clips it, at any scale. */
+#outputPane .op-headline a { padding-inline: calc(3px * var(--box-scale, 1)); }
+/* a duration's slot (style.css .op-clock-slot) reserves its number's width inside that room, so it never grows */
+#outputPane .op-headline a.op-clock-slot { box-sizing: content-box; }
+#outputPane .op-headline a:focus-visible {
+  outline-width: calc(2px * var(--box-scale, 1)); outline-offset: calc(-2px * var(--box-scale, 1)); }
+/* The verdict's links sit between " · " separators, and their side room there overlaps the separators' spaces, so the
+   room does not make the line longer: at a 390 px pane the Timing line's median link then ended past the line's edge,
+   and its ring lost its right side. */
+#outputPane #opVerdict > a.op-chip:not(:first-child) { margin-inline-start: calc(-3px * var(--box-scale, 1)); }
+#outputPane #opVerdict > a.op-chip:not(:last-child) { margin-inline-end: calc(-3px * var(--box-scale, 1)); }
+/* a section action's lasting reason, beside it (launchpane.js paintTabActions) */
+#outputPane .op-sect-why { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .op-sect-why[hidden] { display: none; }
+
+/* the tab strip starts beside the title: with the window
+   buttons' auto margin it sat centred over an empty maximised pane, far
+   from the verdict line under it. Overrides chrome.css's margin-left: auto. */
+#outputPane > h2.pane-head .op-tabs { margin-left: 14px; flex: 1 1 0; width: 0; }
+
+/* LOOK MODE (outputpane.js lookOverviewHtml, lookTabBadge): what was
+   measured at the looked state, kind by kind, with how each run matched it
+   (exact, probable) or "not measured" (docs/OUTPUT_PANE.md "Look mode"). */
+.ov-look { margin: 0 0 10px; }
+.ov-look-head { color: var(--muted); margin: 0 0 6px; }
+.ov-look-tab { border-collapse: separate; border-spacing: 0 4px; width: 100%; max-width: 1100px; }
+.ov-look-tab th, .ov-look-tab td { padding: 5px 10px; text-align: left; vertical-align: middle;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--panel); }
+.ov-look-tab th { border-left: 1px solid var(--border); border-radius: 6px 0 0 6px; width: 9em;
+  font-weight: 600; white-space: nowrap; }
+.ov-look-tab td:last-child { border-right: 1px solid var(--border); border-radius: 0 6px 6px 0;
+  text-align: right; white-space: nowrap; width: 1%; }
+.ov-look-tab tr.ov-look-none th, .ov-look-tab tr.ov-look-none td { background: transparent;
+  border-top-style: dashed; border-bottom-style: dashed; }
+.ov-look-tab tr.ov-look-none th { border-left-style: dashed; }
+.ov-look-tab tr.ov-look-none td:last-child { border-right-style: dashed; }
+.ov-look-m { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: .86em;
+  border: 1px solid currentColor; line-height: 1.45; }
+.ov-look-exact { color: var(--ok); }
+.ov-look-probable { color: var(--warn); }
+.ov-look-foot { margin-top: 2px; }
+.ov-state-none { margin: 4px 0 8px; }
+/* the state pair's tab badge (outputpane.js pairTabBadge, contract §1.7):
+   the tab's headline Δ against B (NCU −18%); shorter reads good */
+.op-pairbadge { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: .86em;
+  border: 1px solid currentColor; line-height: 1.45; font-variant-numeric: tabular-nums; }
+/* the tab button is a flex box, which drops the space before the badge: the margin keeps it off the label */
+#outputPane .op-tabbtn .op-pairbadge { margin-left: 5px; }
+.op-pb-good { color: var(--ok); }
+.op-pb-bad { color: var(--bad); }
+.op-pb-same, .op-pb-none { color: var(--muted); }
+.op-pb-none { border-style: dashed; }
+/* slice 5b's badges (pairBadgeHtml): the same face, its own class names */
+.op-pair-good { color: var(--ok); }
+.op-pair-bad { color: var(--bad); }
+.op-pair-same { color: var(--muted); }
+.op-pair-warn { color: var(--warn); }
+/* a run MEASURED FROM LOOK (lookmeasure.js, serve/look_measure.py): that
+   saved state's own run, never the working copy's; every surface wears it */
+.op-lookmeasured { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: .86em;
+  line-height: 1.45; color: var(--accent); border: 1px dashed currentColor; white-space: nowrap;
+  font-weight: normal; }
+.tm-looked { margin: 2px 0 6px; }
+
+/* Warp timeline capture: one fold whose summary line comes first and holds every choice under it: the mode, the
+   core row, the settings grouped by what they change, and the engine's own fold. */
+#outputPane #ktCapture.op-kt-capture { margin: 5px 8px 7px; min-width: 0; }
+#outputPane #ktCapture .lx-kt-form { gap: 6px; padding: 0; }
+#outputPane #ktCapture .lx-kt-modebar { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  min-width: 0; padding: 5px; border: 1px solid var(--border); border-radius: 9px;
+  background: color-mix(in srgb, var(--bg2) 70%, var(--panel)); }
+#outputPane #ktCapture .lx-kt-modegroup { display: flex; gap: 3px; flex: 0 1 auto; min-width: 0; }
+/* one line per mode button: what each mode is for is its tooltip */
+#outputPane #ktCapture .lx-kt-mode { display: flex; align-items: center;
+  padding: 2px 10px; border: 1px solid transparent; border-radius: 6px; background: transparent;
+  color: var(--muted); font-size: var(--ui-font-size); text-align: left; line-height: 1.25;
+  cursor: pointer; min-width: 0; }
+#outputPane #ktCapture .lx-kt-mode > span { font-weight: 600; white-space: nowrap; }
+#outputPane #ktCapture .lx-kt-mode:hover { background: var(--hl); color: var(--fg); }
+#outputPane #ktCapture .lx-kt-mode[aria-pressed="true"] { color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 11%, var(--panel));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent) 10%, transparent); }
+#outputPane #ktCapture .lx-kt-mode:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#outputPane #ktCapture .lx-kt-modehint { color: var(--muted); min-width: 0; margin-left: auto;
+  padding-right: 6px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  overflow-wrap: anywhere; }
+#outputPane #ktCapture .lx-kt-basic { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 18px;
+  padding: 0 0 8px; margin: 0 0 8px; border-bottom: 1px solid var(--border); min-width: 0; }
+#outputPane #ktCapture .lx-kt-basic > .lx-kt-item { display: flex; flex-wrap: wrap; gap: 4px 6px;
+  min-width: 0; min-height: 24px; align-items: center; }
+/* a row's hidden attribute still hides it (the Ring row, shown only while In loops keeps a ring) */
+#outputPane #ktCapture .lx-kt-basic > .lx-kt-item[hidden] { display: none; }
+#outputPane #ktCapture .lx-kt-basic > #ktWarpSel { flex: 1 1 auto; }
+#outputPane #ktCapture .lx-kt-basic .lx-kt-name { text-align: left; font-size: var(--ui-font-size); }
+#outputPane #ktCapture .lx-kt-basic .lx-kt-help { display: none; }
+#outputPane #ktCapture .lx-kt-item.lx-kt-inactive { opacity: .45; }
+#outputPane #ktCapture .lx-kt-item.lx-kt-inactive .lx-kt-name { color: var(--muted); }
+#outputPane #ktCapture .lx-kt-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; }
+#outputPane #ktCapture .lx-kt-head > .op-kt-settings { flex: 1 1 100%; min-width: 0; margin: 0;
+  background: transparent; border-color: transparent; border-radius: 6px; }
+#outputPane #ktCapture .op-kt-settings > summary { padding: 2px 325px 2px 5px; min-height: 23px; }
+#outputPane #ktCapture .op-kt-settings > summary b { font-weight: 500; color: var(--muted);
+  flex: 0 0 auto; white-space: nowrap; }
+#outputPane #ktCapture .op-kt-settings[open] { border-color: var(--border); background: var(--panel); }
+#outputPane #ktCapture .op-kt-settings[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+#outputPane #ktCapture .op-kt-settings[open] #lxKtSummary { display: none; }
+#outputPane #ktCapture .lx-kt-head > .lx-kt-actions { position: absolute; right: 5px; top: 0; min-height: 23px; padding: 0;
+  gap: 6px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane #ktCapture .lx-kt-actions #lxKtPlan { padding: 2px 7px; height: 25px; }
+/* folded, the settings line and the plan buttons share one row, so the line's words end where the buttons start at
+   any text size; open, the fold takes the whole width and the buttons sit at its summary's reserved end */
+#outputPane #ktCapture .lx-kt-head > .op-kt-settings:not([open]) { flex: 1 1 0; }
+#outputPane #ktCapture .op-kt-settings:not([open]) > summary { padding-right: 5px; }
+#outputPane #ktCapture .lx-kt-head > .op-kt-settings:not([open]) + .lx-kt-actions { position: static; margin-right: 5px; }
+/* "outside loops:" speaks only when the keep is not the default or the plan fell back; then it takes a line */
+#outputPane #ktCapture .lx-kt-basic > .lx-kt-outside { display: block; flex: 1 1 100%; min-height: 0; }
+#outputPane #ktCapture .lx-kt-basic > .lx-kt-outside:not(.lx-kt-outside-on):not(.lx-kt-outside-warn) { display: none; }
+#outputPane #ktCapture .lx-kt-basic #lxKtSections { width: 16ch; }
+#outputPane #ktCapture .lx-kt-grid { gap: 4px; }
+#outputPane #ktCapture .lx-kt-item { grid-template-columns: 12ch minmax(0, auto) minmax(0, 1fr); min-height: 25px; }
+#outputPane #ktCapture .lx-kt-item .lx-kt-name { text-align: left; overflow: visible; }
+/* a setting's select is as wide as the choice it shows, not its longest ("settle" sat 233 px wide around "none"), and
+   its hint follows it; a pick moves what follows only when the person picks */
+#outputPane #ktCapture .lx-kt-ctl select { field-sizing: content; }
+#outputPane #ktCapture .lx-kt-more { border-top: 1px solid var(--border); padding-top: 4px; }
+#outputPane #ktCapture .lx-kt-more > summary { padding: 2px 0; }
+#outputPane #ktCapture .lx-kt-engine { padding-top: 5px; gap: 4px 24px; }
+#outputPane #ktCapture #lxKtSummary .lx-kt-sb[data-k]::before { text-transform: none; letter-spacing: 0; }
+#outputPane #ktCapture #lxKtError { margin: 0 5px; color: var(--warn); }
+@container ktcapture (max-width: 900px) {
+  #outputPane #ktCapture .lx-kt-engine { grid-template-columns: minmax(0, 1fr); }
+  #outputPane #ktCapture .lx-kt-modehint { margin-left: 6px; }
+}
+@container ktcapture (max-width: 600px) {
+  #outputPane #ktCapture .lx-kt-modebar { gap: 3px; }
+  /* four mode buttons: they wrap to a second line before the narrowest pane would scroll sideways */
+  #outputPane #ktCapture .lx-kt-modegroup { flex: 1 1 100%; flex-wrap: wrap; }
+  #outputPane #ktCapture .lx-kt-mode { flex: 1 1 auto; padding: 2px 7px; }
+  #outputPane #ktCapture .lx-kt-modehint { margin-left: 7px; padding: 0; }
+  #outputPane #ktCapture .lx-kt-basic { gap: 5px 14px; }
+  #outputPane #ktCapture .lx-kt-item { grid-template-columns: 12ch minmax(0, 1fr); }
+  #outputPane #ktCapture .lx-kt-item .lx-kt-ctl { flex-wrap: wrap; }
+  #outputPane #ktCapture .lx-kt-item .lx-kt-ctl input[data-kt] { max-width: 100%; }
+  #outputPane #ktCapture .op-kt-settings > summary { padding-right: 5px; }
+  #outputPane #ktCapture .lx-kt-head > .lx-kt-actions { position: static; margin-left: 5px; }
+  #outputPane #ktCapture .lx-kt-head > .op-kt-settings:not([open]) { flex-basis: 100%; }
+  /* the pick list stays inside a narrow form (a 390 px pane: its two nowrap columns ran past the right edge): one
+     column that wraps, no wider than the form less the Waits label, its inputs free to shrink */
+  #outputPane #ktCapture .lx-kt-cpop { grid-template-columns: minmax(0, 1fr); max-width: calc(100cqw - 90px);
+    white-space: normal; }
+  #outputPane #ktCapture .lx-kt-cpop .lx-kt-cops input,
+  #outputPane #ktCapture .lx-kt-cpop .lx-kt-csave input { width: auto; min-width: 0; flex: 1 1 0; }
+}
+#outputPane #ktCapture #ktWarpSel { position: relative; }
+#outputPane #ktCapture .lx-kt-warpfilters { position: static; }
+#outputPane #ktCapture .lx-kt-warpfilters > summary { padding: 1px 5px; color: var(--muted); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 4px; line-height: 20px; font-size: var(--ui-font-size); }
+#outputPane #ktCapture .lx-kt-warpfilters > summary.lx-kt-filtered { color: var(--accent); }
+#outputPane #ktCapture .lx-kt-warpfilters > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#outputPane #ktCapture .lx-kt-warpfilterfields { position: absolute; z-index: 8; top: calc(100% + 4px); left: 0;
+  display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 8px; min-width: 280px;
+  max-width: calc(100vw - 40px); box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
+  box-shadow: 0 5px 15px color-mix(in srgb, var(--c000000) 25%, transparent); }
+#outputPane #ktCapture .lx-kt-warpfilters:not([open]) > .lx-kt-warpfilterfields { display: none; }
+#outputPane #ktCapture .lx-kt-noloops .lx-kt-item { opacity: 1; }
+#outputPane #ktCapture .lx-kt-noloops #lxKtLoopsItem,
+#outputPane #ktCapture .lx-kt-noloops #lxKtRingItem,
+#outputPane #ktCapture .lx-kt-noloops .lx-kt-outside { opacity: .45; }
+#outputPane #ktCapture .lx-kt-noloops .lx-kt-item.lx-kt-inactive { opacity: .45; }
+#outputPane #ktCapture .lx-kt-watchdog, #outputPane #ktCapture .lx-kt-dispatch { display: inline-flex; align-items: center; gap: 5px; }
+#outputPane #ktCapture .lx-kt-watchdog[hidden] { display: none; }
+#outputPane #ktCapture .lx-kt-watchdog { padding-left: 7px; border-left: 1px solid var(--border); font-size: var(--ui-font-size); }
+#outputPane #ktCapture .lx-kt-watchdog input { width: 7ch; height: 24px; padding: 0 4px; }
+#outputPane #ktCapture .lx-kt-modehint:empty { display: none; }
+#outputPane #ktCapture .lx-kt-form button:not(.lx-kt-mode) { border: 1px solid var(--border);
+  border-radius: 5px; color: var(--fg); background: var(--bg2); font: inherit; cursor: pointer;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane #ktCapture .lx-kt-form button:not(.lx-kt-mode):hover:not(:disabled, [aria-disabled="true"]) { background: var(--hl); border-color: var(--muted2); }
+#outputPane #ktCapture .lx-kt-form button:not(.lx-kt-mode):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#outputPane #ktCapture .lx-kt-form button:is(:disabled, [aria-disabled="true"]) { opacity: .5; cursor: default; }
+#outputPane #ktCapture .lx-kt-actions #lxKtPlan { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+#outputPane #ktCapture input[type="text"],
+#outputPane #ktCapture input[type="number"] { color: var(--fg); background: var(--bg2);
+  border: 1px solid var(--border); border-radius: 4px; font-family: var(--mono);
+  font-size: var(--control-font-size); line-height: 1.25; padding: 1px 5px; }
+#outputPane #ktCapture input[type="text"]::placeholder,
+#outputPane #ktCapture input[type="number"]::placeholder { color: var(--muted2); opacity: 1; }
+#outputPane #ktCapture input[type="text"]:focus-visible,
+#outputPane #ktCapture input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#outputPane #ktCapture input[type="text"]:disabled,
+#outputPane #ktCapture input[type="number"]:disabled { color: var(--muted); cursor: default;
+  background: color-mix(in srgb, var(--bg2) 40%, var(--panel)); }
+
+/* A result of another build than the one on screen (U6, docs/OUTPUT_PANE.md "Stale results"): the tab wears an
+   amber dot, its panel an amber edge, and its top a chip (outputpane.js staleChip) whose hover says why.
+   The dot sits in the tab's right padding, out of the flow: a result turning stale or current never moves a tab. */
+#outputPane .op-tabbtn { position: relative; }
+#outputPane .op-tabbtn.op-tab-stale::after { content: ""; position: absolute; top: 3px; right: 2px; width: 5px;
+  height: 5px; border-radius: 50%; background: var(--warn); pointer-events: none; }
+/* A stored result's match in the same spot (outputpane.js lookTabMark, the meaning in the tab's hover): probable
+   (no cubin hash proves it is this state's) an amber ring, a state not known yet a grey ring. */
+#outputPane .op-tabbtn.op-tab-probable::after, #outputPane .op-tabbtn.op-tab-unknown::after { content: "";
+  position: absolute; top: 3px; right: 2px; width: 5px; height: 5px; box-sizing: border-box; border-radius: 50%;
+  border: 1px solid var(--warn); pointer-events: none; }
+#outputPane .op-tabbtn.op-tab-unknown::after { border-color: var(--muted); }
+#outputPane .op-tab.op-stale-edge { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--warn) 65%, transparent); }
+#outputPane .op-stalechip { cursor: help; white-space: nowrap; }
+
+/* A chip in an Overview card's title stays on one line inside the card: its face is short (the CUDA trace's
+   "other build"), and a narrower card cuts it with an ellipsis, the whole words in its hover. */
+#outputPane .ov-title > .seeded-chip { max-width: 100%; box-sizing: border-box; overflow: hidden;
+  text-overflow: ellipsis; vertical-align: bottom; }
+
+#outputPane .op-verdict > .op-busy-meta.ks-wait { flex: 1; min-width: 0; }
+#outputPane .op-busy-meta > .op-busy-what { flex: 0 1 auto; }
+/* the Plan tab's h5_every_gpu size (launchpaint.js everyGpuBox) */
+.lx-every-size { color: var(--muted); }
+
+/* A run pane's Advanced options (outputpane.js paintOptions): a quiet toggle at the end of a line the pane already has,
+   and under it the Settings dialog's own rows (settings.css .kss-row), in a frame like the capture fold's. */
+#outputPane .op-adv-toggle { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 1px 6px;
+  font: inherit; font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  color: var(--muted); background: none; border: 1px solid transparent; border-radius: 6px;
+  cursor: pointer; white-space: nowrap; }
+#outputPane .op-adv-toggle::before { content: "▸"; }
+#outputPane .op-adv-toggle[aria-expanded="true"]::before { content: "▾"; }
+#outputPane .op-adv-toggle:hover, #outputPane .op-adv-toggle[aria-expanded="true"] { color: var(--fg); }
+#outputPane .op-adv-toggle:hover { border-color: var(--border); }
+#outputPane .op-adv-toggle[hidden], #outputPane .op-adv[hidden] { display: none; }
+#outputPane .op-adv { position: relative; margin: 4px 6px 8px; padding: 2px 12px 6px; min-width: 0;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
+  font: var(--ui-font-size)/1.45 var(--mono); }
+#outputPane .op-adv > .kss-row:first-child { border-top-color: transparent; }
+#outputPane .op-adv > .kss-group:first-child { margin-top: 6px; }
+
+/* Forced colours (Windows High Contrast) repaint every fill in the canvas colour. The selected tab and the chosen
+   'vs' mode were marked only by a tinted fill, so they looked like the rest: they keep the system highlight. They opt
+   out of the repaint, because the browser otherwise lays a canvas-coloured plate behind their text, which hid it on
+   the highlight. The opt-out also keeps the theme colours of everything on the highlight, so each of those takes the
+   highlight's text colour: a tab's comparison badge, its stale or match mark, and the focus ring. The stale dot is a
+   fill, so on any other tab it takes the tab's text colour. The buttons' glyphs are masks over a fill in the text
+   colour, so they vanished and left the help link an empty box: each glyph keeps its control's system text colour. */
+@media (forced-colors: active) {
+  #outputPane > h2.pane-head .op-tabbtn.op-on, #outputPane .op-vs-btn.on {
+    forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight;
+  }
+  #outputPane > h2.pane-head .op-tabbtn.op-on *, #outputPane .op-vs-btn.on * {
+    color: HighlightText; border-color: HighlightText; }
+  /* the ring sits inside the highlight, so the highlight shows on both its sides rather than the canvas outside */
+  #outputPane > h2.pane-head .op-tabbtn.op-on:focus-visible, #outputPane .op-vs-btn.on:focus-visible {
+    outline-color: HighlightText; outline-offset: -4px; }
+  #outputPane .op-tabbtn.op-tab-stale::after { background: ButtonText; }
+  #outputPane > h2.pane-head .op-tabbtn.op-on.op-tab-stale::after { background: HighlightText; }
+  #outputPane > h2.pane-head .op-tabbtn.op-on:is(.op-tab-probable, .op-tab-unknown)::after { border-color: HighlightText; }
+  #outputPane :is(.lx-bar .lx-verb, button.op-sect-verb, #launchBody button.lx-again,
+    #launchBody .lx-empty button.lx-emptyact)::before { forced-color-adjust: none; background: ButtonText; }
+  #outputPane :is(.lx-bar .lx-verb, button.op-sect-verb, #launchBody button.lx-again,
+    #launchBody .lx-empty button.lx-emptyact):disabled::before { background: GrayText; }
+  #outputPane #launchBody a.lx-help::before { forced-color-adjust: none; background: LinkText; }
+}
+
+/* a GPU save is out, and the fold's controls rest until it ends (launchpaint.js) */
+#lxGpuFields[aria-busy="true"] { opacity: .7; }

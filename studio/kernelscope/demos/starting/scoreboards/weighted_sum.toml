@@ -1,0 +1,29 @@
+# The last warp in "tail" has only three active lanes.
+grid = "((N + T - 1) // T, 1, 1)"
+block = "(T, 1, 1)"
+smem = 0
+atol = 0
+rtol = 0
+default_shape = "tail"
+readback = { scaled = "min(N, 1024)", out = "min(N, 1024)" }
+
+[dims]
+N = 515
+T = 128
+
+[shapes.tail]
+N = 515
+
+[shapes.stream]
+N = 1048576
+
+[sweep]
+product = { T = [64, 128, 256] }
+
+[args]
+a = { fill = "randn", n = "N", seed = 7 }
+b = { fill = "randn", n = "N", seed = 8 }
+scaled = { fill = "zero", n = "N" }
+out = { fill = "zero", n = "N" }
+scale = 0.75
+n = "N"

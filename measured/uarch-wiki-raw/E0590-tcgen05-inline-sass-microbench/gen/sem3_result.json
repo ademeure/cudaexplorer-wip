@@ -1,0 +1,152 @@
+[
+ [
+  "f8f6f4 e4m3 byte",
+  "match=False (681 bad; got [  0.2672119 190.83926    78.9821   ] want [  0.26721191 190.83926392  78.98210144])"
+ ],
+ [
+  "f8f6f4 e5m2 byte",
+  "match=False (19 bad; got [ 8.829285  8.467651 54.087585] want [ 8.82928467  8.46765137 54.08758545])"
+ ],
+ [
+  "f8f6f4 e2m3 byte",
+  "match=False (8191 bad; got [ 31.8125    14.953125 -38.484375] want [-31.171875  69.171875 -50.78125 ])"
+ ],
+ [
+  "f8f6f4 e2m3 byte_hi",
+  "match=False (8190 bad; got [-71.65625   35.390625  38.828125] want [-31.171875  69.171875 -50.78125 ])"
+ ],
+ [
+  "f8f6f4 e2m3 chunk16",
+  "match=True"
+ ],
+ [
+  "f8f6f4 e3m2 byte",
+  "match=False (8192 bad; got [-76.44141   81.00781   -1.578125] want [-184.5546875   -77.44140625  -38.1015625 ])"
+ ],
+ [
+  "f8f6f4 e3m2 byte_hi",
+  "match=False (8192 bad; got [-28.597656  77.79297   41.14453 ] want [-184.5546875   -77.44140625  -38.1015625 ])"
+ ],
+ [
+  "f8f6f4 e3m2 chunk16",
+  "match=True"
+ ],
+ [
+  "f8f6f4 e2m1 byte",
+  "match=False (8163 bad; got [ 38.   -38.75 -94.5 ] want [ 46.25 -13.75 -51.25])"
+ ],
+ [
+  "f8f6f4 e2m1 byte_hi",
+  "match=False (8163 bad; got [ 38.   -38.75 -94.5 ] want [ 46.25 -13.75 -51.25])"
+ ],
+ [
+  "f8f6f4 e2m1 chunk16",
+  "match=True"
+ ],
+ [
+  "f8f6f4 A=e4m3 B=e2m1",
+  "match=True"
+ ],
+ [
+  "f16 in f32 acc",
+  "match=True"
+ ],
+ [
+  "f16 in f16 acc (cfmt0)",
+  "f16 pairs packed in 64 cols: match=False"
+ ],
+ [
+  "tf32",
+  "match=True"
+ ],
+ [
+  "tf32 (A has bits below tf32 mantissa)",
+  "raw D[0,:3]=['0xc07fe000', '0xc03fb800', '0xc1b7f400'] as f32 [ -3.9980469  -2.9956055 -22.99414  ] as s32 [-1065361408 -1069565952 -1044909056]"
+ ],
+ [
+  "i8 s8 x s8",
+  "match=True"
+ ],
+ [
+  "i8 u8 x u8",
+  "match=True"
+ ],
+ [
+  "i8 s8 x u8",
+  "match=True"
+ ],
+ [
+  "i8 u8 x s8",
+  "match=True"
+ ],
+ [
+  "i8 saturate s8xs8",
+  "match=True"
+ ],
+ [
+  "i8 negate A (bit13)",
+  "ERR",
+  "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+ ],
+ [
+  "i8 cfmt=1 (F32)",
+  "ERR",
+  "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+ ],
+ [
+  "swz128 K-block 0: start +0 B",
+  "match=True"
+ ],
+ [
+  "swz128 K-block 1: start +32 B",
+  "match=True"
+ ],
+ [
+  "swz128 K-block 2: start +64 B",
+  "match=True"
+ ],
+ [
+  "swz128 K-block 3: start +96 B",
+  "match=True"
+ ],
+ [
+  "swz128 start=+128 base_off=0 (abs-addr swizzle)",
+  "match=True"
+ ],
+ [
+  "swz128 start=+128 base_off=0 (start-relative swizzle)",
+  "match=False (8018 bad; got [  3.  19. -17.] want [ 8.  3. 11.])"
+ ],
+ [
+  "swz128 start=+128 base_off=1 (abs-addr swizzle)",
+  "match=False (5998 bad; got [0. 3. 0.] want [ 8.  3. 11.])"
+ ],
+ [
+  "swz128 start=+128 base_off=1 (start-relative swizzle)",
+  "match=False (8012 bad; got [ 0. 19.  0.] want [ 8.  3. 11.])"
+ ],
+ [
+  "swz128 start=+256 base_off=2 (abs-addr swizzle)",
+  "match=False (7988 bad; got [0. 0. 0.] want [ 8.  3. 11.])"
+ ],
+ [
+  "swz128 start=+256 base_off=2 (start-relative swizzle)",
+  "match=False (7988 bad; got [0. 0. 0.] want [ 8.  3. 11.])"
+ ],
+ [
+  "swz128 start=+384 base_off=3 (abs-addr swizzle)",
+  "match=False (7988 bad; got [0. 0. 0.] want [ 8.  3. 11.])"
+ ],
+ [
+  "swz128 start=+384 base_off=3 (start-relative swizzle)",
+  "match=False (7988 bad; got [0. 0. 0.] want [ 8.  3. 11.])"
+ ],
+ [
+  "swz128 start=+896 base_off=7 (abs-addr swizzle)",
+  "match=False (5996 bad; got [0. 0. 0.] want [ 8.  3. 11.])"
+ ],
+ [
+  "swz128 start=+896 base_off=7 (start-relative swizzle)",
+  "match=False (8008 bad; got [  3.   0. -17.] want [ 8.  3. 11.])"
+ ]
+]

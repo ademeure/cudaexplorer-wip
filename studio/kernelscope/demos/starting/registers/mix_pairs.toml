@@ -1,0 +1,19 @@
+grid = "(B, 1, 1)"
+block = [32, 1, 1]
+smem = 0
+atol = 0
+rtol = 0
+
+[dims]
+B = 1
+
+[shapes.warp]
+B = 1
+
+[shapes.grid]
+B = 256
+
+[args]
+input = { fill = "randn", shape = ["B * 32", 4], seed = 42 }
+output = { fill = "zero", shape = ["B * 32", 4] }
+k = 0.5

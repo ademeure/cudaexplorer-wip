@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Value comparison · ISA Viewer</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b22; --ink:#e6edf3; --muted:#9aa7b4; --grid:#232a33;
+    --exact:#76ff03; --within:#eab308; --diverged:#f85149; --accent:#06b6d4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  header{padding:20px 26px 6px}
+  h1{margin:0 0 4px;font-size:20px}
+  .sub{color:var(--muted);font-size:13px;font-weight:400;max-width:1000px}
+  .wrap{padding:12px 26px 40px}
+  .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-weight:600;font-size:13px;vertical-align:middle}
+  .badge.identical{background:color-mix(in srgb,var(--exact) 15%,transparent);color:var(--exact);border:1px solid var(--exact)}
+  .badge.within-tol{background:rgba(234,179,8,.15);color:var(--within);border:1px solid var(--within)}
+  .badge.diverged{background:rgba(248,81,73,.15);color:var(--diverged);border:1px solid var(--diverged)}
+  .stats{display:flex;flex-wrap:wrap;gap:18px;margin:14px 0 6px;color:var(--muted);font-size:13px}
+  .stats b{color:var(--ink)}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 12px;align-items:center;color:var(--muted);font-size:12px}
+  [hidden]{display:none!important}
+  .sw{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+  .scroll{overflow-x:auto;border:1px solid var(--grid);border-radius:10px;background:var(--panel)}
+  canvas{display:block}
+  .tip{position:fixed;pointer-events:none;background:#0b0e13;border:1px solid var(--grid);border-radius:7px;
+       padding:7px 9px;font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);display:none;z-index:9;max-width:340px}
+  table{border-collapse:collapse;margin-top:18px;font:12px/1.5 ui-monospace,Menlo,monospace;width:100%}
+  th,td{text-align:left;padding:4px 10px;border-bottom:1px solid var(--grid)}
+  th{color:var(--muted);font-weight:600}
+  td.div{color:var(--diverged)}
+  .drop{margin-top:16px;color:var(--muted);font-size:12px}
+  .diffctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 12px;font-size:13px;color:var(--muted)}
+  .diffctl b{color:var(--ink)}
+  button{background:var(--accent);color:#001018;border:0;border-radius:6px;padding:5px 12px;cursor:pointer;font-weight:600}
+  input,select{color:var(--ink);background:#0b0e13;border:1px solid var(--grid);border-radius:5px;padding:2px}
+  code{background:#1f2630;padding:1px 5px;border-radius:4px;color:#cdd9e5}
+  .empty{padding:32px 16px;text-align:center;color:var(--muted)}
+  .reportctl{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0}
+  .reportctl label,.diffctl label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  input[type=file]{max-width:100%;font:inherit}
+  #table{overflow:auto}
+  #chartNote,#reportMsg{color:var(--muted);font-size:12px;margin:8px 0}
+  details{margin:16px 0}summary{cursor:pointer;color:var(--muted)}
+  button:disabled{opacity:.5;cursor:wait}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  @media(max-width:650px){header{padding:18px 16px 6px}.wrap{padding:8px 16px 28px}.stats{gap:8px 18px}.diffctl{align-items:start;flex-direction:column}.sub{display:block}input[type=file]{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Value comparison <span class="sub" id="modeSub">Baseline and edited output</span></h1>
+  <div class="sub">Compare recorded outputs. Summary counts cover the full report; the chart and table show the reported divergence sample.</div>
+</header>
+<div class="wrap">
+  <div class="reportctl"><label>Open report <input type="file" id="reportFile" accept=".json,application/json"></label><span class="sub">or drop a JSON report anywhere</span></div>
+  <p id="reportMsg" role="status"></p>
+  <div id="summary" aria-live="polite"></div>
+  <div class="legend" id="legend" hidden>
+    <span><span class="sw" style="background:var(--exact)"></span>exact (bit-identical)</span>
+    <span><span class="sw" style="background:var(--muted)"></span>individual value not reported</span>
+    <span><span class="sw" style="background:var(--diverged)"></span>diverged</span>
+  </div>
+  <details id="bufferCompare"><summary>Compare two binary buffers</summary><div class="diffctl" id="diffctl">
+    <label>baseline <input type="file" id="fileBase"></label>
+    <label>edited <input type="file" id="fileEdit"></label>
+    <label>dtype <select id="dtypeSel"><option value="f64">f64</option><option value="f32">f32</option><option value="f16">f16</option><option value="i32">i32</option><option value="i64">i64</option></select></label>
+    <button id="diffBtn">Compare buffers</button>
+    <span id="diffMsg" role="status"></span>
+  </div></details>
+  <div class="scroll"><canvas id="wave" height="220" role="img" aria-label="Reported divergences by output index. Values are listed in the table below."></canvas></div>
+  <p id="chartNote"></p>
+  <div id="table"></div>
+  <details class="drop"><summary>Generate a report</summary><p> <code>python3 tools/value_divergence.py base.bin edit.bin --dtype f64 --html out.html</code>
+  creates this page with the report included. Add <code>--json report.json</code> to export JSON.</p></details>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<!-- value_divergence.py --html inlines the report here; otherwise drop a file. -->
+<script type="application/json" id="divergence-data">__DIVERGENCE_DATA__</script>
+<script>
+const COL = {exact:getComputedStyle(document.documentElement).getPropertyValue('--exact').trim(),
+             unknown:getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(),
+             diverged:getComputedStyle(document.documentElement).getPropertyValue('--diverged').trim()};
+let DATA = null;
+try { const raw = document.getElementById('divergence-data').textContent.trim();
+      // Shape-test, never compare against the placeholder literal: to_html substitutes
+      // the placeholder GLOBALLY, so a literal comparison would itself be rewritten to
+      // compare the payload against itself and the page would never render.
+      if (raw && raw[0] === '{') DATA = parseReportText(raw); }
+catch(e){document.getElementById('reportMsg').textContent='Could not read the included report: '+e.message;}
+
+function fmt(x){ return (typeof x === 'number' && isFinite(x)) ? (Number.isInteger(x)?x:x.toPrecision(8)) : esc(x??'—'); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function parseReportText(text){
+  // The Python producer retains non-finite values. Preserve them as display
+  // strings without altering quoted labels or accepting executable input.
+  return JSON.parse(text.replace(/"(?:\\.|[^"\\])*"|-?Infinity|NaN/g,t=>t.startsWith('"')?t:JSON.stringify(t)));
+}
+
+// A capped sample does not identify the unreported values. Keep the chart
+// sparse: allocating one entry per output can freeze on large buffer reports.
+function buildStrip(d){
+  const n=d.n,instruction=/instruction/.test(d.mode||''),rows=d.diverged_sample||[];
+  const magnitude=r=>{const v=Number(r.ulp??r.abs??1);return Number.isFinite(v)?Math.log10(1+Math.abs(v)):1;};
+  let maxMag=1;for(const r of rows)maxMag=Math.max(maxMag,magnitude(r));
+  return {n,rows,instruction,extent:Math.max(1,instruction?rows.length:n),magnitude,maxMag,allExact:n>0&&d.exact===n};
+}
+function validate(d){
+  const instruction=/instruction/.test(d?.mode||'');
+  if(!d||!['n','exact','within_tol','diverged'].every(k=>Number.isSafeInteger(d[k])&&d[k]>=0)||
+     d.exact+d.within_tol+d.diverged!==d.n||!Array.isArray(d.diverged_sample)||
+     d.diverged_sample.length>d.diverged||d.diverged_sample.some(r=>!r||!Number.isSafeInteger(r.i)||r.i<0||(!instruction&&r.i>=d.n))||
+     (!instruction&&new Set(d.diverged_sample.map(r=>r.i)).size!==d.diverged_sample.length))
+    throw Error('Choose a value-divergence JSON report with summary counts and a divergence sample.');
+  return d;
+}
+function exactPercent(exact,n){
+  if(!n)return '—';
+  if(exact===n)return '100%';
+  if(exact===0)return '0%';
+  const rounded=(exact/n*100).toFixed(1);
+  if(rounded==='100.0')return '>99.9%';
+  if(rounded==='0.0')return '<0.1%';
+  return rounded.replace(/\.0$/,'')+'%';
+}
+
+function render(){
+  const sumEl = document.getElementById('summary');
+  const tabEl = document.getElementById('table');
+  const cv = document.getElementById('wave');
+  document.getElementById('tip').style.display='none';
+  document.getElementById('legend').hidden=!DATA?.n;
+  if(!DATA){ sumEl.innerHTML = '<div class="empty">Open a JSON report to compare baseline and edited values.</div>';
+             cv.style.display='none';tabEl.innerHTML='';document.getElementById('chartNote').textContent='';return; }
+  const d = DATA;
+  cv.style.display=d.n?'block':'none';
+  const instrMode = /instruction/.test(d.mode || '');   // 'instruction' | 'vtrace-instruction'
+  const ms = document.getElementById('modeSub');
+  if (ms) ms.textContent = instrMode ? 'Per SASS instruction (single-stepped)' : 'Per output element';
+  const verdict = d.n?(['identical','within-tol','diverged'].includes(d.verdict)?d.verdict:'diverged'):'';
+  const verdictLabel=d.n?{identical:'Bit-identical','within-tol':'Within recorded tolerance',diverged:'Divergence recorded'}[verdict]:'No values compared';
+  sumEl.innerHTML =
+    `<span class="badge ${verdict}">${verdictLabel}</span>`+
+    `<div class="stats"><span><b>${d.n.toLocaleString()}</b> ${instrMode?'instructions':'elements'}</span>`+
+    `<span>exact <b>${d.exact.toLocaleString()}</b>${d.n?' ('+esc(exactPercent(d.exact,d.n))+')':''}</span>`+
+    `<span>within tolerance <b>${d.within_tol.toLocaleString()}</b></span>`+
+    `<span>diverged <b style="color:var(--diverged)">${d.diverged.toLocaleString()}</b></span>`+
+    (d.max_abs_delta!=null?`<span>max |Δ| <b>${String(d.max_abs_delta)==='NaN'?'unavailable (NaN)':fmt(d.max_abs_delta)}</b></span>`:'')+
+    (d.max_ulp!=null?`<span>max ULP <b>${fmt(d.max_ulp)}</b></span>`:'')+
+    (d.nan_flips?`<span>NaN flips <b>${fmt(d.nan_flips)}</b></span>`:'')+
+    (d.inf_flips?`<span>Inf flips <b>${fmt(d.inf_flips)}</b></span>`:'')+'</div>';
+
+  const strip = buildStrip(d);
+  cv.width=Math.max(320,Math.min(1200,cv.parentElement.clientWidth||900));
+  const W=cv.width,H=cv.height,ctx=cv.getContext('2d');
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--panel').trim();
+  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=strip.allExact?COL.exact:COL.unknown;
+  ctx.fillRect(0,H-20,W,2);
+  for(const [i,r] of strip.rows.entries()){
+    const h=6+(H-30)*strip.magnitude(r)/strip.maxMag;
+    ctx.fillStyle=COL.diverged;ctx.fillRect((strip.instruction?i:r.i)/strip.extent*W,H-18-h,2,h);
+  }
+  cv._strip=strip;
+  document.getElementById('chartNote').textContent=strip.n===0?'This report contains no output elements.':
+    strip.allExact?'All recorded elements are bit-identical.':
+    strip.instruction?`${strip.rows.length} reported instruction divergences in sample order. Instruction offsets and labels are listed below. Bar heights use a logarithmic scale.`:
+    `${strip.rows.length} of ${d.diverged} divergences located in this report. Gray positions have no individual value record; they may be exact, within tolerance or divergent. Bar heights use a logarithmic scale.`;
+
+  const rows = (d.diverged_sample||[]).slice(0,64).map(r=>{
+    const ulp = r.ulp!=null?r.ulp:'—';
+    return `<tr><td>${esc(instrMode?(r.label||'0x'+r.i.toString(16)):r.i)}</td><td>${fmt(r.baseline)}</td><td>${fmt(r.edited)}</td>`+
+           `<td class="div">${r.abs!=null?fmt(r.abs):'(special)'}</td><td>${esc(ulp)}</td></tr>`;});
+  tabEl.innerHTML = rows.length ?
+    `<table><thead><tr><th>${instrMode?'instruction / offset':'index'}</th><th>baseline</th><th>edited</th><th>Δ abs</th><th>ULP</th></tr></thead>`+
+    `<tbody>${rows.join('')}</tbody></table>`+
+    `<p class="sub">Showing ${rows.length} of ${d.diverged_sample.length} reported samples · ${d.diverged} total divergences.</p>`
+    : `<p class="sub">${d.diverged?'The report records divergences but includes no individual samples.':d.within_tol?'No values exceeded the recorded tolerance. Some values differ from the baseline.':d.n?'All recorded elements are bit-identical.':'No output elements were compared.'}</p>`;
+}
+
+// hover tooltip on the canvas
+const tip = document.getElementById('tip');
+document.getElementById('wave').addEventListener('mousemove', e=>{
+  const cv = e.currentTarget; if(!cv._strip) return;
+  const rect = cv.getBoundingClientRect();
+  const s=cv._strip;if(!s.n)return;
+  const x=(e.clientX-rect.left)*(cv.width/rect.width);
+  const r=s.instruction?s.rows[Math.floor(x/cv.width*s.rows.length)]:s.rows.find(r=>Math.abs(r.i/s.extent*cv.width-x)<3);
+  const i=r?r.i:Math.min(s.n-1,Math.floor(x/cv.width*s.n));
+  const lbl=r?.label?`<b>${esc(r.label)}</b><br>`:'';
+  const unit=DATA&&/instruction/.test(DATA.mode||'')?'diverged registers':'ULP';
+  tip.innerHTML=r?`${lbl}${s.instruction?'Offset':'Index'} ${i} · divergence reported<br>Baseline ${fmt(r.baseline)}<br>Edited ${fmt(r.edited)}<br>Δ ${fmt(r.abs)} · ${unit} ${esc(r.ulp??'—')}`:
+    `${s.instruction?'Instruction detail':`Index ${i}`} · ${s.allExact?'bit-identical':'individual value not reported'}`;
+  tip.style.display='block'; tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8))+'px'; tip.style.top=Math.max(8,Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8))+'px';
+});
+document.getElementById('wave').addEventListener('mouseleave', ()=>tip.style.display='none');
+
+async function openReport(file){
+  if(!file)return;
+  const msg=document.getElementById('reportMsg');
+  try {DATA=validate(parseReportText(await file.text()));render();msg.textContent='Loaded '+file.name;document.getElementById('diffMsg').textContent='';}
+  catch(e){msg.textContent='Could not open report: '+e.message;}
+}
+document.getElementById('reportFile').onchange=e=>openReport(e.target.files[0]);
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();openReport(e.dataTransfer.files[0]);});
+
+// diff two raw output buffers via the server (/api/value_diff) — works when this
+// page is served by serve.py (same origin); drag-drop of a precomputed JSON still
+// works when opened as a local file.
+function b64(buf){ const a=new Uint8Array(buf); let s=''; const C=0x8000;
+  for(let i=0;i<a.length;i+=C) s+=String.fromCharCode.apply(null, a.subarray(i,i+C)); return btoa(s); }
+const diffBtn=document.getElementById('diffBtn');
+if(diffBtn) diffBtn.addEventListener('click', async ()=>{
+  const fb=document.getElementById('fileBase').files[0], fe=document.getElementById('fileEdit').files[0];
+  const msg=document.getElementById('diffMsg');
+  if(!fb||!fe){ msg.textContent='pick both a baseline and an edited buffer'; return; }
+  msg.textContent='Comparing buffers…';diffBtn.disabled=true;
+  try{
+    const [bb,eb]=await Promise.all([fb.arrayBuffer(), fe.arrayBuffer()]);
+    const r=await fetch('api/value_diff',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({baseline_b64:b64(bb), edited_b64:b64(eb), dtype:document.getElementById('dtypeSel').value})});
+    const d=parseReportText(await r.text());
+    if(!d.ok){ msg.textContent='error: '+d.error; return; }
+    DATA=validate(d); render(); msg.textContent='';
+    document.getElementById('reportMsg').textContent=`Compared ${fb.name} and ${fe.name} · ${document.getElementById('dtypeSel').value}`;
+  }catch(err){ msg.textContent='Comparison unavailable. Open this page through the ISA Viewer, or load a JSON report. '+err.message; }
+  finally {diffBtn.disabled=false;}
+});
+
+if(location.protocol==='file:')document.getElementById('bufferCompare').hidden=true;
+try {if(DATA)validate(DATA);}catch(e){DATA=null;document.getElementById('reportMsg').textContent=e.message;}
+render();
+</script>
+</body>
+</html>

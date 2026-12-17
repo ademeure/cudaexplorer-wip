@@ -1,0 +1,18 @@
+[package]
+name = "regen-sass"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[lib]
+name = "regen_sass"
+path = "src/lib.rs"
+
+# The legacy-grammar parser is pure std; the assembler module needs the
+# schema (serde_json with the workspace's preserve_order feature — JSON
+# object order is load-bearing for candidate/writer determinism) and
+# regen-core's decoder + resolver for the canonical-decode gate.
+[dependencies]
+regen-core = { path = "../core" }
+serde_json = { version = "1", features = ["preserve_order"] }
+ahash = "0.8"

@@ -1,0 +1,21 @@
+# Launch plan for mma_tile (docs/LAUNCH_PLAN.md): C = A x B^T, 512 x 512 x 512,
+# f16 in, f32 out. One 64 x 64 tile of C per CTA: an 8 x 8 grid of 4-warp CTAs.
+# A and B are N(0, 1) draws rounded to f16, so every sum has rounding to do.
+# A plain run checks nothing (there is no reference array to ship); a compare
+# run against the reference, the FFMA twin a compare builds when it asks,
+# on the same inputs passes within atol + rtol * |twin|: the two paths round
+# differently, so they are not bit-identical, and the tolerance is about 6x
+# the largest gap the recordings show on H100, B200 and B300 (1.7e-4).
+grid = [8, 8, 1]
+block = [128, 1, 1]
+smem = 0
+atol = 1e-3
+rtol = 1e-4
+readback = { C = 262144 }                     # all of C: a compare judges every element
+bench = { benchtime = 0.5 }
+trace = { warp = 0 }
+
+[args]
+A = { fill = "randn", n = 262144 }            # 512 x 512 halfs, row m holds A[m][0..511]
+B = { fill = "randn", n = 262144 }            # 512 x 512 halfs, row n holds B[n][0..511]
+C = { fill = "zero", n = 262144 }             # 512 x 512 floats

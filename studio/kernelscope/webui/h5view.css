@@ -1,0 +1,237 @@
+/* h5view.css: the H5 explorer. Lines 2377 to 2612 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ── H5 explorer (h5view.js): file browser + dataset roles + slice/stats/
+   diff tabs; histograms are inline single-series SVG bars ─────────────── */
+.h5-body { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px; }
+/* UX round 5: the CARD (what is open, its download, is it the latest run)
+   and the BUFFERS row sit on top; the runs list and the view below */
+.h5-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 12px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--ch-line); min-width: 0; }
+/* nothing open and nothing listed, and nothing to say of the next run: the bar and its rule sat over the empty
+   state's words (ux-panes final) */
+.h5-head:has(> .h5-card:empty):not(:has(> .h5s-host:not([hidden]):not(:empty))) { display: none; }
+.h5-head > .h5-card { flex: 1 1 320px; }
+.h5-head > .h5-card:empty { display: none; }
+/* with no open run's line, the chip alone needs no rule under it */
+.h5-head:has(> .h5-card:empty) { border-bottom: 0; padding-bottom: 0; }
+/* what the next run saves and Rerun at the right end of the open run's line, under it when the pane is narrow
+   (h5view.js render, outputpane_insass.js paintH5Save) */
+.h5-head > .h5s-host { flex: 0 1 auto; margin-left: auto; padding: 0; line-height: 1.7; }
+.h5-body > .h5s-host { padding: 0; }
+.h5-head > .h5s-host .h5s-chip { white-space: normal; text-align: left; }
+.h5-card { display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.h5-cardline { min-width: 0; line-height: 1.7; overflow-wrap: anywhere; }
+.h5-cardline .se-btn { margin: 0 6px 0 0; vertical-align: baseline; }
+.h5-cardline .se-btn + .h5-warn { margin-left: 2px; }
+.h5-cardline code { font-size: inherit; }
+.h5-muted { color: var(--muted); }
+.h5-path { font-family: var(--mono); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+/* the card's one primary action (download, or "open the latest run"); the NCU profile card's .ncu-rep download wears
+   it too */
+.h5-card .se-btn.h5-primary, .se-ncu-card .se-btn.h5-primary { display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; box-sizing: border-box; padding: 0 14px; border-radius: 7px;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); font-weight: 650; color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+:is(.h5-card, .se-ncu-card) .se-btn.h5-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 26%, var(--panel)); }
+.h5-card .se-btn.h5-primary:disabled { color: var(--muted); border-color: var(--border);
+  background: transparent; cursor: not-allowed; }
+.h5-card .h5-dl .h5-bytes { margin-left: 0; font-weight: 400; }
+.h5-dlmsg { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); margin-right: 8px; }
+.h5-dlmsg:empty { display: none; }
+/* latest / not the latest / another kernel: a colour-coded badge */
+.h5-badge { display: inline-block; padding: 1px 8px; border-radius: 9px; margin-right: 4px;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); font-weight: 700; text-transform: uppercase;
+  letter-spacing: .04em; vertical-align: 1px; border: 1px solid var(--border); }
+.h5-inputset { margin-inline-start: 4px; }
+.h5-badge-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 55%, transparent);
+  background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.h5-badge-warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 60%, transparent);
+  background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.h5-glimpse code { font-size: inherit; }
+/* the chips for a buffer only partly home name buffers, whose case is theirs */
+.h5-badge.h5-glimpse { text-transform: none; letter-spacing: normal; }
+/* a dataset's values shown other than as stored: "as float32", "raw bytes" (h5view.js:shownChip) */
+.h5-badge.h5-shown { text-transform: none; letter-spacing: normal; font-weight: 600; margin: 0 0 0 4px; }
+/* nothing open: the runs list takes the room (no empty view beside it) */
+.h5-body.h5-nofile .h5-left { flex: 1 1 auto; max-width: 760px; }
+.h5-body.h5-nofile .h5-right { display: none; }
+.h5-warn { color: var(--warn); }
+.h5-main { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+/* the runs list: one row per run (when · run · GPU · latest · size) */
+.h5-file.h5-run { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.h5-run .h5-when { flex: 0 0 auto; min-width: 6.5em; color: var(--fg); }
+.h5-run .h5-rid { font-family: var(--mono); color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.h5-run .h5-rmeta { color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.h5-run .h5-latest { margin-left: 2px; }
+.h5-latest { flex: none; padding: 0 5px; border-radius: 7px; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1)));
+  font-weight: 700; color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 50%, transparent); }
+.h5-fold { margin: 2px 0; }
+.h5-fold > summary { cursor: pointer; color: var(--muted); padding: 2px 6px; border-radius: 6px;
+  font-size: calc(var(--ui-font-size) - 1px * var(--ui-scale, 1)); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.h5-fold > summary:hover { color: var(--fg); background: var(--ch-hover); }
+.h5-fold > summary .h5-kfn { color: var(--fg); }
+.h5-fold[open] > summary { color: var(--fg); }
+.h5-fold > .h5-file { padding-left: 16px; }
+/* the buffers: one row each (name, shape and type, and how much of it the file holds when not all); the viewer's
+   header switches between a buffer's value, expected and differences */
+.h5-ds.h5-bufrow { display: flex; align-items: baseline; gap: 6px; }
+.h5-bufrow .h5-bufname { font-weight: 400; flex: 0 1 auto; }
+.h5-bufrow .h5-dsmeta { margin-left: 0; flex: none; }
+.h5-dspart { margin-left: auto; flex: none; color: var(--warn); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.h5-datasets > .h5-root:first-child { margin-top: 0; }
+/* a buffer the run had but did not save (the file's buffer manifest): a row that is no button, at a button row's
+   padding; "not saved" alone when the file holds none of the inputs */
+.h5-bufrow.h5-lost { display: flex; align-items: baseline; gap: 6px; padding: 3px 7px; cursor: default; }
+.h5-bufrow.h5-lost .h5-bufname { color: var(--muted); }
+.h5-bufnote.h5-lost { padding: 2px 7px; color: var(--warn); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.h5-bufs { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.h5-buf { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; }
+.h5-bufname { font-family: var(--mono); font-weight: 600; min-width: 4ch; max-width: 22ch;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h5-buf > .h5-dsmeta { margin-left: 0; }
+.h5-bufroles { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+.h5-bufroles .h5-ds { display: inline-flex; align-items: center; width: auto; max-width: 28ch;
+  padding: 1px 4px; border-color: var(--border); }
+.h5-bufroles .h5-ds .h5-role { margin-right: 0; }
+.h5-bufroles .h5-ds .h5-role + .h5-dskey { margin-left: 5px; }
+.h5-bufroles .h5-ds .h5-dskey { font-family: var(--mono); }
+/* file-attr chips (producer-stamped shape/provenance metadata) */
+.h5-attrs { margin: 2px 0 6px; display: flex; flex-wrap: wrap; gap: 3px; }
+.h5-attr { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); border: 1px solid var(--border); border-radius: 3px;
+  padding: 0 5px; color: var(--muted); max-width: 100%; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+/* the embedded H5Web (silx-kit) viewer host */
+.h5w-host { position: relative; height: 560px; min-height: 300px; resize: vertical;
+  overflow: hidden; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); }
+/* H5Web runs in its own sandboxed frame (h5view.js mountH5Web), which fills the host. A re-run's frame draws
+   under the one on screen until it replaces it (swapH5Web). */
+.h5w-host > iframe { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: 0; }
+.h5w-host > iframe.h5w-next { position: absolute; inset: 0; z-index: 0; }
+/* a mounted frame drawing its first view stays out of sight over the wait line until it says it is drawn
+   (h5view.js mountH5Web); opacity rather than visibility, so the browser still renders the frame. The wait line covers
+   a re-run's frame drawing under them too (z-index 1 over its 0, under the held frame that comes after it). Unseen, it
+   takes no input either: a click or wheel on the wait line would count in the frame as the person's own touch and let
+   the carried camera go before they had seen a view (csp.py restore). */
+.h5w-host > iframe.h5w-hold { opacity: 0; pointer-events: none; }
+.h5w-host > .h5w-wait { position: absolute; inset: 0; z-index: 1; margin: 0; max-width: none; background: var(--bg); }
+/* the buffers and the runs scroll each on their own, so both stay in reach. Each row of this grid grows to its list's
+   height, sharing the column equally while both want more, so a short list shows every row and an empty one gives
+   its room to the other. A rule parts them, and a shadow at a list's edge shows that more scrolls past it (the cover
+   gradients scroll with the rows and hide the shadow at either end). */
+.h5-left { flex: 0 0 250px; min-width: 180px; max-width: 300px; display: grid;
+  grid-template-rows: minmax(0, auto) minmax(0, auto); align-content: start; min-height: 0; overflow: hidden; }
+.h5-left > .h5-datasets, .h5-left > .h5-files { min-height: 0; overflow: auto;
+  background: linear-gradient(var(--bg) 40%, transparent) top / 100% 14px no-repeat local,
+    linear-gradient(transparent, var(--bg) 60%) bottom / 100% 14px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--fg) 30%, transparent), transparent) top / 100% 7px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--fg) 30%, transparent), transparent) bottom / 100% 7px no-repeat scroll; }
+.h5-left > .h5-datasets:not(:empty) + .h5-files { border-top: 1px solid var(--ch-line); margin-top: 4px; }
+/* a narrow pane (under about 600 px, as a 366 px dock) stacks the buffers and runs above the viewer, which gets the
+   whole width: beside a 250 px column it was 80 px wide */
+.h5-body { container: h5body / inline-size; }
+/* the body takes the focus only when a repaint leaves the pane no control to hold it (outputpane.js guardFocus) */
+#h5Body:focus { outline: none; }
+@container h5body (max-width: 576px) {
+  .h5-main { flex-direction: column; }
+  /* one scroll for both lists here: a grid's rows cannot share a height the column only caps */
+  .h5-body:not(.h5-nofile) .h5-left { display: block; flex: 0 0 auto; width: auto; min-width: 0; max-width: none;
+    max-height: 160px; overflow: auto; }
+  .h5-body:not(.h5-nofile) .h5-left > * { overflow: visible; }
+  .h5-right { flex: 1 1 auto; width: 100%; }
+}
+.h5-right { flex: 1; min-width: 0; }
+.h5-root { color: var(--muted); text-transform: uppercase; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1)));
+  letter-spacing: .05em; margin: 8px 0 3px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.h5-file, .h5-ds, .h5-tab { display: block; width: 100%; text-align: left;
+  font: inherit; font-size: calc(var(--ui-font-size) - 1px * var(--ui-scale, 1)); color: var(--fg); background: none;
+  border: 1px solid transparent; border-radius: 6px; padding: 2px 6px;
+  cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h5-file:hover, .h5-ds:hover, .h5-tab:hover { background: var(--c1f6feb14); }
+.h5-file:focus-visible, .h5-ds:focus-visible, .h5-tab:focus-visible {
+  outline: 1px solid var(--accent); }
+.h5-sel { background: var(--c1f6feb22); border-color: var(--c539bf555); }
+.h5-bytes, .h5-dsmeta { color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); margin-left: 6px; }
+.h5-role { display: inline-block; padding: 0 6px; margin-right: 6px;
+  border-radius: 8px; font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); font-weight: 700;
+  text-transform: uppercase; letter-spacing: .04em;
+  border: 1px solid var(--border); color: var(--muted); }
+.h5-role-input { color: var(--c6cb6ff); border-color: var(--c539bf555); background: var(--c539bf514); }
+.h5-role-expected { color: var(--ce3b341); border-color: var(--cbb800055); background: var(--cbb800014); }
+.h5-role-got { color: var(--c58a6ff); border-color: var(--c1f6feb55); background: var(--c1f6feb14); }
+/* KernelScope run files (kscope-run@2): ref / out / diff abs / diff rel */
+.h5-role-ref { color: var(--ce3b341); border-color: var(--cbb800055); background: var(--cbb800014); }
+.h5-role-out { color: var(--c58a6ff); border-color: var(--c1f6feb55); background: var(--c1f6feb14); }
+.h5-role-diff_abs, .h5-role-diff_rel { color: var(--cf778ba); border-color: var(--cdb61a255); background: var(--cdb61a214); }
+/* the viewer's header: the buffer on screen, which of its values (value, expected, differences), how to look at
+   it, and Expand Viewer; each switch is one group of buttons that hug their words */
+.h5-tabs { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-bottom: 6px; min-width: 0; }
+.h5-cur { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h5-cur > b { font-family: var(--mono); }
+.h5-cur .h5-dsmeta { margin-left: 4px; }
+.h5-views, .h5-tabset { display: inline-flex; flex: none; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.h5-tab, .h5-view-btn { display: inline-block; width: auto; font: inherit; font-size: calc(var(--ui-font-size) - 1px * var(--ui-scale, 1));
+  color: var(--muted); background: none; border: 0; border-radius: 0; padding: 1px 9px; cursor: pointer; white-space: nowrap; }
+.h5-tabset > .h5-tab + .h5-tab, .h5-views > .h5-view-btn + .h5-view-btn { border-left: 1px solid var(--border); }
+.h5-tab:hover, .h5-view-btn:hover { color: var(--fg); background: var(--c1f6feb14); }
+.h5-tab.h5-sel, .h5-view-btn.h5-sel { color: var(--fg); background: var(--c1f6feb22); border-color: var(--border); }
+.h5-view-btn:focus-visible { outline: 1px solid var(--accent); }
+.h5-slicectl, .h5-diffctl { display: flex; flex-wrap: wrap; gap: 8px;
+  align-items: center; color: var(--muted); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); margin-bottom: 6px; }
+.h5-slicectl input, .h5-diffctl input { width: 6.5em; background: var(--c0d1117);
+  color: var(--fg); border: 1px solid var(--border); border-radius: 6px;
+  padding: 2px 6px; }
+/* the Diff tab's numbers: labels at the boxes' control size, each box as wide as its value, and atol, rtol and where
+   they came from kept together, apart from worst and compare. The note keeps its room while hidden. */
+.h5-diffctl { column-gap: 16px; }
+.h5-diffctl > label, .h5-tolgrp > label, .h5-tolfrom { font-size: var(--control-font-size); }
+.h5-tolgrp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.h5-tolfrom-off { visibility: hidden; }
+@supports (field-sizing: content) {
+  .h5-diffctl input { width: auto; min-width: 3ch; field-sizing: content; }
+}
+/* the row's buttons, the A / B choosers and their labels at the same control size, here only */
+.h5-diffctl #h5DiffGo, .h5-diffctl .ks-cmp button, .h5-diffctl .ks-cmp-lab { font-size: var(--control-font-size); }
+/* prev and next: side by side on one line, which moves under the other controls as a whole */
+.h5-pager { display: inline-flex; flex-wrap: nowrap; gap: 8px; white-space: nowrap; }
+/* a rows × cols pair that cannot cover the dataset's elements (h5view.js wireShapeBox) */
+.h5-shape input[aria-invalid="true"] { border-color: var(--warn); }
+.h5-scroll { overflow: auto; max-height: 340px; }
+.h5-tab-values { border-collapse: collapse; font-size: calc(var(--ui-font-size) - 1px * var(--ui-scale, 1)); }
+.h5-tab-values th { text-align: left; color: var(--muted); font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1)));
+  text-transform: uppercase; letter-spacing: .05em; padding: 1px 14px 3px 0;
+  border-bottom: 1px solid var(--border); position: sticky; top: 0;
+  background: var(--bg); }
+.h5-tab-values td { padding: 1px 14px 1px 0; border-bottom: 1px solid var(--c2d333b40); }
+.h5-idx { color: var(--muted); }
+.h5-worst td:nth-child(n+2) { text-align: right; }
+.h5-stats { display: grid; gap: 6px; margin-bottom: 10px; max-width: 720px;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.h5-stat { border: 1px solid var(--border); border-radius: 6px;
+  padding: 4px 8px; background: var(--c0d1117); }
+.h5-statlab { display: block; color: var(--muted); font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1)));
+  text-transform: uppercase; letter-spacing: .05em; }
+.h5-statval { font-size: var(--ui-font-size); }
+.h5-statbad { border-color: var(--cf8514955); background: var(--cf851490f); }
+.h5-statbad .h5-statval { color: var(--cf85149); }
+.h5-hist { margin: 4px 0 10px; }
+.h5-hist figcaption { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); margin-bottom: 2px; }
+.h5-histmax { opacity: .8; margin-left: 8px; }
+.h5-hist svg { display: block; background: var(--c0d1117);
+  border: 1px solid var(--border); border-radius: 6px; }
+.h5-hist rect { fill: var(--accent); }
+.h5-hist rect:hover { fill: var(--c6cb6ff); }
+.h5-histaxis { display: flex; justify-content: space-between; width: 336px;
+  color: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+.h5-verdict, .h5-ulp { display: flex; flex-wrap: wrap; gap: 6px;
+  align-items: center; margin: 6px 0; }
+.h5-diffchip { display: inline-block; padding: 1px 8px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--c0d1117); color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.h5-diffchip b { color: var(--fg); }
+.h5-diffchip.h5-diffbad { color: var(--cf85149); border-color: var(--cf8514955); }
+

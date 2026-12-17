@@ -1,0 +1,1491 @@
+{
+ "package": "p12_collB",
+ "record": "E0591",
+ "gpu_spent_s": 22.22,
+ "batch": "bc30bf140455",
+ "verdicts": [
+  {
+   "claim": "CORE4(1) Four simultaneously valid .ws B buffers: b0..b3 filled with B1..B4 (w1..w4) in two cfgs, then after an smem image swap (img1 puts w5..w8 at the same addresses) use/lastuse of b0..b3 return w1..w4 (collector) and r0 after its lastuse returns w5 (smem, negative control); two in-launch replicates (A_, B_) agree",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step0 A_c0..A_c4, B_c0..B_c4",
+   "observed": {
+    "A_c0_fill012": {
+     "0": "0..63:1",
+     "1": "0..63:2",
+     "2": "0..63:3"
+    },
+    "A_c1_fill3": {
+     "0": "0..63:4",
+     "1": "absent",
+     "2": "absent"
+    },
+    "A_c2_use012": {
+     "0": "0..63:1",
+     "1": "0..63:2",
+     "2": "0..63:3"
+    },
+    "A_c3_use3_last01": {
+     "0": "0..63:4",
+     "1": "0..63:1",
+     "2": "0..63:2"
+    },
+    "A_c4_last23_r0again": {
+     "0": "0..63:3",
+     "1": "0..63:4",
+     "2": "0..63:5"
+    },
+    "B_c0_fill012": {
+     "0": "0..63:1",
+     "1": "0..63:2",
+     "2": "0..63:3"
+    },
+    "B_c1_fill3": {
+     "0": "0..63:4",
+     "1": "absent",
+     "2": "absent"
+    },
+    "B_c2_use012": {
+     "0": "0..63:1",
+     "1": "0..63:2",
+     "2": "0..63:3"
+    },
+    "B_c3_use3_last01": {
+     "0": "0..63:4",
+     "1": "0..63:1",
+     "2": "0..63:2"
+    },
+    "B_c4_last23_r0again": {
+     "0": "0..63:3",
+     "1": "0..63:4",
+     "2": "0..63:5"
+    }
+   }
+  },
+  {
+   "claim": "CORE4(1) Three simultaneously valid buffers b1,b2,b3 (w2,w3,w4 after swap); plain .ws read of the B2 address sees img1 (w6, negative control); b1 after its lastuse reads smem (w6); b0, last used in chain4, reads smem (w5)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step0 A_/B_ c0_fill123, c1_use123, c2_plain_last12, c3_last3_r1again_r0never",
+   "observed": {
+    "A_c0_fill123": {
+     "0": "0..63:2",
+     "1": "0..63:3",
+     "2": "0..63:4"
+    },
+    "A_c1_use123": {
+     "0": "0..63:2",
+     "1": "0..63:3",
+     "2": "0..63:4"
+    },
+    "A_c2_plain_last12": {
+     "0": "0..63:6",
+     "1": "0..63:2",
+     "2": "0..63:3"
+    },
+    "A_c3_last3_r1again_r0never": {
+     "0": "0..63:4",
+     "1": "0..63:6",
+     "2": "0..63:5"
+    },
+    "B_c0_fill123": {
+     "0": "0..63:2",
+     "1": "0..63:3",
+     "2": "0..63:4"
+    },
+    "B_c1_use123": {
+     "0": "0..63:2",
+     "1": "0..63:3",
+     "2": "0..63:4"
+    },
+    "B_c2_plain_last12": {
+     "0": "0..63:6",
+     "1": "0..63:2",
+     "2": "0..63:3"
+    },
+    "B_c3_last3_r1again_r0never": {
+     "0": "0..63:4",
+     "1": "0..63:6",
+     "2": "0..63:5"
+    }
+   }
+  },
+  {
+   "claim": "CORE4(1) B buffers persist across cfg boundaries of one launch (smem image reload, TMEM restore and dump between MMAs, commit+wait per step)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step0 A_c2/A_c3/B_c2/B_c3 (collector w1..w4 read one and two cfgs after the fills)",
+   "observed": {
+    "A_c2_use012": {
+     "0": "0..63:1",
+     "1": "0..63:2",
+     "2": "0..63:3"
+    },
+    "A_c3_use3_last01": {
+     "0": "0..63:4",
+     "1": "0..63:1",
+     "2": "0..63:2"
+    },
+    "A_c1_use123": {
+     "0": "0..63:2",
+     "1": "0..63:3",
+     "2": "0..63:4"
+    },
+    "B_c2_use012": {
+     "0": "0..63:1",
+     "1": "0..63:2",
+     "2": "0..63:3"
+    },
+    "B_c3_use3_last01": {
+     "0": "0..63:4",
+     "1": "0..63:1",
+     "2": "0..63:2"
+    },
+    "B_c1_use123": {
+     "0": "0..63:2",
+     "1": "0..63:3",
+     "2": "0..63:4"
+    }
+   }
+  },
+  {
+   "claim": "CORE4(2) b0/b2, b2/b0, b1/b3, b3/b1, b2/b3, b3/b2 are distinct storage: after k_a(B1), k_b(B2) and smem rewrite B1<-B5, r_a reads w1 (pairA) and r_b after rewrite B2<-B6 reads w2 (pairB); negative control k0/k0 -> w2 (same buffer overwritten); positive control b1/b2 -> w1; both replicates",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step1 pairA_*, pairB_* (+#rep), region D3",
+   "observed": {
+    "pairA_k0_k2_r0": "0..63:1",
+    "pairA_k2_k0_r2": "0..63:1",
+    "pairA_k1_k3_r1": "0..63:1",
+    "pairA_k3_k1_r3": "0..63:1",
+    "pairA_k2_k3_r2": "0..63:1",
+    "pairA_k3_k2_r3": "0..63:1",
+    "pairA_k1_k2_r1": "0..63:1",
+    "pairA_k0_k0_r0": "0..63:2",
+    "pairB_k0_k2_r2": "0..63:2",
+    "pairB_k2_k0_r0": "0..63:2",
+    "pairB_k1_k3_r3": "0..63:2",
+    "pairB_k3_k1_r1": "0..63:2",
+    "pairB_k2_k3_r3": "0..63:2",
+    "pairB_k3_k2_r2": "0..63:2",
+    "pairA_k0_k2_r0#rep": "0..63:1",
+    "pairA_k2_k0_r2#rep": "0..63:1",
+    "pairA_k1_k3_r1#rep": "0..63:1",
+    "pairA_k3_k1_r3#rep": "0..63:1",
+    "pairA_k2_k3_r2#rep": "0..63:1",
+    "pairA_k3_k2_r3#rep": "0..63:1",
+    "pairA_k1_k2_r1#rep": "0..63:1",
+    "pairA_k0_k0_r0#rep": "0..63:2",
+    "pairB_k0_k2_r2#rep": "0..63:2",
+    "pairB_k2_k0_r0#rep": "0..63:2",
+    "pairB_k1_k3_r3#rep": "0..63:2",
+    "pairB_k3_k1_r1#rep": "0..63:2",
+    "pairB_k2_k3_r3#rep": "0..63:2",
+    "pairB_k3_k2_r2#rep": "0..63:2"
+   }
+  },
+  {
+   "claim": "CORE4(3) A non-.ws plain UTCHMMA between fill and lastuse invalidates b2 and b3 (D3 w5 = smem after rewrite), as it does b1 (control); without the intervening MMA the collector is read (eff_base w1)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step1 eff_k2/k3_nonws_plain_r*, eff_ctl_k1_nonws_plain_r1, eff_base_k2/k3 (+#rep)",
+   "observed": {
+    "eff_base_k2_r2": "0..63:1",
+    "eff_k2_nonws_plain_r2": "0..63:5",
+    "eff_base_k3_r3": "0..63:1",
+    "eff_k3_nonws_plain_r3": "0..63:5",
+    "eff_ctl_k1_nonws_plain_r1": "0..63:5",
+    "eff_base_k2_r2#rep": "0..63:1",
+    "eff_k2_nonws_plain_r2#rep": "0..63:5",
+    "eff_base_k3_r3#rep": "0..63:1",
+    "eff_k3_nonws_plain_r3#rep": "0..63:5",
+    "eff_ctl_k1_nonws_plain_r1#rep": "0..63:5"
+   }
+  },
+  {
+   "claim": "CORE4(3) A non-.ws .A_KEEP MMA invalidates b2 and b3 (w5)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step1 eff_k2/k3_nonws_akeep_r* (+#rep)",
+   "observed": {
+    "eff_k2_nonws_akeep_r2": "0..63:5",
+    "eff_k3_nonws_akeep_r3": "0..63:5",
+    "eff_k2_nonws_akeep_r2#rep": "0..63:5",
+    "eff_k3_nonws_akeep_r3#rep": "0..63:5"
+   }
+  },
+  {
+   "claim": "CORE4(3) A TS .ws discard on BUFFER0 (hws_ts_z0) spares b2 and b3 (w1); an SS .ws discard on BUFFER0 spares b2 and b3 (w1); an SS .ws discard on the own buffer invalidates it (b1, b2 -> w5)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step1 eff_k2/k3_tsws_d0_r*, eff_k2/k3_ssws_d0_r*, eff_k1_ssws_d1_r1, eff_k2_ssws_d2_r2 (+#rep)",
+   "observed": {
+    "eff_k2_tsws_d0_r2": "0..63:1",
+    "eff_k2_ssws_d0_r2": "0..63:1",
+    "eff_k3_tsws_d0_r3": "0..63:1",
+    "eff_k3_ssws_d0_r3": "0..63:1",
+    "eff_k1_ssws_d1_r1": "0..63:5",
+    "eff_k2_ssws_d2_r2": "0..63:5",
+    "eff_k2_tsws_d0_r2#rep": "0..63:1",
+    "eff_k2_ssws_d0_r2#rep": "0..63:1",
+    "eff_k3_tsws_d0_r3#rep": "0..63:1",
+    "eff_k3_ssws_d0_r3#rep": "0..63:1",
+    "eff_k1_ssws_d1_r1#rep": "0..63:5",
+    "eff_k2_ssws_d2_r2#rep": "0..63:5"
+   }
+  },
+  {
+   "claim": "CORE4(3) TS .ws with .BUFFER1/.BUFFER2/.BUFFER3 and no collector bits (binary-edited, never run before) is LEGAL (no trap) and discards its own buffer (k_n then tws_dn then r_n -> w5) while sparing the others (k3/k0 with d2, k2 with d3, k2 with d1 -> w1); each item has a known-legal TS discard control first",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "R_tws_d2, R_tws_d3, R_tws_d1 (all cfgs, D3)",
+   "observed": {
+    "R_tws_d2:ctl_tsws_d0_d2": "0..63:1",
+    "R_tws_d2:k2_tws_d2_r2": "0..63:5",
+    "R_tws_d2:k3_tws_d2_r3": "0..63:1",
+    "R_tws_d2:k0_tws_d2_r0": "0..63:1",
+    "R_tws_d3:ctl_tsws_d0_d3": "0..63:1",
+    "R_tws_d3:k3_tws_d3_r3": "0..63:5",
+    "R_tws_d3:k2_tws_d3_r2": "0..63:1",
+    "R_tws_d1:ctl_tsws_d0_d1": "0..63:1",
+    "R_tws_d1:k1_tws_d1_r1": "0..63:5",
+    "R_tws_d1:k2_tws_d1_r2": "0..63:1"
+   }
+  },
+  {
+   "claim": "CORE4(4) non-.ws UTCHMMA .B_KEEP alone (BUFFER0, first MMA of its cfg, nothing kept before) traps 715",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "R_nonws_bk cfg 1 (cfg 0 = plain h_ss control ran: D1 0..63:1; cfg 1 regions not written)",
+   "observed": {
+    "error": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)",
+    "status": "salvage:after_error",
+    "control": "0..63:1",
+    "risky_cfg": "zero (not written)"
+   }
+  },
+  {
+   "claim": "CORE4(4) non-.ws UTCHMMA .B_REUSE alone (BUFFER0, first MMA of its cfg, nothing kept before) traps 715",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "R_nonws_br cfg 1 (cfg 0 = plain h_ss control ran: D1 0..63:1; cfg 1 regions not written)",
+   "observed": {
+    "error": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)",
+    "status": "salvage:after_error",
+    "control": "0..63:1",
+    "risky_cfg": "zero (not written)"
+   }
+  },
+  {
+   "claim": "CORE4(4) non-.ws UTCHMMA .B_REUSE.B_KEEP alone (BUFFER0, first MMA of its cfg, nothing kept before) traps 715",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "R_nonws_brk cfg 1 (cfg 0 = plain h_ss control ran: D1 0..63:1; cfg 1 regions not written)",
+   "observed": {
+    "error": "RuntimeError: Kernel execution failed in worker (status=1): CUDA_ERROR_ILLEGAL_INSTRUCTION (715)",
+    "status": "salvage:after_error",
+    "control": "0..63:1",
+    "risky_cfg": "zero (not written)"
+   }
+  },
+  {
+   "claim": "CORE4(4) consequence: the E0589 non-.ws B_KEEP -> B_REUSE 715 is not specific to the pair: each modifier alone traps on a non-.ws MMA, so the B collector (and .BUFFERn) is .ws-only on B200",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "R_nonws_bk, R_nonws_br, R_nonws_brk",
+   "observed": null
+  },
+  {
+   "claim": "CORE4(5) Second smem-rewrite slot works (positive control): a plain .ws read of the B1 address after rewrite 2 gives w4 in all 64 columns",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step1 rw2_pos_plain_after_rw2 (+#rep) D3",
+   "observed": {
+    "rw2_pos_plain_after_rw2": "0..63:4",
+    "rw2_pos_plain_after_rw2#rep": "0..63:4"
+   }
+  },
+  {
+   "claim": "CORE4(5) An unshifted use does not extend the buffer: fill (unshifted), unshifted use, shift-8 lastuse -> cols 0-55 w1 (collector), 56-63 w4 (the extra columns are fetched from smem at lastuse time, after rewrite 2)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step1 rw2_neg_use_sh0_last_sh8 (+#rep) D2/D3",
+   "observed": {
+    "rw2_neg_use_sh0_last_sh8": [
+     "0..63:1",
+     "0..55:1 56..63:4"
+    ],
+    "rw2_neg_use_sh0_last_sh8#rep": [
+     "0..63:1",
+     "0..55:1 56..63:4"
+    ]
+   }
+  },
+  {
+   "claim": "CORE4(5) A shifted use extends the buffer (E0589 exp6c replicated, now with the rewrite-2 positive control): shift-8 use reads cols 56-63 = w2 (smem after rewrite 1) and the shift-8 lastuse after rewrite 2 still reads w2 (not w4)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "S_value step1 rw2_orig_use_sh8_last_sh8 (+#rep) D2/D3",
+   "observed": {
+    "rw2_orig_use_sh8_last_sh8": [
+     "0..55:1 56..63:2",
+     "0..55:1 56..63:2"
+    ],
+    "rw2_orig_use_sh8_last_sh8#rep": [
+     "0..55:1 56..63:2",
+     "0..55:1 56..63:2"
+    ]
+   }
+  },
+  {
+   "claim": "CORE4(6) no B-buffer state crosses a kernel launch (same session, 1-CTA msk): launch 1 fills b0..b3 with w1..w4, launch 2 lastuses b0..b3 without a fill on img1 and reads smem w5..w8; the plain .ws control reads w5. SM identity of the two 1-CTA launches is NOT recorded (msk has no smid)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "X_crosslaunch steps 0-1 (L1_fill012, L1_fill3, L2_last012, L2_last3_plainctl)",
+   "observed": {
+    "L1_fill012": {
+     "0": "0..63:1",
+     "1": "0..63:2",
+     "2": "0..63:3"
+    },
+    "L1_fill3": {
+     "0": "0..63:4",
+     "1": "absent",
+     "2": "absent"
+    },
+    "L2_last012": {
+     "0": "0..63:5",
+     "1": "0..63:6",
+     "2": "0..63:7"
+    },
+    "L2_last3_plainctl": {
+     "0": "0..63:8",
+     "1": "0..63:5",
+     "2": "absent"
+    }
+   }
+  },
+  {
+   "claim": "CORE4(6) no B-buffer state crosses a launch on ANY SM: after a 148-CTA launch (148 distinct smid) fills b0..b3 with B=1 (D = 17 MMAs x 16 = 272 on every CTA), four 148-CTA launches (148 distinct smid each) that lastuse b0/b1/b2/b3 without a fill read smem B=2 (D = 32 on 148/148 CTAs; stale would be 16)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "X_crosslaunch steps 2-7",
+   "observed": {
+    "X_r0_before_fill": [
+     {
+      "32.0": 148
+     },
+     148
+    ],
+    "X_fill4": [
+     {
+      "272.0": 148
+     },
+     148
+    ],
+    "X_r0": [
+     {
+      "32.0": 148
+     },
+     148
+    ],
+    "X_r1": [
+     {
+      "32.0": 148
+     },
+     148
+    ],
+    "X_r2": [
+     {
+      "32.0": 148
+     },
+     148
+    ],
+    "X_r3": [
+     {
+      "32.0": 148
+     },
+     148
+    ]
+   }
+  },
+  {
+   "claim": "CORE4(6) no B-buffer state crosses a worker SESSION (separate process/context, consecutive batch items on the same B200 uuid 339db024): fill b0..b3 in item XS_fillB, lastuse without fill in item XS_readB_fillA reads smem (32 on 148/148 CTAs per buffer). Assumes items run in order (no per-item timestamps; sum of container_total_s ~ placed_to_finished_s 17.7 s is consistent with sequential execution)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "XS_fillB step 0, XS_readB_fillA steps 0-3",
+   "observed": {
+    "XS_fill4": [
+     {
+      "272.0": 148
+     },
+     148
+    ],
+    "XS_r0": [
+     {
+      "32.0": 148
+     },
+     148
+    ],
+    "XS_r1": [
+     {
+      "32.0": 148
+     },
+     148
+    ],
+    "XS_r2": [
+     {
+      "32.0": 148
+     },
+     148
+    ],
+    "XS_r3": [
+     {
+      "32.0": 148
+     },
+     148
+    ]
+   }
+  },
+  {
+   "claim": "CORE4(6) no A-collector state crosses a launch or a session: A_REUSE without A_KEEP in a new launch reads smem (1-CTA msk: v3 of img1, not the kept v1; 148-CTA: D = 32 with A=2 in smem, not 16). Weak test: E0590 \u00a73.6 already says A_REUSE re-reads smem after any commit+wait, so no in-launch positive control for a stale A exists",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "X_crosslaunch steps 8-11 (L3_akeep, L4_areuse, X_akeep, X_areuse); XS_readB_fillA step 4, XS_readA step 0",
+   "observed": {
+    "msk": {
+     "L3": "0..63:1",
+     "L4": "0..63:5",
+     "L4_v": [
+      3
+     ]
+    },
+    "ladder": {
+     "X_akeep": [
+      {
+       "16.0": 148
+      },
+      148
+     ],
+     "X_areuse": [
+      {
+       "32.0": 148
+      },
+      148
+     ],
+     "XS_akeep": [
+      {
+       "16.0": 148
+      },
+      148
+     ],
+     "XS_areuse": [
+      {
+       "32.0": 148
+      },
+      148
+     ]
+    }
+   }
+  },
+  {
+   "claim": "CORE5(1) cost of alternating B_KEEP fill and B_REUSE.B_KEEP reuse at .ws M32/64/128 x N64/128/256 (148 CTAs, 1 issuer, value gate D == nmma x 16 bad 0 in all 126 cells): cy/MMA falls monotonically allF (= plain) > r1 > r2 > r3 > r4 > allR in 9/9 shapes; r1 (F R) is NOT the mean of allF and allR: equal at M128 N128/N256, +1.5 cy at M128 N64 and M64 N64, +5 cy at M64 N128/N256, +2/+3 at M32 N128/N256, -0.5 at M32 N64 (per-rung data in result2.json)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "T_patterns steps 0-6 (cB_mtA allF r1 r2 r3 r4 allR plain) x 9 shapes",
+   "observed": {
+    "cy": {
+     "allF": {
+      "M128N64": 48.0,
+      "M128N128": 74.0,
+      "M128N256": 138.0,
+      "M64N64": 32.0,
+      "M64N128": 48.0,
+      "M64N256": 80.0,
+      "M32N64": 28.0,
+      "M32N128": 44.0,
+      "M32N256": 76.0
+     },
+     "r1": {
+      "M128N64": 45.0,
+      "M128N128": 69.0,
+      "M128N256": 133.0,
+      "M64N64": 29.0,
+      "M64N128": 45.0,
+      "M64N256": 77.0,
+      "M32N64": 21.0,
+      "M32N128": 33.0,
+      "M32N256": 57.0
+     },
+     "r2": {
+      "M128N64": 43.0,
+      "M128N128": 67.125,
+      "M128N256": 131.125,
+      "M64N64": 27.0,
+      "M64N128": 40.125,
+      "M64N256": 72.125,
+      "M32N64": 19.0,
+      "M32N128": 26.875,
+      "M32N256": 47.625
+     },
+     "r3": {
+      "M128N64": 42.0,
+      "M128N128": 66.5,
+      "M128N256": 130.5,
+      "M64N64": 26.0,
+      "M64N128": 38.5,
+      "M64N256": 70.5,
+      "M32N64": 18.0,
+      "M32N128": 25.5,
+      "M32N256": 44.5
+     },
+     "r4": {
+      "M128N64": 41.375,
+      "M128N128": 65.875,
+      "M128N256": 129.875,
+      "M64N64": 25.375,
+      "M64N128": 36.875,
+      "M64N256": 68.875,
+      "M32N64": 17.375,
+      "M32N128": 23.375,
+      "M32N256": 41.375
+     },
+     "allR": {
+      "M128N64": 39.0,
+      "M128N128": 64.0,
+      "M128N256": 128.0,
+      "M64N64": 23.0,
+      "M64N128": 32.0,
+      "M64N256": 64.0,
+      "M32N64": 15.0,
+      "M32N128": 18.0,
+      "M32N256": 32.0
+     },
+     "plain": {
+      "M128N64": 48.0,
+      "M128N128": 74.0,
+      "M128N256": 138.0,
+      "M64N64": 32.0,
+      "M64N128": 48.0,
+      "M64N256": 80.0,
+      "M32N64": 28.0,
+      "M32N128": 44.0,
+      "M32N256": 76.0
+     },
+     "sh_r1": {
+      "M128N64": 45.0,
+      "M128N128": 69.0,
+      "M128N256": 133.0,
+      "M64N64": 29.0,
+      "M64N128": 45.0,
+      "M64N256": 77.0,
+      "M32N64": 21.0,
+      "M32N128": 33.0,
+      "M32N256": 57.0
+     },
+     "sh_r3": {
+      "M128N64": 42.5,
+      "M128N128": 66.5,
+      "M128N256": 130.5,
+      "M64N64": 26.5,
+      "M64N128": 38.5,
+      "M64N256": 70.5,
+      "M32N64": 18.0,
+      "M32N128": 25.5,
+      "M32N256": 44.5
+     },
+     "sh_allR": {
+      "M128N64": 39.0,
+      "M128N128": 64.0,
+      "M128N256": 128.0,
+      "M64N64": 23.0,
+      "M64N128": 32.0,
+      "M64N256": 64.0,
+      "M32N64": 15.0,
+      "M32N128": 18.0,
+      "M32N256": 32.0
+     },
+     "u_r1": {
+      "M128N64": 45.0,
+      "M128N128": 69.0,
+      "M128N256": 133.0,
+      "M64N64": 29.0,
+      "M64N128": 45.0,
+      "M64N256": 77.0,
+      "M32N64": 21.0,
+      "M32N128": 33.0,
+      "M32N256": 57.0
+     },
+     "u_r3": {
+      "M128N64": 42.0,
+      "M128N128": 66.5,
+      "M128N256": 130.5,
+      "M64N64": 26.0,
+      "M64N128": 38.5,
+      "M64N256": 70.5,
+      "M32N64": 18.0,
+      "M32N128": 25.5,
+      "M32N256": 44.5
+     },
+     "r1L": {
+      "M128N64": 45.0,
+      "M128N128": 69.0,
+      "M128N256": 133.0,
+      "M64N64": 29.0,
+      "M64N128": 45.0,
+      "M64N256": 77.0,
+      "M32N64": 21.0,
+      "M32N128": 33.0,
+      "M32N256": 57.0
+     },
+     "r3L": {
+      "M128N64": 42.0,
+      "M128N128": 66.5,
+      "M128N256": 130.5,
+      "M64N64": 26.0,
+      "M64N128": 38.5,
+      "M64N256": 70.5,
+      "M32N64": 18.0,
+      "M32N128": 25.5,
+      "M32N256": 44.5
+     }
+    },
+    "bad": {
+     "allF": 0,
+     "r1": 0,
+     "r2": 0,
+     "r3": 0,
+     "r4": 0,
+     "allR": 0,
+     "plain": 0,
+     "sh_r1": 0,
+     "sh_r3": 0,
+     "sh_allR": 0,
+     "u_r1": 0,
+     "u_r3": 0,
+     "r1L": 0,
+     "r3L": 0
+    }
+   }
+  },
+  {
+   "claim": "CORE5(1) a lastuse (B_REUSE without KEEP) costs the same as a reuse-keep in fill/use patterns: (F L)x8 == (F R)x8 and (F R R L)x4 == (F R R R)x4 in 9/9 shapes",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "T_patterns steps 12-13 (r1L, r3L) vs steps 1,3 (r1, r3)",
+   "observed": {
+    "r1": {
+     "M128N64": 45.0,
+     "M128N128": 69.0,
+     "M128N256": 133.0,
+     "M64N64": 29.0,
+     "M64N128": 45.0,
+     "M64N256": 77.0,
+     "M32N64": 21.0,
+     "M32N128": 33.0,
+     "M32N256": 57.0
+    },
+    "r1L": {
+     "M128N64": 45.0,
+     "M128N128": 69.0,
+     "M128N256": 133.0,
+     "M64N64": 29.0,
+     "M64N128": 45.0,
+     "M64N256": 77.0,
+     "M32N64": 21.0,
+     "M32N128": 33.0,
+     "M32N256": 57.0
+    },
+    "r3": {
+     "M128N64": 42.0,
+     "M128N128": 66.5,
+     "M128N256": 130.5,
+     "M64N64": 26.0,
+     "M64N128": 38.5,
+     "M64N256": 70.5,
+     "M32N64": 18.0,
+     "M32N128": 25.5,
+     "M32N256": 44.5
+    },
+    "r3L": {
+     "M128N64": 42.0,
+     "M128N128": 66.5,
+     "M128N256": 130.5,
+     "M64N64": 26.0,
+     "M64N128": 38.5,
+     "M64N256": 70.5,
+     "M32N64": 18.0,
+     "M32N128": 25.5,
+     "M32N256": 44.5
+    }
+   }
+  },
+  {
+   "claim": "CORE5(2) the first shifted (shift 8) reuse after an unshifted fill costs the same as an unshifted reuse: (F2 Rs)x8 == (F2 R2)x8 == (F R)x8 in 9/9 shapes; (F2 Rs Rs Rs)x4 == (F2 R2 R2 R2)x4 in 7/9 (+0.5 cy/MMA at M128 N64 and M64 N64); steady shifted reuse == allR (9/9); operand-carrying MMAs add +1 cy to single completion (e.g. M128 N64 137 vs 136)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "T_patterns steps 7-11 (sh_r1 sh_r3 sh_allR u_r1 u_r3) x 9 shapes",
+   "observed": {
+    "sh_r1": {
+     "M128N64": 45.0,
+     "M128N128": 69.0,
+     "M128N256": 133.0,
+     "M64N64": 29.0,
+     "M64N128": 45.0,
+     "M64N256": 77.0,
+     "M32N64": 21.0,
+     "M32N128": 33.0,
+     "M32N256": 57.0
+    },
+    "u_r1": {
+     "M128N64": 45.0,
+     "M128N128": 69.0,
+     "M128N256": 133.0,
+     "M64N64": 29.0,
+     "M64N128": 45.0,
+     "M64N256": 77.0,
+     "M32N64": 21.0,
+     "M32N128": 33.0,
+     "M32N256": 57.0
+    },
+    "r1": {
+     "M128N64": 45.0,
+     "M128N128": 69.0,
+     "M128N256": 133.0,
+     "M64N64": 29.0,
+     "M64N128": 45.0,
+     "M64N256": 77.0,
+     "M32N64": 21.0,
+     "M32N128": 33.0,
+     "M32N256": 57.0
+    },
+    "sh_r3": {
+     "M128N64": 42.5,
+     "M128N128": 66.5,
+     "M128N256": 130.5,
+     "M64N64": 26.5,
+     "M64N128": 38.5,
+     "M64N256": 70.5,
+     "M32N64": 18.0,
+     "M32N128": 25.5,
+     "M32N256": 44.5
+    },
+    "u_r3": {
+     "M128N64": 42.0,
+     "M128N128": 66.5,
+     "M128N256": 130.5,
+     "M64N64": 26.0,
+     "M64N128": 38.5,
+     "M64N256": 70.5,
+     "M32N64": 18.0,
+     "M32N128": 25.5,
+     "M32N256": 44.5
+    },
+    "r3": {
+     "M128N64": 42.0,
+     "M128N128": 66.5,
+     "M128N256": 130.5,
+     "M64N64": 26.0,
+     "M64N128": 38.5,
+     "M64N256": 70.5,
+     "M32N64": 18.0,
+     "M32N128": 25.5,
+     "M32N256": 44.5
+    },
+    "sh_allR": {
+     "M128N64": 39.0,
+     "M128N128": 64.0,
+     "M128N256": 128.0,
+     "M64N64": 23.0,
+     "M64N128": 32.0,
+     "M64N256": 64.0,
+     "M32N64": 15.0,
+     "M32N128": 18.0,
+     "M32N256": 32.0
+    },
+    "allR": {
+     "M128N64": 39.0,
+     "M128N128": 64.0,
+     "M128N256": 128.0,
+     "M64N64": 23.0,
+     "M64N128": 32.0,
+     "M64N256": 64.0,
+     "M32N64": 15.0,
+     "M32N128": 18.0,
+     "M32N256": 32.0
+    }
+   }
+  },
+  {
+   "claim": "CORE6 .A_KEEP (clear MMA) + .A_REUSE.A_KEEP (all others) on block-scaled SS UTCQMMA (mxf8), UTCOMMA (mxf4) and UTCOMMA.4X (nvf4), binary-edited (not in the assembler schema), are LEGAL on B200 (no trap) and pass the value gate (D == nmma x expect, bad 0, 6 N each)",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "C_akeep_mxf8, C_akeep_mxf4, C_akeep_nvf4",
+   "observed": {
+    "akeep_mxf8_ss": {
+     "cy": [
+      8.07391304347826,
+      9.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      106.0,
+      110.0,
+      118.0,
+      134.0,
+      166.0,
+      230.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ]
+     ]
+    },
+    "akeep_mxf4_ss": {
+     "cy": [
+      8.07391304347826,
+      9.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      106.0,
+      110.0,
+      118.0,
+      134.0,
+      166.0,
+      230.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ]
+     ]
+    },
+    "akeep_nvf4_ss": {
+     "cy": [
+      8.07391304347826,
+      9.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      106.0,
+      110.0,
+      118.0,
+      134.0,
+      166.0,
+      230.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "claim": "CORE6 A_KEEP brings the dense SS->TS-law speed-up to block-scaled SS: M128 N8/16/32/64/128/256 = 8.07/9/16/32/64/128 cy/MMA for mxf8, mxf4 and nvf4 (plain block-scaled SS 39/39/40/48/64/128, same run; dense bf16 A_KEEP control 8/9/16/32/64 = E0590 law). It is FASTER than block-scaled TS at N16 (9 vs 12 cy) and equal from N32 (TS 16/32/64/128); single completion is unchanged from plain SS (106..230 cy), TS single is 77..202",
+   "verdict": "CONFIRMED",
+   "file": "result2.json (raw/batch2.json, submission bc30bf140455, B200 uuid 339db024)",
+   "cell": "C_akeep_* vs C_controls (akeep_bf16_ss_posctl, plain_*_ss, plain_*_ts)",
+   "observed": {
+    "akeep_mxf8_ss": {
+     "cy": [
+      8.07391304347826,
+      9.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      106.0,
+      110.0,
+      118.0,
+      134.0,
+      166.0,
+      230.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ]
+     ]
+    },
+    "akeep_mxf4_ss": {
+     "cy": [
+      8.07391304347826,
+      9.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      106.0,
+      110.0,
+      118.0,
+      134.0,
+      166.0,
+      230.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ]
+     ]
+    },
+    "akeep_nvf4_ss": {
+     "cy": [
+      8.07391304347826,
+      9.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      106.0,
+      110.0,
+      118.0,
+      134.0,
+      166.0,
+      230.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ]
+     ]
+    },
+    "akeep_bf16_ss_posctl": {
+     "cy": [
+      8.0,
+      9.0,
+      16.0,
+      32.0,
+      64.0
+     ],
+     "single": [
+      108.0,
+      112.0,
+      120.0,
+      136.0,
+      168.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ]
+     ]
+    },
+    "plain_bf16_ss": {
+     "cy": [
+      39.0,
+      39.0,
+      40.0,
+      48.0,
+      64.0
+     ],
+     "single": [
+      108.0,
+      112.0,
+      120.0,
+      136.0,
+      168.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ]
+     ]
+    },
+    "plain_bf16_ts": {
+     "cy": [
+      9.0,
+      16.0,
+      32.0,
+      64.0
+     ],
+     "single": [
+      78.0,
+      86.0,
+      102.0,
+      134.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ],
+      [
+       23120.0
+      ]
+     ]
+    },
+    "plain_mxf8_ss": {
+     "cy": [
+      39.0,
+      39.0,
+      40.0,
+      48.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      106.0,
+      110.0,
+      118.0,
+      134.0,
+      166.0,
+      230.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ]
+     ]
+    },
+    "plain_mxf4_ss": {
+     "cy": [
+      39.0,
+      39.0,
+      40.0,
+      48.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      106.0,
+      110.0,
+      118.0,
+      134.0,
+      166.0,
+      230.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ]
+     ]
+    },
+    "plain_nvf4_ss": {
+     "cy": [
+      39.0,
+      39.0,
+      40.0,
+      48.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      106.0,
+      110.0,
+      118.0,
+      134.0,
+      166.0,
+      230.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ]
+     ]
+    },
+    "plain_mxf8_ts": {
+     "cy": [
+      12.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      77.0,
+      88.0,
+      104.0,
+      136.0,
+      202.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ],
+      [
+       46240.0
+      ]
+     ]
+    },
+    "plain_mxf4_ts": {
+     "cy": [
+      12.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      77.0,
+      88.0,
+      104.0,
+      136.0,
+      202.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ]
+     ]
+    },
+    "plain_nvf4_ts": {
+     "cy": [
+      12.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+     ],
+     "single": [
+      77.0,
+      88.0,
+      104.0,
+      136.0,
+      202.0
+     ],
+     "bad": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "v0": [
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ],
+      [
+       92480.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "claim": "CORE6 value of A_KEEP block-scaled with non-uniform data (x_blockscale sem kernels with the A_KEEP edit)",
+   "verdict": "NOT-EVALUATED",
+   "file": "plan2.py",
+   "cell": "not run: needs an A_KEEP edit of the x_blockscale semantic cubin; uniform fills cannot tell a kept A from a re-read A",
+   "observed": null
+  }
+ ]
+}

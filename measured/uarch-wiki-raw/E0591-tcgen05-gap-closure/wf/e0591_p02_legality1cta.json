@@ -1,0 +1,188 @@
+{
+ "key": "p02_legality1cta",
+ "result": {
+  "topic": "E0590 package p02_legality1cta: 1-CTA (kind, N) legality and rate cells on B200 (dense, sparse, block-scaled sparse metadata column, non-.ws M32), scored a priori",
+  "findings_md": "## p02_legality1cta: summary (B200, cfg-only on tc5_mma_all patch 3, sha 4058496f\u2026; no KernelScope build)\n\n**GPU spent: 49.12 Modal GPU-s of 90** (`kbrun.gpu_spent()` = 26.82 for batch b2 + 22.30 for batch b3; `x_p02_legality1cta/gpu_ledger.jsonl`).\n\n**Unaccounted GPU time.** An earlier submit, `12e4d90fc333` (38 items), was lost when the KernelBox server restarted at 23:40:06Z. Its GPU time, if any was used, is not in the ledger.\n\n**Coverage.** 1896 distinct cells were run in 2 batches (16 + 9 items):\n- 1877 ran; 1584 of them had never been run before.\n- 19 trapped, all with `CUDA_ERROR_ILLEGAL_INSTRUCTION (715)`; there were no hangs.\n- Every cell that ran is deterministic on all 148 SMs: integer cy, resid 0, cy_min = cy_max.\n- All 70 replicates run on a second board (b2 board 60c39b6f, b3 board 348d4ae1) gave identical cy.\n\n**Prediction scoring** (laws written in `p02lib.py` before the run; scored by `analyze.py` into `scores.json`):\n\n| law | hits | misses |\n|---|---|---|\n| legality (`pred_legal`) | 1896 | 0 |\n| rate (`pred_cy` = gen/laws.py law_dense / law_sparse) | 1871 | 6 |\n| value gate | 1621 | 256 |\n\nThe 6 rate misses are all in block-scaled sparse (claim 4 below). The 256 value misses all come from an a-priori gate error of mine (claim 9 below).\n\n### Method: chained items\n- Each KernelBox item is one timing kernel (`mma_<form>`) running a multi-step plan, with one step per kind's fill set.\n- Inside an item, cells are ordered: controls, then confident cells, then medium-confidence cells, then the uncertain sparse N%16==8 families, then ONE predicted-trap terminal cell.\n- `salvage: {on_error: true}` reads the result arena after a 715, so every cell before the trap keeps its full ladder data. The first cell with 0/148 CTAs complete is the trapping cell.\n- So an item can trap at most once, and the worst-case cost is 15 + 4.2\u00b7items. 1888 cells fit in 16 items.\n- Gotcha I hit and fixed: with several steps, the kernel writes `R = res + 64*(b*n_step + c_local)` starting from each step's own offset. My first decode used item-wide indices and showed nonsense such as M32 cells that \"ran\" in 147 CTAs. That superseded decode is kept as `res_b2_decoder_bug.json`. `p02lib.cell_base` holds the fix, and `res_b2.json` was re-decoded from the saved raw data.\n\n### Claims (all in `verdicts.json`, each with its cell list; per-rung ladders are in `res_b2.json` / `res_b3.json`)\n\n1. **(a) CONFIRMED: dense non-i8 kinds run at every multiple of 8 from 8 to 256, N%16==8 included.**\n   - 828 cells: f16 SS/TS, tf32 SS/TS, e5m2/e2m3/e3m2/e2m1 SS/TS (M64 and M128), e4m3 SS/TS at M64, and mxf4 TS at M128.\n   - 378 of them are at N%16==8 with N \u2265 40.\n   - So \"N%16==8 is legal at M128 for every non-i8 kind\" is no longer an extrapolation.\n   - The dense laws hit 900/900 dense cells a priori. Examples: h_ss f16/tf32 M128 N40/56/72/136/248 = 42/46/50/68/124; q_ss e2m1 M64 N40 = 26; mxf4 TS N24/40 = 12/20 (`res_b2.json`, `tables.json`).\n\n2. **(a) CONFIRMED: u8 runs at every N%16==0 and at N8/N24 (SS/TS, M64/M128) and traps 715 at N%16==8 with N \u2265 40.**\n   - New trap cells: i_ss u8 M64 N40 (`res_b3.json` item 2 pos 4) and i_ts u8 M64 N248 (item 3 pos 4).\n\n3. **(b) CONFIRMED: the sparse legal set equals the dense legal set.**\n   - 892 sparse cells ran at every multiple of 8, both M, SS and TS: bf16, tf32, e4m3, e5m2, e2m1, s8 (N \u2264 24 or N%16==0), and mxf8/mxf4/nvf4 at M128.\n   - This includes N%16==8 at M128 and M64. The earlier sparse sets were {16,32,64,128,256} (M128) and {8,\u2026,256} (M64).\n   - The unscaled sparse law (SS max(F_M, M/4+N/2); TS 9/10/N/2) hits 706/706 a priori.\n   - Examples: h_ss bf16 sp M128 N8/24/40/72/136/248 = 39/44/52/68/100/156; M64 N24/40/72 = 28/36/52.\n\n4. **(b) REFUTED: block-scaled sparse rate law at two N (180/186 hits). The 6 misses are named:**\n\n   | form | measured | law | cells |\n   |---|---|---|---|\n   | SS M128 N8 | 40 | 39 | qs_ss, o2_ss, o4_ss: `res_b2.json` items 10/12/14, pos 25 |\n   | TS M128 N24 | 14 | 12 | qs_ts, o2_ts, o4_ts: items 11 pos 26, 13 pos 58, 15 pos 26 |\n\n   - Both misses reproduced exactly on a second board (`res_b3.json` items 4\u20138).\n   - Per-rung data: SS N8 done = 1348/2628/5188/10308 cy for 32/64/128/256 MMAs; TS N24 = 516/964/1860/3652.\n   - The neighbouring cells do follow the law: unscaled sparse SS N8 = 39, unscaled sparse TS N24 = 12, dense block-scaled TS N24 = 12.\n   - In-sample candidates, NOT tested a priori: SS max(40, 32+N/2) and TS max(12, 8+N/4, N/2).\n\n5. **(b) CONFIRMED: the kind::i8 rule extends to sparse.**\n   - s8 sparse runs at N8 and N24, SS and TS, M64 and M128.\n   - It traps 715 at M128 N40 in both SS (`res_b2.json` item 8 pos 75) and TS (`res_b3.json` item 1 pos 5).\n\n6. **(c) CONFIRMED: block-scaled sparse with the metadata column moved off SFA runs exactly as with metadata at 256.**\n   - 36 cells: mxf8/mxf4/nvf4 \u00d7 SS/TS \u00d7 N16/64/256, with metadata at rel 264 or at rel 448. Column 448 holds the fill_a bytes, which differ from the SFA bytes.\n   - All are value-exact, with cy equal to the meta-256 cells (40/64/160 SS, 12/32/128 TS).\n   - Negative control: SFA pointed at 448 fails the gate in 6/6 forms (bad 37888 = 148\u00b7128\u00b72).\n   - This removes the \u00a74.5 caveat that metadata at column 256 aliased SFA.\n   - Limitation: with uniform fills, D does not depend on the metadata contents, so the block-scaled metadata read itself is not value-checked.\n\n7. **(d) CONFIRMED: non-.ws M=32 traps 715 in all 15 cells tried. No CTA completed an M32 MMA.**\n\n   | group | cells |\n   |---|---|\n   | f16-kind, SS | h_ss tf32, h_ss f16 |\n   | f16-kind, TS | h_ts bf16, h_ts tf32 |\n   | f8f6f4 SS | q_ss e4m3, q_ss e2m1 |\n   | f8f6f4 TS | q_ts e4m3, q_ts e2m1 |\n   | i8 | i_ss s8, i_ts s8 |\n   | block-scaled TS (new) | mxf8, mxf4, nvf4 |\n   | block-scaled sparse SS (new) | mxf8, nvf4 |\n\n   - Each M32 cell ran right after M64/M128 cells of the same form and kind ran legally in the same launch sequence.\n   - The M32 trap therefore no longer rests on one bf16 SS cell.\n\n8. **CONFIRMED: value-gate controls behave exactly as predicted.**\n   - expect\u00d72 gives bad = 148\u00b7128\u00b72 in all 12 forms.\n   - tf32 sparse with metadata at 448 gives bad 18944 in SS and TS. This reproduces the record's tf32 gate failure and shows meta_rel really addresses the metadata.\n\n9. **REFUTED (my a-priori gate expect, not the hardware): the SS chunk16 expects (8.5 / 40.28 / 16) do not apply to sub-byte TS.**\n   - All 256 q_ts e2m3/e3m2/e2m1 cells (M64/M128, every N, e2m1 also sparse) equal the E0589 \u00a72.7 TS-A law: one element per TMEM byte, with e2m1 decoded as E2M3 from the low 6 bits. That law gives 10 / \u22126.5 / 4 per MMA.\n   - The match holds on every live lane of CTA 0 and on v0/v1 of all 148 CTAs. The SS-chunk16 rival matches 0 lanes (`check_tsA_subbyte.json`).\n   - Their timing hits the TS law.\n\n### Infrastructure findings\n- **Lost submissions.** A KernelBox restart loses in-flight submissions. The stock `kbrun._run_batch_once` then loops forever on `status None` (\"Unknown or inaccessible submission_id\"). `runb.py` overrides it locally to abort.\n- **Cost estimator.** kbrun.py gained a cost estimator mid-session (15 + 1.2/item + 3 per trap). It refused the first 38-terminal plan (`plan1.json`, est. 175 s); that plan was built but never run.\n- **Actual billing.** Billed ~27 s for 16 items with 10 traps, and ~22 s for 9 items with 9 traps.\n\n### Files\nAll are in `<scratch>/tc5/x_p02_legality1cta/`:\n- Results: `raw_b2.json`, `raw_b3.json` (raw run_batch returns, volume and salvage outputs inlined); `res_b2.json`, `res_b3.json` (per cell: outcome, cy, per-rung ladders, bad, v0).\n- Scoring: `scores.json`, `verdicts.json`, `tables.json`, `check_tsA_subbyte.json`, `inspect_m32.json`.\n- Plans (with the predictions): `plan2.json`, `plan3.json`.\n- Scripts: `p02lib.py`, `plan2.py`, `plan3.py`, `runb.py`, `analyze.py`, `verdicts.py`.",
+  "files": [
+   "<scratch>/tc5/x_p02_legality1cta/verdicts.json",
+   "<scratch>/tc5/x_p02_legality1cta/scores.json",
+   "<scratch>/tc5/x_p02_legality1cta/tables.json",
+   "<scratch>/tc5/x_p02_legality1cta/res_b2.json",
+   "<scratch>/tc5/x_p02_legality1cta/res_b3.json",
+   "<scratch>/tc5/x_p02_legality1cta/raw_b2.json",
+   "<scratch>/tc5/x_p02_legality1cta/raw_b3.json",
+   "<scratch>/tc5/x_p02_legality1cta/plan2.json",
+   "<scratch>/tc5/x_p02_legality1cta/plan3.json",
+   "<scratch>/tc5/x_p02_legality1cta/check_tsA_subbyte.json",
+   "<scratch>/tc5/x_p02_legality1cta/inspect_m32.json",
+   "<scratch>/tc5/x_p02_legality1cta/p02lib.py",
+   "<scratch>/tc5/x_p02_legality1cta/plan2.py",
+   "<scratch>/tc5/x_p02_legality1cta/plan3.py",
+   "<scratch>/tc5/x_p02_legality1cta/runb.py",
+   "<scratch>/tc5/x_p02_legality1cta/analyze.py",
+   "<scratch>/tc5/x_p02_legality1cta/verdicts.py",
+   "<scratch>/tc5/x_p02_legality1cta/check_tsA_subbyte.py",
+   "<scratch>/tc5/x_p02_legality1cta/gpu_ledger.jsonl",
+   "<scratch>/tc5/x_p02_legality1cta/res_b2_decoder_bug.json",
+   "<scratch>/tc5/x_p02_legality1cta/run_b1_lost_submission_12e4d90fc333.log"
+  ],
+  "open": [
+   "u8 at N%16==8, N>=40: only M64 N40 (SS) and M64 N248 (TS) newly confirmed as traps; the other 24 such cells (SS/TS x M64/M128) are NOT-EVALUATED.",
+   "kind::i8 sparse at N%16==8, N>=40: only M128 N40 tested (one SS and one TS cell). M64 and the other N, and u8 under sparsity, are NOT-EVALUATED.",
+   "Block-scaled sparse rate law: the in-sample candidates SS max(40, 32+N/2) and TS max(12, 8+N/4, N/2) need an out-of-sample test, e.g. under multi-issuer or with an independent N/M variant; the mechanism behind 40@SS N8 and 14@TS N24 is unknown.",
+   "Block-scaled sparse metadata contents are not value-checked (uniform fills make D independent of the metadata); a semantics-instrument test with non-uniform A/B and metadata at 264/448 would close it.",
+   "Non-.ws M32: unscaled sparse M32 (bf16/e4m3/s8) and M32 for e5m2/e2m3/e3m2/u8 not tried; mxf4 sparse SS M32 not tried.",
+   "Sub-byte TS (e2m3/e3m2/e2m1) at M64 and every N: only the per-element decode was checked (uniform fill), not the TS-A lane/column map at M64 (E0589 sec 2.13 'sub-byte TS-A at M=64 for fp6' stays open as a layout question).",
+   "e2m3/e3m2 under sparsity (SS/TS) were not in this package's list and were not run.",
+   "Lost submission 12e4d90fc333 (KernelBox restart 23:40:06Z): its GPU time, if any, is not in the package ledger.",
+   "Proposal for HARNESS.md: document the chained-item pattern (salvage.on_error + one predicted-trap terminal per item), the per-step result-offset decode, and the infinite poll loop of the stock kbrun._run_batch_once on a lost submission."
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "GPU spent 49.12 Modal GPU-s of 90 (26.82 for b2 + 22.30 for b3), from gpu_ledger.jsonl",
+    "status": "CONFIRMED",
+    "note": "Matches the ledger and the session ledger mcp/gpu_ledger_all.jsonl. These numbers are kbrun.billed_s estimates, not invoices. b2 = placed_to_finished 20.455 + boot 6.366. b3 = 7.296 + a 15 s boot allowance (its placement wait was 267.8 s, which is not billed)."
+   },
+   {
+    "claim": "Lost submission 12e4d90fc333 (38 items) was lost when the KernelBox server restarted at 23:40:06Z; any GPU time it used is not in the ledger",
+    "status": "NOT-CHECKABLE",
+    "note": "Confirmed: it was submitted (38 items, 32.1 MB = plan1), it reached 'starting' at 63 s, and neither ledger has an entry for it. The restart time cannot be checked from the package files. The log shows status None from 100 s after submit. The log mtime is 23:40:59 and its last line is at 675 s, so None began about 23:31Z, roughly 9 min before the stated restart."
+   },
+   {
+    "claim": "Coverage: 1896 distinct cells in 2 batches (16 + 9 items); 1877 ran; 1584 never run before; 19 trapped, all 715; no hangs",
+    "status": "CONFIRMED",
+    "note": "Re-derived with my own decoder (rd.py), which agrees with res_b2/res_b3 with 0 diffs. 'Never run' is relative to the 7 prior files in plan1.PRIOR. I scanned the other prior res files that carry kind fields and found no overlap."
+   },
+   {
+    "claim": "Every cell that ran is deterministic on all 148 SMs (integer cy, resid 0, cy_min = cy_max)",
+    "status": "CONFIRMED",
+    "note": "The data are stronger than claimed: across all 1947 ran instances, every rung and rep has the same done-cycle count on all 148 CTAs (spread 0). n_complete = n_checked = 148, with 148 distinct smids."
+   },
+   {
+    "claim": "All 70 replicates run on a second board (b2 60c39b6f, b3 348d4ae1) gave identical cy",
+    "status": "WRONG",
+    "note": "All 70 replicate instances do give identical cy, bad and v0. Only 58 of them (covering 55 cells) ran on the second board 348d4ae1. The other 12 are same-board repeats inside b2: the REF sparse M128 N64 cells duplicated by the sparse sweep."
+   },
+   {
+    "claim": "Legality law (pred_legal) scored a priori: 1896 hits / 0 misses",
+    "status": "CONFIRMED",
+    "note": "Every non-terminal cell completed on 148/148 CTAs. Every terminal predicted to trap trapped, with n_started = 0. The predictions are stored in plan2.json (23:43:07Z) and plan3.json (23:48:15Z), both written before their batches. p02lib.py itself was edited after b2 (decoder fix), but the pred_cy values equal the record's gen/laws.py exactly (0 mismatches)."
+   },
+   {
+    "claim": "Rate law (pred_cy) 1871 hits / 6 misses",
+    "status": "CONFIRMED",
+    "note": "Out of sample (cells never run before): dense 804/804, unscaled sparse 618/618, block-scaled sparse 150/156, i.e. 1572/1578. All 6 misses are block-scaled sparse."
+   },
+   {
+    "claim": "Value gate 1621 hits / 256 misses; all 256 misses come from the a-priori gate error",
+    "status": "CONFIRMED",
+    "note": "The arithmetic and the attribution are right: the misses are exactly the 256 q_ts e2m3/e3m2/e2m1 cells. However, 427 of the 1621 hits cannot show that the cell wrote D. In the same launch, D already held the expected total at every checked lane and column before the cell ran, because the timing kernel never resets D to a sentinel between cells."
+   },
+   {
+    "claim": "Chained items + salvage.on_error: every cell before a trap keeps full data; the first cell with 0/148 complete is the trapping cell",
+    "status": "CONFIRMED",
+    "note": "In all 19 trapped items, every pre-terminal cell is complete on 148/148 CTAs, the terminal has n_started = 0, and the salvage sha256 values verify. The 6 block-scaled b2 items had no terminal by design, so 'then ONE predicted-trap terminal' applies to 10 of the 16 b2 items."
+   },
+   {
+    "claim": "Decoder gotcha: the item-wide decode made M32 cells look as if they ran on 147 CTAs; the step-local cell_base fix is right",
+    "status": "CONFIRMED",
+    "note": "res_b2_decoder_bug.json shows the M32 cells 'ran' on 145-147 CTAs. Decoding from the gen_mma.py source (R = res + 64*(b*ncfg + c) with a per-step byte offset) reproduces the fixed res_b2.json exactly."
+   },
+   {
+    "claim": "Claim 1a: 828 dense non-i8 cells ran (f16/tf32 SS/TS, e5m2/e2m3/e3m2/e2m1 SS/TS M64/M128, e4m3 SS/TS M64 gap, mxf4 TS M128); 378 at N%16==8 with N>=40; dense laws 900/900; the cited example values",
+    "status": "CONFIRMED",
+    "note": "All counts and every example re-derived: h_ss f16/tf32 M128 N40/56/72/136/248 = 42/46/50/68/124; q_ss e2m1 M64 N40 = 26; o2_ts mxf4 N24/40 = 12/20. Of the 828 cells, 748 had never been run."
+   },
+   {
+    "claim": "Claim 1b: 'dense non-i8 kinds run at every multiple of 8 ... so N%16==8 is legal at M128 for every non-i8 kind is no longer an extrapolation'",
+    "status": "UNSUPPORTED",
+    "note": "At kind level it now holds: every non-i8 kind has at least 3 cells at N%16==8, N>=40, M128 (block-scaled SS through x_blockscale/exp4.log). The 'every N' form is still extrapolated at 51 never-run dense M128 N%16==8 cells: bf16 SS 10, e4m3 SS 11, mxf8 SS 6, mxf8 TS 12 (incl. N40), mxf4 SS 6, nvf4 SS 6. The headline 'every multiple of 8' is also false for e4m3 SS/TS M64: N80/112/144/160/176/208/224/240 were never run."
+   },
+   {
+    "claim": "Claim 2a: u8 runs at every N%16==0 and at N8/N24 (SS/TS, M64/M128)",
+    "status": "CONFIRMED",
+    "note": "All 72 cells ran, with rate law hits and value bad 0."
+   },
+   {
+    "claim": "Claim 2b: u8 traps 715 at N%16==8 with N>=40 (new traps: i_ss u8 M64 N40 = res_b3 item 2 pos 4, i_ts u8 M64 N248 = item 3 pos 4)",
+    "status": "UNSUPPORTED",
+    "note": "Both cited traps are confirmed, at the stated positions. As a universal rule only 6 of the 56 cells are tested: 2 new plus 4 prior M128 N40/N248 cells. The OPEN count 'other 24' is wrong: 50 cells remain NOT-EVALUATED."
+   },
+   {
+    "claim": "Claim 3a: 892 sparse cells ran at every multiple of 8 (bf16/tf32/e4m3/e5m2/e2m1, s8 N<=24 or N%16==0, both M, SS and TS; mxf8/mxf4/nvf4 at M128); unscaled sparse law 706/706; examples",
+    "status": "CONFIRMED",
+    "note": "416 of these are never-run N%16==8 cells. Examples verified: h_ss bf16 sp M128 N8/24/40/72/136/248 = 39/44/52/68/100/156; M64 N24/40/72 = 28/36/52. Correction: the earlier M64 sparse set was {8,16,32,64,128,256}, not '{8,\u2026,256}', and e5m2/e2m1 had only (64,16), (128,64) and (128,256)."
+   },
+   {
+    "claim": "Claim 3b: the sparse legal set equals the dense legal set",
+    "status": "UNSUPPORTED",
+    "note": "This holds only where both sides were measured, for the 9 sparse kinds run. f16, e2m3, e3m2 and u8 were never run sparse. The i8 sparse trap set rests on 2 cells (M128 N40). The dense side is unmeasured at about 51 M128 N%16==8 cells (see 1b)."
+   },
+   {
+    "claim": "Claim 4: block-scaled sparse law REFUTED at SS M128 N8 (40 vs 39) and TS M128 N24 (14 vs 12); 6 misses at res_b2 items 10/12/14 pos 25 and 11 pos 26 / 13 pos 58 / 15 pos 26; reproduced on the second board; per-rung data; neighbours follow the law",
+    "status": "CONFIRMED",
+    "note": "Rungs reproduce: 1348/2628/5188/10308 and 516/964/1860/3652, identical across all reps and CTAs. Only 5 of the 6 cells were re-run on board 348d4ae1; o2_ss mxf4 SS N8 was not replicated. Neighbours verified: unscaled sp SS N8 = 39 (bf16, tf32, e4m3, e5m2, e2m1, s8); unscaled sp TS N24 = 12; dense block-scaled TS N24 = 12 (mxf4, mxf8, nvf4). The candidates fit 275/275 block-scaled sparse instances, but only in sample."
+   },
+   {
+    "claim": "Claim 5: the kind::i8 rule extends to sparse (s8 sp runs at N8/N24 SS/TS M64/M128; traps at M128 N40 SS res_b2 item 8 pos 75, TS res_b3 item 1 pos 5)",
+    "status": "UNSUPPORTED",
+    "note": "All 8 legal cells and both trap cells are confirmed at the stated positions. As a rule it rests on 2 trap cells out of 56 N%16==8, N>=40 sparse s8 cells, plus no u8 sparse data at all. The tested cells are consistent with the rule but do not establish it."
+   },
+   {
+    "claim": "Claim 6: block-scaled sparse with metadata at rel 264/448 runs exactly as with metadata at 256 (36 cells, value-exact, cy 40/64/160 SS, 12/32/128 TS); SFA at 448 fails the gate in 6/6 (bad 37888)",
+    "status": "CONFIRMED",
+    "note": "No trap, cy equal to the meta-256 cells, and NEG_sfa448 bad = 37888 in 6/6. 'Value-exact' is non-diagnostic, though: each meta-264/448 cell directly follows the meta-256 N256 cell, which had already left the expected value at every checked position. Rel 264 also holds the same bytes as SFA (fill_sf); only 448 differs. The cy equality does remove the throughput-alias concern. The \u00a74.5 value-gate caveat (README l.2431: passes only because uniform fills make D index-independent) is unchanged."
+   },
+   {
+    "claim": "Claim 7a: non-.ws M32 traps 715 in all 15 cells tried",
+    "status": "CONFIRMED",
+    "note": "15/15 trapped with n_started = 0, and the preceding cell completed on 148/148 CTAs. 5 of the 15 are block-scaled, which already trap at any M other than 128 (README \u00a72.2, x_blockscale/exp4.log). So only the 10 non-block-scaled cells test the non-.ws M32 rule."
+   },
+   {
+    "claim": "Claim 7b: 'No CTA completed an M32 MMA'; 'each M32 cell ran right after M64/M128 cells of the same form and kind ran legally in the same launch sequence'",
+    "status": "WRONG",
+    "note": "What is observed is that no CTA recorded any ladder rung; the clear MMA is untimed. b2 item 1 (h_ss f16 M32) contains no f16 cell at all: the terminal is alone in its own launch, and f16 ran in item 0. In b3 item 6 (o2_ts mxf4 M32, dense), only sparse mxf4 cells preceded it."
+   },
+   {
+    "claim": "Claim 8: value-gate controls: expect x2 gives bad = 148*128*2 in all 12 forms; tf32 sparse meta@448 gives bad 18944 in SS and TS",
+    "status": "CONFIRMED",
+    "note": "13 NEG_expect_x2 instances (12 forms plus the b3 repeat) all give 37888. CHK_tf32_meta448 gives 64 lanes at 8670 (6/MMA) and 64 at 11560, so bad 18944. The x2 control only proves the gate is armed; it would fail whatever D held."
+   },
+   {
+    "claim": "Claim 9: SS chunk16 expects do not apply to sub-byte TS; all 256 q_ts e2m3/e3m2/e2m1 cells equal the \u00a72.7 TS-A law (10 / -6.5 / 4 per MMA) on every live CTA-0 lane and v0/v1 of all 148 CTAs; rival 0 lanes; timing hits",
+    "status": "CONFIRMED",
+    "note": "256/256 match, 0 rival lanes, 256 timing hits. This is a harness-expect correction, not a hardware refutation: \u00a72.7 already stated the law. The sparse e2m1 value of 4 also needs the \u00a72.8 code-0 metadata clamp (idx 0,1), which predicts it. check_tsA_subbyte.json lists n = 257 because it includes the trapped M32 terminal."
+   },
+   {
+    "claim": "Infra: the stock kbrun._run_batch_once loops forever on status None after a lost submission",
+    "status": "CONFIRMED",
+    "note": "True for the kbrun used during the run: kbrun.py.bak_ledger1-3 have no exit. The current $SP/mcp/kbrun.py (mtime 23:57, after b3) now detects 'Unknown or inaccessible submission' and has a 2400 s cap, so that part of the HARNESS proposal is already addressed."
+   },
+   {
+    "claim": "Infra: the cost estimator (15 + 1.2/item + 3/trap) refused plan1 (est. 175 s); 'that plan was built but never run'",
+    "status": "WRONG",
+    "note": "The refusal is confirmed: run_b1r.log shows 175 = 15 + 38*4.2. But plan1 (38 items, 32.1 MB) was submitted once as 12e4d90fc333, reached 'starting', and was lost. Only the resubmit was refused. bak_ledger3 is the first kbrun version with estimate_cost."
+   },
+   {
+    "claim": "Infra: 'Actual billing' ~27 s for 16 items with 10 traps, ~22 s for 9 items with 9 traps",
+    "status": "NOT-CHECKABLE",
+    "note": "These are kbrun.billed_s estimates, not Modal invoices. b3's GPU machine ran items for only 7.3 s; the other 15 s is the boot allowance."
+   }
+  ],
+  "method_flaws": [
+   "The value gate has no sentinel and does not reset D between cells. D is cleared only by the cell's own first MMA and is never set to a sentinel. In 427 of the 1621 value-gate hits, D already held the expected total at every checked lane and column in the same launch before the cell ran, so a cell that wrote nothing would also have passed. This includes all 36 metadata-264/448 cells of claim 6. Legality and 'value-exact' statements therefore rest on completion plus N-dependent timing, not on the value gate.",
+   "Uniform fills, with only columns 0 and N-1 checked, cannot detect column or lane mis-mapping, K order, writes beyond N, or (for block-scaled kinds) whether the metadata is read at all. For the 16 never-run N%16==8 cells whose law rate equals the N+8 rate (mostly N8), timing cannot rule out a round-up to N+8 either.",
+   "The a-priori value expects in kinds.py are SS-only, although README \u00a72.7 already documented the TS-A sub-byte law. That produced 256 spurious value misses, which were then presented as a 'REFUTED' item.",
+   "Universal rules are extrapolated from small samples and labelled CONFIRMED: u8 traps rest on 6 of 56 N%16==8, N>=40 cells (the OPEN says 24 remain; it is 50). The i8 rule under sparsity rests on 2 of 56 trap cells. 'Sparse legal set = dense legal set' covers kinds never run sparse (f16, e2m3, e3m2, u8) and dense cells never run. 'N%16==8 legal at M128 for every non-i8 kind' still has about 51 never-run dense M128 cells.",
+   "5 of the 15 M32 terminals are block-scaled, and those trap at any M other than 128 anyway. They cannot separate the non-.ws M32 rule from the block-scaled M128-only rule. The stated in-item positive control is false for h_ss f16 M32 (no f16 cell in b2 item 1) and for o2_ts mxf4 M32 (only sparse mxf4 cells preceded it).",
+   "Replication: 12 of the 70 'second-board' replicates are same-board repeats inside b2. The o2_ss mxf4 SS N8 rate miss was never re-run.",
+   "The raw batch results do not record the kernel or cfg inputs of trapped items (no input hash). The item-to-form and row binding therefore rests on plan*.json plus make_items asserts, which cannot be checked from the raw data. The consistent per-form timing laws corroborate it.",
+   "GPU-s figures are kbrun.billed_s estimates (run time plus up to 15 s boot), not billing. The lost submission 12e4d90fc333 reached 'starting', and its cost is unknown.",
+   "The 'never run before' label uses a hand-picked list of 7 prior files that omits x_blockscale/exp4.log, gen/res_mm2_lat.json and others. I found no effect on the counts, but the same omission led to treating block-scaled SS N%16==8 as untested context.",
+   "check_tsA_subbyte.json counts the trapped M32 terminal (n=257, full_match=256). verdicts.py's u8 NOT-EVALUATED count (24) is wrong (50)."
+  ],
+  "corrected_md": "## p02_legality1cta: summary (B200, cfg-only on tc5_mma_all patch 3, sha 4058496f\u2026; no KernelScope build) \u2014 reviewer-corrected\n\n**GPU spent: 49.12 GPU-s of 90**\n- 26.82 (b2) + 22.30 (b3), from `x_p02_legality1cta/gpu_ledger.jsonl`.\n- These are `kbrun.billed_s` estimates (placed_to_finished + up to 15 s boot), not invoices.\n- b3's machine ran items for only 7.3 s; the remaining 15 s is the boot allowance (placement wait was 267.8 s).\n\n**Unaccounted GPU time.** plan1 (38 items, 32.1 MB) was submitted once, as `12e4d90fc333`.\n- It reached `starting` at 63 s, then `batch_status` returned no status from about 100 s.\n- By log mtime arithmetic, that was about 23:31Z. The 23:40:06Z restart time cannot be checked from the package.\n- It is in neither ledger, so its cost is unknown.\n- The resubmit was then refused by the new cost estimator (`run_b1r.log`, est. 175 GPU-s).\n\n**Coverage** (re-derived independently from `raw_b2.json`/`raw_b3.json`; 0 diffs vs `res_b2.json`/`res_b3.json`):\n- 1896 distinct cells in 2 batches (16 + 9 items).\n- 1877 ran; 1584 of them had never been run (vs the 7 prior files in `plan1.PRIOR`).\n- 19 trapped, all 715; no hangs.\n- Every ran cell is cycle-identical on all 148 CTAs and all reps (spread 0).\n- 70 replicate instances, all with identical cy/bad/v0:\n  - 58 of them (55 cells) ran on the second board 348d4ae1;\n  - 12 are same-board repeats inside b2.\n\n**Prediction scoring** (predictions stored in `plan2.json` 23:43:07Z and `plan3.json` 23:48:15Z, before their batches; `pred_cy` equals the record's `gen/laws.py` exactly):\n\n| law | hits | misses | never-run cells |\n|---|---|---|---|\n| legality | 1896 | 0 | \u2014 |\n| rate | 1871 | 6 | 1572 hits / 6 misses |\n| value gate (as run) | 1621 | 256 | \u2014 |\n\n- All 256 value misses are the agent's SS-only expects applied to sub-byte TS (claim 9). Against the \u00a72.7 law, all 256 are exact.\n- 427 of the 1621 value hits are **non-diagnostic**: in the same launch, D already held the expected total at every checked lane and column before the cell ran. The timing kernel never resets D to a sentinel.\n\n### Method: chained items (verified)\n- Each item ends in at most one predicted-trap terminal (10 of the 16 b2 items have one; the block-scaled items have none).\n- `salvage.on_error` recovers all pre-trap data (sha256 values verified).\n- In every trapped item, all earlier cells completed on 148/148 CTAs and the terminal has n_started = 0.\n- Decoder fix: the item-wide decode made M32 cells look as if they ran on 145-147 CTAs (`res_b2_decoder_bug.json`). The step-local `cell_base` matches the kernel source.\n\n### Claims\n1. **Dense (a). CONFIRMED for the 828 cells:**\n   - Cells: f16/tf32 SS/TS and e5m2/e2m3/e3m2/e2m1 SS/TS at M64 and M128 (all 32 N); e4m3 SS/TS M64 at the 14 N%16==8, N\u226540 values; mxf4 TS M128 (all N).\n   - 378 of them are at N%16==8 with N\u226540. The dense laws hit 900/900 including u8. Examples are as stated.\n   - **Not established:**\n     - 'every multiple of 8' for e4m3 SS/TS M64: N80/112/144/160/176/208/224/240 were never run.\n     - 'N%16==8 legal at M128 for every non-i8 kind' holds at kind level only. About 51 dense M128 N%16==8 cells are still never run: bf16 SS 10, e4m3 SS 11, mxf8 SS 6, mxf8 TS 12 (incl. N40), mxf4 SS 6, nvf4 SS 6. For block-scaled SS, see x_blockscale/exp4.log for the N that were covered.\n2. **u8.**\n   - CONFIRMED that it runs at every N%16==0 and at N8/N24 (SS/TS, M64/M128).\n   - Traps 715 at M64 N40 SS (`res_b3.json` item 2 pos 4) and M64 N248 TS (item 3 pos 4).\n   - 'Traps at every N%16==8, N\u226540' is UNSUPPORTED as a rule: 6 of 56 cells tested (2 new + 4 prior). **50** remain NOT-EVALUATED, not 24.\n3. **Sparse (b).**\n   - CONFIRMED: 892 sparse cells ran at every multiple of 8 (bf16, tf32, e4m3, e5m2, e2m1 and s8 [N\u226424 or N%16==0] at both M, SS and TS; mxf8/mxf4/nvf4 at M128). 416 of them are never-run N%16==8 cells.\n   - The unscaled sparse law hits 706/706 (618/618 on never-run cells).\n   - The prior sparse sets were {16,32,64,128,256} at M128 and **{8,16,32,64,128,256}** at M64. e5m2/e2m1 had only (64,16), (128,64) and (128,256).\n   - 'Sparse legal set = dense legal set' is UNSUPPORTED as a general rule: f16, e2m3, e3m2 and u8 were never run sparse, and the i8 sparse trap set rests on 2 cells.\n4. **Block-scaled sparse rate law. REFUTED at two N (180/186). The 6 misses are as named:**\n\n   | form | measured | law |\n   |---|---|---|\n   | SS M128 N8 (qs_ss, o2_ss, o4_ss) | 40 | 39 |\n   | TS M128 N24 (qs_ts, o2_ts, o4_ts) | 14 | 12 |\n\n   - Rungs: SS 1348/2628/5188/10308; TS 516/964/1860/3652.\n   - Reproduced on board 348d4ae1 for 5 of the 6 cells (mxf8/nvf4 SS N8; mxf8/mxf4/nvf4 TS N24). **o2_ss mxf4 N8 was not re-run.**\n   - Neighbours follow the law (unscaled sparse SS N8 = 39, unscaled sparse TS N24 = 12, dense block-scaled TS N24 = 12).\n   - Candidates SS max(40, 32+N/2) and TS max(12, 8+N/4, N/2) fit in sample only.\n5. **kind::i8 under sparsity.**\n   - s8 sparse runs at N8/N24 (SS/TS, M64/M128).\n   - It traps at M128 N40 in SS (`res_b2.json` item 8 pos 75) and TS (`res_b3.json` item 1 pos 5).\n   - Consistent with the dense i8 rule, but the rule itself is UNSUPPORTED beyond these 2 traps (54 N%16==8, N\u226540 sparse s8 cells and all u8 sparse are NOT-EVALUATED).\n6. **Metadata column (c). CONFIRMED for runs and throughput:**\n   - 36 cells: mxf8/mxf4/nvf4 \u00d7 SS/TS \u00d7 N16/64/256 \u00d7 metadata at 264 or 448. All ran, with cy equal to the meta-256 cells (40/64/160 SS, 12/32/128 TS).\n   - Rel 264 holds the same bytes as SFA (fill_sf); rel 448 holds the fill_a bytes.\n   - Negative control: SFA at 448 gives bad 37888 in 6/6 forms.\n   - The 'value-exact' result is **non-diagnostic**: each meta-264/448 cell follows the meta-256 N256 cell, which had already written the expected value everywhere checked.\n   - This removes the throughput part of the alias concern. The \u00a74.5 value caveat (uniform fills make D index-independent) still holds.\n7. **Non-.ws M32. CONFIRMED: 15/15 trap 715**, each with 0 CTAs recording any ladder rung (the clear MMA is untimed, so 'no CTA completed an M32 MMA' is not directly observed).\n   - Only the 10 non-block-scaled cells test the M32 rule. The block-scaled M32 cells trap under the M128-only rule anyway (\u00a72.2, exp4.log).\n   - **Correction:** b2 item 1 (h_ss f16 M32) contained no f16 cell; its terminal ran alone in its own launch.\n8. **Value-gate controls. CONFIRMED:**\n   - expect\u00d72 gives 37888 in all 12 forms (13 instances). This only shows the gate is armed.\n   - tf32 sparse meta@448 gives 18944 in SS and TS (64 lanes at 6/MMA).\n9. **Sub-byte TS values. CONFIRMED** (a harness-expect correction, not a hardware refutation):\n   - All 256 q_ts e2m3/e3m2/e2m1 cells equal the documented \u00a72.7 TS-A law (10 / \u22126.5 / 4 per MMA) on all live CTA-0 lanes and on v0/v1 of all 148 CTAs. The SS-chunk16 rival matches 0 lanes, and the timing hits the law.\n   - Sparse e2m1 = 4 also follows from the \u00a72.8 code-0 clamp.\n   - The K/lane map is unchecked (uniform A).\n\n### Infrastructure (corrected)\n- **Lost submissions.** With the kbrun versions used here (`kbrun.py.bak_ledger1-3`), `_run_batch_once` had no exit on a lost submission. `runb.py` overrides it. The current `$SP/mcp/kbrun.py` (23:57, after this package) now aborts on 'Unknown or inaccessible submission' and caps polling at 2400 s.\n- **Cost estimator.** It was added mid-session (first seen in `bak_ledger3`). plan1 **was submitted** (lost as 12e4d90fc333); only its resubmit was refused, at 175 GPU-s.\n\n### OPEN (corrected)\n- u8 at N%16==8, N\u226540: 50 of 56 cells NOT-EVALUATED.\n- s8 sparse at N%16==8, N\u226540: 54 of 56 NOT-EVALUATED. u8, f16, e2m3 and e3m2 under sparsity: never run.\n- Dense never-run cells that the 'every N' statements extrapolate over:\n  - about 51 M128 N%16==8 cells (bf16/e4m3/mxf8/mxf4/nvf4 SS, mxf8 TS);\n  - e4m3 and s8 M64/M128 at N80/112/144/160/176/208/224/240.\n- Block-scaled sparse rate law: the candidates need an out-of-sample test; o2_ss mxf4 N8 needs a replicate.\n- Block-scaled metadata semantics: no value check here. A sentinel-reset or semantics-instrument run is needed for any 'value-exact' claim in the timing kernel.\n- Non-.ws M32 not tried for: unscaled sparse, e5m2/e2m3/e3m2/u8, f16 TS.\n- Sub-byte TS-A K/lane map at M64: open (\u00a72.13).\n- HARNESS proposals: document the chained-item pattern and the per-step result offset. Add a D sentinel reset between cells (or at least do not count carry-over cells as value hits). The poll-loop fix is already in kbrun.py.\n\nReviewer scripts and data are in `/tmp/review4_p02_legality1cta/`: `rd.py` (independent decoder), `allc.pkl`/`C.pkl` (decoded cells) and `collision.json` (the D carry-over analysis)."
+ }
+}

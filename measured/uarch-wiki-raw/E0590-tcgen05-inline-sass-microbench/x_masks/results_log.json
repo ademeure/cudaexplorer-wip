@@ -1,0 +1,32 @@
+{
+ "R0_ptxas_lowering": {
+  "source": [
+   "$SP/tc5/donor2.cu",
+   "$SP/tc5/donor1.cu",
+   "$SP/tc5/donor2.cubin.donor2b.analyze.json",
+   "$SP/tc5/donor2.cubin.donor2a.analyze.json",
+   "$SP/tc5/donor1.cubin.donor1.analyze.json"
+  ],
+  "rows": {
+   "cg1 disable_output_lane {dl0,dl1,dl0,dl1} SS": "UMOV UR22,UR20; UMOV UR23,UR21; UTCHMMA ... idesc[UR5], UR20, UP0 (donor2b rows 67-73)",
+   "cg1 disable_output_lane TS": "UR24..27; UTCHMMA tmem[UR18] ... UR24, UP0 (donor2b rows 69-74)",
+   "cg1 ashift + dol": "UR28..31 (donor2b rows 75-80)",
+   "cg2 disable_output_lane 8 words": "UR8..UR15; UTCHMMA.2CTA ... UR8, UP0 (donor2a rows 126-134)",
+   "ws zero_column_mask_desc u64": "LDCU.64 UR34; UTCHMMA.WS ... idesc[UR5], UR34, UP0 (donor2b rows 64,93)",
+   "collector::a fill/lastuse/use/discard": "A_KEEP / A_REUSE / A_REUSE.A_KEEP / none (donor1 rows 109-114)",
+   "ws collector b0::fill b1::use b2::lastuse b3::discard": "B_KEEP / B_REUSE.B_KEEP.BUFFER1 / B_REUSE.BUFFER2 / BUFFER3 (donor1 117-118, donor2b 90-91)"
+  }
+ },
+ "R1_lane_mask": "exp1.py -> raw/exp1_0.json, exp1_outs.pkl -> an1.py -> exp1_result.json",
+ "R2_zero_col_first": "exp2.py/exp2b.py -> exp2_outs.pkl (raw/exp2_0.json, raw/exp2b_*.json) -> an2.py -> exp2_result.json",
+ "R3_collector_first": "exp3.py -> exp3_outs.pkl (raw/exp3_0..*.json) -> an3.py -> exp3_result.json; 2 reps identical",
+ "R2_zero_col": "exp2.py+exp2b.py (raw/exp2_0.json, raw/exp2b_0.json, exp2_outs.pkl), exp2c.py (raw/exp2c_0.json, exp2c_outs.pkl) -> an2.py -> exp2_result.json, exp2c_result.json; an2m.py -> zc_model_check.json (55/55 match model2)",
+ "R3_collector_steps": "exp3.py -> raw/exp3_*.json, exp3_outs.pkl -> an3.py -> exp3_result.json, an3_exp3.txt",
+ "R4_throughput": "exp4.py (artifact tc5x_masks_2, mskt_edit.py) -> raw/exp4_<slot>.json -> res_exp4.json (175 cells, 3 trapped 715)",
+ "R5_collector_in_block": "exp5.py (artifact tc5x_masks_3, msk3_edit.py) -> raw/exp5_*.json, exp5_outs.pkl -> exp5_result.json, an3_exp5.txt",
+ "R6_B_capture": "exp6.py/exp6b.py/exp6c.py -> exp6_result.json, an3_exp6.txt, exp6b_percol.txt, exp6c.log",
+ "R7_A_lifetime": "spin_edit.py (spin_edit_report.json), exp7.py -> exp7_result.json, an3_exp7.txt",
+ "R8_loose": "exp8.py -> exp8_result.json, an3_exp8.txt",
+ "R9_alignment": "exp9.py -> exp9_result.json; exp10b.py -> exp10b_result.json",
+ "R10_cg2": "exp10.py (artifact tc5x_masks_4) -> raw/exp10_0.json, exp10_outs.pkl -> exp10_result.json"
+}

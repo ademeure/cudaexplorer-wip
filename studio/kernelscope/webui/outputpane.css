@@ -1,0 +1,662 @@
+/* outputpane.css: the NCU profile card, AccView, the launch panel, the output pane, the sanitizer, its tabs, the de-cluttered chrome and the phone layout. Lines 2613 to 3249 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ---- NCU profile card (sassedit [profile] — /api/profile) ------------------
+   The curated SpeedOfLight summary as compact tiles; raw ncu metrics in an
+   expandable table below. Same dark palette as the run/compare strip. */
+.se-ncu-card { margin: 6px 0; padding: 7px 10px 8px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--c0d1117); }
+.ncu-tiles { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 3px; }
+.ncu-tile { min-width: 86px; padding: 5px 10px 4px;
+  border: 1px solid var(--border); border-radius: 5px; background: var(--c161b22);
+  text-align: center; }
+.ncu-val { font-size: calc(var(--ui-font-size) + 1.5px * var(--ui-scale, 1)); font-weight: 600; color: var(--fg);
+  font-variant-numeric: tabular-nums; }
+.ncu-key { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); margin-top: 2px;
+  letter-spacing: .02em; white-space: nowrap; }
+.ncu-tile { cursor: help; }
+/* the top stall: the reason is the value, a name not a number */
+.ncu-tile-stall .ncu-val { color: var(--kt-vmem, var(--fg)); }
+/* the memory tiles read ncu's raw counters: a quieter frame */
+.ncu-tile-mem { background: transparent; }
+/* a metric ncu did not collect: the tile stays (its hover says so) but reads as empty, not as a value */
+.ncu-tile-none { background: transparent; border-style: dashed; }
+.ncu-tile-none .ncu-val { color: var(--muted); font-weight: 400; }
+/* the profile's work into Timing's speed of light (outputpane_profile.js solUseHtml): after the last tile, a quiet
+   button, so it costs no line of its own */
+.ncu-sol-use { flex: none; align-self: center; padding: 1px 8px; border: 1px dashed var(--border); border-radius: 5px;
+  background: transparent; color: var(--accent, var(--fg)); cursor: pointer; font: inherit; }
+.ncu-sol-use:hover { background: var(--c161b22); }
+.ncu-sol-use.ncu-sol-refused { color: var(--warn, var(--muted)); }
+/* the clock FRAME the per-cycle numbers belong to. Amber when it is ncu's
+   pinned base clock: that is the frame a user gets without asking, and the
+   one most likely to be divided by a boost clock later. */
+.ncu-clock { font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); padding: 1px 6px; border-radius: 4px;
+  border: 1px solid var(--border); color: var(--muted); cursor: help; }
+.ncu-clock-base { color: var(--ce3b341); border-color: var(--ce3b341); }
+.ncu-raw { margin-top: 5px; }
+.ncu-raw summary { cursor: pointer; color: var(--muted); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+table.ncu-rawtab { margin-top: 4px; }
+table.ncu-rawtab td { text-align: left; padding: 0 14px 0 0; }
+table.ncu-rawtab td.ncu-raw-name code { color: var(--accent); }
+table.ncu-rawtab td.ncu-raw-val { text-align: right; font-variant-numeric: tabular-nums; }
+.ncu-raw-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.ncu-raw-filter { width: 28ch; max-width: 100%; padding: 2px 6px; font: inherit;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); color: var(--fg); background: var(--panel);
+  border: 1px solid var(--border); border-radius: 4px; }
+.ncu-raw-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the card's .ncu-rep group at the title line's end: the download (or why there is none), a quiet "auto-download"
+   box, then the mark of a download the page started. It never wraps inside: a narrow card moves the whole group
+   under the title, and a long note or failure reason is cut with its whole text on hover. */
+/* Room on the title line, in order (outputpane_profile.js ncuCardHtml): the kernel's name, then the .ncu-rep group at
+   its least (the button and the box), then the rest of the group (a mark, a note), and last the launch and runner,
+   which take only what is left and are cut. The group wraps under the title only when the name and its least do not
+   fit together; inside it, a mark gives way first and a note wraps in place, so the box is never cut. */
+.se-ncu-card .se-runtitle > .ncu-titlefn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.se-ncu-card .se-runtitle > .ncu-titlemeta { flex: 1 1 0; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.se-ncu-card .ncu-dlgroup { flex: 1000 1 0; max-width: max-content; margin-left: auto; display: inline-flex;
+  flex-wrap: nowrap; align-items: center; gap: 10px; }
+.se-ncu-card .ncu-dlgroup > * { flex: 0 0 auto; }
+/* a mark keeps its sign and drops its word whole when the line is short: the word wraps onto a second row that the
+   one-row height hides, so "✓ s…" never shows */
+.se-ncu-card .ncu-dlgroup > .op-autodl { flex: 0 1 auto; min-width: 1.2em; display: inline-flex; flex-wrap: wrap;
+  align-items: baseline; column-gap: .35em; line-height: 1.5; height: 1.5em; overflow: hidden; white-space: nowrap; }
+.se-ncu-card .ncu-dlgroup > .op-autodl:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
+  border-radius: 3px; }
+.se-ncu-card .ncu-dlgroup > .op-autodl > .op-autodl-g:empty { display: none; }
+/* why there is no .ncu-rep, on its own line under the title */
+.se-ncu-card > .ncu-norep { margin: 0 0 4px; }
+.se-ncu-card .ncu-dl .ncu-bytes { font-weight: 400; color: var(--muted); }
+.se-ncu-card label.ncu-autodl { display: inline-flex; align-items: center; gap: 5px; color: var(--muted);
+  cursor: pointer; user-select: none; white-space: nowrap;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.se-ncu-card label.ncu-autodl[hidden] { display: none; }
+.se-ncu-card label.ncu-autodl:hover { color: var(--fg); }
+.se-ncu-card label.ncu-autodl > input { width: 13px; height: 13px; margin: 0; accent-color: var(--muted); cursor: pointer; }
+
+/* ---- AccView (accuracy visuals: accview.js) ---------------------------- */
+.accv { display: flex; flex-direction: column; gap: 7px; }
+.accv-head b { color: var(--cc9d1d9); }
+.accv-figs { display: flex; flex-wrap: wrap; gap: 12px;
+  align-items: flex-start; }
+.accv-fig { margin: 0; }
+.accv-fig figcaption { font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); color: var(--muted);
+  margin-bottom: 3px; }
+.accv-fig canvas { background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; display: block; }
+.accv-status { font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); color: var(--muted); min-height: 13px;
+  font-variant-numeric: tabular-nums; }
+.accv-pos { color: var(--info); }
+.accv-neg { color: var(--warn); }
+.h5-accblock { margin-top: 8px; }
+
+/* ============ the launch panel (launchpane.js, `lx-`) ====================
+   docs/LAUNCH_UX.md. ONE surface, keyed by the verb. `lx-` is this feature's
+   namespace and nothing else's: the SASS pane owns `lp-`. */
+#launchPane .lx-body { padding: 6px 10px 10px; font-size: calc(var(--ui-font-size) - 1px * var(--ui-scale, 1)); }
+.lx-sub { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.lx-sub b { word-break: break-all; }
+.lx-sub.lx-none { color: var(--muted); }
+.lx-why { display: block; flex-basis: 100%; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); opacity: .7; }
+.lx-bad { color: var(--ce0736d); }
+/* the launch tab's header chips (#lxHeader, #lxBuildChip) */
+.lx-chip { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); padding: 0 5px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+
+/* the compiler TAB (compilepane.js, compileiq.js): compiler.css */
+
+.lx-note { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--cd9a441); }
+.lx-result { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); opacity: .85; word-break: break-word; }
+
+/* ============================ output pane (outputpane.js) ==================
+   The tabs in the header; ONE verdict line under it (#opHeadline). The waveform tab reuses the
+   #outputPane wave rules above; the run tabs reuse the
+   .se-* result classes. Buffers lay out SIDE BY SIDE (.op-bufs), so a wide
+   pane shows several at once. */
+#outputPane .op-verdict { font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); font-weight: 500; color: var(--fg);
+  text-transform: none; letter-spacing: normal; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+#outputPane .op-verdict a.op-chip { color: inherit; text-decoration: none;
+  border-bottom: 1px dotted var(--muted); }
+#outputPane .op-verdict a.op-chip:hover { color: var(--accent); }
+.op-clock-slot { display: inline-block; min-width: 9ch; height: 1.4em;
+  line-height: 1.4; vertical-align: middle; text-align: right; }
+/* a hang capture's verdict leads the header and the Overview (ux-panes
+   B13): DEADLOCK in the fail colour, where the warps are after it */
+#outputPane .op-hangverdict { color: var(--bad); font-weight: 700; letter-spacing: .02em; }
+/* a run on the built-in default launch (outputpane.js defaultLaunchBadge):
+   first on the verdict line, loud, never only a tooltip */
+#outputPane .op-deflaunch { font-weight: 700; letter-spacing: .02em; }
+#outputPane .op-deflaunch-note { border-left: 3px solid var(--bad); padding-left: 6px; }
+/* the note's few words carry the warning, why and fix on hover */
+#outputPane .op-deflaunch-note .op-deflaunch-words { cursor: help; text-decoration: underline dotted; }
+#outputPane .op-verdict .op-stale { color: var(--cf0b429); }
+#outputPane .ov-ok { color: var(--ok); }
+/* a stored capture's headline on its Overview card: four lines at most
+   (the Warp timeline's names its warps filter: ~200 characters, whole at
+   1920 and up, ux-panes final); the card's title holds all of it */
+#outputPane .ov-head { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere; line-height: 1.45; }
+#outputPane .op-tabs { margin-left: auto; display: inline-flex; gap: 2px;
+  min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+#outputPane .op-tablist { display: inline-flex; gap: 2px; }
+#outputPane .op-tabbtn { background: none; border: 1px solid transparent;
+  color: var(--muted); font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); padding: 1px 7px;
+  border-radius: 5px; cursor: pointer; text-transform: none; letter-spacing: normal; }
+#outputPane .op-tabbtn:hover { color: var(--fg); border-color: var(--border); }
+#outputPane .op-tabbtn.op-on { color: var(--fg); background: var(--cffffff12);
+  border-color: var(--border); }
+#outputPane .op-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#outputPane .op-tab { flex: 1; min-height: 0; overflow: auto; padding: 4px 8px 10px;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+#outputPane .op-tab[data-tab="waveform"] { display: flex; flex-direction: column;
+  padding: 0; }
+#outputPane .op-wavehead { display: flex; align-items: center; gap: 8px;
+  padding: 2px 6px; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .op-wavehead .wave-controls { margin-left: auto; }
+/* One vertical scroll path keeps the entire diagram reachable below settings. */
+#outputPane .op-tab[data-tab="ktime"] { display: flex; flex-direction: column;
+  padding: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; container-type: size; }
+#outputPane .op-tab[data-tab="ktime"] > * { flex-shrink: 0; }
+/* stored ktime runs: one chip per run on disk, click to load it back */
+/* A row the ktime engine INSERTED, shown while a shard listing is peeked.
+   It must read as "not your code" at a glance without hiding the text. */
+#sass .row.kt-ins { background: color-mix(in srgb, var(--info) 14%, transparent); }
+#sass .row.kt-ins .gutter { color: var(--info); font-weight: 600; }
+#sass .row.kt-ins::before { content: "+"; position: absolute; left: 1px;
+  color: var(--info); font-weight: 700; }
+#sass .row.kt-ins { position: relative; }
+#outputPane .op-ktruns { display: flex; flex-wrap: wrap; align-items: center;
+  gap: 3px 6px; color: var(--muted); }
+#outputPane .op-ktruns:empty { display: none; }
+/* the SASS trace's, NCU profile's and CUDA trace's stored-run pickers size as the Warp timeline's (.op-ktrun-select below) */
+#outputPane #stRuns { padding: 2px 0; }
+#outputPane :is(#profRuns, #waveRuns) { padding: 4px 8px 0; }
+#outputPane :is(#stRuns, #profRuns, #waveRuns) > .se-note { white-space: nowrap; }
+#outputPane .op-ktruns > .op-switch-build { flex: none; white-space: nowrap; }
+#outputPane .op-ktrun { border: 1px solid var(--border); border-radius: 9px;
+  padding: 0 7px; cursor: pointer; background: var(--chip); color: var(--fg); }
+#outputPane .op-ktrun:hover { background: var(--hl); }
+/* the per-shard "instrumented SASS" strip (docs/KTIME_PLAN.md D12) */
+#outputPane .op-ktshards { display: inline-flex; flex-wrap: nowrap; align-items: center;
+  gap: 3px 6px; color: var(--muted); }
+#outputPane .op-ktshards:empty { display: none; }
+#outputPane .op-ktshard { border: 1px solid var(--border); border-radius: 9px;
+  padding: 0 7px; cursor: pointer; background: var(--chip); color: var(--fg); }
+#outputPane .op-ktshard:hover { background: var(--hl); }
+#outputPane .op-ktshard.op-ktshard-on { border-color: var(--info); color: var(--info); }
+#outputPane #ktHost { flex: 1 0 auto; min-height: 260px; display: flex; padding: 0 6px 6px;
+  overflow: visible; min-width: 0; max-width: 100%; box-sizing: border-box; }
+/* in full window the host is the rows' scroller (kttips.js .kt-full): this rule's overflow would leave the rows
+   below the window, unscrolled and never painted */
+#outputPane #ktHost.kt-full { overflow: auto; padding: 4px 10px 10px; }
+#outputPane #ktHost > .kt { flex: 1; min-width: 0; }
+#outputPane .op-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 2px 0 6px; }
+#outputPane .op-tools .op-nsout { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* "Auto-download .ncu-rep" (dlready.js): the mark beside the download it started */
+#outputPane .op-autodl { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  color: var(--muted); white-space: nowrap; }
+#outputPane .op-autodl-ok { color: var(--c3fb950); }
+#outputPane .op-autodl-bad { color: var(--cffa198); }
+#outputPane .op-role { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); padding: 0 5px; border-radius: 4px;
+  border: 1px solid var(--border); color: var(--muted); margin-left: 4px; }
+#outputPane .op-role-output { color: var(--c7ee787); border-color: var(--c2ea04366); }
+#outputPane .op-role-input { color: var(--c79c0ff); border-color: var(--c388bfd55); }
+#outputPane .op-expected { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); margin: 2px 0; }
+#outputPane .op-expected.op-pass { color: var(--c56d364); }
+#outputPane .op-expected.op-fail { color: var(--cffa198); }
+#outputPane .op-raw pre { max-height: 320px; overflow: auto; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  background: var(--c0d1117); padding: 4px 6px; }
+#outputPane .op-raw summary { cursor: pointer; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .op-stagebar { margin: 4px 0; }
+/* The details tab's TWO-PART timing ledger (outputpane.js insassLedgerHtml):
+   the BUILD's stage bar and the PATCH's stage table, each labelled, under one
+   header line that carries the combined wall. Neither half may replace the
+   other, or the build's own timings vanish after the auto chain. */
+#outputPane .op-ledger { margin: 2px 0 8px; padding: 5px 9px;
+  border: 1px solid var(--border); border-radius: 6px; }
+#outputPane .op-ledger .is-led-sec { margin: 3px 0; }
+#outputPane .is-led-tag { display: inline-block; min-width: 76px;
+  margin-right: 7px; color: var(--muted); font-weight: 700;
+  font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); letter-spacing: .05em;
+  text-transform: uppercase; }
+/* closed, each section is one line: the label then its bar/table */
+#outputPane .op-ledger .is-timings { display: inline-block; }
+#outputPane .op-ledger .is-timings[open] { display: block; }
+/* An explained scheduling refusal (outputpane.js insassExplainedHtml): the
+   headline in the author's terms, then cause, fix, one line per dependency,
+   the force control, and the engine's own records collapsed. */
+#outputPane .is-x { margin: 4px 0 8px; padding: 7px 10px; border-radius: 6px;
+  border: 1px solid var(--cf8514955); background: var(--cf851490d); }
+#outputPane .is-x-head { margin: 5px 0 3px; font-weight: 600; line-height: 1.45; }
+#outputPane .is-x-cause { margin: 2px 0; line-height: 1.45; }
+#outputPane .is-x-fix { margin: 5px 0 2px; line-height: 1.45; }
+#outputPane .is-x code, #outputPane .is-unverified code, #smeForced .is-unverified code {
+  font-family: var(--mono, ui-monospace, monospace); padding: 0 3px;
+  border-radius: 3px; background: color-mix(in srgb, var(--fg) 8%, transparent); }
+#outputPane .is-x button { margin-left: 6px; padding: 1px 9px; border-radius: 4px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--fg);
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); cursor: pointer; }
+#outputPane .is-x button:hover:not(:disabled) { border-color: var(--accent); }
+#outputPane .is-x button:disabled { opacity: .55; cursor: default; }
+#outputPane .is-x .is-x-forcebtn { margin-left: 0; color: var(--bad);
+  border-color: var(--cf8514955); }
+#outputPane .is-x-force { margin: 6px 0 2px; }
+/* the settings that would change an inline SASS report, each opening its row in Settings (outputpane_insass.js
+   insassSettingOffers) */
+#outputPane .is-settings { margin: 6px 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+#outputPane .is-settings > .is-setting { padding: 1px 9px; border-radius: 4px; border: 1px solid var(--border);
+  background: var(--panel); color: var(--fg); cursor: pointer;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+#outputPane .is-settings > .is-setting:hover { border-color: var(--accent); }
+#outputPane .is-x-depshead, #smeForced .is-x-depshead { margin: 6px 0 1px; color: var(--muted);
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; }
+#outputPane .is-x-deps { margin: 0; padding-left: 18px; line-height: 1.45; }
+#outputPane .is-x-lines { color: var(--muted); margin-right: 4px; white-space: nowrap; }
+#outputPane .is-x-line { color: var(--accent); text-decoration: none;
+  border-bottom: 1px dotted currentColor; }
+.ed-status .se-reason code { font-family: var(--mono); padding: 0 2px; }
+#outputPane .is-x-facts { color: var(--muted); margin-left: 4px; }
+#outputPane .is-x-detail { margin-top: 6px; }
+#outputPane .is-x-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#outputPane .is-x-raw, #smeForced .is-x-raw { margin: 4px 0; padding-left: 18px; color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); overflow-wrap: anywhere; }
+/* THE unverified-schedule banner:
+   big on purpose; a forced or raw-word build must never read as verified. */
+#outputPane .is-unverified, #smeForced .is-unverified { margin: 4px 0 8px; padding: 8px 11px; border-radius: 6px;
+  border: 2px solid var(--bad); background: var(--cf8514914); }
+#outputPane .is-uv-title, #smeForced .is-uv-title { font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1))); line-height: 1.5; }
+#outputPane .is-uv-warn, #smeForced .is-uv-warn { margin-top: 5px; color: var(--bad); font-weight: 600; }
+/* The aggressive preset's rows (outputpane_insass.js insassAggrRowsHtml), on the details tab and under the SASS
+   editor's apply line: compact, and scrolled past a few rows so a long list never pushes the panes down. */
+.is-aggr { margin: 2px 0 6px; max-height: 14em; overflow: auto; }
+.is-aggr table.is-aggrtab { margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+.is-aggr table.is-aggrtab caption { caption-side: top; text-align: left; padding: 0 0 1px; }
+.is-aggr table.is-aggrtab th { position: sticky; top: 0; background: var(--panel); }
+.is-aggr-chip { cursor: help; white-space: nowrap; }
+/* One chip per surface: while the output pane's verdict line carries it (inlineSassVerdict), the details tab's
+   scheduling line drops its own. The scheduling line keeps it under any other verdict, such as a later run's. */
+#outputPane:has(#opVerdict .is-aggr-chip) .op-tab .is-sched .is-aggr-chip { display: none; }
+/* one line whatever it says: the wait gives way to its result in place, never pushing the rows below */
+.op-insass .is-modediff { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the source strip's folded details (liveedit foldHtml) */
+.ed-status .ed-fold-toggle { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); margin-left: 6px;
+  text-decoration: none; border-bottom: 1px dotted currentColor; }
+.ed-status .ed-fold-toggle:hover { color: var(--accent); }
+.ed-status .ed-fold { display: block; margin-top: 3px; }
+/* the compile-time analysis strip (app.js #ctAdvOut): regenerated on demand,
+   and REMOVED from the DOM by its ✕. There is no collapsed stub. */
+#ctAdvOut { padding: 0 12px; }
+.ctadv-head { color: var(--c8ab4ff); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  display: flex; align-items: center; gap: 8px; }
+.ctadv-x { font: inherit; margin-left: auto; padding: 0 6px; cursor: pointer;
+  color: var(--muted); background: none; border: 1px solid var(--border);
+  border-radius: 5px; }
+.ctadv-x:hover { color: var(--cf85149); border-color: var(--cf8514988); }
+
+/* H5 pane: the 2-D grid view (h5view.js renderGrid) */
+.h5-gridscroll { max-height: 520px; }
+table.h5-grid { border-collapse: collapse; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-variant-numeric: tabular-nums; }
+table.h5-grid th { position: sticky; top: 0; background: var(--panel); color: var(--muted);
+  font-size: max(min(9.5px, var(--chrome-floor, 10px)), calc(9.5px * var(--chrome-scale, 1))); font-weight: 500; padding: 1px 4px; text-align: right; z-index: 1; }
+table.h5-grid td.h5-idx { position: sticky; left: 0; background: var(--panel);
+  color: var(--muted); padding: 0 6px 0 2px; text-align: right; z-index: 1; }
+table.h5-grid td.h5-cell { white-space: nowrap; padding: 0 4px; text-align: right; color: var(--cf0f6fc);
+  min-width: 2.2em; border: 1px solid var(--c0d1117); cursor: default; }
+table.h5-grid td.h5-cell-dk { color: var(--c0d1117); }
+table.h5-grid td.h5-cell-na { background: transparent; color: var(--muted); }
+/* a NaN or inf cell: a tint of the theme's --bad, in every theme */
+table.h5-grid td.h5-cell-nan { background: color-mix(in srgb, var(--bad) 28%, var(--bg)); color: var(--fg); }
+.h5-shape input { width: 4.5em; }
+#outputPane .op-nsout .op-ns { display: block; margin-top: 4px; }
+
+/* ---- compute-sanitizer (docs/SANITIZE.md, outputpane.js sanitizerHtml) ----
+   The fault, in place: the reported access, the lane, and the SASS window it
+   landed in with the faulting instruction picked out. The offer above it is
+   ONE button — the tool is much slower, so it is never a default. */
+#outputPane .op-sanoffer { margin: 6px 0; }
+/* a hint callout is as wide as its words, up to its 88ch measure (it stood about 600 px wide around 200 px of words) */
+#outputPane .bnd-hint { width: fit-content; }
+#outputPane .op-san { margin: 6px 0; padding: 6px 9px;
+  border: 1px solid var(--border); border-radius: 6px; }
+#outputPane .op-sanhead { margin-bottom: 4px; }
+#outputPane .op-sanfault { margin: 6px 0 0; padding-top: 5px;
+  border-top: 1px solid var(--border); }
+#outputPane .op-sanfault:first-of-type { border-top: none; padding-top: 0; }
+#outputPane .op-sankind { color: var(--cffa198); font-weight: 600;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+#outputPane .op-sanwhere { font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  margin: 2px 0; }
+#outputPane .op-sanline { color: var(--accent); text-decoration: none;
+  border-bottom: 1px dotted currentColor; }
+#outputPane .op-sanctx { margin: 4px 0 2px; padding: 3px 0;
+  background: var(--c0d1117); border-radius: 4px; }
+#outputPane .op-sanins { padding: 0 6px; white-space: nowrap;
+  overflow-x: auto; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .op-sanins.op-sanhit { background: var(--cf8514920);
+  border-left: 2px solid var(--cf85149); padding-left: 4px; }
+#outputPane .op-sanaddr { color: var(--muted); margin-right: 6px;
+  font-variant-numeric: tabular-nums; }
+#outputPane .op-nstab td, #outputPane .op-nstab th { text-align: left; }
+
+/* ---- output pane (docs/ITERATE_UX_R2.md §2): the launch and overview tabs,
+   compact values, and the waveform tab's trace controls ---- */
+#outputPane .op-tab[data-tab="launch"] { padding: 0; }
+#outputPane .op-wavenext { display: inline-flex; align-items: center; gap: 6px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  color: var(--muted); margin-left: 10px; white-space: nowrap; }
+#outputPane .op-wavenext label { display: inline-flex; align-items: center; gap: 4px; }
+#outputPane .op-wavenext label[hidden] { display: none; }
+/* warps, loop iterations and the capture button outgrow a phone's pane:
+   they wrap inside it rather than push the button out of view */
+#outputPane .op-wavenext { flex-wrap: wrap; row-gap: 4px; max-width: 100%; }
+/* the theme's text box, as the threads box beside it (input.ivl), not the browser's */
+/* the next capture's size (outputpane_traces.js paintTraceSize): a chip that hugs its count and opens its words */
+/* the SASS trace tab's run bar: its stored runs, then the next capture's size chip at the end */
+/* The runs take the line from 450 px, as the Warp timeline's (.op-kt-history), and the chip the rest; a pane too narrow
+   for both puts the chip on its own line. */
+#outputPane .op-st-runbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#outputPane .op-st-runbar > .op-ktruns { flex: 1 1 450px; min-width: 0; }
+#outputPane .op-st-runbar > .op-sizeslot { flex: none; margin-left: auto; justify-content: flex-end; }
+/* the slot keeps the chip's room, so a new count never slides the capture button beside it */
+#outputPane .op-wavenext input#edLines { width: 8ch; }      /* a range like 120-240 */
+#outputPane .op-wavenext input#edLines:invalid { border-color: var(--cf85149); }   /* what a press would refuse */
+#outputPane .op-sizeslot { display: inline-flex; min-width: 28ch; }
+#outputPane .op-sizeslot[hidden] { display: none; }
+#outputPane .op-sizechip { font: inherit; color: var(--muted); background: none; border: 1px solid var(--border);
+  border-radius: 10px; padding: 1px 8px; cursor: pointer; white-space: nowrap; }
+/* before its first size the chip has no words: no empty box, and no Tab stop that changes its name when they come */
+#outputPane .op-sizechip:empty { visibility: hidden; }
+#outputPane .op-sizechip:hover, #outputPane .op-sizechip.ks-open { color: var(--fg); border-color: var(--accent, var(--border)); }
+.op-sizepop { z-index: 60; max-width: 420px; padding: 8px 12px; background: var(--c0d1117); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.35); white-space: normal;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.45; }
+.op-sizepop .op-sizehead { font-weight: 600; margin-bottom: 4px; }
+.op-sizepop ul { margin: 0 0 6px; padding-left: 18px; }
+.op-sizepop p { margin: 0; color: var(--muted); }
+.op-sizepop .op-sizewarn { color: var(--cd29922); }
+#outputPane .op-wavenext input.lx-warp { width: 5ch; color: var(--fg); background: var(--c0d1117);
+  border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
+/* the CUDA trace tab (waveform.js, docs/OUTPUT_PANE.md "CUDA trace"):
+   the next capture is its own group, apart from the view controls */
+/* a set's key holds an underscore (in_block), which a 2px pad clips at the box's foot in some fonts */
+#outputPane .op-wavenext input#edWarp { padding-top: 0; padding-bottom: 0; line-height: 1.5; }
+#outputPane .op-wavenext { border-left: 1px solid var(--border); padding-left: 10px; }
+#outputPane .op-wavehead { flex-wrap: wrap; row-gap: 4px; }
+#outputPane .wave-controls[hidden] { display: none; }
+/* the box is border-box: 14ch holds the whole placeholder "all, or 0-7,16", the rest is padding and border */
+#outputPane input.ivl.wv-lanes { width: calc(14ch + 18px); }
+/* the column width bounds: room for three digits and each box's placeholder, "auto" and "no limit" */
+#outputPane input.ivl.wv-colmin { width: calc(4ch + 26px); }
+#outputPane input.ivl.wv-colmax { width: calc(8ch + 26px); }
+input.ivl.wv-bad { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+#outputPane .wave-why { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+table.wv.wv-narrow .lanecap { display: none; }
+table.wv .temp2 { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* the legend, opened, wraps into rows instead of one long line (its popover: the .wave-legend rules) */
+.lg-fold.wv-legend .lg-body { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.lg-fold.wv-legend .lg-body .lg { white-space: nowrap; }
+#outputPane .lg-fold.wv-calls .lg-body .lg { display: block; padding: 2px 0; }
+/* the lane grid's frame: a fade + chevron on a side that has more lanes */
+.wv-frame { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+#outputPane .wv-frame > #waveGrid:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wv-edge { position: absolute; top: 0; width: 34px; z-index: 6; display: none; border: 0; padding: 0;
+  cursor: pointer; color: var(--accent); font-size: max(min(22px, var(--chrome-floor, 10px)), calc(22px * var(--chrome-scale, 1))); line-height: 1; }
+.wv-edge > span { position: sticky; top: 40%; display: block; text-align: center; font-weight: 700; }
+.wv-edge-r { right: 0; background: linear-gradient(90deg, transparent, var(--panel) 75%); }
+.wv-edge-l { background: linear-gradient(270deg, transparent, var(--panel) 75%); }
+.wv-frame.wv-more-r > .wv-edge-r, .wv-frame.wv-more-l > .wv-edge-l { display: flex; align-items: center; justify-content: center; }
+.wv-edge:hover { filter: brightness(1.25); }
+#outputPane .op-dim { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#outputPane .op-coord { color: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+#outputPane .op-firstdiffs { margin: 2px 0 4px; }
+#outputPane .op-firstdiffs th:first-child { color: var(--cf0b429); }
+#outputPane .op-tol { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--muted); white-space: nowrap; }
+#outputPane .op-tol a { color: var(--accent); }
+#outputPane .op-beyond { color: var(--cffa198); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* the overview: small cards, each a button to its tab, sharing the row
+   (ux-panes final).  A grid's auto-fit kept every empty 240 px track beside
+   the full-width last-run card, so at 1920+ each card stayed ~250 px wide,
+   its headline cut, the rest of the row empty.  Each card now grows to its
+   share, up to a readable 40rem; the two with a headline (Warp timeline,
+   SASS trace) take twice the share.  A narrow pane wraps them at 200 px. */
+#outputPane .ov-grid { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; }
+#outputPane .ov-grid > .ov-card { flex: 1 1 0; min-width: min(200px, 100%); max-width: 40rem;
+  box-sizing: border-box; }
+#outputPane .ov-grid > .ov-card.ov-ktime, #outputPane .ov-grid > .ov-card.ov-sasstrace { flex-grow: 2; }
+#outputPane .ov-grid > .ov-card.ov-hastab { flex-basis: 100%; max-width: none; }   /* a stored run's buffer table: a row of its own */
+#outputPane .ov-card { border: 1px solid var(--border); border-radius: 5px; padding: 5px 8px 6px;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); min-width: 0; }
+/* only a card that opens its tab looks clickable: the Overview's own cards (the last run, its buffer table) do not.
+   :where() adds no specificity, so a card's own border (.ov-bad, .ov-ktime) still wins over the hover, as before. */
+#outputPane .ov-card:where([role="button"]) { cursor: pointer; }
+#outputPane .ov-card:where([role="button"]):hover, #outputPane .ov-card:where([role="button"]):focus {
+  border-color: var(--accent); outline: none; }
+#outputPane .ov-card.ov-bad { border-color: var(--cf8514966); }
+#outputPane .ov-card.ov-empty { opacity: .7; }
+#outputPane .ov-card.ov-ktime { border-color: color-mix(in srgb, var(--warn) 40%, var(--border)); }
+#outputPane .ov-title { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); margin-bottom: 2px; display: flex;
+  align-items: center; gap: 2px 6px; flex-wrap: wrap; }
+#outputPane .ov-title .badge { font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+#outputPane .ov-big { font-size: calc(var(--ui-font-size) + 1px * var(--ui-scale, 1)); }
+#outputPane .ov-tile { display: inline-block; margin-right: 10px; }
+#outputPane .ov-pre { margin: 0; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); max-height: 60px; overflow: hidden; white-space: pre-wrap; }
+#outputPane .ov-empty-note { margin: 2px 0 6px; }
+#outputPane .ov-empty-note.ov-reading { visibility: hidden; }
+/* every empty line of the Overview is one height, so the save chip under it never moves (outputpane_render.js) */
+#outputPane .ov-empty-line { margin: 2px 0 6px; }
+/* The run's result (outputpane_render.js ovResultHtml): the verdict line, the block check, the run's file, then one
+   row a buffer, whose values open under it. Cells hug their text; the table scrolls sideways in a narrow pane. */
+#outputPane .ov-result { margin: 0 0 10px; }
+#outputPane .ov-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; margin: 0 0 3px; }
+#outputPane .ov-head .ov-meta { color: var(--muted); text-decoration: none; }
+#outputPane .ov-head .ov-meta:hover { color: var(--accent); text-decoration: underline; }
+#outputPane .ov-head .ov-who { font-family: var(--mono); }
+/* On the Overview the run's head is the verdict line (outputpane.js syncHeadUp): one line, the counts and the run's
+   facts give way first, so the line keeps its height and nothing below it moves */
+#outputPane.ov-headup #opVerdict { display: none !important; }
+/* the body never holds the run's head on the Overview, so nothing below the line moves when another line takes it */
+#outputPane.ov-hashead #ovBody .ov-result > .ov-head { display: none; }
+#outputPane #ovBody .ov-result > .ov-head { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+#outputPane #ovBody .ov-result > .ov-head > .ov-counts, #outputPane #ovBody .ov-result > .ov-head > .ov-meta {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#outputPane #ovBody .ov-result > .ov-head > .ov-meta { flex-shrink: 1000; }
+#outputPane:not(.ov-hashead) #ovHeadUp { display: none; }
+/* another line (busy, a refusal, an error, another capture's verdict) comes first and keeps its width; the last run's
+   head follows it, grey and named, and gives way first in a narrow pane */
+#outputPane.ov-hashead:not(.ov-headup) #opVerdict { flex: 0 0 auto; max-width: 100%; }
+#outputPane.ov-hashead:not(.ov-headup) #ovHeadUp { flex: 0 1000 auto; margin-left: 10px; opacity: .6; filter: grayscale(1); }
+#outputPane #ovHeadUp .ov-lastrun { display: none; flex: none; color: var(--muted); }
+#outputPane.ov-hashead:not(.ov-headup) #ovHeadUp .ov-lastrun { display: inline; }
+#outputPane #ovHeadUp a.op-chip { color: inherit; text-decoration: none; }
+#outputPane #ovHeadUp { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+#outputPane #ovHeadUp > .ov-head { display: flex; flex-wrap: nowrap; margin: 0; gap: 0 10px; white-space: nowrap;
+  -webkit-line-clamp: unset; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+#outputPane #ovHeadUp > .ov-head > * { flex: none; }
+#outputPane #ovHeadUp > .ov-head > .ov-counts, #outputPane #ovHeadUp > .ov-head > .ov-meta {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* the run's GPU, time and id give way first, and the counts last */
+#outputPane #ovHeadUp > .ov-head > .ov-counts { flex-shrink: 1; }
+#outputPane #ovHeadUp > .ov-head > .ov-meta { flex-shrink: 1000; }
+/* the verdict gives way last and never takes more than 60 % of the line, so the counts keep a place beside a long
+   note; the note ends in an ellipsis rather than mid-word, and the whole verdict is in its tip */
+#outputPane #ovHeadUp > .ov-head > .ov-verdict { flex: 0 0.01 auto; min-width: 0; max-width: 60%; overflow: hidden;
+  text-overflow: ellipsis; }
+#outputPane .ov-blockchk { margin: 0 0 3px; }
+#outputPane .ov-blockname { color: var(--muted); text-decoration: none; margin-right: 6px; }
+#outputPane .ov-blockname:hover { color: var(--accent); text-decoration: underline; }
+#outputPane .ov-reason { margin: 0 0 3px; }
+#outputPane .ov-reason .ov-onlyset { margin-inline-start: 8px; width: fit-content; }
+#outputPane .ov-head .ov-set { flex: none; }
+#outputPane .op-sanwarn { margin: 6px 0; padding: 4px 8px; color: var(--fg);
+  border-inline-start: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+#outputPane .op-alone.op-alone-warn { color: var(--warn); }
+/* a narrow verdict line (a docked pane) leaves out the run head's function name, which the toolbar shows, so the
+   counts and their warnings stay whole */
+#outputPane > .op-headline { container: ophead / inline-size; }
+@container ophead (max-width: 62em) { #outputPane #ovHeadUp > .ov-head > .ov-who { display: none; } }
+#outputPane .ov-result > .op-tools { margin: 6px 0 4px; }
+#outputPane .ov-tabwrap { overflow-x: auto; max-width: 100%; container-type: inline-size; }
+#outputPane .ov-buftab { border-collapse: collapse; }
+#outputPane .ov-buftab th { text-align: left; font-weight: 400; color: var(--muted); white-space: nowrap;
+  padding: 2px 16px 2px 0; border-bottom: 1px solid var(--border); }
+#outputPane .ov-buftab td { padding: 1px 16px 1px 0; white-space: nowrap; vertical-align: baseline; }
+#outputPane .ov-bufrow.ov-canopen { cursor: pointer; }
+#outputPane .ov-bufrow.ov-canopen:hover > td { background: var(--c1f6feb14); }
+#outputPane .ov-bufrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#outputPane .ov-twist { display: inline-block; width: 1.2em; color: var(--muted); }
+#outputPane .ov-twist::before { content: "\25B8"; }
+#outputPane .ov-bufrow[aria-expanded="true"] .ov-twist::before { content: "\25BE"; }
+#outputPane .ov-bufrow:not(.ov-canopen) > .ov-bname { padding-left: 1.2em; }
+#outputPane .ov-bdelta { font-variant-numeric: tabular-nums; }
+#outputPane .ov-rel { color: var(--muted); }
+#outputPane .ov-loose, #outputPane .ov-loose .ov-rel { color: var(--warn); }
+#outputPane .ov-within { color: color-mix(in srgb, var(--ok) 70%, var(--fg)); }
+#outputPane .ov-bpeek .ov-vals { display: block; overflow: hidden; text-overflow: ellipsis; max-width: 44ch;
+  font-variant-numeric: tabular-nums; }
+/* a docked pane keeps every column in view: the first values give up their width first */
+@container (max-width: 1000px) { #outputPane .ov-bpeek .ov-vals { max-width: 22ch; } }
+@container (max-width: 760px) { #outputPane .ov-bpeek .ov-vals { max-width: 12ch; } }
+/* a narrow pane keeps the largest difference and drops its share, which the cell's title still holds */
+@container (max-width: 820px) { #outputPane .ov-bdelta .ov-rel { display: none; } }
+#outputPane .ov-bufdet > td { padding: 2px 0 10px 1.2em; white-space: normal; }
+/* a row's detail never runs past the visible pane (.ov-tabwrap, which scrolls a wide buffer table), less its cell's
+   left padding: its tables stack instead, and its captions and long integers (.ov-long) wrap */
+#outputPane .ov-detail { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: flex-start;
+  max-width: calc(100cqi - 1.2em); }
+#outputPane .ov-detail .ov-long { white-space: normal; }
+/* a table still too wide for the pane (five float columns in 300 px) scrolls on its own */
+#outputPane .ov-detail > :is(.op-firstdiffs-wrap, .ov-valwrap) { overflow-x: auto; }
+#outputPane .ov-detail .op-firstdiffs-wrap { margin: 0; }
+/* the control for more of a row's values heads the row's tables, on its own line, so it stays put as they grow */
+#outputPane .ov-detail .ov-morebar { flex: 0 0 100%; }
+#outputPane .ov-detail .ov-more { font: inherit; font-size: .92em; padding: 0 6px; cursor: pointer;
+  background: none; color: var(--accent); border: 1px solid var(--border); border-radius: 3px; }
+#outputPane .ov-detail .ov-more:hover { border-color: var(--accent); }
+#outputPane .ov-detail .ov-more[aria-disabled="true"] { cursor: default; color: var(--muted); }
+#outputPane .ov-detail .ov-more[aria-busy="true"] { cursor: progress; }
+#outputPane .ov-detail .ov-more[aria-disabled="true"]:hover { border-color: var(--border); }
+/* the wait and a read's note beside the control take no part in the table's column widths: the columns never move */
+#outputPane .ov-detail .ov-morebar { position: relative; }
+#outputPane .ov-detail .ov-moreside { position: absolute; margin-left: 8px; white-space: nowrap; }
+/* a value the reply rounded in transfer (a 64-bit integer past 2**53): its tip says so */
+#outputPane .ov-rough { text-decoration: underline dotted; text-underline-offset: 2px; }
+/* the worst line heads a row's tables on a line of its own, rather than taking a column beside them */
+#outputPane .ov-detail > .op-worst { flex: 0 0 100%; margin: 0; }
+/* a side rounded in transfer is said once, above the values table it applies to */
+#outputPane .ov-detail .ov-roughcap { margin: 0 0 2px; }
+/* the way into the run's file stands out in the launch bar's own blue, the last verb's (execpane.css .lx-verb.lx-last) */
+#outputPane #opOpenH5:not(:disabled) { color: var(--verb-ink); font-weight: 650;
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+#outputPane #opOpenH5:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+/* a crashed SASS trace's press into crash mode (outputpane_traces.js crashOfferHtml) is filled with the blue, so it is
+   the one thing to press beside the tab's own tinted capture button (the face of catalog.css .kc-primary) */
+#outputPane .st-crash-go:not(:disabled) { color: var(--bg); font-weight: 650; background: var(--accent);
+  border-color: var(--accent); }
+#outputPane .st-crash-go:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 85%, var(--fg)); }
+#outputPane .st-crash-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 8px; }
+#outputPane .st-crash-offer .st-crash-go { flex: none; font-size: inherit; padding: 2px 10px; }
+.h5s-cell.h5s-summary, .h5s-cell.h5s-capped { color: var(--warn); }
+.h5s-cell.h5s-none, .h5s-cell.h5s-gone { color: var(--muted); }
+a.h5s-cell { text-decoration: underline dotted; text-underline-offset: 2px; }
+a.h5s-cell:hover { text-decoration-style: solid; }
+
+.op-firstdiffs-wrap { margin: 4px 0; }
+.op-firstdiffs-cap { margin-bottom: 2px; }
+
+/* ---- de-cluttered chrome ---------------------------------------------------
+   Permanent chrome carries only what a user acts on. Diagnostic text rides a
+   hover title (.hdr-chip) or a default-closed fold (.lg-fold). */
+.hdr-chip {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 1px 7px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  cursor: help;
+  color: var(--muted); text-decoration: none;
+  white-space: nowrap;
+}
+a.hdr-chip { cursor: pointer; }
+.hdr-chip:empty { display: none; }
+.lg-fold { display: inline-block; }
+.lg-fold > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  user-select: none;
+}
+.lg-fold > summary:hover { color: var(--fg); }
+
+/* ---- phone layout (≤700px): one maximised pane at a time -------------------
+   panes.js focuses one pane at this width (the body gains .ks-mobile) and the
+   bar pills switch it. Desktop tiling is untouched above 700px. */
+@media (max-width: 700px) {
+  /* the one-line header contract is a DESKTOP rule: the phone layout shows
+     one pane at a time, so a taller header moves no code below it */
+  body.lp header { padding: 6px 8px; gap: 4px 10px; flex-wrap: wrap; min-height: 0; }
+  /* the notice strip keeps the header's left edge at every width */
+  #ksNotices { padding: 0 8px; }
+  body.lp header h1 { font-size: max(min(15px, var(--chrome-floor, 10px)), calc(15px * var(--chrome-scale, 1))); }
+  header label { font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+  header select { max-width: 42vw; }
+  /* the kernel and function pickers are as wide as the chosen name, up to the row: 42vw cut "inline_sass_tour ✓"
+     with the row's end empty beside it. A list still empty while the page loads keeps the plain box (sized to its
+     content, it would shrink to a 12 px sliver). */
+  header :is(.ks-kernel-native, .ks-func-native) select:has(option) { field-sizing: content; max-width: calc(100vw - 100px); }
+  /* with no kernel open (subject.js setNone) an empty picker has nothing to pick: the empty workspace's own buttons
+     are the way in, so the two empty boxes and their words take no row */
+  body.ks-nokernel header :is(.ks-kernel-native, .ks-func-native):not(:has(option)) { display: none; }
+  .bnd-ctl { flex-wrap: wrap; max-width: 100%; }
+  header .bnd-ctl select { max-width: 42vw; }
+  /* keep the first link; the compare page is a desktop surface */
+  header a.sub ~ a.sub { display: none; }
+  /* comfortable tap targets on the pane switcher */
+  .pane-bar .pane-pill { padding: 7px 12px; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+  .pane-bar button { min-height: 30px; }
+  /* comfortable tap targets on the in-pane action buttons */
+  .ed-btn, .se-btn, .sme-btn { padding: 6px 10px; }
+  /* the pills ARE the mobile pane switcher: first in the bar, and the
+     desktop-layout controls (saved layouts, undo/redo, settings) yield */
+  .pane-bar > .pb-pills:not(.pb-layouts) { order: -20; }
+  /* ...and the Advanced menu stays beside them: its panes switch too */
+  .pane-bar > .pb-adv-menu { order: -19; }
+  .pane-bar > .pb-layouts, .pane-bar > .pb-layout-menu,
+  .pane-bar > .pb-histbtn { display: none; }
+  /* the focused pane fills the phone viewport edge to edge */
+  .pane-grid.pane-focus-mode .pane-zone .pane { width: 100%; }
+  /* the per-pane maximise and close buttons and the bar's restore chip repeat
+     the pill switcher on a phone, and each is an accidental exit from the one-pane
+     mode (body.ks-mobile outranks chrome.css's rules for them, which load later) */
+  body.ks-mobile :is(.pane-head .pane-winmax, .pane-head .pane-winclose, .pane-bar > .pb-focus-chip) { display: none; }
+}
+/* Keep the header chips on narrow desktop windows. */
+@media (max-width: 700px) and (hover: none) {
+  .hdr-chip { display: none; }
+  /* a phone has no Ctrl+Enter: the strip says "Ready" and Build is the way (newcomer note 4) */
+  .ks-keyhint { display: none; }
+}
+
+/* the native kernel select is RETIRED from the desktop chrome: the searchable
+   picker (picker.js) and the breadcrumb are the visible surfaces. The select
+   stays the state carrier and the PHONE picker, because native select UI
+   beats a custom panel at ≤700px. */
+body:not(.ks-mobile) .ks-kernel-native { display: none; }
+#exTop .ex-status > .lx-cmp-warn, .lx-cmp-warn {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 4px 8px; border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  color: var(--warn);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.lx-cmp-warn[hidden], #exTop .ex-status > .lx-cmp-warn[hidden] { display: none; }
+.lx-cmp-warn button {
+  border: 1px solid var(--border); border-radius: 5px; background: var(--panel); color: var(--fg);
+  padding: 1px 8px; cursor: pointer; font: inherit;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+}
+.lx-cmp-warn button:hover { border-color: var(--accent); }
+

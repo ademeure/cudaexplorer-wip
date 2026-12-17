@@ -1,0 +1,363 @@
+/* ===================================================== the state bar ====
+   statebar.css (statebar.js, docs/WEBUI_MAP.md "State bar",
+   docs/ux/HISTORY_STATE_CONTRACTS.md §1.2). One line under the header:
+   "working v_…" normally; in LOOK MODE amber with a hatched left edge,
+   "looking at v_… (read-only)", [Work from here] and [Back to working].
+   Static markup with a reserved line (index.html #ksStateBar): the bar
+   filling in late never shifts the grid. Entering look mode on a narrow
+   window may wrap it to more lines: a control past the right edge was
+   unreachable. Colours are theme tokens only. */
+#ksStateBar {
+  /* wraps rather than scrolls: a control past the right edge was invisible
+     (look mode at 1440 put the compare-with slot at x 1443+) */
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  min-height: calc(17px * var(--chrome-scale, 1) + 9px); box-sizing: border-box;
+  padding: 3px 16px; border-bottom: 1px solid var(--border);
+  background: var(--bg); color: var(--muted);
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  line-height: 1.4; white-space: nowrap;
+}
+body.lp #ksStateBar { flex: none; }
+/* on the WORKING version the bar is gone (statebar.js sets [hidden]): the
+   version crumb names it; the id rule above would otherwise keep it a row */
+#ksStateBar[hidden] { display: none; }
+/* how the state on screen (or B) differs from the working copy: age, who,
+   what (statebar.js aboutParts). One line at 1440; it may wrap on a phone */
+#ksStateBar .sb-about { color: var(--fg); min-width: 0; flex: 0 1 auto;
+  overflow: hidden; text-overflow: ellipsis; }
+#ksStateBar .sb-vs { color: var(--muted); }
+@media (max-width: 600px) {
+  #ksStateBar .sb-about { white-space: normal; }
+  #ksStateBar :is(.sb-chip, .sb-btn) { max-width: 100%; box-sizing: border-box; min-width: 0;
+    white-space: normal; overflow-wrap: anywhere; }
+  #ksStateBar .sb-measure { overflow: hidden; }
+  #ksStateBar .sb-measure > .ks-wait { max-width: 100%; white-space: normal; }
+}
+/* ONE line on a wide window: the line about the state yields its room (an
+   ellipsis; its title keeps it whole) before anything wraps. Narrower, the
+   bar wraps, so no control is ever pushed off screen */
+@media (min-width: 1280px) { #ksStateBar { flex-wrap: nowrap; } }
+body.ks-nokernel #ksStateBar { display: none; }
+#ksStateBar > * { flex: none; }
+#ksStateBar .sb-chip { display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--mono); color: var(--fg); }
+#ksStateBar .sb-working .sb-dot { color: var(--ok); }
+#ksStateBar .sb-meta { color: var(--muted); font-family: var(--mono); }
+/* look mode: amber, with a hatched edge */
+#ksStateBar.sb-looking {
+  position: relative; padding-left: 26px; color: var(--fg);
+  background: color-mix(in srgb, var(--warn) 9%, var(--bg));
+  border-bottom-color: color-mix(in srgb, var(--warn) 55%, var(--border));
+}
+#ksStateBar.sb-looking::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px;
+  background: repeating-linear-gradient(135deg, var(--warn) 0 3px, transparent 3px 6px);
+  opacity: .85;
+}
+#ksStateBar .sb-look { border: 1px dashed color-mix(in srgb, var(--warn) 75%, transparent);
+  border-radius: 9px; padding: 0 8px; color: var(--warn); }
+/* a kernel's reference twin as the subject (statebar.js mode "twin"): read-only like a look, in the accent, because
+   it is not an earlier state but the version the kernel compares against */
+#ksStateBar.sb-twin:not(.sb-looking) {
+  position: relative; padding-left: 26px; color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  border-bottom-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+#ksStateBar.sb-twin:not(.sb-looking)::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px;
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+#ksStateBar .sb-twinchip { border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  border-radius: 9px; padding: 0 8px; color: var(--accent); }
+#ksStateBar.sb-twin .sb-btn.sb-back { border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+#ksStateBar.sb-twin .sb-btn.sb-back:hover { background: color-mix(in srgb, var(--accent) 26%, var(--panel)); }
+#ksStateBar .sb-btn {
+  font: inherit; font-family: var(--mono); padding: 1px 9px; border-radius: 6px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--warn) 60%, var(--border));
+  background: color-mix(in srgb, var(--warn) 12%, var(--panel)); color: var(--fg);
+}
+#ksStateBar .sb-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--warn) 22%, var(--panel)); }
+#ksStateBar .sb-btn:disabled { cursor: not-allowed; color: var(--muted);
+  border-color: var(--border); background: transparent; }
+#ksStateBar .sb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#ksStateBar .sb-note { margin-left: auto; color: var(--muted); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+/* the note is reassurance, not a control: below 1600 px it yields its line
+   (the look chip's title says the same) rather than wrap the bar */
+@media (max-width: 1599px) { #ksStateBar .sb-note { display: none; } }
+/* the look bar's bookmark: the star and the name are the bar's own items, so
+   no box clips their focus rings. The name starts from its first 10
+   characters (its flex-basis, bookmarks.js) and grows into free room up to
+   its whole text, so a long one never cuts the line that says how the state
+   differs or pushes the buttons off screen (an 80-character name
+   at 1280 px); its title keeps it whole. */
+#ksStateBar .bm-bar { display: contents; }
+#ksStateBar :is(.bm-name, .bm-name-in) { margin-left: -8px; }
+#ksStateBar .bm-name { flex-grow: 1; flex-shrink: 0; max-width: max-content; }
+/* the read-only badge the source and SASS pane titles wear in look mode */
+.pane-title .sb-ro {
+  margin-left: 8px; padding: 0 6px; border-radius: 8px; vertical-align: 1px;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+  font-weight: 600; text-transform: none; letter-spacing: 0;
+  color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
+}
+/* ===================================== Work from here (history slice 3) ==
+   The checkout in flight ("working v_… · rebuilding…"), the drift word in a
+   look's meta, the offer of unbuilt text, the red bar of a checkout that
+   could not be undone, and the toast that answers ("Now working from …"
+   with [Undo], or "Nothing changed: …"). Theme tokens only. */
+#ksStateBar .sb-btn.sb-work:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-weight: 600;
+}
+#ksStateBar .sb-btn.sb-work:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 28%, var(--panel));
+}
+#ksStateBar .sb-busy { color: var(--fg); }
+#ksStateBar .sb-spin {
+  width: 9px; height: 9px; border-radius: 50%; display: inline-block;
+  border: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-top-color: var(--accent); animation: sb-spin .8s linear infinite;
+}
+@keyframes sb-spin { to { transform: rotate(360deg); } }
+#ksStateBar .sb-meta.sb-drift { color: var(--warn); }
+#ksStateBar .sb-offer { display: inline-flex; align-items: center; gap: 6px;
+  margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--border); }
+#ksStateBar .sb-offer-msg { color: var(--fg); }
+#ksStateBar .sb-offer .sb-btn { border-color: var(--border); background: var(--panel); }
+#ksStateBar.sb-broken, #ksStateBar.sb-broken.sb-looking {
+  background: color-mix(in srgb, var(--bad) 16%, var(--bg));
+  border-bottom-color: color-mix(in srgb, var(--bad) 70%, var(--border));
+}
+#ksStateBar.sb-broken.sb-looking::before {
+  background: repeating-linear-gradient(135deg, var(--bad) 0 3px, transparent 3px 6px);
+}
+/* "no file writes" is not true of a working copy left half-changed */
+#ksStateBar.sb-broken .sb-note { display: none; }
+#ksStateBar .sb-broken-msg { color: var(--bad); overflow: hidden; text-overflow: ellipsis;
+  max-width: 70vw; }
+#ksStateBar .sb-btn.sb-repair { border-color: color-mix(in srgb, var(--bad) 60%, var(--border));
+  background: color-mix(in srgb, var(--bad) 14%, var(--panel)); }
+.sb-toast {
+  position: fixed; left: 50%; bottom: 22px; z-index: 121; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; box-sizing: border-box;
+  max-width: min(760px, calc(100vw - 32px)); padding: 7px 7px 7px 14px;
+  color: var(--fg); background: var(--panel);
+  border: 1px solid var(--border); border-left: 3px solid var(--ok); border-radius: 8px;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--c000000) 45%, transparent);
+  font: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)))/1.4 var(--mono);
+  animation: sb-toast-in .16s ease-out;
+}
+.sb-toast[hidden] { display: none; }
+.sb-toast.sb-toast-bad { border-left-color: var(--bad); }
+.sb-toast.sb-toast-agent { border-left-color: var(--purple); }
+@keyframes sb-toast-in { from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); } }
+.sb-toast-msg { min-width: 0; overflow-wrap: anywhere; }
+.sb-toast-act, .sb-toast-x {
+  flex: none; font: inherit; cursor: pointer; border-radius: 6px; padding: 2px 10px;
+  color: var(--fg); background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.sb-toast-x { background: transparent; border-color: transparent; color: var(--muted); padding: 2px 6px; }
+.sb-toast-act:focus-visible, .sb-toast-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the B chip (statepair.js, contract §1.2), in the header right after the
+   steps nav: "☐ compare ▾", or "☑ compare B <face> ▾ [side by side|Δ]"; B is purple
+   as in the result tabs' "vs previous". The face ellipsizes first (a long
+   bookmark name), the controls never leave the window. */
+/* One capsule in the header chips' look (26 px, 7 px radius, chrome.css), its parts split by hairlines,
+   because the "[tickbox] compare" control looked odd, a bright browser checkbox beside a round pill and square
+   mode buttons: the compare toggle, B ▾, then side by side | Δ. The tick and B wear B's purple, and so does the
+   capsule's edge while a compare is on. Its parts fill its height, so each is a 24 px target; its focus rings sit
+   inside them, because the capsule clips what runs over its rounded edge. */
+#ksPairSlot { display: inline-flex; align-items: stretch; gap: 0; min-width: 0; flex: 0 1 auto;
+  height: 26px; box-sizing: border-box; overflow: hidden;
+  border: 1px solid var(--ch-line); border-radius: 7px; background: var(--ch-soft);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#ksPairSlot:has(.kp-on) { border-color: color-mix(in srgb, var(--purple2) 55%, var(--ch-line)); }
+#ksPairSlot[hidden] { display: none; }
+body.lp > header > #ksPairSlot { order: 3; }
+#ksPairSlot .kp-chip, #ksPairSlot .kp-btn { font: inherit; font-family: var(--mono);
+  line-height: 1.3; padding: 0 8px; border: 0; border-radius: 0; cursor: pointer; color: var(--fg);
+  background: none; flex: none; display: inline-flex; align-items: center; }
+#ksPairSlot > * + *, #ksPairSlot .kp-mode > .kp-btn + .kp-btn { border-left: 1px solid var(--ch-line); }
+#ksPairSlot .kp-chip { gap: 5px; min-width: 0; flex: 0 1 auto; max-width: 24ch; white-space: nowrap; }
+#ksPairSlot .kp-face { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#ksPairSlot .kp-chip.kp-on { color: var(--purple2); }
+#ksPairSlot :is(.kp-chip, .kp-btn, .kp-tog):hover { background: var(--ch-hover); }
+/* the compare toggle (statepair.js chipHtml): ticked while B is set, untick (or Esc) to end it; the chip with
+   nothing picked shows the same box empty. The box is drawn here, in the token colours, as the empty one is. */
+#ksPairSlot .kp-tog { display: inline-flex; align-items: center; gap: 5px; flex: none; cursor: pointer;
+  padding: 0 7px 0 8px; color: var(--purple2); font-family: var(--mono); white-space: nowrap; }
+#ksPairSlot .kp-tog input, #ksPairSlot .kp-chip:not(.kp-on)::before {
+  appearance: none; flex: none; display: inline-grid; place-content: center; box-sizing: border-box;
+  width: 12px; height: 12px; margin: 0; border: 1.5px solid currentColor; border-radius: 3px; background: none; }
+#ksPairSlot .kp-chip:not(.kp-on)::before { content: ""; opacity: .6; }
+#ksPairSlot .kp-tog input { cursor: pointer; }
+#ksPairSlot .kp-tog input:checked::after { content: ""; width: 6px; height: 3px; margin-top: -2px;
+  border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
+#ksPairSlot .kp-tog input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#ksPairSlot .kp-mode { display: inline-flex; align-items: stretch; gap: 0; flex: none; }
+#ksPairSlot .kp-ms { display: none; }   /* side by side's short face (chrome.css, a tight one-line header) */
+#ksPairSlot .kp-btn.on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+#ksPairSlot .kp-chip:focus-visible, #ksPairSlot .kp-btn:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -2px; }
+/* the B menu lives on <body>, placed under the chip (statepair.js openMenu) */
+#ksPairMenu[hidden] { display: none; }
+#ksPairMenu { position: fixed; z-index: 122; display: flex; flex-direction: column;
+  min-width: min(280px, calc(100vw - 16px)); max-width: calc(100vw - 16px);
+  max-height: min(60vh, 360px); overflow-y: auto; padding: 4px 0;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  color: var(--fg); background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--c000000) 45%, transparent); }
+#ksPairMenu .kp-item { font: inherit; font-family: var(--mono); text-align: left;
+  padding: 3px 12px; border: 0; background: none; color: var(--fg); cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ksPairMenu .kp-item:hover, #ksPairMenu .kp-item:focus-visible {
+  background: color-mix(in srgb, var(--accent) 18%, transparent); }
+/* the items run edge to edge, so the page's ring outside them was cut off by the menu: it goes inside */
+#ksPairMenu .kp-item:focus-visible { outline-offset: -2px; }
+#ksPairMenu .kp-empty { padding: 3px 12px; color: var(--muted); }
+#ksPairMenu .kp-foot { font-family: inherit; color: var(--muted); }
+#ksPairMenu .kp-foot:hover, #ksPairMenu .kp-foot:focus-visible { color: var(--fg); }
+/* ============================ undo / redo (history slice 4) ============
+   [↶ s13] [▾] [↷ s15] after the working chip; ▾ opens "your steps", a menu
+   under the button (fixed, outside the bar). */
+/* the header's steps nav (statebar.js stepsNav), right after the version
+   crumb: [↶] [▾] [↷], the step each goes to in its tooltip */
+/* one capsule, as the compare controls beside it are, for a cleaner top line: [↶ | ▾ | ↷], each part
+   the capsule's height and its focus ring inside it */
+#ksStepsNav { display: inline-flex; align-items: stretch; gap: 0; flex: none;
+  margin-left: 4px; height: 26px; box-sizing: border-box; overflow: hidden;
+  border: 1px solid var(--ch-line); border-radius: 7px; background: var(--ch-soft);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#ksStepsNav[hidden] { display: none; }
+/* the header orders its items with `order` (chrome.css): the nav sits with
+   the crumb (3), and after it in the DOM, so right after the version crumb */
+body.lp > header > #ksStepsNav { order: 3; }
+#ksStepsNav .sb-btn { font: inherit; font-family: var(--mono); line-height: 1.3;
+  padding: 0 6px; border: 0; border-radius: 0; cursor: pointer; color: var(--fg);
+  background: none; display: inline-flex; align-items: center; justify-content: center; }
+#ksStepsNav .sb-btn + .sb-btn { border-left: 1px solid var(--ch-line); }
+#ksStepsNav .sb-btn:hover:not(:disabled) { background: var(--ch-hover); }
+#ksStepsNav .sb-btn:not(:disabled) { color: var(--fg); opacity: 1; }
+#ksStepsNav .sb-btn:disabled { cursor: default; color: var(--muted); opacity: .6;
+  background: transparent; }
+/* the version on screen, by its short name: the version control */
+#ksStepsNav .sb-name { font-weight: 600; padding: 0 7px; white-space: nowrap; }
+.sb-steps .sb-st-rebuilt { padding: 5px 12px; color: var(--warn);
+  border-bottom: 1px solid var(--border); white-space: normal; }
+#ksStepsNav .sb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sb-steps {
+  position: fixed; z-index: 122; min-width: min(420px, calc(100vw - 16px));
+  max-width: min(640px, calc(100vw - 16px));
+  max-height: min(60vh, 520px); overflow-y: auto; padding: 4px 0;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--c000000) 45%, transparent);
+  font: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)))/1.4 var(--mono);
+}
+.sb-steps .sb-st-head { padding: 4px 12px 6px; color: var(--muted); text-transform: uppercase;
+  letter-spacing: .04em; font-size: .9em; }
+.sb-steps .sb-st-empty { padding: 4px 12px 8px; color: var(--muted); }
+.sb-steps .sb-step { display: flex; align-items: baseline; gap: 8px; width: 100%;
+  box-sizing: border-box; padding: 4px 12px; border: 0; background: transparent;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; }
+.sb-steps .sb-step:hover, .sb-steps .sb-step:focus-visible {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+/* the keyboard's row carries the ring (inside, as the compare menu's): a tint alone was lighter than the
+   'you are here' row's, so the brightest row was not the one the keys were on */
+.sb-steps .sb-step:focus-visible { outline-offset: -2px; }
+.sb-steps .sb-st-here { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+.sb-steps .sb-st-k { width: 14px; text-align: center; color: var(--muted); flex: none; }
+.sb-steps .sb-st-here .sb-st-k { color: var(--ok); }
+.sb-steps .sb-st-t { color: var(--muted); }
+.sb-steps .sb-st-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sb-steps .sb-st-ub { color: var(--warn); flex: none; }
+/* a state built verbatim (statebar.js stepsHtml): the history pane's chip, in the menu's words */
+.sb-steps .sb-st-vb { flex: none; padding: 0 5px; border-radius: 3px; font-size: .85em; color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.sb-steps .sb-st-tag { margin-left: auto; flex: none; padding: 0 7px; border-radius: 8px;
+  border: 1px solid var(--border); color: var(--muted); font-size: .9em; }
+.sb-steps .sb-st-here .sb-st-tag { color: var(--fg);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.sb-steps .sb-st-pair { color: var(--accent); }
+.sb-steps .sb-st-hist { margin-top: 4px; border-top: 1px solid var(--border);
+  padding-top: 6px; color: var(--accent); }
+/* MEASURE THIS STATE (lookmeasure.js, contract decision g): the bar's
+   button, and its menu outside the bar. Each row
+   carries its cost note, shown before anything is dispatched. */
+#ksStateBar .sb-btn.sb-measure { border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+/* its busy face's room alone (busy.css data-wait-label), not the 26ch floor of a longer wait */
+#ksStateBar .sb-btn.sb-measure[data-wait-label] { min-width: 0; }
+#ksStateBar .sb-btn:disabled { opacity: .6; cursor: default; }
+.lm-menu {
+  position: fixed; z-index: 122; min-width: 380px; max-width: min(560px, calc(100vw - 16px));
+  padding: 4px 0; background: var(--panel); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--c000000) 45%, transparent);
+  font: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)))/1.4 var(--mono);
+}
+.lm-menu .lm-head, .lm-menu .lm-foot { padding: 4px 12px 6px; color: var(--muted); white-space: normal; }
+.lm-menu .lm-foot { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 6px; }
+.lm-menu .lm-item { display: flex; flex-direction: column; gap: 1px; width: 100%;
+  box-sizing: border-box; padding: 5px 12px; border: 0; background: transparent;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lm-menu .lm-item:hover:not(:disabled), .lm-menu .lm-item:focus-visible {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel)); outline: none; }
+.lm-menu .lm-item:disabled { cursor: default; opacity: .7; }
+.lm-menu .lm-label { font-weight: 600; }
+.lm-menu .lm-cost { color: var(--muted); font-size: .92em; white-space: normal; }
+.lm-menu .lm-item:disabled .lm-cost { color: var(--warn); }
+/* the one reason every row shares (lookmeasure.js menuHtml), said once; the rows under it are dimmed */
+.lm-menu .lm-shared { padding: 0 12px 6px; color: var(--warn); white-space: normal; }
+.lm-menu .lm-shared ~ .lm-item:disabled { opacity: .5; }
+
+/* an agent's own copy on screen (app.js paintCopyBanner, decision c):
+   one line above the state bar, with the way back to the person's target */
+#ksCopyBanner {
+  padding: 3px 16px; border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent, var(--warn)) 8%, var(--bg));
+  color: var(--fg); white-space: normal; overflow-wrap: anywhere;
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+}
+#ksCopyBanner[hidden] { display: none; }
+/* Narrow desktops keep the two fixed rows defined in chrome.css. */
+@media (min-width: 701px) and (max-width: 1260px) {
+  /* order 11 is the session side's (#bndChipHost, margin-left: auto); these
+     come first in the DOM, so they open the second row */
+  body.lp > header > #ksStepsNav, body.lp > header > #ksPairSlot { order: 11; }
+  body.lp > header > #ksStepsNav { margin-left: 0; }
+}
+@media (min-width: 1261px) {
+  body.lp > header.ks-header-rows > #ksStepsNav,
+  body.lp > header.ks-header-rows > #ksPairSlot { order: 11; }
+  body.lp > header.ks-header-rows > #ksStepsNav { margin-left: 0; }
+}
+/* The breadcrumb already names the version. The adjacent steps door only
+   needs its caret; its label and title retain the full version and action. */
+@media (min-width: 701px) {
+  #ksStepsNav .sb-name { font-size: 0; min-width: 22px; padding: 0 5px; }
+  #ksStepsNav .sb-name::after { content: "▾"; font-size: var(--control-font-size); }
+  /* undo and redo draw their arrows at the ▾'s size, so they are as tall a target as the caret between them (they
+     were 11 px glyphs in 11x16 px boxes); their width still hugs the glyph, because the one-row header has about
+     5 px to spare at 1440 before it gives up a word */
+  #ksStepsNav :is(.sb-undo, .sb-redo) { font-size: var(--control-font-size); }
+}
+/* a version made after the working copy became what it is (statebar.js arrowsHtml): one click looks at it */
+#ksStepsNav .sb-newer { flex: none; box-sizing: border-box; width: 1.8em; padding: 0; text-align: center; }
+#ksStepsNav .sb-btn.sb-newer { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+#ksStepsNav .sb-btn.sb-newer:hover { background: color-mix(in srgb, var(--warn) 22%, transparent); }
+.sb-steps .sb-st-tag.sb-st-newer { color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); }
+/* the steps menu's "Bookmarks · reset to" rows (resetRows): a reset is a move, so the glyph is the accent's */
+.sb-steps .sb-st-bm .sb-st-k { color: var(--accent); }
+/* a long bookmark name gives way to its time and tag, which stay inside the menu (the row's hover names it whole) */
+.sb-steps .sb-st-bm .sb-st-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* only a row that resets wears the accent: one you are at says a state ("same as now", "working") in grey */
+.sb-steps .sb-st-bm:not([data-here]) .sb-st-tag { color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+/* a project target's "only <file>" row sits under its bookmark, indented and quieter */
+.sb-steps .sb-st-bm.sb-st-one { padding-left: 1.6em; }
+.sb-steps .sb-st-bm.sb-st-one .sb-st-n { font-weight: normal; color: var(--muted); }

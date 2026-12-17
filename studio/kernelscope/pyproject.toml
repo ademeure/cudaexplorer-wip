@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lineinfo-split"
+version = "0.1.0"
+description = "Split CUDA/C++ expressions into atomic temp-variable statements so nvcc/ptxas -lineinfo attributes PTX/SASS at sub-expression granularity."
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Aroun Demeure" }]
+keywords = ["cuda", "nvcc", "ptxas", "lineinfo", "sass", "ptx", "profiling", "clang", "source-to-source"]
+dependencies = ["libclang==18.1.1", "pyelftools>=0.31", "rsi-core", "rsi-kerneltools"]
+
+[project.scripts]
+lineinfo-split = "lineinfo_split.cli:main"
+kernelscope = "lineinfo_split.cli:main"
+
+[tool.uv.sources]
+# This checkout's copies, never an index's: the PyPI name kerneltools is unowned.
+rsi-core = { path = "../../core", editable = true }
+rsi-kerneltools = { path = "../kerneltools/python", editable = true }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lineinfo_split = ["py.typed", "bank_law.json", "mem_l1_hit.json", "macro_gap.json", "import_ptxas.json", "libraries.json",
+                  "plan_keys.json", "code_cold.cuh", "tensormap_layout.json"]
+

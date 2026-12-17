@@ -1,0 +1,15 @@
+# Launch plan for chain_clock: one warp, one step.
+grid = [1, 1, 1]
+block = [32, 1, 1]
+smem = 0
+timeout = 2.0
+atol = 0.0                     # d bit for bit against the twin
+rtol = 0.0
+probes = ["clk"]               # a cycle count: shown, never compared
+trace = { warp = 0 }
+
+[args]
+U = { fill = "randn", shape = [64, 64], std = 0.0625, seed = 2 }
+h = { fill = "randn", shape = [16, 64], std = 0.5, seed = 4 }
+d = { fill = "zero", n = 256 }
+clk = { fill = "zero", n = 32 }

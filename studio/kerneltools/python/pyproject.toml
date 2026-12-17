@@ -1,0 +1,38 @@
+[project]
+# The distribution is rsi-kerneltools, like rsi-core: "kerneltools" and "rsi-kerneltools" were both
+# free on PyPI on 2026-10-16, while "kernel-tools" (which PEP 503 also makes of kernel_tools)
+# belongs to a stranger. A missing path source therefore fails closed instead of installing it.
+name = "rsi-kerneltools"
+version = "0.1.0"
+description = "The library under KernelBox and KernelScope: the SASS editor, the workflow and its worker pool, seeds and quantize, the GPU catalog, the A/B verdict and the launch limits."
+license = "MIT"
+license-files = ["LICENSE"]
+# 3.11, the floor of both apps that install it (and of rsi-core): the SASS editor hashes files
+# with hashlib.file_digest.
+requires-python = ">=3.11"
+dependencies = [
+    "rsi-core",
+    # seed_patterns imports numpy at module level; the moved SASS editor reads cubins with pyelftools.
+    "numpy",
+    "pyelftools>=0.31",
+    # NVRTC and driver bindings, which the compile and GPU-query modules import inside functions;
+    # the same requirement and marker as KernelBox's pyproject.
+    "cuda-python; sys_platform == 'linux'",
+]
+
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["kerneltools*"]
+
+[tool.setuptools.package-data]
+# data/*.json, the files kerneltools.data_files.DATA_FILES names: the GPU catalog, the generated
+# SASS timing tables (latency, stall, subpipe, pair floors) and the measured and published GPU peaks;
+# guides/*.md, the agent guides kerneltools.guides serves to both MCP servers' help;
+# sass_atlas/*.md and sass_atlas/*.json, the packaged SASS Instruction Atlas and prebuilt skim digest
+kerneltools = ["data/*.json", "guides/*.md", "sass_atlas/*.md", "sass_atlas/*.json", "_native/*.so"]
+
+[tool.uv.sources]
+rsi-core = { path = "../../../core", editable = true }

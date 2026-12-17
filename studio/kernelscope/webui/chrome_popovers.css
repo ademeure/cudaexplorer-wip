@@ -1,0 +1,381 @@
+/* chrome_popovers.css: the GPU chip and the reference chip and their popovers. Lines 466 to 827 of the former chrome.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ------------------------------------------------ the GPU chip + popover */
+#bndChipHost { display: inline-flex; align-items: center; }
+#bndChipHost:empty { display: none; }
+#bndChipHost .bnd-chip { gap: 6px; padding: 0 7px 0 9px; }
+#bndChipHost .bnd-chip .bnd-gpu { font-weight: 600; letter-spacing: .01em; }
+#bndChipHost .bnd-chip .bnd-where { color: var(--muted); font-weight: 400; }
+#bndChipHost .bnd-chip .bnd-where::before { content: "·"; margin-right: 6px; color: var(--muted); }
+/* a board's own name can run long ("RTX PRO 6000 Blackwell Server Edition"): it is cut, the arch after it never is,
+   and on the kept face a probe wears as on the connected one, so the answer moves nothing */
+/* clip, not hidden: a hidden overflow made the name a scroll container, and the chip's grid then gave its two empty
+   columns about 10 px each, so the chip grew 20 px when the probe landed */
+#bndChipHost .bnd-chip .bnd-name { max-width: 22ch; overflow: clip; text-overflow: ellipsis; }
+/* the two-row header's session row also holds the steps, the compare controls and the doors, so there a boundary's own
+   name is cut after 6ch ("modal" stays whole, and the hover names it whole): "RTX-PRO-6000 · sm_120a · my-modal-gpu"
+   pushed the settings door onto a third row at 701 px and 125 % (tests/test_header_scale_ui.py) */
+body.lp > header.ks-header-rows #bndChipHost .bnd-chip .bnd-where {
+  max-width: calc(6ch + 1em); overflow: clip; text-overflow: ellipsis; }
+#bndChipHost .bnd-chip .bnd-arch { font-weight: 600; }
+#bndChipHost .bnd-chip .bnd-arch::before { content: "·"; margin-right: 6px; color: var(--muted); font-weight: 400; }
+#bndChipHost .bnd-chip .ki-chevron, #refChip .ki-chevron { color: var(--muted); margin-left: -1px; }
+.bnd-dot {
+  flex: none; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted); box-shadow: 0 0 0 3px color-mix(in srgb, var(--muted) 18%, transparent);
+}
+.bnd-ok .bnd-dot { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
+.bnd-warn .bnd-dot { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent); }
+.bnd-off .bnd-dot { animation: bnd-probe 1.1s ease-in-out infinite; }
+/* compile only: a choice, not a fault — the accent, no pulse */
+.bnd-co .bnd-dot { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+/* a cpu-only server's Build for picker (boundary.js renderCpuCtl): a choice, the accent like compile only */
+.bnd-bf .bnd-dot, .bnd-dot.bnd-bf { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+#bndChipHost .bnd-chip .bnd-bf-k { color: var(--muted); font-weight: 400; }
+.bnd-pop .bp-targets { display: grid; gap: 2px; }
+.bnd-pop .bp-target { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 26px; padding: 2px 8px 2px 4px;
+  border: 1px solid transparent; border-radius: 6px; background: none; color: var(--fg); font: inherit; text-align: left;
+  cursor: pointer; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.bnd-pop .bp-target:hover { background: var(--ch-hover); }
+.bnd-pop .bp-target.on { font-weight: 600; }
+.bnd-pop .bp-target .bp-mark { flex: none; width: 14px; text-align: center; color: var(--accent); }
+.bnd-pop .bp-target .bp-dim { color: var(--muted); font-weight: 400; }
+@keyframes bnd-probe { 50% { opacity: .35; } }
+#bndChipHost .bnd-chip.bnd-warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
+#bndChipHost .bnd-chip.bnd-co { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+/* 392 px: the GPU select, at the control text size, holds "RTX-PRO-6000 (catalog unknown)" whole (360 cut it). It
+   grows with the chrome scale, as its key column does, up to .ks-pop's cap */
+.bnd-pop { width: max(392px, calc(392px * var(--chrome-scale, 1))); padding: 0; }
+.bnd-pop .bp-head { display: flex; align-items: center; gap: 9px; padding: 11px 12px 9px; }
+.bnd-pop .bp-head .bnd-dot { width: 8px; height: 8px; }
+.bnd-pop .bp-title { font-weight: 650; font-size: max(min(12.5px, var(--chrome-floor, 10px)), calc(12.5px * var(--chrome-scale, 1))); }
+.bnd-pop .bp-sub { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.bnd-pop .bp-headtxt { display: grid; min-width: 0; flex: 1; }
+.bnd-pop .bp-headtxt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the status line wraps: "reachable · Modal deployment: ephemer…" cut its own meaning */
+.bnd-pop .bp-headtxt > .bp-sub { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.bnd-pop .bp-row { align-items: start; }
+.bnd-pop .bp-iconbtn {
+  flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0;
+  border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted); cursor: pointer;
+}
+.bnd-pop .bp-iconbtn:hover { color: var(--fg); background: var(--ch-hover); }
+.bnd-pop .bp-iconbtn.bp-spin .ki { animation: bp-spin .9s linear infinite; }
+@keyframes bp-spin { to { transform: rotate(360deg); } }
+.bnd-pop .bp-sec { padding: 8px 12px; border-top: 1px solid var(--ch-line); }
+/* the key column grows with the chrome scale, as its words do: a fixed 64 px let 'keep warm' touch its select in the
+   Large preset. Written in the column itself, not a custom property, so the UI scale's box mirror (uisize.js) scales
+   its 64 px floor too */
+.bnd-pop .bp-row { display: grid; grid-template-columns: max(64px, calc(64px * var(--chrome-scale, 1))) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px; min-height: 28px; }
+.bnd-pop .bp-k { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* a key reads as a label, so it starts with a capital whichever module draws its row ('where' beside 'Runs on') */
+.bnd-pop .bp-k::first-letter { text-transform: uppercase; }
+.bnd-pop .bp-v { min-width: 0; }
+/* the SASS line under #bndCtl (boundary.js paintSassLine): the info colour, a fact and not a fault */
+.bnd-pop .bp-sass { padding: 0 12px 8px; min-height: 0; color: var(--info);
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.bnd-pop .bp-sass[hidden] { display: none; }
+.bnd-pop .bp-sass .bp-dim { color: var(--muted); }
+.bnd-pop .bp-note { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); grid-column: 2; margin-top: -2px; }
+/* #bndCtl: the where + default-GPU selectors (boundary.js renders them) */
+.bnd-pop #bndCtl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.bnd-pop #bndCtl .gpu-sel { color: var(--fg); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+/* the one GPU's name in place of the select: a long board name wraps rather than running past the edge */
+.bnd-pop #gpuOnly .bp-v { white-space: normal; overflow-wrap: anywhere; }
+/* the note sits under the GPU select: one column here (a .bp-row's note
+   takes column 2, which in #bndCtl would open a second column) */
+.bnd-pop #bndCtl .bp-note { grid-column: 1; margin: -2px 0 0 calc(max(64px, calc(64px * var(--chrome-scale, 1))) + 10px); }
+.bnd-pop #bndCtl select { max-width: none; }
+/* the popover's selects (where, GPU, compile-only arch) */
+.bnd-pop select {
+  width: 100%; height: max(28px, calc(1.2em + 10px)); padding: 0 8px; border-radius: 6px; cursor: pointer;
+  background: var(--bg2); color: var(--fg); border: 1px solid var(--ch-line);
+}
+.bnd-pop select:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.bnd-pop .bp-q { display: grid; gap: 3px; margin-top: 4px; }
+.bnd-pop .bp-qrow { display: flex; align-items: center; gap: 7px; min-width: 0;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); }
+.bnd-pop .bp-qrow b { color: var(--fg); font-weight: 500; }
+.bnd-pop .bp-qrow .bp-qtool { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bnd-pop .bp-qrow .bp-qt { margin-left: auto; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* words for screen readers only: the dot shows running vs waiting */
+.bnd-pop .bp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bnd-pop .bp-state { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.bnd-pop .bp-state.bp-run { background: var(--ok); }
+.bnd-pop .bp-state.bp-wait { background: var(--warn); }
+.bnd-pop .bp-state.bp-stopping { background: var(--muted); }
+/* the warm row (boundary.js warmHtml): a dot and one word; the keep-warm key stays on one line */
+.bnd-pop .bp-warm .bp-state { display: inline-block; margin-right: 6px; vertical-align: 1px; }
+.bnd-pop .bp-warm .bp-dim { color: var(--muted); }
+/* the warm row (boundary.js warmHtml) keeps the room of its longest face, the wait for a free GPU, with a hidden copy
+   in the same grid cell */
+.bnd-pop .bp-warm-room { display: grid; }
+.bnd-pop .bp-warm-room > * { grid-area: 1 / 1; min-width: 0; }
+.bnd-pop .bp-warm-room > .bp-warm-ghost { visibility: hidden; }
+.bnd-pop .bp-warm-room.bp-warm-own { min-height: 3em; min-height: 2lh; }
+/* the warm row's Stop (boundary.js warmRowHtml): the state, then Stop as wide as its word, and under them one line
+   with three lines' room from the first frame for the confirm, a refusal or what the stop said. KernelBox's note
+   after a stop is one sentence that takes three lines at the popover's width, so it shows whole; anything longer is
+   cut to the room. Stop keeps its place, unseen, while the pool is cold, and its border sits in the line's own
+   height, so neither it, the confirm nor a refusal moves anything */
+.bnd-pop .bp-wstop { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: start; }
+.bnd-pop .bp-wstop-act { display: inline-flex; }
+.bnd-pop .bp-wstop-ghost { visibility: hidden; }
+.bnd-pop .bp-wstop .bp-wstop-btn { margin-block: -1px; line-height: inherit; }
+.bnd-pop .bp-wstop-btn:disabled { opacity: .5; cursor: default; }
+.bnd-pop .bp-wstop-btn[aria-disabled="true"] { opacity: .6; cursor: progress; }
+.bnd-pop .bp-wstop-said { grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  line-clamp: 3; overflow: hidden; line-height: 1.4; height: 4.2em; margin-top: 2px; white-space: normal;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.bnd-pop .bp-wstop-said.bp-wstop-bad { color: var(--warn); }
+/* the confirm's two buttons stay together, on the question's line or the next */
+.bnd-pop .bp-wstop-ask { white-space: nowrap; }
+.bnd-pop .bp-wstop-yes { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+/* the confirm's Cancel stops nothing, so its hover is not the danger tone */
+.bnd-pop .bp-wstop-said .bp-wstop-btn:hover:not(.bp-wstop-yes) { border-color: var(--accent, var(--fg)); color: var(--fg); }
+/* a live row whose value takes more than a line (a kept room, the spend's own line for its button) keeps its key on
+   the first line */
+.bnd-pop #bndPopLive .bp-row { align-items: baseline; }
+/* every live row keeps the same gap above and below, however many lines it takes (a single line is still 28 px) */
+.bnd-pop #bndPopLive > .bp-row { min-height: 0; padding: 5px 0; }
+.bnd-pop .bp-gpu { white-space: nowrap; }
+.bnd-pop .bp-kw .bp-k { white-space: nowrap; }
+/* the keep-warm select and its custom seconds box share the value column, and the cost line under them wraps
+   (#bndCtl is nowrap, which cut the line at the popover's edge) */
+.bnd-pop .bp-kw .bp-kw-v { display: flex; gap: 6px; min-width: 0; }
+.bnd-pop .bp-kw .bp-kw-v select { flex: 1 1 auto; min-width: 0; }
+.bnd-pop .bp-kw .bp-kw-s {
+  flex: none; width: 8ch; height: max(28px, calc(1.2em + 10px)); padding: 0 6px; border-radius: 6px; font: inherit;
+  background: var(--bg2); color: var(--fg); border: 1px solid var(--ch-line);
+}
+.bnd-pop #bndCtl .bp-kw-note { white-space: normal; }
+/* a typed window that is not saved (not a whole number from 0 to 600): the line says so in the warning colour */
+.bnd-pop #bndCtl .bp-kw-note.bp-kw-bad { color: var(--warn); }
+.bnd-pop .bp-repush { border: 0; background: none; padding: 0; font: inherit; color: var(--warn); cursor: pointer; }
+.bnd-pop .bp-repush:hover { text-decoration: underline; }
+/* your own queue rows' Cancel (boundary.js queueRowHtml), and the warm row's Stop and its confirm's buttons: as wide
+   as their words */
+.bnd-pop .bp-qcancel, .bnd-pop .bp-wstop-btn { flex: none; border: 1px solid var(--ch-line); border-radius: 5px;
+  background: none; padding: 0 6px; font: inherit; line-height: 1.5; color: var(--fg); cursor: pointer; }
+.bnd-pop .bp-qcancel:hover:not(:disabled),
+.bnd-pop .bp-wstop-btn:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--bad); color: var(--bad); }
+.bnd-pop .bp-qcancel:disabled { opacity: .6; cursor: progress; }
+.bnd-pop .bp-qstop { flex: none; color: var(--warn); }
+/* a cancel's refusal, in its own words under its row */
+.bnd-pop .bp-qerr { white-space: normal; color: var(--warn);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+/* "+N more": the rows past the first 4 open in place */
+.bnd-pop .bp-qmore { justify-self: start; border: 0; background: none; padding: 0; font: inherit; color: var(--muted);
+  cursor: pointer; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.bnd-pop .bp-qmore:hover { color: var(--fg); text-decoration: underline; }
+.bnd-pop .bp-mine { color: var(--accent); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+.bnd-pop .bp-hint { padding: 8px 12px; border-top: 1px solid var(--ch-line); white-space: pre-wrap;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); max-height: 180px; overflow: auto; }
+.bnd-pop .bp-hint b { color: var(--warn); font-weight: 600; }
+.bnd-pop .bp-why > summary { cursor: pointer; white-space: normal; }
+.bnd-pop .bp-why > summary:hover { color: var(--fg); }
+.bnd-pop .bp-why-body { margin-top: 6px; }
+.bnd-pop .bp-foot { display: flex; justify-content: flex-end; padding: 6px 8px 8px; border-top: 1px solid var(--ch-line); }
+.bnd-pop .bp-link {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px;
+  border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.bnd-pop .bp-link:hover { color: var(--fg); background: var(--ch-hover); }
+.bnd-pop .ok { color: var(--ok); } .bnd-pop .warn { color: var(--warn); } .bnd-pop .bad { color: var(--bad); }
+
+/* ------------------------------------------ the reference chip + popover */
+#refHost { display: inline-flex; align-items: center; }
+/* The workspace's data (wsdata.js): the chip is as wide as its words, and it shares one grid cell with a hidden copy
+   of the widest face its limit can show (.ws-room: the same chip, no height, its words in an attribute), so the item
+   keeps one width while the usage moves. A full workspace's face takes the bad colour. */
+#wsHost[hidden] { display: none; }
+/* the serve has not measured the workspace yet: the slot is kept, unseen, and the number lands in place */
+#wsHost.ws-pending { visibility: hidden; }
+#wsHost { display: inline-grid; flex: none; align-items: center; }
+#wsHost > .ws-chip { grid-area: 1 / 1; justify-self: start; padding: 0 8px; }
+#wsHost > .ws-chip.ws-room { height: 0; border-block-width: 0; visibility: hidden; pointer-events: none; }
+#wsHost > .ws-room::before { content: attr(data-room); white-space: pre; }
+/* full: the storage item, or behind the door the account button it is folded into (account.js) */
+:is(#wsChip, #ksAcctBtn).ws-isfull { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--border)); }
+.ws-pop { width: 38em; padding: 10px 12px; --ws-cols: minmax(0, 1fr) calc(9ch + 14px) calc(10ch + 14px); }
+.ws-pop p { margin: 0 0 8px; }
+.ws-pop .ws-full { color: var(--bad); font-weight: 600; }
+.ws-pop .ws-pending { visibility: hidden; }
+/* one grid for every row, so the parts' and the owners' sizes line up: name, size, made again. The two number columns
+   are as wide as their widest text ("000.0 GiB", "Made again") and the gap before it, so no value, and no clock while
+   the answer is on its way, moves the names or wraps a description. Every cell of a row stretches to the row, so a
+   rule drawn on the cells runs unbroken whether a cell is empty or not. */
+.ws-pop .ws-rows { display: grid; grid-template-columns: var(--ws-cols);
+  margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--ch-line); }
+.ws-pop .ws-rows[hidden] { display: none; }
+/* every kernel and project, in the box the parts filled: the list scrolls under its header, the free row stays */
+.ws-pop .ws-rows.ws-listing { display: flex; flex-direction: column; }
+.ws-pop .ws-all { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start;
+  grid-template-columns: var(--ws-cols); }
+.ws-pop .ws-allhead > * { position: sticky; top: 0; z-index: 1; background: var(--panel);
+  box-shadow: 0 1px 0 var(--ch-line); }
+/* in the list each owner's words go under its name, so neither is cut */
+.ws-pop .ws-all .ws-owner .ws-name { flex-direction: column; align-items: stretch; gap: 0; }
+.ws-pop .ws-more { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: 3px; }
+.ws-pop .ws-more:hover { color: var(--fg); }
+.ws-pop .ws-row { display: contents; }
+.ws-pop .ws-row > * { padding: 2px 0; }
+.ws-pop .ws-head > * { padding: 0 0 2px; color: var(--muted); font-size: 0.9em; }
+.ws-pop .ws-name { display: flex; flex-direction: column; min-width: 0; }
+.ws-pop .ws-name small { color: var(--muted); font-size: 0.88em; }
+.ws-pop .ws-owner .ws-name { flex-direction: row; align-items: baseline; gap: 7px; }
+/* a long name keeps its words and the tag after it gives way first */
+.ws-pop .ws-owner .ws-n, .ws-pop .ws-owner small { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.ws-pop .ws-owner .ws-n { flex: 0 1 auto; }
+.ws-pop .ws-owner small { flex: 0 1000 auto; }
+.ws-pop .ws-rest .ws-name { color: var(--muted); }
+.ws-pop .ws-v { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap;
+  overflow: hidden; }
+.ws-pop .ws-v > .ks-wait { vertical-align: top; }
+.ws-pop .ws-total > * { margin-top: 3px; padding-top: 4px; border-top: 1px solid var(--ch-line); font-weight: 600; }
+/* Free data older than N days (wsdata.js freeBuild): the control and its buttons on one row, the buttons at the right
+   as wide as their words, then one line saying what it did or what stays, then what goes and what stays. The
+   confirmation takes the control's place in the same grid cell, and the one not shown keeps its room there, so the row
+   is as tall as the taller of the two at any control font size and nothing below it moves. */
+.ws-pop .ws-freebox { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--ch-line); }
+/* the workspace rules' block: the rows' own grid, and its words across all three columns */
+.ws-pop .ws-auto { margin-top: 8px; }
+.ws-pop .ws-auto-note { grid-column: 1 / -1; margin: 4px 0 0; color: var(--muted); font-size: 0.88em; }
+.ws-pop .ws-freebox[hidden] { display: none; }
+.ws-pop .ws-freectl { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px;
+  min-height: 1.9em; }
+.ws-pop .ws-freeask, .ws-pop .ws-freeq { grid-area: 1 / 1; min-width: 0; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.ws-pop .ws-freeask[hidden], .ws-pop .ws-freeq[hidden] { display: block; visibility: hidden; }
+.ws-pop .ws-free[hidden] { display: none; }
+.ws-pop .ws-days { width: 4ch; box-sizing: content-box; border: 1px solid var(--ch-line); border-radius: 5px;
+  background: none; color: var(--fg); font: inherit; font-family: var(--mono); font-size: var(--control-font-size);
+  padding: 1px 4px; text-align: center;
+  appearance: textfield; -moz-appearance: textfield; }
+.ws-pop .ws-days::-webkit-inner-spin-button, .ws-pop .ws-days::-webkit-outer-spin-button { -webkit-appearance: none;
+  margin: 0; }
+.ws-pop .ws-act { grid-area: 1 / 2; display: flex; gap: 6px; white-space: nowrap; }
+/* the free button keeps the room of its widest words: its data-room, one a line, laid out with no height in the
+   face's grid cell (as .ws-room keeps the item's) */
+.ws-pop .ws-sized { display: inline-grid; justify-items: center; }
+.ws-pop .ws-sized > .ws-face, .ws-pop .ws-sized::after { grid-area: 1 / 1; }
+.ws-pop .ws-sized::after { content: attr(data-room); white-space: pre; height: 0; overflow: hidden;
+  visibility: hidden; }
+/* what the free did, what stays or "This cannot be undone.": it wraps and shows whole, in two lines' room kept from
+   the first frame, so only a longer line moves what is under it */
+.ws-pop .ws-freed { line-height: 1.4; min-height: 2.8em; margin-top: 2px; color: var(--muted); }
+.ws-pop .ws-freed > span { display: block; overflow-wrap: anywhere; }
+/* per kind, what the free takes and keeps and why, and a box for each optional line (wsdata.js: kindsHtml) */
+.ws-pop .ws-kinds { margin-top: 2px; font-size: 0.88em; }
+.ws-pop .ws-kind { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 1px 0; }
+.ws-pop .ws-kind small { grid-column: 1 / -1; color: var(--muted); }
+.ws-pop .ws-line input { margin: 0 4px 0 0; vertical-align: middle; }
+.ws-pop .ws-goes { margin: 2px 0 0; color: var(--muted); font-size: 0.88em; }
+.ws-pop .ws-free, .ws-pop .ws-back { border: 1px solid var(--ch-line); border-radius: 5px; background: none; color: var(--fg);
+  padding: 1px 8px; font: inherit; cursor: pointer; }
+.ws-pop .ws-free:hover:not(:disabled), .ws-pop .ws-back:hover { border-color: var(--accent, var(--fg)); }
+.ws-pop .ws-free:disabled { opacity: .5; cursor: default; }
+.ws-pop .ws-free.ws-yes { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+.ws-pop .ws-free.ws-yes:hover:not(:disabled) { border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent); }
+/* the owner's invite: a name, a button that hugs its words, then the link and Copy link */
+.ws-pop .ws-invite { border-top: 1px solid var(--ch-line); margin-top: 8px; padding-top: 8px; }
+.ws-pop .ws-invite[hidden], .ws-pop .ws-invite-row[hidden] { display: none; }
+.ws-pop .ws-invite-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.ws-pop .ws-invite-row .ws-free { flex: 0 0 auto; white-space: nowrap; }
+.ws-pop .ws-invite-in { flex: 1 1 auto; min-width: 0; border: 1px solid var(--ch-line); border-radius: 5px;
+  background: none; color: var(--fg); font: inherit; font-size: var(--control-font-size); padding: 2px 6px; }
+.ws-pop .ws-invite-link { font-family: var(--mono, monospace); }
+.ws-pop .ws-invite-uses { flex: 0 0 5.6em; }          /* five digits and the spin buttons (#4861) */
+.ws-pop .ws-invite-said { margin: 0; color: var(--muted); min-height: 1.2em; }
+.ws-pop .ws-back { align-self: flex-start; }
+.ws-pop .ws-sub > * { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--ch-line); color: var(--muted);
+  font-size: 0.9em; }
+.ws-pop .ws-foot { margin: 8px 0 0; color: var(--muted); }
+#refChip[hidden] { display: none; }
+#refChip { gap: 6px; padding: 0 7px 0 8px; color: var(--muted); }
+#refChip > .ki-pin { color: var(--muted); }
+#refChip.ref-on { color: var(--fg); }
+#refChip.ref-on > .ki-pin { color: var(--accent); }
+/* a compare in flight pulses the pin, and its verdict colours it (refcompare.js paintChip): neither widens the chip */
+#refChip[data-busy] > .ki-pin { color: var(--busy); animation: bnd-probe 1.1s ease-in-out infinite; }
+#refChip[data-verdict="ok"] > .ki-pin { color: var(--ok); }
+#refChip[data-verdict="warn"] > .ki-pin { color: var(--warn); }
+#refChip[data-verdict="bad"] > .ki-pin { color: var(--bad); }
+/* As wide as its row of buttons, and at least 380 px where the window has room (never past .ks-pop's viewport cap):
+   the words above and below wrap to that width rather than widen it (contain), so Pin, Compare and Unpin share one
+   row where the popover has room. Its 440 px cap grows with the chrome's text, as the buttons' words do, so a larger
+   text keeps them on one row too (at Large, Unpin wrapped alone). */
+.ref-pop { width: max-content; min-width: min(380px, calc(100vw - 16px)); padding: 0;
+  max-width: min(max(440px, calc(440px * var(--chrome-scale, 1))), calc(100vw - 16px)); }
+.ref-pop > :is(#refPopHead, #refStripHost) { contain: inline-size; }
+.ref-pop .rp-head { display: flex; align-items: center; gap: 9px; padding: 11px 12px 4px; }
+.ref-pop .rp-head .ki { color: var(--accent); }
+.ref-pop .rp-title { font-weight: 650; font-size: max(min(12.5px, var(--chrome-floor, 10px)), calc(12.5px * var(--chrome-scale, 1))); }
+.ref-pop .rp-sub { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); padding: 0 12px 9px 35px; }
+/* the pinned version's id is one click away, never its face (refcompare.js refFace) */
+.ref-pop .rp-copy { margin-left: 6px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px;
+  background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.ref-pop .rp-copy:hover { color: var(--fg); background: var(--ch-hover); }
+/* "Open the reference": each thing the reference can open as the subject, with a line on what it is
+   (refcompare.js refOpenEntries), or a twin's way back to its kernel */
+.ref-pop .rp-open { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 12px 9px 35px; }
+.ref-pop .rp-open-btn {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 11px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent);
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); font-weight: 600;
+}
+.ref-pop .rp-open-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.ref-pop .rp-open-btn:disabled { cursor: default; opacity: .7; color: var(--muted); background: transparent;
+  border-color: var(--ch-line); border-style: dashed; font-weight: 500; }
+.ref-pop .rp-open-note { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.ref-pop #refCtl .se-note { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); white-space: normal; }
+.ref-pop #refCtl { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--ch-line); }
+.ref-pop #refCtl .rp-state { display: none; }
+.ref-pop #refCtl button {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px;
+  border: 1px solid var(--ch-line); border-radius: 7px; cursor: pointer;
+  background: var(--ch-soft); color: var(--fg);
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); font-weight: 500;
+}
+.ref-pop #refCtl button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  background: color-mix(in srgb, var(--accent) 9%, var(--chip)); }
+.ref-pop #refCtl button[data-pin="go"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 650; }
+/* disabled reads as unavailable, never as a faded primary */
+.ref-pop #refCtl button:disabled, .ref-pop #refCtl button[data-pin="go"]:disabled {
+  cursor: default; opacity: .7; color: var(--muted); background: transparent;
+  border-color: var(--ch-line); border-style: dashed; font-weight: 500; }
+.ref-pop #refCtl button[data-pin="clear"] { margin-left: auto; }
+/* a pin or unpin the serve refused (refcompare.js refused): its own line under the buttons */
+.ref-pop #refCtl .rp-fail { flex-basis: 100%; margin: 0; color: var(--bad); white-space: normal; overflow-wrap: anywhere;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.45; }
+/* "Pin another kernel" (refcompare.js paintOther): project, target and kernel function, then Pin */
+.ref-pop .rp-other { padding: 9px 12px 11px; border-top: 1px solid var(--ch-line); }
+.ref-pop .rp-other[hidden] { display: none; }
+.ref-pop .rp-other-title { margin-bottom: 6px; color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.ref-pop .rp-other-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ref-pop .rp-other-row + .rp-other-row { margin-top: 6px; }
+.ref-pop .rp-other-row select { flex: 1 1 8em; min-width: 0; max-width: 18em; height: 28px; font-size: var(--control-font-size); }
+.ref-pop .rp-other-row button {
+  display: inline-flex; align-items: center; height: 28px; padding: 0 11px;
+  border: 1px solid var(--ch-line); border-radius: 7px; cursor: pointer; background: var(--ch-soft); color: var(--fg);
+  font-family: var(--mono); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  font-weight: 500; }
+.ref-pop .rp-other-row button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  background: color-mix(in srgb, var(--accent) 9%, var(--chip)); }
+.ref-pop .rp-other-row button:disabled { cursor: default; opacity: .7; color: var(--muted); background: transparent;
+  border-style: dashed; }
+.ref-pop #refStripHost:empty { display: none; }
+.ref-pop #refStripHost { padding: 9px 12px 11px; border-top: 1px solid var(--ch-line); }
+.ref-pop #refStrip { padding: 0 !important; gap: 6px !important; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))) !important; }
+.ref-pop #refStrip:empty { display: none !important; }
+.ref-pop #refPanel { margin: 8px 0 0; }
+

@@ -1,0 +1,15 @@
+# Launch plan for transpose_padded (docs/LAUNCH_PLAN.md): a 2048 x 2048 float transpose,
+# one 32 x 32 tile per CTA, 32 x 8 threads. 16 MB in and 16 MB out fit in the L2
+# of an A100, L4 or newer card, and a warm start keeps them there, so DRAM does
+# not hide the bank conflicts.
+grid = [64, 64, 1]
+block = [32, 8, 1]
+smem = 0
+atol = 0
+rtol = 0
+bench = { benchtime = 0.5, l2_start = "warm" }
+trace = { warp = 0 }
+
+[args]
+in = { fill = "randn", n = 4194304 }          # 2048 x 2048 floats
+out = { fill = "zero", n = 4194304 }

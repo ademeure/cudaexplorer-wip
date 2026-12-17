@@ -1,0 +1,126 @@
+{
+ "attrs": {},
+ "block": [
+  128,
+  1,
+  1
+ ],
+ "buffers": [
+  {
+   "align": 256,
+   "arg": "x_ptr",
+   "bytes": 400012,
+   "dtype": "float32",
+   "name": "x_ptr",
+   "role": "read",
+   "shape": [
+    100003
+   ],
+   "source": "arg"
+  },
+  {
+   "align": 256,
+   "arg": "y_ptr",
+   "bytes": 400012,
+   "dtype": "float32",
+   "name": "y_ptr",
+   "role": "read",
+   "shape": [
+    100003
+   ],
+   "source": "arg"
+  },
+  {
+   "align": 256,
+   "arg": "out_ptr",
+   "bytes": 400012,
+   "dtype": "float32",
+   "name": "out_ptr",
+   "role": "written",
+   "shape": [
+    100003
+   ],
+   "source": "arg"
+  }
+ ],
+ "captured": {
+  "api": "cuLaunchKernelEx",
+  "at": "2026-10-31T13:13:16Z",
+  "call": "JITFunction.run",
+  "driver": 13030,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "host": "modal",
+  "sm": "sm_120a",
+  "via": "cupti"
+ },
+ "cubin_sha256": "d3e2d8214692255b265916de50de2ae18289a4d8f3f25c05f96bb1c4b05beb4a",
+ "grid": [
+  98,
+  1,
+  1
+ ],
+ "param_bytes": "AACgS/YqAAAAHKZL9ioAAAA4rEv2KgAAo4YBAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+ "params": [
+  {
+   "bytes": 8,
+   "offset": 0
+  },
+  {
+   "bytes": 8,
+   "offset": 8
+  },
+  {
+   "bytes": 8,
+   "offset": 16
+  },
+  {
+   "bytes": 4,
+   "offset": 24
+  },
+  {
+   "bytes": 8,
+   "offset": 32
+  },
+  {
+   "bytes": 8,
+   "offset": 40
+  }
+ ],
+ "patches": [
+  {
+   "align": 256,
+   "at": 0,
+   "buffer": "x_ptr",
+   "kind": "ptr",
+   "offset": 0
+  },
+  {
+   "align": 256,
+   "at": 8,
+   "buffer": "y_ptr",
+   "kind": "ptr",
+   "offset": 0
+  },
+  {
+   "align": 256,
+   "at": 16,
+   "buffer": "out_ptr",
+   "kind": "ptr",
+   "offset": 0
+  }
+ ],
+ "pointer_tables": [],
+ "scalars": [
+  {
+   "at": 24,
+   "bytes": 4,
+   "type": "i32",
+   "value": 100003
+  }
+ ],
+ "schema": "lineinfo-split/import-launch@1",
+ "smem_dynamic": 0,
+ "subject": "triton.vadd_kernel",
+ "symbol": "vadd_kernel",
+ "unresolved": []
+}

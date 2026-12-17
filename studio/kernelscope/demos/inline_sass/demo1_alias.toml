@@ -1,0 +1,15 @@
+# out1 starts with the lane index. Look for the same increment in out0.
+grid = "((N + 31) // 32, 1, 1)"
+block = [32, 1, 1]
+atol = 0
+rtol = 0
+
+[dims]
+N = 35
+
+[args]
+a = { fill = "randn", n = "N", seed = 7 }
+b = { fill = "randn", n = "N", seed = 8 }
+out0 = { fill = "zero", n = "N" }
+out1 = { fill = "seq", n = "N" }
+n = "N"

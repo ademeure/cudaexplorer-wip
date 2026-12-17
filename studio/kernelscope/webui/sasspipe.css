@@ -1,0 +1,661 @@
+/* sasspipe.css — the SASS pane's SM pipeline view (sasspipe.js,
+   docs/PIPELINE_VIEW.md). Theme tokens only: every unit colour arrives as
+   --u (a var() of theme_tokens.js), every surface is a color-mix of the
+   page's own tokens, so dark, light and high contrast need no extra rule. */
+
+/* the panel is the footer's first line, full width, above its own content */
+#sassPane > .sass-foot:has(> #sassPipe:not([hidden])) {
+  flex-wrap: wrap; max-height: 85%; }
+/* the footer pads 12px / 10px: the panel spans it edge to edge and pads itself */
+#sassPipe { flex: 0 0 calc(100% + 22px); min-width: 0; }
+#sassPipe[hidden] { display: none; }
+.sass-pipe:not([hidden]) {
+  display: block; position: relative; box-sizing: border-box;
+  container-type: inline-size;
+  margin: 0 -10px 0 -12px; padding: 0 10px 4px 12px;
+  border-bottom: 1px solid var(--ch-line, var(--border));
+  background: color-mix(in srgb, var(--bg) 45%, var(--panel));
+  color: var(--muted); outline: none;
+}
+/* a focus the page rests here after a press shows no ring (the focus rule, KFocus.rest); a Tab to the panel does */
+.sass-pipe:focus-visible:not([data-focus-rest]) { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* the grip: drag the top edge to resize */
+.sp-grip {
+  height: 11px; margin: 0 -10px 0 -12px; cursor: ns-resize; position: relative;
+  touch-action: pinch-zoom; outline: none;
+  background: color-mix(in srgb, var(--chip) 16%, transparent);
+}
+.sp-grip::after {
+  content: ""; position: absolute; left: 50%; top: 4px; width: 46px; height: 3px;
+  margin-left: -23px; border-radius: 2px;
+  background: color-mix(in srgb, var(--muted2) 65%, transparent);
+  transition: background-color .12s;
+}
+.sp-grip:hover, .sp-grip:focus-visible { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.sp-grip:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.sp-grip:hover::after, .sp-grip:focus-visible::after, .sp-resizing .sp-grip::after { background: var(--accent); }
+.sp-resizing { user-select: none; }
+
+/* Essential controls stay above either placement of the scene. */
+.sp-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; min-width: 0;
+  padding: 3px 30px 5px 0; container-type: inline-size;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+  font-variant-numeric: tabular-nums;
+}
+.sp-head b { color: var(--fg); font-weight: 600; }
+.sp-hinfo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; flex: 1 1 430px; }
+.sp-title { color: var(--fg); font-weight: 650; font-size: max(var(--chrome-floor, 10px), .9em); white-space: nowrap; }
+.sp-title[data-kstip] { cursor: help; }
+.sp-where { flex: 1 1 12ch; min-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-where .sp-op { color: color-mix(in srgb, var(--u, var(--fg)) 75%, var(--fg)); }
+.sp-cyc {
+  flex: none; display: inline-block; padding: 1px 7px;
+  border-radius: 5px; line-height: 1.2; font-size: .9em;
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border)); cursor: help;
+}
+.sp-head .sp-cyc b { font-size: 1.7em; font-weight: 700; color: var(--fg); }
+.sp-confidence { flex: none; padding: 2px 6px; border-radius: 9px; white-space: nowrap; font-size: .88em;
+  color: var(--muted2); background: color-mix(in srgb, var(--chip) 65%, transparent); cursor: help; }
+.sp-confidence-warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.sp-idle { font-style: italic; }
+/* a row that never runs (F_UNREACHABLE): dimmed, never hidden, so row positions stay.
+   A timeline tick is outlined dashed instead (a group opacity would stack on the
+   past-tick fade and hide the "now" marker). */
+.sp-svg .sp-unreach:not([data-zone="tick"]):not(.sp-leave) { opacity: .45; }
+/* a tick keeps the strip's fill/dash vocabulary (hollow = >=, dashed = ~) and fades its own rect instead */
+.sp-chip.sp-unreach:not(.sp-now) .sp-tk { opacity: .2; }
+.sp-row.sp-unreach b { opacity: .6; }
+.sp-never { flex: none; width: 10ch; color: var(--muted); font-style: italic; font-size: .92em; cursor: help; white-space: nowrap; }
+.sp-never.sp-off { display: none; }
+.sp-delta { flex: none; padding: 1px 5px; border-radius: 5px; color: var(--muted2); font-size: .88em; cursor: help; }
+/* never wider than the header: a narrow pane wraps the keys */
+.sp-legend { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; max-width: 100%; }
+.sp-lg-u {
+  display: inline-flex; align-items: center; gap: 3px; cursor: help;
+  color: color-mix(in srgb, var(--u) 75%, var(--fg)); font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1)));
+}
+.sp-lg-u::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--u); }
+.sp-lg-k {
+  cursor: help; font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1))); padding: 0 4px; border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.sp-lg-ready { color: var(--fg); border-color: color-mix(in srgb, var(--ok) 70%, transparent);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--ok) 45%, transparent); }
+.sp-lg-est { border-style: dashed; }
+/* the marks a number carries when it is not a measurement (≥ ≤ ~ *, and the ℹ): one key, its hover says each */
+.sp-lg-marks { color: var(--fg); letter-spacing: .04em; }
+.sp-lg-i {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.15em; height: 1.15em;
+  border-radius: 50%; vertical-align: -1px; letter-spacing: 0;
+  font: italic 700 .9em Georgia, "Times New Roman", serif; color: var(--info);
+  background: color-mix(in srgb, var(--info) 14%, var(--bg)); border: 1px solid color-mix(in srgb, var(--info) 65%, transparent);
+}
+.sp-lg-rr { border-color: transparent; border-left: 2px solid var(--info); border-radius: 0; }
+/* the half-warp pair: a bar split in two halves */
+.sp-lg-half { border-color: transparent; border-left: 3px double var(--fg); border-radius: 0; }
+/* the collector fill: held (yellow), then needed (red) */
+.sp-lg-fill { border-color: transparent; border-radius: 0;
+  border-left: 5px solid var(--warn); box-shadow: inset -5px 0 0 color-mix(in srgb, var(--bad) 80%, transparent); padding-right: 9px; }
+/* The drawing keeps its unit colours under forced colours, so the key's swatches keep them too (they hold no text). */
+@media (forced-colors: active) { .sp-lg-u::before { forced-color-adjust: none; } }
+/* Playback and model controls remain visible; Keys opens the visual legend. */
+.sp-ctl { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+.sp-ctl-r { display: inline-flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 4px 5px; }
+/* A build with no patched SASS rows has nothing to step, play or explain (sasspipe.js paint) */
+.sass-pipe.sp-unpatched :is(.sp-ctl, .sp-modelbody) { display: none; }
+/* Short panes wrap secondary controls individually so their last row stays above the sticky footer. */
+.sass-pipe.sp-short .sp-ctl-r { display: contents; }
+/* Short workspaces keep the cycle at the control text size and tighten the
+   gaps, leaving instruction rows beside the complete compact drawing. */
+.sass-pipe.sp-short { padding-bottom: 1px; }
+.sass-pipe.sp-short .sp-grip { height: 7px; }
+.sass-pipe.sp-short .sp-head { row-gap: 2px; padding-block: 1px; }
+.sass-pipe.sp-short .sp-cyc { padding-block: 0; }
+.sass-pipe.sp-short .sp-cyc b { font-size: 1em; }
+/* Keep chrome.css's footer row height when the short panel opens, so its
+   source-stack button stays at the position reserved before the model arrives. */
+
+
+.sp-layout-mode {
+  height: max(23px, 1.85em); min-width: 10ch; padding: 0 4px; color: var(--muted2); background: var(--panel);
+  border: 1px solid var(--border); border-radius: 4px; font: inherit; cursor: pointer;
+}
+.sp-layout-mode:focus-visible, .sass-pipe .sp-mem-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sp-modelbody { flex: 1 1 100%; min-width: 0; padding: 5px 0 2px; border-top: 1px solid var(--border); }
+.sp-modelbody[hidden] { display: none; }
+.sp-modeltoggle[aria-expanded="true"] { border-color: var(--accent); }
+.sass-pipe .sp-btn {
+  min-height: max(17px, 1.65em); height: auto; min-width: 18px; padding: 1px 5px; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); line-height: 1;
+  color: var(--fg); background: color-mix(in srgb, var(--chip) 70%, transparent);
+  border: 1px solid var(--border); border-radius: 4px; cursor: pointer;
+}
+.sass-pipe .sp-btn:hover { border-color: color-mix(in srgb, var(--accent) 70%, var(--border)); }
+.sass-pipe .sp-lock[aria-pressed="true"] { color: var(--hlborder); border-color: color-mix(in srgb, var(--hlborder) 60%, transparent); }
+/* the stall-hides mode (bank_stall_hides): on is the one-warp fit, off the default. A checkbox and
+   the word on / off say which (owner, 2026-09-30: a colour alone did not) */
+.sass-pipe .sp-hides { gap: 5px; }
+.sp-hides .sp-cb {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 11px; height: 11px; box-sizing: border-box; border-radius: 2px;
+  border: 1.5px solid var(--muted); background: transparent;
+}
+.sp-hides .sp-onoff { font-weight: 700; color: var(--muted); }
+.sass-pipe .sp-hides[aria-pressed="true"] { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 60%, transparent);
+  background: color-mix(in srgb, var(--warn) 14%, var(--panel)); }
+.sp-hides[aria-pressed="true"] .sp-cb { border-color: var(--warn); background: var(--warn); }
+.sp-hides[aria-pressed="true"] .sp-onoff { color: var(--warn); }
+.sp-hides .sp-gl-check { width: 9px; height: 9px; fill: var(--bg); }
+
+/* the cycle stepper (owner, 2026-09-30: obvious in both themes): back, play / pause, on as one
+   joined group, taller than the other controls, labelled, accent-tinted; the hover fills with the
+   accent, a keyboard focus rings it */
+.sp-step { flex: none; display: inline-flex; align-items: center; margin: 0; }
+.sass-pipe .sp-stepbtn {
+  position: relative; height: max(23px, 1.9em); padding: 0 9px; gap: 5px;
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 650; letter-spacing: .01em;
+  color: var(--fg); background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--border)); border-radius: 0;
+  transition: background-color .1s, color .1s, border-color .1s;
+}
+.sass-pipe .sp-step > .sp-stepbtn + .sp-stepbtn { margin-left: -1px; }
+.sass-pipe .sp-step > .sp-stepbtn:first-child { border-radius: 5px 0 0 5px; }
+.sass-pipe .sp-step > .sp-stepbtn:last-child { border-radius: 0 5px 5px 0; }
+.sass-pipe .sp-stepbtn:hover {
+  z-index: 1; color: var(--bg); background: var(--accent); border-color: var(--accent); }
+.sass-pipe .sp-stepbtn:active { background: color-mix(in srgb, var(--accent) 80%, var(--fg)); }
+.sass-pipe .sp-stepbtn:focus-visible { z-index: 2; outline: 2px solid var(--accent); outline-offset: 1px; }
+.sp-gl { width: calc(11px * var(--chrome-scale, 1)); height: calc(11px * var(--chrome-scale, 1)); flex: none; fill: currentColor; }
+/* play / pause: a fixed width (the face changes, the header never re-wraps); playing, it is
+   filled with the accent; crossing a wait fast, the two-triangle mark shows */
+.sass-pipe .sp-play { min-width: 9.6em; justify-content: flex-start; }
+/* a toggled word is as wide as its other face too (play / pause, cycle / slower / faster, follow / held, on / off),
+   held by a hidden copy, so a press moves nothing; no weight, so a narrow panel's rules still hide the words */
+:where(.sass-pipe :is(.sp-stepw, .sp-lockword, .sp-onoff)[data-alt]) { display: inline-flex; flex-direction: column; text-align: center; }
+:where(.sass-pipe :is(.sp-stepw, .sp-lockword, .sp-onoff)[data-alt])::after { content: attr(data-alt); height: 0; overflow: hidden; visibility: hidden; }
+.sass-pipe .sp-play .sp-gl-fast { visibility: hidden; margin-left: auto; }
+/* the speed, in cycles a second (slower / faster set it while playing) */
+.sass-pipe .sp-play .sp-rate { font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
+/* slower at the slowest, faster at the fastest: dimmed, still focusable */
+.sass-pipe .sp-stepbtn.sp-edge { opacity: .45; }
+.sass-pipe .sp-play[data-speed="fast"] .sp-gl-fast { visibility: visible; }
+.sass-pipe .sp-play[data-state="playing"] { z-index: 1; color: var(--bg); background: var(--accent); border-color: var(--accent); }
+.sass-pipe .sp-play[data-state="playing"]:hover { background: color-mix(in srgb, var(--accent) 82%, var(--fg)); }
+/* playing: the header's cycle number takes the accent too */
+.sass-pipe.sp-playing .sp-cyc b { color: var(--accent); }
+
+/* the global-load box: one number for every global load (sasspipe.js MEM_PRESETS) */
+.sp-mem { position: relative; flex: none; display: inline-flex; align-items: center; gap: 3px; margin-right: 3px; }
+.sp-mem-l { color: var(--muted); cursor: help; }
+.sass-pipe .sp-mem-in {
+  box-sizing: border-box; width: 6ch; height: max(17px, 1.65em); padding: 0 4px; margin: 0;
+  font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); text-align: right;
+  color: var(--fg); background: color-mix(in srgb, var(--bg) 60%, var(--panel));
+  border: 1px solid var(--border); border-radius: 4px;
+}
+.sass-pipe .sp-mem-in:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+.sass-pipe .sp-mem-in:focus { border-color: var(--accent); }
+/* the Default Estimate (nothing set): muted */
+.sass-pipe .sp-mem-in.sp-mem-dflt:not(:focus) { color: var(--muted); }
+.sass-pipe .sp-mem-in.sp-bad { border-color: var(--bad); }
+.sp-mem-u { color: var(--muted); }
+.sass-pipe .sp-mem-pre { min-width: 15px; padding: 0 3px; }
+.sass-pipe .sp-mem-pre[aria-expanded="true"] { border-color: var(--accent); }
+.sp-mem-menu {
+  position: fixed; inset: auto; margin: 0; color: inherit;
+  display: flex; flex-direction: column; min-width: 17ch; padding: 3px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 5px;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.sp-mem-menu[hidden] { display: none; }
+.sass-pipe .sp-mem-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: max(20px, 1.75em); padding: 0 6px; margin: 0; border: 0; border-radius: 3px;
+  font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); color: var(--fg);
+  background: transparent; cursor: pointer; text-align: left; white-space: nowrap;
+}
+.sass-pipe .sp-mem-opt b { color: var(--muted); font-weight: 600; }
+.sass-pipe .sp-mem-opt:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+/* the pane's focus ring, which forced colours keep (they drop the hover tint) */
+.sass-pipe .sp-mem-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sass-pipe .sp-mem-opt[aria-checked="true"] b { color: var(--accent); }
+
+/* close (the header toggle's off): the panel's top-right corner, beside the header's first line */
+.sass-pipe .sp-close {
+  position: absolute; top: 8px; right: 6px; z-index: 3;
+  width: 24px; height: 22px; min-width: 0; padding: 0;
+  color: var(--muted); background: transparent; border-color: transparent;
+}
+.sass-pipe .sp-close .ki { width: 13px; height: 13px; }
+.sass-pipe .sp-close:hover { color: var(--fg); background: color-mix(in srgb, var(--bad) 22%, var(--panel));
+  border-color: color-mix(in srgb, var(--bad) 60%, var(--border)); }
+.sass-pipe .sp-close:focus-visible { color: var(--fg); outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* the header chip that turns it on */
+#sassPipeChip { flex: none; display: inline-flex; }
+#sassPipeChip[hidden] { display: none; }     /* while the editor covers the listing (sasseditor.js setEditMode) */
+#sassPipeChip .sp-toggle .ki { opacity: .85; }
+/* Pressed (the view is open by default), the toolbar's accent on its own tint reads at 4.1:1 in the light theme;
+   the words darken toward the text colour to read at 4.5:1 or more (tests/test_theme_contrast_ui.py). Forced colours
+   give it the system highlight instead (style.css, the SASS pane's pressed toggles). */
+@media (forced-colors: none) {
+  :root[data-theme="light"] #sassPipeChip .sp-toggle[aria-pressed="true"],
+  :root[data-theme="paper"] #sassPipeChip .sp-toggle[aria-pressed="true"] { color: color-mix(in srgb, var(--accent) 60%, var(--fg)); }
+}
+
+/* a pane narrower than every section: the drawing scrolls sideways, and a
+   fade on the clipped edge says so. A pane too short for it: sasspipe.js
+   fitFoot caps its height and it scrolls down too, so the footer's own row
+   stays in view */
+.sp-scroll { display: flex; overflow-x: auto; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; }
+.sp-scroll.sp-more-r { mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
+.sp-scroll.sp-more-l { mask-image: linear-gradient(to right, transparent, black 28px); }
+.sp-scroll.sp-more-l.sp-more-r {
+  mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent); }
+
+/* the listing row a chip names (read-only: sasspipe.js adds the class) */
+#sass .row.sp-lit {
+  background: color-mix(in srgb, var(--sp-u, var(--accent)) 17%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--sp-u, var(--accent));
+}
+
+/* ------------------------------------------------ the SVG */
+/* Sizes inside the SVG are its user units (--sp-px = one unit): the viewBox
+   carries --chrome-scale (sasspipe.js), so the size knob scales every chip,
+   gap and letter of the panel together and the layout re-fits the width. */
+.sp-svg {
+  --sp-px: 1px;
+  display: block; flex: none; overflow: visible; user-select: none;
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.sp-svg text { font-size: calc(9 * var(--sp-px)); fill: var(--fg); }
+.sp-sec {
+  fill: color-mix(in srgb, var(--chip) 34%, transparent);
+  stroke: color-mix(in srgb, var(--border) 85%, transparent); stroke-width: 1;
+}
+.sp-svg .sp-sec-t, .sp-svg .sp-sec-t2 {
+  fill: var(--muted); font-size: calc(8.5 * var(--sp-px)); font-weight: 700; letter-spacing: .1em;
+}
+.sp-svg .sp-sub { fill: var(--muted); font-size: calc(8.5 * var(--sp-px)); letter-spacing: .02em; }
+.sp-svg .sp-ops-h[data-kstip], .sp-svg .sp-wbmore[data-kstip] { cursor: help; }
+.sp-svg .sp-idle-t { fill: var(--muted); font-size: calc(9 * var(--sp-px)); font-style: italic; opacity: .8; }
+.sp-wire, .sp-wire-h {
+  fill: none; stroke: color-mix(in srgb, var(--muted) 70%, transparent); stroke-width: 1.2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ℹ: the law's note, source and status */
+.sp-info { cursor: help; outline: none; }
+.sp-info circle {
+  fill: color-mix(in srgb, var(--info) 14%, var(--bg)); stroke: color-mix(in srgb, var(--info) 65%, transparent);
+  stroke-width: 1; transition: fill .12s;
+}
+.sp-svg .sp-info text { fill: var(--info); font-size: calc(8 * var(--sp-px)); font-weight: 700; font-style: italic;
+  font-family: Georgia, "Times New Roman", serif; }
+.sp-info:hover circle, .sp-info:focus-visible circle { fill: color-mix(in srgb, var(--info) 35%, var(--bg)); }
+.sp-info-g circle { fill: color-mix(in srgb, var(--warn) 14%, var(--bg)); stroke: color-mix(in srgb, var(--warn) 70%, transparent); }
+.sp-svg .sp-info-g text { fill: var(--warn); }
+.sp-info-g:hover circle { fill: color-mix(in srgb, var(--warn) 35%, var(--bg)); }
+/* a keyboard focus rings the mark in the accent, as every other control's focus is ringed */
+.sp-info:focus-visible circle { stroke: var(--accent); stroke-width: 2; }
+
+/* coming up (the "fe" section) */
+.sp-slot {
+  fill: color-mix(in srgb, var(--bg) 55%, transparent);
+  stroke: color-mix(in srgb, var(--border) 90%, transparent); stroke-dasharray: 2 2;
+}
+.sp-slot-gs { stroke: color-mix(in srgb, var(--warn) 75%, transparent); stroke-dasharray: none; }
+.sp-svg .sp-slot-n { fill: var(--muted); font-size: calc(8.5 * var(--sp-px)); cursor: default; }
+.sp-svg .sp-slot-g { fill: var(--warn); font-weight: 700; }
+.sp-gbracket { fill: none; stroke: color-mix(in srgb, var(--warn) 60%, transparent); stroke-width: 1; }
+
+/* chips: one design for every instruction */
+.sp-chip { transition: transform .2s cubic-bezier(.25, .8, .3, 1), opacity .16s ease-out; cursor: default; }
+.sp-chip.sp-new { animation: sp-in .2s ease-out; }
+.sp-chip.sp-leave { opacity: 0; pointer-events: none; }
+@keyframes sp-in { from { opacity: 0; } }
+/* While the box or its pane is being resized the scene's boxes stay hidden, with no fade, and fade in once when the
+   size has held (sasspipe.js sizeChanged); a fade on every rebuilt frame of a drag read as flicker. */
+.sass-pipe.sp-resized .sp-dyn .sp-chip { opacity: 0 !important; animation: none; transition: none; }
+/* '+N older' counts in-flight boxes left out of view, so it hides and comes back with them */
+.sp-flmore { transition: opacity .16s ease-out; }
+.sass-pipe.sp-resized .sp-flmore { opacity: 0; transition: none; }
+.sp-c-bg {
+  fill: color-mix(in srgb, var(--u) 14%, var(--bg));
+  stroke: color-mix(in srgb, var(--u) 55%, transparent); stroke-width: 1;
+  transition: stroke .15s, fill .15s;
+}
+.sp-c-bar { fill: var(--u); }
+.sp-svg .sp-c-op { fill: color-mix(in srgb, var(--u) 62%, var(--fg)); font-size: calc(9.5 * var(--sp-px)); font-weight: 650; }
+.sp-svg .sp-c-d { fill: var(--muted2); font-size: calc(8.5 * var(--sp-px)); }
+/* a chip of the cross-pipe column's half-width pair (two rows side by side) */
+.sp-svg .sp-narrow .sp-c-op { font-size: calc(8 * var(--sp-px)); }
+.sp-chip:hover .sp-c-bg { stroke: var(--u); stroke-width: 1.5; }
+.sp-est .sp-c-bg, .sp-est .sp-f-bg { stroke-dasharray: 3 2; }
+/* a two-unit row's second lane: the same row, drawn lighter */
+.sp-also { opacity: .55; }
+.sp-also .sp-c-bg { stroke-dasharray: 2 2; }
+/* the row the pointer names, everywhere in the panel */
+.sp-x > rect:first-child, .sp-x .sp-c-bg, .sp-x .sp-f-bg, .sp-x .sp-card-bg, .sp-x .sp-o-bg, .sp-x .sp-pr-bg {
+  stroke: var(--hlborder) !important; stroke-width: 1.6 !important; }
+.sp-ready .sp-c-bg {
+  stroke: var(--u); stroke-width: 1.4;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--u) 75%, transparent));
+}
+.sp-xready .sp-c-bar { fill: var(--ok); }
+.sp-svg .sp-guarded .sp-c-d { fill: var(--warn); }
+.sp-svg .sp-g-ok .sp-c-d { fill: var(--ok); font-weight: 700; }
+.sp-svg .sp-g-no .sp-c-d { fill: var(--bad); font-weight: 700; }
+.sp-g-ok .sp-c-bg { stroke: color-mix(in srgb, var(--ok) 75%, transparent); }
+.sp-g-no .sp-c-bg { stroke: color-mix(in srgb, var(--bad) 75%, transparent); }
+.sp-badge rect { fill: var(--purple2); stroke: var(--bg); stroke-width: 1; }
+.sp-svg .sp-badge text { fill: var(--bg); font-size: calc(7.5 * var(--sp-px)); font-weight: 800; }
+
+/* issue */
+/* A rebuilt card is styled once before paintIssue sets its unit's --u. With no --u its fill fell back to SVG's black,
+   and the fill's transition then eased it from black for a few frames. Start it from the no-issue colour instead. */
+.sp-card { --u: var(--muted); }
+.sp-card-bg {
+  fill: color-mix(in srgb, var(--u) 9%, var(--bg));
+  stroke: color-mix(in srgb, var(--u) 60%, var(--border)); stroke-width: 1.2;
+  filter: drop-shadow(0 1px 4px color-mix(in srgb, var(--u) 22%, transparent));
+  transition: fill .18s, stroke .18s;
+}
+.sp-card-bar { fill: var(--u); transition: fill .18s; }
+.sp-bubble .sp-card-bg { fill: transparent; stroke-dasharray: 4 3; filter: none; }
+.sp-bubble .sp-card-bar { opacity: 0; }
+.sp-svg .sp-card-num { fill: var(--muted); font-size: calc(9 * var(--sp-px)); }
+.sp-svg .sp-card-op { fill: color-mix(in srgb, var(--u) 70%, var(--fg)); font-size: calc(13.5 * var(--sp-px)); font-weight: 750; }
+.sp-svg .sp-bubble .sp-card-op { fill: var(--muted); font-weight: 500; font-style: italic; }
+.sp-svg .sp-card-unit { fill: var(--u); font-size: calc(8.5 * var(--sp-px)); font-weight: 700; letter-spacing: .06em; }
+/* fma-dual: the pipe colour of its name (style.css [data-label="fma-dual"]) */
+.sp-svg .sp-card-unit.sp-fma-dual { fill: var(--cf25555); }
+.sp-svg .sp-card-unit.sp-nopipe { fill: var(--muted); font-weight: 500; font-style: italic; letter-spacing: 0; }
+.sp-svg .sp-card-args { fill: var(--fg); font-size: calc(10 * var(--sp-px)); }
+.sp-svg .sp-card-lab { fill: var(--muted); font-size: calc(8.5 * var(--sp-px)); }
+.sp-pill rect { fill: color-mix(in srgb, var(--fg) 6%, transparent); stroke: color-mix(in srgb, var(--border) 95%, transparent); }
+.sp-svg .sp-pill text { fill: var(--muted2); font-size: calc(8.5 * var(--sp-px)); }
+.sp-pill-sb rect { stroke: color-mix(in srgb, var(--info) 55%, transparent); }
+.sp-svg .sp-pill-sb text { fill: var(--info); }
+.sp-pill-bad rect { stroke: color-mix(in srgb, var(--bad) 60%, transparent); fill: color-mix(in srgb, var(--bad) 10%, transparent); }
+.sp-svg .sp-pill-bad text { fill: var(--bad); }
+/* an unknown value (`bank ?`): dashed like the scoreboard dot whose release is unknown */
+.sp-pill-unk rect { stroke-dasharray: 2 1.5; }
+.sp-pill-est rect { stroke: color-mix(in srgb, var(--warn) 60%, transparent); stroke-dasharray: 3 2; }
+.sp-pill-never rect { fill: color-mix(in srgb, var(--muted) 18%, transparent); stroke: var(--muted); stroke-dasharray: 2 1.5; }
+.sp-svg .sp-pill-est text { fill: var(--warn); }
+.sp-pill-warn rect { stroke: color-mix(in srgb, var(--warn) 60%, transparent); fill: color-mix(in srgb, var(--warn) 10%, transparent); }
+.sp-svg .sp-pill-warn text { fill: var(--warn); }
+.sp-pill-b rect { stroke: color-mix(in srgb, var(--purple2) 60%, transparent); }
+.sp-pill-sub rect { stroke: color-mix(in srgb, var(--u) 60%, transparent); fill: color-mix(in srgb, var(--u) 12%, transparent); }
+.sp-svg .sp-pill-sub text { fill: color-mix(in srgb, var(--u) 70%, var(--fg)); }
+.sp-svg .sp-pill-b text { fill: var(--purple2); }
+/* an idle wait slot is drawn as the stall and yield pills above it: an outline alone vanished into a light card */
+.sp-sbd rect { fill: color-mix(in srgb, var(--fg) 6%, transparent); stroke: color-mix(in srgb, var(--border) 95%, transparent); transition: fill .15s, stroke .15s; }
+.sp-svg .sp-sbd text { fill: var(--muted); font-size: calc(8 * var(--sp-px)); }
+.sp-sbd.sp-on rect { fill: color-mix(in srgb, var(--info) 24%, transparent); stroke: var(--info); }
+.sp-svg .sp-sbd.sp-on text { fill: var(--fg); font-weight: 700; }
+.sp-sbd.sp-bind rect { fill: color-mix(in srgb, var(--warn) 30%, transparent); stroke: var(--warn); }
+.sp-sbd.sp-unk rect { fill: color-mix(in srgb, var(--bad) 18%, transparent); stroke: var(--bad); stroke-dasharray: 2 1.5; }
+.sp-svg .sp-card-why { fill: var(--fg); font-size: calc(9.5 * var(--sp-px)); }
+.sp-svg .sp-card-whyk { fill: var(--warn); font-size: calc(9.5 * var(--sp-px)); }
+.sp-hitbox { fill: transparent; }
+.sp-o-bg { fill: color-mix(in srgb, var(--u) 8%, transparent); }
+.sp-svg .sp-o-r { fill: var(--info); font-size: calc(9.5 * var(--sp-px)); font-weight: 700; }
+.sp-svg .sp-o-p { fill: color-mix(in srgb, var(--u) 65%, var(--fg)); font-size: calc(9 * var(--sp-px)); }
+.sp-svg .sp-o-t { fill: var(--muted2); font-size: calc(9 * var(--sp-px)); }
+.sp-svg .sp-bc .sp-o-t { fill: var(--warn); }
+.sp-svg .sp-late .sp-o-t { fill: var(--bad); }
+/* an inferred bound (the law's safe value, not a measured pair): its ℹ */
+.sp-o-inf { display: none; }
+.sp-inf .sp-o-inf { display: inline; }
+.sp-o-inf circle { fill: color-mix(in srgb, var(--info) 14%, var(--bg)); stroke: color-mix(in srgb, var(--info) 65%, transparent); }
+.sp-svg .sp-o-inf text { fill: var(--info); font-size: calc(7 * var(--sp-px)); font-weight: 700; font-style: italic;
+  font-family: Georgia, "Times New Roman", serif; }
+
+/* the operand collector */
+.sp-cell rect, .sp-rc rect {
+  fill: color-mix(in srgb, var(--bg) 60%, transparent);
+  stroke: color-mix(in srgb, var(--border) 90%, transparent); stroke-width: 1;
+  transition: fill .15s, stroke .15s;
+}
+.sp-svg .sp-cell text, .sp-svg .sp-rc text { fill: var(--fg); font-size: calc(9.5 * var(--sp-px)); font-weight: 600; }
+.sp-cell.sp-read rect { fill: color-mix(in srgb, var(--info) 22%, var(--bg)); stroke: var(--info); }
+.sp-cell.sp-hit rect { fill: color-mix(in srgb, var(--ok) 12%, var(--bg)); stroke: var(--ok); stroke-dasharray: 3 2; }
+.sp-svg .sp-cell.sp-hit text { fill: var(--ok); }
+.sp-cell.sp-flag rect { stroke-width: 1.8; }
+.sp-rc rect { fill: color-mix(in srgb, var(--purple) 4%, transparent); stroke-dasharray: 2 2; }
+.sp-rc.sp-held rect { fill: color-mix(in srgb, var(--purple) 13%, var(--bg)); stroke: color-mix(in srgb, var(--purple) 60%, transparent); stroke-dasharray: none; }
+.sp-rc.sp-hitc rect { fill: color-mix(in srgb, var(--ok) 26%, var(--bg)); stroke: var(--ok);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ok) 70%, transparent)); }
+.sp-rc.sp-set rect { stroke: var(--accent); stroke-dasharray: 3 2; stroke-width: 1.4; }
+.sp-off { opacity: .38; }
+.sp-svg .sp-port-l { fill: var(--muted); font-size: calc(8.5 * var(--sp-px)); font-weight: 700; }
+.sp-svg .sp-bk-n { fill: var(--muted); font-size: calc(9 * var(--sp-px)); }
+.sp-svg .sp-bk-bad { fill: var(--bad); font-weight: 700; }
+.sp-svg .sp-oc-conf { fill: var(--muted); font-size: calc(9 * var(--sp-px)); }
+.sp-svg .sp-oc-conf.sp-bad { fill: var(--bad); font-weight: 700; }
+.sp-svg .sp-oc-np { fill: var(--muted); font-size: calc(8.5 * var(--sp-px)); }
+.sp-svg .sp-oc-none { fill: var(--muted); font-size: calc(9 * var(--sp-px)); font-style: italic; }
+
+/* execute */
+.sp-stage {
+  fill: color-mix(in srgb, var(--bg) 55%, transparent);
+  stroke: color-mix(in srgb, var(--border) 90%, transparent); stroke-dasharray: 2 2;
+}
+/* the two cycles the forwarding law names: +N (fwd), the same-domain forward, and +N
+   (cross-pipe), the other pipe's; a green border on both */
+.sp-stage.sp-fwd, .sp-stage.sp-cross { stroke: color-mix(in srgb, var(--ok) 55%, transparent); }
+.sp-svg .sp-stage-h { fill: var(--muted); font-size: calc(8.5 * var(--sp-px)); cursor: help; }
+.sp-svg .sp-stage-hf { fill: color-mix(in srgb, var(--ok) 70%, var(--fg)); }
+/* the half-warp pair: the chip's bar in two halves, the lit one the lanes issuing now
+   (0-15 below on +0, 16-31 above on +1) */
+.sp-hb { fill: color-mix(in srgb, var(--u) 30%, transparent); stroke: none; }
+.sp-hm rect { fill: color-mix(in srgb, var(--u) 22%, var(--bg)); stroke: none; }
+.sp-hm rect.sp-on { fill: var(--fg); }
+.sp-svg .sp-half .sp-c-d { fill: var(--fg); font-weight: 650; }
+/* the collector fill (the reply's coll) */
+.sp-fill-b { stroke: none; }
+.sp-fill-held { fill: color-mix(in srgb, var(--warn) 70%, transparent); }
+.sp-fill-need { fill: color-mix(in srgb, var(--bad) 85%, transparent); }
+.sp-fill-b.sp-now { stroke: var(--fg); stroke-width: 1.2; }
+.sp-fill-tick { stroke: var(--fg); stroke-width: 1.2; }
+/* a reuse hit's need cell: no file read, served by the reuse cache */
+.sp-fill-b.sp-fill-hit { stroke: var(--ok); stroke-width: 1.5; }
+/* the bank column's classes on the collector's E / O counts and its class line (bank_classes) */
+.sp-svg .bkc-none { fill: var(--muted); }
+.sp-svg .bkc-green_subtle { fill: color-mix(in srgb, var(--ok) 70%, var(--fg)); }
+.sp-svg .bkc-green_subtle_guaranteed { fill: color-mix(in srgb, var(--ok) 85%, var(--fg)); font-weight: 600; }
+.sp-svg .bkc-green_dark { fill: var(--ok2); font-weight: 700; }
+.sp-svg .bkc-green_dark_guaranteed { fill: var(--ok); font-weight: 800; }
+.sp-svg .bkc-green_bank_free { fill: color-mix(in srgb, var(--ok) 55%, var(--cyan)); font-weight: 700; }
+.sp-svg .bkc-yellow { fill: var(--warn); font-weight: 700; }
+.sp-svg .bkc-very_red { fill: color-mix(in srgb, var(--bad) 72%, var(--warn)); font-weight: 700; }
+.sp-svg .bkc-red { fill: var(--bad); font-weight: 900; text-decoration: underline; }
+.sp-svg .sp-oc-conf .sp-bad { fill: var(--bad); font-weight: 700; }
+.sp-svg .sp-fill-n, .sp-svg .sp-fill-more { fill: var(--fg); font-size: calc(8.5 * var(--sp-px)); cursor: help; }
+.sp-svg .sp-fill-none { fill: var(--muted); font-size: calc(8.5 * var(--sp-px)); font-style: italic; cursor: help; }
+.sp-svg .sp-lane-l { fill: color-mix(in srgb, var(--u) 72%, var(--fg)); font-size: calc(9.5 * var(--sp-px)); font-weight: 650; }
+.sp-svg .sp-lane-l[data-kstip] { cursor: help; }
+.sp-gate rect { fill: none; stroke: color-mix(in srgb, var(--border) 95%, transparent); }
+.sp-gate .sp-gate-f {
+  fill: color-mix(in srgb, var(--u) 75%, transparent); stroke: none;
+  transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0);
+  transition: transform .18s ease-out;
+}
+.sp-gate.sp-busy > rect:first-child { stroke: var(--u, var(--muted)); }
+.sp-xu-lane { fill: color-mix(in srgb, var(--pink) 4%, transparent); stroke: color-mix(in srgb, var(--pink) 28%, transparent); }
+.sp-xu-seg { fill: color-mix(in srgb, var(--u) 10%, transparent); stroke: color-mix(in srgb, var(--u) 45%, transparent); transition: fill .15s; }
+.sp-xu-seg.sp-on { fill: var(--u); }
+.sp-xu-fl { fill: color-mix(in srgb, var(--u) 45%, transparent); }
+.sp-rr { stroke: var(--info); stroke-width: 1.6; }
+.sp-rrdone .sp-rr { stroke-dasharray: 1.5 1.5; }
+.sp-rel { stroke: var(--u); stroke-width: 2; }
+.sp-land { stroke: var(--ok); stroke-width: 1.6; }
+.sp-phead { fill: var(--fg); transition: transform .2s cubic-bezier(.25, .8, .3, 1); }
+.sp-svg .sp-xu-op { fill: var(--fg); font-size: calc(9 * var(--sp-px)); font-weight: 600; }
+.sp-f-bg { fill: color-mix(in srgb, var(--u) 6%, transparent); stroke: color-mix(in srgb, var(--u) 22%, transparent); }
+.sp-f-tag { fill: color-mix(in srgb, var(--u) 22%, transparent); }
+.sp-svg .sp-f-tagt { fill: color-mix(in srgb, var(--u) 70%, var(--fg)); font-size: calc(7.5 * var(--sp-px)); font-weight: 800; letter-spacing: .03em; }
+.sp-svg .sp-f-op { fill: color-mix(in srgb, var(--u) 45%, var(--fg)); font-size: calc(9.5 * var(--sp-px)); font-weight: 600; }
+.sp-f-track { fill: color-mix(in srgb, var(--fg) 8%, transparent); }
+.sp-f-fill {
+  fill: var(--u); transform-box: fill-box; transform-origin: 0 50%;
+  transition: transform .2s cubic-bezier(.25, .8, .3, 1);
+}
+.sp-est .sp-f-fill { fill: color-mix(in srgb, var(--u) 55%, transparent); }
+.sp-f-fill.sp-f-hi { fill: color-mix(in srgb, var(--u) 70%, var(--fg)); }
+/* an in-flight row's held cycles (busy), under its bar: a box per cycle, lit from its own cycle */
+.sp-f-busy { fill: color-mix(in srgb, var(--u) 12%, transparent); stroke: color-mix(in srgb, var(--u) 50%, transparent); stroke-width: 0.5; }
+.sp-f-busy.sp-on { fill: var(--u); }
+.sp-svg .sp-f-rem { fill: var(--muted2); font-size: calc(9 * var(--sp-px)); }
+
+/* results */
+.sp-pr-bg { fill: transparent; }
+.sp-pr:hover .sp-pr-bg { fill: color-mix(in srgb, var(--fg) 5%, transparent); }
+.sp-pr-dot { fill: color-mix(in srgb, var(--muted) 45%, transparent); transition: fill .15s; }
+.sp-svg .sp-pr-n { fill: var(--fg); font-size: calc(9 * var(--sp-px)); font-weight: 700; }
+.sp-svg .sp-pr-v { fill: var(--muted2); font-size: calc(8.5 * var(--sp-px)); }
+.sp-pr-none { opacity: .5; }
+.sp-pr-pending .sp-pr-dot { fill: var(--warn); }
+.sp-pr-readable .sp-pr-dot { fill: var(--info); }
+.sp-pr-guard .sp-pr-dot { fill: var(--ok); }
+.sp-svg .sp-pr-pending .sp-pr-v { fill: var(--warn); }
+.sp-sb rect { fill: none; stroke: color-mix(in srgb, var(--border) 95%, transparent); transition: fill .15s, stroke .15s; }
+.sp-svg .sp-sb-n { fill: var(--muted); font-size: calc(8.5 * var(--sp-px)); }
+.sp-svg .sp-sb-v { fill: var(--muted); font-size: calc(9 * var(--sp-px)); }
+.sp-sb.sp-pend rect { fill: color-mix(in srgb, var(--info) 14%, transparent); stroke: color-mix(in srgb, var(--info) 60%, transparent); }
+.sp-svg .sp-sb.sp-pend .sp-sb-v { fill: var(--info); font-weight: 700; }
+/* a bound, not a certainty: dashed, the value marked (≤ / ≥) */
+.sp-sb.sp-bound rect { stroke-dasharray: 3 2; }
+.sp-svg .sp-pr.sp-bound .sp-pr-v { font-style: italic; }
+.sp-sb.sp-bind rect { fill: color-mix(in srgb, var(--warn) 18%, transparent); stroke: var(--warn); }
+
+/* the issue timeline strip: the cycles slide under a fixed cursor */
+.sp-tl-bg { fill: color-mix(in srgb, var(--bg) 50%, transparent); stroke: color-mix(in srgb, var(--border) 85%, transparent); }
+.sp-tl-hit { fill: transparent; cursor: pointer; }
+.sp-tl-move { transition: transform .22s cubic-bezier(.25, .8, .3, 1); }
+.sp-tk { fill: var(--u); opacity: .85; }
+.sp-chip.sp-past .sp-tk { opacity: .38; }
+.sp-chip.sp-now .sp-tk { opacity: 1; stroke: var(--fg); stroke-width: 1; }
+.sp-chip[data-zone="tick"] { cursor: pointer; }
+.sp-chip.sp-lower .sp-tk { fill: transparent; stroke: var(--u); stroke-width: 1; }
+.sp-chip.sp-test .sp-tk { stroke: var(--u); stroke-width: 1; stroke-dasharray: 1.5 1; }
+/* a read closer than NVIDIA's contract (warn) / our silicon's observed value (bad) */
+.sp-chip.sp-bc .sp-tk { stroke: var(--warn); stroke-width: 1.5; }
+.sp-chip.sp-bo .sp-tk { stroke: var(--bad); stroke-width: 1.5; }
+/* the cursor is drawn over the strip: a click on it is a click on the strip's current cycle */
+.sp-tl-cur { stroke: var(--accent); stroke-width: 1.5; pointer-events: none; }
+.sp-tl-curh { fill: var(--accent); pointer-events: none; }
+
+/* no catalog: the issue timeline */
+.sp-tl-axis, .sp-tl-tick, .sp-tl-stem { stroke: color-mix(in srgb, var(--muted) 70%, transparent); fill: none; }
+.sp-tl-now { stroke: var(--accent); stroke-dasharray: 3 3; }
+.sp-svg .sp-tl-n { fill: var(--muted); font-size: calc(8 * var(--sp-px)); }
+.sp-tl-row circle { fill: var(--muted2); }
+.sp-tl-row.sp-on circle { fill: var(--accent); }
+.sp-svg .sp-tl-op { fill: var(--fg); font-size: calc(9 * var(--sp-px)); }
+
+/* messages */
+.sp-msg-box { fill: none; stroke: color-mix(in srgb, var(--border) 90%, transparent); stroke-dasharray: 4 3; }
+.sp-svg .sp-msg-t { fill: var(--muted); font-size: calc(11 * var(--sp-px)); }
+.sp-svg .sp-msg-err .sp-msg-t { fill: var(--bad); }
+/* loading (sasspipe.js WAIT_WORDS): a spinner and the seconds, in the text colour; an error: a solid red box */
+.sp-svg .sp-msg-wait .sp-msg-t { fill: var(--fg); }
+.sp-svg .sp-msg-s { fill: var(--muted); font-variant-numeric: tabular-nums; }
+.sp-msg-wait .sp-msg-box { stroke: color-mix(in srgb, var(--accent) 45%, transparent); }
+.sp-msg-err .sp-msg-box { stroke: color-mix(in srgb, var(--bad) 60%, transparent); stroke-dasharray: none;
+  fill: color-mix(in srgb, var(--bad) 6%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-chip, .sp-phead, .sp-tl-move, .sp-f-fill, .sp-gate-f, .sp-c-bg, .sp-card-bg, .sp-xu-seg, .sp-flmore { transition: none !important; }
+  .sp-chip.sp-new { animation: none !important; }
+}
+
+/* Compact uses the same SVG and every hardware interaction as Full.
+   Only the larger labels tighten slightly; 7–8.5 unit labels keep their sizes.
+   Geometry is owned by sasspipe.js, and --sp-px still carries text scaling. */
+.sp-svg[hidden] { display: none; }
+.sass-pipe.sp-compact .sp-head { gap: 4px 8px; padding-bottom: 4px; }
+.sass-pipe.sp-compact .sp-hinfo { gap: 3px 6px; }
+.sass-pipe.sp-compact .sp-ctl, .sass-pipe.sp-compact .sp-ctl-r { gap: 3px 4px; }
+
+.sass-pipe.sp-compact .sp-svg .sp-idle-t,
+.sass-pipe.sp-compact .sp-svg .sp-card-num,
+.sass-pipe.sp-compact .sp-svg .sp-o-p,
+.sass-pipe.sp-compact .sp-svg .sp-o-t,
+.sass-pipe.sp-compact .sp-svg .sp-bk-n,
+.sass-pipe.sp-compact .sp-svg .sp-oc-conf,
+.sass-pipe.sp-compact .sp-svg .sp-oc-none,
+.sass-pipe.sp-compact .sp-svg .sp-xu-op,
+.sass-pipe.sp-compact .sp-svg .sp-f-rem,
+.sass-pipe.sp-compact .sp-svg .sp-pr-n,
+.sass-pipe.sp-compact .sp-svg .sp-sb-v,
+.sass-pipe.sp-compact .sp-svg .sp-tl-op { font-size: calc(8.75 * var(--sp-px)); }
+
+.sass-pipe.sp-compact .sp-svg .sp-chip:not(.sp-narrow) .sp-c-op,
+.sass-pipe.sp-compact .sp-svg .sp-card-why,
+.sass-pipe.sp-compact .sp-svg .sp-card-whyk,
+.sass-pipe.sp-compact .sp-svg .sp-o-r,
+.sass-pipe.sp-compact .sp-svg .sp-cell text,
+.sass-pipe.sp-compact .sp-svg .sp-rc text,
+.sass-pipe.sp-compact .sp-svg .sp-lane-l,
+.sass-pipe.sp-compact .sp-svg .sp-f-op { font-size: calc(9 * var(--sp-px)); }
+
+.sass-pipe.sp-compact .sp-svg .sp-card-args { font-size: calc(9.5 * var(--sp-px)); }
+.sass-pipe.sp-compact .sp-svg .sp-card-op { font-size: calc(12 * var(--sp-px)); }
+.sass-pipe.sp-compact .sp-svg .sp-msg-t { font-size: calc(10.5 * var(--sp-px)); }
+
+@container (max-width: 34em) {
+  .sp-head .sp-play { min-width: 8em; }
+  .sp-stepw { display: none; }
+  .sp-hinfo { gap: 4px 6px; }
+  .sp-where { flex-basis: 100%; order: 2; }
+}
+
+/* A very short pane keeps every control together. The title is already on the
+   pane's toggle; the model's calibration, cycle and row remain beside it. */
+.sass-pipe.sp-tight .sp-head { gap: 2px 4px; padding: 1px 0; }
+.sass-pipe.sp-tight .sp-title { display: none; }
+.sass-pipe.sp-tight .sp-hinfo { flex-basis: 100%; gap: 3px; line-height: 1;
+  padding-right: 30px; box-sizing: border-box; }
+.sass-pipe.sp-tight .sp-cyc { padding: 1px 3px; }
+.sass-pipe.sp-tight .sp-cyc b { font-size: 1em; }
+.sass-pipe.sp-tight .sp-confidence { order: -1; }
+/* Wrap the row from its text width before sharing a line with other metadata. */
+.sass-pipe.sp-tight .sp-where { flex-basis: max-content; }
+.sass-pipe.sp-tight.sp-crowded .sp-where { flex-basis: 12ch; }
+/* The control names remain in their accessible labels and hover help when the pane cannot hold their words. */
+.sass-pipe.sp-crowded .sp-head .sp-play { min-width: 3em; }
+.sass-pipe.sp-crowded :is(.sp-mem-l, .sp-lockword) { display: none; }
+.sass-pipe.sp-crowded .sp-layout-mode { min-width: 0; }
+.sass-pipe.sp-crowded { padding-bottom: 1px; }
+.sass-pipe.sp-crowded .sp-grip { height: 7px; }
+.sass-pipe.sp-crowded .sp-head { padding-block: 0; gap: 1px 4px; }
+.sass-pipe.sp-crowded .sp-hinfo { gap: 0 3px; }
+.sass-pipe.sp-crowded .sp-confidence { padding-block: 0; }
+.sass-pipe.sp-crowded .sp-cyc { line-height: 1; }
+.sass-pipe.sp-crowded .sp-ctl { row-gap: 1px; }
+.sass-pipe.sp-crowded .sp-stepbtn { min-height: 23px; height: max(23px, 1.5em); padding-inline: 5px; gap: 3px; }
+.sass-pipe.sp-crowded :is(.sp-layout-mode, .sp-mem-in) { height: max(23px, 1.5em); }
+
+
+.sass-pipe.sp-tight .sp-delta { order: 2; }
+.sass-pipe.sp-tight .sp-ctl { flex-basis: 100%; gap: 2px 4px; }
+.sass-pipe.sp-tight .sp-ctl-r { display: contents; }
+/* Pair layout with stall hides, then global-load cycles with the Keys button. */
+.sass-pipe.sp-tight :is(.sp-mem, .sp-modeltoggle) { order: 1; }
+
+/* Keep the most recent issue visible between issue cycles, using the model's hover purple. */
+.sp-recent > rect:first-child, .sp-recent .sp-c-bg, .sp-recent .sp-f-bg,
+.sp-recent .sp-card-bg, .sp-recent .sp-o-bg, .sp-recent .sp-pr-bg {
+  stroke: var(--purple2); stroke-width: 1.8;
+  fill: color-mix(in srgb, var(--purple2) 18%, var(--panel));
+}
+
+.sp-facts.sp-recent { color: var(--purple2) !important; box-shadow: inset 2px 0 var(--purple2); }

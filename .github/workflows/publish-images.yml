@@ -1,0 +1,72 @@
+# Publish a release's prebuilt images (docs/releasing.md). Off until the repository variable
+# PUBLISH_IMAGES is "enabled". Needs the secrets MODAL_TOKEN_ID and MODAL_TOKEN_SECRET for a
+# workspace used only for releases.
+name: Publish images
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The release's source commit or tag
+        required: true
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: publish-images
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: vars.PUBLISH_IMAGES == 'enabled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      REF: ${{ inputs.ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.24"
+      - name: Install crane
+        run: go install github.com/google/go-containerregistry/cmd/crane@v0.20.6
+      - name: Log in to the registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf %s "$GITHUB_TOKEN" | crane auth login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build, check, push, verify and record
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          CX_PUBLISH_OUT: ${{ runner.temp }}/publish
+        run: >
+          uv run scripts/publish_images.py release --env "cx-release-${{ github.run_id }}-${{ github.run_attempt }}" --run "gh${{ github.run_id }}-${{ github.run_attempt }}"
+          --repo "ghcr.io/${{ github.repository_owner }}/cudaexplorer" --public
+      - name: Commit the records on a release branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "release/$REF"
+          git add studio/cloud/release/studio-image.json studio/kernelbox/release/kbox-images.json
+          git commit -m "Record the published images of $REF"
+          git push "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" "release/$REF"
+      - name: Keep the check reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: publish-reports
+          path: |
+            ${{ runner.temp }}/publish/**/nvidia-check.json
+            ${{ runner.temp }}/publish/**/verify.json
+            ${{ runner.temp }}/publish/**/pushed.json

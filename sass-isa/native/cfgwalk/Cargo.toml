@@ -1,0 +1,22 @@
+# verify_barriers' native cfg walk: its own workspace, outside regen-rs (the
+# release engine pin's pathspec, ops/release/engine_pin.json).
+[workspace]
+
+[package]
+name = "cfgwalk"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Native twin of verify_barriers' cfg walk (sass-isa/tools/stall/verify_barriers.py _cfg_walk). The Python walk is the reference; docs/perf/NATIVE_WALKS.md."
+
+[lib]
+name = "cfgwalk"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

@@ -1,0 +1,236 @@
+[
+ {
+  "claim": "The LD/ST streaming ceiling is per sub-partition (SP = warp%4): one warp alone gets at most max(1,U/2) cy/op (32x32b.x32: 16.000 cy/op = 2 cols/cy = 256 B/cy); warps of the SAME SP share it (2/3/4 warps: 32/48/64 cy/op each, SP total stays 2 cols/cy), warps in DIFFERENT SPs do not interact (nw2_diffSP 16.000 each; nw4_1perSP 8 cols/cy/SM).",
+  "verdict": "CONFIRMED",
+  "file": "res_tl.json, laws_tl.json",
+  "cell": "kernel s32_x32_k2 configs nw1/nw2_diffSP/nw2_sameSP/nw3_sameSP/nw4_sameSP/nw4_1perSP (LD and ST); same pattern for s32_x16_k2, s32_x8_k2, d64_x8_k2, d256_x2_k2"
+ },
+ {
+  "claim": "A single warp cannot use the SM-wide 1024 B/cy: nw1 32x32b.x32 LD and ST = 16.000 cy/op (256 B/cy), i.e. the SM ceiling is 4 SPs x 256 B/cy, not one shared SM pipe.",
+  "verdict": "CONFIRMED",
+  "file": "res_tl.json",
+  "cell": "s32_x32_k2 nw1: ld/st rung elapsed 40/53/85/149/277/533 and 48/64/96/160/288/544 for 1..32 ops"
+ },
+ {
+  "claim": "Per-SP law: per-warp interval T = max(T1, m*max(1,U/2)) for LD (T1 = max(L/k, U/2), L = max(11, 10+U/2), k<=4 sets) and T = m*max(1,U/2) for ST, m = active warps in the busiest SP, window marginal slope (rungs 16->32), tol 5%+0.3 cy.",
+  "verdict": "CONFIRMED (178 hits / 6 misses, 8 k=8 LD cells excluded)",
+  "file": "laws_tl.json",
+  "cell": "summary; misses: ST s32_x1 k1/k2 nw3_sameSP (3.69/4.06 vs 3), s32_x2 nw3_sameSP (3.56 vs 3), s32_x1 k4/k8 nw4_1perSP (1.375 vs 1), s32_x4 nw16 (9.06 vs 8)"
+ },
+ {
+  "claim": "Small ops: the per-SP cost floor is ~1 cy per LDTM/STTM (x1 and x2 ops cost 1 op/cy/SP, not U/2): 4 warps of one SP with x1 LD (k=3/4 sets) run at 3.8-4.0 cy/op per warp; ST x1/x2 with 2 warps per SP: 2.000 cy/op per warp.",
+  "verdict": "CONFIRMED",
+  "file": "laws_tl.json",
+  "cell": "s32_x1_k3/k4 nw4_sameSP LD marg 3.81/3.94; s32_x1_k2, s32_x2_k2 nw2_sameSP ST marg 2.000"
+ },
+ {
+  "claim": "LD per-op interval with k register sets (single warp, U<=2) = L/k with L = 11 cy: k=1 11.000, k=2 5.500, k=3 3.438 (window marg; LSQ 3.587; model 3.667), k=4 2.750 cy/op.",
+  "verdict": "CONFIRMED",
+  "file": "res_tl.json, laws_tl.json",
+  "cell": "s32_x1_k1..k4 nw1"
+ },
+ {
+  "claim": "k=8 register sets is slower (5.500 cy/op) than k=4: ptxas-level scheduler has only 6 scoreboards, sets 4-7 share SB0 (W0/B0 in the SASS), so the second round waits for all four.",
+  "verdict": "CONFIRMED (mechanism from the SASS control words)",
+  "file": "res_tl.json, dis_tl.json",
+  "cell": "s32_x1_k8 nw1 LD rungs 42/42/42/42/85/173; dis_tl.json s32_x1_k8 rows 281-296"
+ },
+ {
+  "claim": "The in-window part of the old \"18 + U/2\" LD constant includes the R2UR->LDTM forwarding stall: the scheduler puts S8-S10 on the CS2R t0 that opens every LD/ST window (empty/consume windows get S2), so 8-10 cy of the constant are R2UR forwarding.",
+  "verdict": "CONFIRMED (static control words)",
+  "file": "dis_tl.json / dis_tl.txt",
+  "cell": "tl_s32_x1_k1 row 115 {S10 Y} CS2R before LDTM; row 90 empty {S2}; tl_s32_x1_k2 row 121 {S8}"
+ },
+ {
+  "claim": "Empty window (CS2R;CS2R) = 2 cy; consume-only window = 4 cy per chained IADD3 (k=1: 4, k=2: 8, k=4: 16, k=8: 32 at nw1).",
+  "verdict": "CONFIRMED",
+  "file": "res_tl.json",
+  "cell": "rung_elapsed_med['empty'] / ['consume'] of s32_x1_k1/k2/k4/k8 nw1"
+ },
+ {
+  "claim": "LDTM issue -> dependent-instruction issue latency L = max(11, 10 + U/2) cy (x1 11, x2 11, x4 12, x8 14, x16 18, x32 26; 16x256b.x2 (U=32) 26), = window - static in-window stalls read from the SASS control words. 13/13 cells, unpadded (2 NOPs, CS2R t0 carries S8/S10) and padded (16 NOPs, CS2R t0 S1: ld1 drops by exactly 7-9 cy to 14/18/21/33/33).",
+  "verdict": "CONFIRMED",
+  "file": "lat_decomp.json (from res_tl.json, res_tl_pad.json, dis_tl.json, dis_tlpad.json)",
+  "cell": "nw1 ld1 of s32_x1_k1/k2, s32_x2..x32_k2, d256_x2_k2 (both builds)"
+ },
+ {
+  "claim": "Decomposition of the old \"LD lat = 18 + U/2\" constant: ~8-10 cy R2UR->LDTM forwarding stall that the scheduler puts on the window-opening CS2R, + L = 10 + U/2 pipeline latency, + 2-6 cy consumer issue stalls; with the forwarding stall moved out of the window the same LD reads 14 cy (x1, 1 consumer) instead of 23.",
+  "verdict": "CONFIRMED",
+  "file": "lat_decomp.json, res_tl_pad.json",
+  "cell": "s32_x1_k1 nw1: unpadded ld1 23 (S10+11+2), padded 14 (S1+11+2)"
+ },
+ {
+  "claim": "FENCE.VIEW.ASYNC.T after an STTM releases its scoreboard L(U) cy after the STTM issues (the same latency as an LDTM of that size): st1 - ld1 = 8 cy for all U in the 2-set harness.",
+  "verdict": "CONFIRMED with 2 misses",
+  "file": "lat_decomp.json",
+  "cell": "fence_release_after_sttm = L in 8/8 unpadded cells; padded: 3/5 (s32_x1_k1 13 vs 11, s32_x8_k2 15 vs 14)"
+ },
+ {
+  "claim": "ST above 1024 B/cy/SM at nw=8 small x is real.",
+  "verdict": "REFUTED",
+  "file": "res_tl.json, laws_tl.json",
+  "cell": "s32_x2_k2 nw8_2perSP: per-warp 2-point (4,8) slope 1.375 cy/op -> 1489 B/cy (artifact), but SM-window rungs 40/42/44/51/67/99 (1..32 ops) give a 16->32 marginal of 2.000 cy/op = 1024 B/cy; s32_x32 nw16 window marg 63.06 (8.12 cols/cy, +1.5%), LSQ 64.28 (7.97)"
+ },
+ {
+  "claim": "The first STTMs of a burst are absorbed (ST rung elapsed is concave: e.g. 4 ops cost 5 cy more than 2 ops at nw8 x2), which is what inflates 2-rung slopes.",
+  "verdict": "CONFIRMED",
+  "file": "res_tl.json",
+  "cell": "s32_x2_k2 nw8_2perSP st rungs"
+ },
+ {
+  "claim": "Value-checked fragment maps (LD and ST, 19 variants x LD/ST = 38 cells, 0 mismatches, 0 unexpected writes): 32x32b reg r -> (lane j, col r); 16x64b j=16h+4q+2b+a -> (lane 8a+4h+q, col 2r+b); 16x128b reg 2p+s -> (lane j/4+8s, col 4p+j%4); 16x256b reg 4p+2s+e -> (lane j/4+8s, col 8p+2(j%4)+e).",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_val.json, chk_sv_val.json",
+  "cell": "all val cells"
+ },
+ {
+  "claim": "16x256b.x1 writes exactly 4 registers (R64..R67; R68..R71 keep the sentinel) and .x2 writes 8.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_val.json",
+  "cell": "d256_x1 mode 1: ld_written [0,1,2,3]; d256_x2: [0..7]"
+ },
+ {
+  "claim": ".16dp32bit_t0_t15: only threads 0-15 get data (lane j, col r); threads 16-31 registers untouched; ST writes lanes 0-15 from threads 0-15.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_val.json",
+  "cell": "t0_x1, t0_x2, t0_x1_pk (LD and ST)"
+ },
+ {
+  "claim": ".16dp32bit_t16_t31 at the SAME address: threads 16-31 read/write lanes 0-15 (lane j-16) of the same TMEM address; threads 0-15 untouched. So the PTX 16x32bx2 second half differs only by the column immediate (immHalfSplitoff), not by lane.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_val.json",
+  "cell": "t16_x1, t16_x2, t16_x1_pk (LD and ST)"
+ },
+ {
+  "claim": ".PACK16BIT: register = lo16(col 2c) | lo16(col 2c+1)<<16 (the high halves are dropped); .EXPAND16BIT: reg bits [0:16) -> col 2c and [16:32) -> col 2c+1, each zero-extended. Holds for 32x32b x1/x2, 16x64b, 16x128b, 16x256b, t0_t15, t16_t31.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_val.json, chk_sv_val.json",
+  "cell": "*_pk cells and s32_x2_pk"
+ },
+ {
+  "claim": "LDTM/STTM shape enum 6/7 (.INVALID6/.INVALID7) execute as an illegal instruction.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_edit.json, t2edit_report.json",
+  "cell": "e1/e2 mode 1 and mode 2: CUDA_ERROR_ILLEGAL_INSTRUCTION (715)"
+ },
+ {
+  "claim": "nvdisasm-ignored LDTM/STTM bits [24:32), 86, [88:91), [92:105), LD [64:72), ST [16:24) are ignored by the hardware too (all-ones edits execute with the unedited value map).",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_edit.json, chk_sv_edit.json",
+  "cell": "e3..e7 LD and ST: 0 mismatches"
+ },
+ {
+  "claim": "LDTM/STTM TMEM immediate is added to the UR address with 32-bit wrap: +1 -> col 17, -1 -> col 15, +0x100 -> col 272.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_edit.json, chk_sv_edit.json",
+  "cell": "e8, e11, e14 (e14 ST writes outside the dumped columns: 0 changed in cols 0..127, LD reads col 272)"
+ },
+ {
+  "claim": "Lane bits of the effective LDTM/STTM address: a lane offset that is a multiple of 32 is ignored (imm +0x200000, -0x200000, 0x80000000 behave as 0); a lane offset of +1 / -1 traps with CUDA_ERROR_MISALIGNED_ADDRESS (716).",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_edit.json",
+  "cell": "e10, e13, e15 ok; e9, e12 = 716 (LD and ST)"
+ },
+ {
+  "claim": "Column alignment rule: 32-bit-per-lane forms (32x32b.x1/.x2, 16dp32bit_t0_t15/_t16_t31 x1) run at ANY column offset 1/2/3/4/8 (32x32b.x2 at col 1 and 3 included) with the model values; 64-bit-granular forms (16x64b, 16x128b, 16x256b x1, 32x32b.x1.PACK16BIT/EXPAND16BIT) trap at odd offsets 1/3 with CUDA_ERROR_MISALIGNED_ADDRESS (716) and run at 2/4/8 (16x128b and 16x256b need only EVEN, not 4/8-column, alignment). Holds for LD and ST alike.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_align.json, chk_sv_align.json",
+  "cell": "80 offset cells: 16 traps (716), 64 ok with 0 mismatches"
+ },
+ {
+  "claim": "Lane offsets: 32x32b at lane +1 or +16 traps 716; 16x64b at lane +16 runs and accesses lanes 16-31 of the quadrant (model 0 mismatches); lane +32/+64 are ignored by both.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_align.json, chk_sv_align.json",
+  "cell": "s32_x1 / d64_x1 rel 0x10000, 0x100000, 0x200000, 0x400000"
+ },
+ {
+  "claim": "Refined column rule: every .PACK16BIT/.EXPAND16BIT form also needs an even column, including the 32-bit shapes (32x32b.x2.PACK, t0_t15.PACK, t16_t31.PACK at col 1 -> 716); 16x64b/16x128b/16x256b .x2 and 16x256b.PACK run at col 2/4; 32x32b.x2 at col 510 (last two columns) runs.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_align2.json, chk_sv_align2.json",
+  "cell": "s32_x2_pk/t0_x1_pk/t16_x1_pk rel 1 = 716; d256_x2 rel 2/4, d128_x2/d64_x2/d256_x1_pk rel 2, s32_x2 rel 0x1fe ok (0 mismatches)"
+ },
+ {
+  "claim": "Lane rule for the 16-lane forms: a lane offset of 16 is legal and selects lanes 16-31 of the quadrant (t0_t15, t16_t31, 16x64b, 16x128b, 16x256b; 0 mismatches); lane offset 8 traps 716 (16x64b, 16x128b); 32x32b needs a lane offset that is a multiple of 32.",
+  "verdict": "CONFIRMED",
+  "file": "res_sv_align2.json, res_sv_align.json, chk_sv_align2.json",
+  "cell": "rel 0x100000 ok for t0/t16/d64/d128/d256; rel 0x80000 = 716 for d64/d128; s32 rel 0x100000 = 716"
+ },
+ {
+  "claim": "LDTM and STTM of warps in the SAME SP share the per-SP TMEM bandwidth; warps in different SPs do not interact: 32x32b.x32, 1 LD warp + 1 ST warp same SP: 32+32 ops take 1056 cy (window) vs 533 (LD alone) / 544 (ST alone), i.e. ~1.94 cols/cy for the SP (cap 2); different SPs: 549 cy.",
+  "verdict": "CONFIRMED",
+  "file": "res_mix.json, raw_mix.json",
+  "cell": "s32_x32_k2 configs LD1+ST1_sameSP, LD1+ST1_diffSP, LD1_alone, ST1_alone; same pattern for LD4+ST4 (one LD and one ST warp per SP)"
+ },
+ {
+  "claim": "While both stream in one SP, STTM gets most of the shared bandwidth (ST warp marginal 20 cy/op = 1.6 cols/cy vs 16 alone; the LD warp drops to ~0.4 cols/cy until the ST burst ends); with latency-bound LD (x2, x8) the LD warp slows from 5.5 to 6.8 and from 7.0 to 10.6 cy/op.",
+  "verdict": "CONFIRMED (inferred split from rung totals)",
+  "file": "res_mix.json",
+  "cell": "s32_x32_k2 / s32_x8_k2 / s32_x2_k2 LD1+ST1_sameSP rows"
+ },
+ {
+  "claim": "UTCCP.4x256b pipe rate = 4.000 cy/copy; the 6.625 cy of x_utccp is 4 + 21/8 (21 cy loop overhead per iteration).",
+  "verdict": "CONFIRMED",
+  "file": "res_cpl.json, raw_cpl.json",
+  "cell": "4x256b U=8/16/32: 6.625/5.3125/4.65625 = 4 + 21/U exactly (resid 0, 148 CTAs min=max); gate 32/32 cells"
+ },
+ {
+  "claim": "UTCCP 32x128b_x4 (8 cy) and 128x128b (32 cy) are pipe-bound, unchanged at 16/32 copies per iteration.",
+  "verdict": "CONFIRMED",
+  "file": "res_cpl.json",
+  "cell": "32x128b_x4 and 128x128b U=8/16/32"
+ },
+ {
+  "claim": "UTCCP TMEM immediate: added to the address (+4 -> cols 12-15, -4 -> cols 4-7 from base col 8); lane +1 traps 716; lane +-32/+64 and 0x80000000 ignored.",
+  "verdict": "CONFIRMED",
+  "file": "res_cpi.json, raw_cpi.json, c2edit_cpi.json",
+  "cell": "cpi1..cpi7"
+ },
+ {
+  "claim": "UTCCP.T.S.2CTA (cluster of 2, cta_group::2 alloc) writes BOTH CTAs: each CTA's TMEM receives the full shape footprint copied from its OWN shared memory (rank tag bit 27 of the source words), at the same TMEM address and smem offset; issuing from rank 1 works the same as from rank 0.",
+  "verdict": "CONFIRMED",
+  "file": "res_cp2.json, raw_cp2.json",
+  "cell": "single cells 128x128b/128x256b/32x128b_x4/4x256b x issuer 0/1"
+ },
+ {
+  "claim": "UTCCP.2CTA cost per copy (issuer side, 8 clusters) equals the 1-CTA cost: 128x256b 64, 128x128b 32, 32x128b_x4 8, 4x256b 6.375 cy/copy (8 copies/iteration) -> each SM still moves 64 B/cy, the pair 128 B/cy.",
+  "verdict": "CONFIRMED",
+  "file": "res_cp2.json",
+  "cell": "ladder cells (rank-0 CTAs)"
+ },
+ {
+  "claim": "UTCSHIFT.DOWN throughput is 12.000 cy/shift also for independent targets (2/4/8 distinct 8-column groups): the 12 cy of x_utccp is the shift pipe issue interval, not a dependency latency.",
+  "verdict": "CONFIRMED",
+  "file": "res_sh.json, raw_sh.json, c2edit_sh.json",
+  "cell": "T=1/2/4/8: rungs 152/248/440/824 identical, gate mismatch 0 vs the per-target shift model"
+ },
+ {
+  "claim": "UTCSHIFT.2CTA.DOWN (cluster of 2) shifts BOTH CTAs' TMEM, each its own data (lane l <- l+1 inside each 32-lane quadrant, lanes 31/63/95/127 keep their value, 8 columns), issued from rank 0 or rank 1 alike; 0 mismatches vs the shifted model per rank (992 cells differ from the unshifted fill, so the gate can fail).",
+  "verdict": "CONFIRMED",
+  "file": "res_sh2c.json, raw_sh2c.json, c2edit_sh2c.json",
+  "cell": "single cells issuer 0 and 1; ladder cell dump"
+ },
+ {
+  "claim": "UTCSHIFT.2CTA dependent-chain rate = 12.000 cy/shift (same as 1-CTA), single shift t0->both barriers 97 cy; the issue side is not throttled until >16 shifts (issue rungs 54/105/207/483 for 8/16/32/64) unlike 1-CTA (issue = 12 cy/shift from the first rung).",
+  "verdict": "CONFIRMED",
+  "file": "res_sh2c.json, res_sh.json",
+  "cell": "ladder cell: rungs 181/277/469/853, resid 0, 8 clusters single_done 97 (min=max)"
+ },
+ {
+  "claim": "Value maps of 16x64b/16x128b/16x256b/16dp32bit at .x4 and wider (model predicts column stride 2/4/8/1 per x1 step).",
+  "verdict": "NOT-EVALUATED",
+  "file": "-",
+  "cell": "only x1/x2 value-checked"
+ },
+ {
+  "claim": "Whether the ST-over-LD priority split in a shared SP is a fixed arbitration ratio or depends on op size.",
+  "verdict": "NOT-EVALUATED",
+  "file": "res_mix.json",
+  "cell": "only x2/x8/x32 with 1+1 and 2+2 warps"
+ },
+ {
+  "claim": "UTCCP.2CTA single-copy completion (t0 -> both barriers): 128x128b 109, 128x256b 141, 32x128b_x4 97, 4x256b 100 cy (rank-0 CTAs, 8 clusters, min=max) vs 77/112/77/77 for 1-CTA (x_utccp).",
+  "verdict": "CONFIRMED",
+  "file": "res_cp2.json",
+  "cell": "ladder cells: single_done_rank0"
+ }
+]

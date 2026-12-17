@@ -1,0 +1,935 @@
+/* ISA viewer domain styles: 128-bit decode readout, disassembly playground, visualizer, and the Inline SASS copy
+   popover. The SASS checker dock is in app/last.css, because it must load after every other moved rule. */
+
+/* The Decode readout is one flex band: the decode SASS line LEFT in a larger
+   font, the corpus variant/combo verdict RIGHT on the same baseline,
+   wrapping under it when narrow. */
+.detail-decode-readout .decoded-block {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  column-gap: 18px; row-gap: 2px;
+  padding: 6px 10px 6px 8px;
+}
+.detail-decode-readout .decoded-row { line-height: 1.35; }
+.detail-decode-readout .decoded-row.unified-row { flex: 0 1 auto; min-width: 0; }
+.detail-decode-readout .unified-row .decoded-label { min-width: 0; }
+.detail-decode-readout .unified-row .decoded-value,
+.detail-decode-readout .schema-row .decoded-value,
+.detail-decode-readout .nvdisasm-row .decoded-value {
+  font-size: 16px; white-space: pre-wrap;
+}
+.detail-decode-readout .decoded-row.att-row { margin-left: auto; flex: 0 1 auto; }
+/* Mismatch: the oracle panes + ctrl stack full width; the corpus row drops
+   underneath instead of right-aligning against nothing. */
+.detail-decode-readout .decoded-row.schema-row,
+.detail-decode-readout .decoded-row.nvdisasm-row,
+.detail-decode-readout .decoded-row.ctrl-row { flex: 1 1 100%; }
+.detail-decode-readout #decodedUnified[hidden] ~ .decoded-row.att-row {
+  margin-left: 0; flex: 1 1 100%;
+}
+/* The live decode/corpus truth is its own always-open Decode section above
+   Layout, with extra air to set the band apart. */
+.detail-inner .section.decode-section { margin: 12px 0; }
+.detail-decode-readout > .decoded-block { margin-top: 0; }
+.bitlayout-table-wrap > .hex-row { order: 0; }
+.bitlayout-table-wrap > .decoded-block { order: 1; }
+
+.decoded-row.att-row { align-items: center; gap: 6px; flex-wrap: wrap; }
+.decoded-row.att-row .decoded-value { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.hex-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-family: var(--mono);
+}
+
+.hex-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  align-items: center;
+}
+
+.hex-row .hex-val {
+  color: var(--blue);
+  background: var(--bg-0);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+/* Editable 128-bit hex readout: commits on Enter/blur/paste, never per
+   keystroke. */
+.hex-edit {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--fg-0);
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 8px;
+  width: 36ch;
+  max-width: 100%;
+  min-width: 0;
+}
+.hex-edit:focus { outline: none; border-color: var(--accent); }
+.hex-edit.invalid {
+  border-color: #ff7a7a;
+  background: rgba(255, 90, 90, 0.08);
+  animation: invalidShake 0.3s ease;
+}
+.hex-copy { flex: 0 0 auto; }
+.decoded-block {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: var(--bg-0);
+  border-radius: 6px;
+  border-left: 3px solid var(--accent);
+  font-family: var(--mono);
+}
+.decoded-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.55;
+  font-size: 13px;
+  color: var(--fg-0);
+}
+/* `.decoded-row { display:flex }` would otherwise beat the UA
+   `[hidden]{display:none}` on a specificity tie, so the JS toggling
+   `row.hidden` needs this explicit override. */
+.decoded-row[hidden] { display: none; }
+.decoded-row .decoded-label {
+  /* Widest label is "schema decode:" — pad everyone to it so schema /
+     nvdisasm / ctrl lines align at the opcode. */
+  min-width: 15ch;
+  color: var(--fg-1);
+  flex-shrink: 0;
+  text-align: right;
+}
+.decoded-row .decoded-value { color: var(--fg-0); white-space: pre; }
+.decoded-row.ctrl-row { font-size: 11px; color: var(--fg-1); }
+.decoded-row.ctrl-row code {
+  cursor: pointer;
+  padding: 1px 6px;
+  border-radius: 3px;
+  transition: background 0.1s;
+}
+.decoded-row.ctrl-row code:hover { background: var(--bg-2); }
+.decoded-row.ctrl-row code.copied { background: var(--accent); color: var(--bg-0); }
+/* The two oracle panes get a colored gutter so they read as a paired
+   comparison; match/diff tint both when they resolve. */
+.decoded-row.schema-row,
+.decoded-row.nvdisasm-row { border-left: 2px solid var(--blue); padding-left: 6px; margin-left: -8px; }
+.decoded-row.schema-row.match .decoded-label,
+.decoded-row.nvdisasm-row.match .decoded-label { color: var(--accent); }
+.decoded-row.schema-row.diff  .decoded-label,
+.decoded-row.nvdisasm-row.diff  .decoded-label { color: var(--red, #ff5555); }
+.decoded-row.schema-row.err   .decoded-label,
+.decoded-row.nvdisasm-row.err   .decoded-label { color: var(--red, #ff5555); }
+/* Unified decode line: shown ALONE when our decoder agrees with nvdisasm —
+   no second pane, no match tick, no ctrl line. */
+.decoded-row.unified-row { border-left: 2px solid var(--accent); padding-left: 6px; margin-left: -8px; }
+.decoded-row.unified-row.match .decoded-label,
+.decoded-row.unified-row.match .decoded-value { color: var(--accent); }
+/* Token-level disagreement highlight, shown only on a mismatch. */
+mark.decode-diff {
+  background: rgba(255, 85, 85, 0.22);
+  color: var(--red, #ff5555);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+/* Greyed/disabled action button. */
+.btn-reset:disabled,
+.btn-reset[disabled] { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.6); }
+.decode-match-pill {
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-family: var(--ui);
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  background: var(--bg-2);
+  color: var(--fg-1);
+  border: 1px solid var(--border, #333);
+}
+.decode-match-pill.match { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+.decode-match-pill.diff  { background: rgba(255,85,85,0.15); color: var(--red, #ff5555); border-color: var(--red, #ff5555); }
+/* Cross-SM operational failure: a side could not ANSWER, not a rejection. */
+.decode-match-pill.err   { background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); border-color: var(--warn); }
+/* Cross-SM: agrees with nvdisasm on ITS arch but decodes the bits to a
+   different instruction than the browsed SM — same bits, different meaning. */
+.decode-match-pill.match-alt { background: var(--warn-dim); color: var(--warn); border-color: var(--warn); }
+
+/* Atomic decode: the previous result stays painted while a new decode runs;
+   an overdue settle dims the block until the new content paints. */
+.decoded-block.decode-stale { opacity: 0.6; transition: opacity 0.4s ease; }
+
+.hex-row .btn-reset {
+  padding: 4px 10px;
+  background: var(--bg-3);
+  color: var(--fg-1);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: var(--ui);
+  font-size: 11px;
+  cursor: pointer;
+}
+.hex-row .btn-reset:hover { color: var(--fg-0); }
+
+/* Bit-editor header: hex + decode pill + every action button on ONE line (the
+   generic .hex-row still wraps for the Disassemble playground). */
+.bitlayout-table-wrap > .hex-row {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.bitlayout-table-wrap > .hex-row .hex-val-full { flex: 0 0 auto; }
+.bitlayout-table-wrap > .hex-row .hex-actions { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+.bitlayout-table-wrap > .hex-row .btn-reset,
+.bitlayout-table-wrap > .hex-row .btn-share { padding: 4px 7px; white-space: nowrap; flex: 0 0 auto; }
+.bitlayout-table-wrap > .hex-row .decode-match-pill { white-space: nowrap; flex: 0 0 auto; }
+.bitlayout-table-wrap > .hex-row #btnAssembleSass,
+.bitlayout-table-wrap > .hex-row #btnSearchCorpus {
+  flex: 0 1 auto;
+  min-width: 4ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Exact R/W state for the currently decoded dotted opcode — unlike the
+   catalog's aggregate ×min-max chips, this follows the bit editor. */
+.decoded-rw-row .decoded-value { display: flex; flex-wrap: wrap; gap: 5px; }
+
+#view-disasm.active { flex-direction: column; overflow-y: auto; }
+.disasm-stack {
+  flex: 0 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.hd-err {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #ffb0b0;
+  padding: 8px 10px;
+  background: rgba(255, 90, 90, 0.08);
+  border-left: 3px solid #ff7a7a;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.hd-err-hint {
+  margin-top: 6px;
+  color: var(--fg-2);
+  font-size: 11px;
+  font-family: var(--mono);
+}
+.hd-warn {
+  color: #ffda7a;
+  padding: 6px 10px;
+  background: rgba(255, 218, 122, 0.08);
+  border-left: 3px solid #ffda7a;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  margin-bottom: 10px;
+  line-height: 1.45;
+}
+.hd-summary {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: var(--bg-1);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--fg-1);
+}
+.hd-summary .hd-sum-stat b { color: var(--accent); font-family: var(--mono); }
+.hd-summary .hd-sum-orders { display: flex; gap: 4px; flex-wrap: wrap; }
+.hd-order-chip {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--bg-0);
+  color: var(--fg-2);
+  border: 1px dashed var(--line);
+}
+.hd-order-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--bg-0);
+  color: var(--fg-2);
+  border: 1px dashed var(--line);
+}
+.hd-list { display: flex; flex-direction: column; gap: 10px; }
+.hd-ins {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.hd-ins-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--line);
+}
+.hd-idx { color: var(--fg-2); font-size: 11px; min-width: 28px; }
+.hd-opname { font-weight: 600; color: var(--fg-0); }
+.hd-opname .hd-oplink {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--accent);
+}
+.hd-opname .hd-oplink:hover { filter: brightness(1.15); }
+.hd-inskey { color: var(--fg-2); font-size: 11px; }
+.hd-schema {
+  color: var(--fg-0);
+  padding: 4px 8px;
+  background: var(--bg-0);
+  border-left: 2px solid var(--accent);
+  border-radius: 3px;
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+.hd-schema-miss { color: var(--fg-2); border-left-color: var(--err); font-style: italic; }
+.hd-ctrl {
+  color: var(--fg-1);
+  font-size: 11px;
+  padding: 4px 8px;
+  background: var(--bg-0);
+  border-left: 2px solid #223550;
+  border-radius: 3px;
+  margin-bottom: 4px;
+}
+.hd-ctrl code { color: var(--fg-0); }
+.hd-ctrl-none { color: var(--fg-2); font-style: italic; }
+/* Per-instruction attestation row in the paste-a-blob decoder; reuses the
+   shared .att-chip / .att-verdict / .att-combo-sep pills. */
+.hd-att[hidden] { display: none; }  /* flex beats [hidden] — placeholder rows stay gone */
+.hd-att {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 11px;
+}
+.hd-att-lbl {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--fg-2);
+}
+.hd-att .decoded-value { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.hd-hex {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--fg-2);
+}
+.hd-hex-lbl {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--fg-2);
+}
+.hd-hex-val {
+  color: var(--blue);
+  background: var(--bg-0);
+  padding: 2px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  user-select: all;
+}
+.hd-hex-val:hover { background: var(--bg-2); }
+.hd-hex-val.copied { background: var(--accent); color: var(--bg-0); }
+.hd-alts { margin-top: 6px; font-size: 10px; color: var(--fg-2); }
+.hd-alt {
+  display: inline-block;
+  padding: 1px 5px;
+  margin-right: 4px;
+  background: var(--bg-0);
+  border-radius: 3px;
+  color: var(--fg-1);
+}
+.pg-col {
+  background: var(--bg-1);
+  border-radius: 10px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.pg-col h3 {
+  font-size: 13px;
+  color: var(--fg-0);
+  margin: 0 0 4px;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-col h3::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 14px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.pg-col .hint {
+  color: var(--fg-2);
+  font-size: 12px;
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+.pg-col .hint b { color: var(--fg-1); }
+.pg-col .hint code {
+  background: var(--bg-0);
+  padding: 0 4px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.pg-col textarea,
+.pg-col input[type=text] {
+  width: 100%;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  color: var(--fg-0);
+  font-family: var(--mono);
+  font-size: 13px;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.pg-col textarea:focus,
+.pg-col input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+.pg-col-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.pg-col button:not(.btn-secondary) {
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--bg-0);
+  border: 0;
+  border-radius: 6px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: 12px;
+}
+.pg-col button:hover { filter: brightness(1.1); }
+.pg-col button:active { transform: translateY(1px); }
+.result-box {
+  margin-top: 14px;
+  padding: 12px;
+  background: var(--bg-0);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  border: 1px dashed var(--line);
+  color: var(--fg-0);
+  overflow-wrap: anywhere;
+  max-height: 60vh;
+  overflow-y: auto;
+  transition: border-color 0.15s;
+}
+.result-box:empty { display: none; }
+.result-box:not(:empty) { border-style: solid; border-color: var(--line); }
+
+/* The Decode view's pointer to the SASS Checker, which does the encoding */
+.dis-encode { color: var(--fg-1); margin: -4px 0 12px; font-size: 13px; }
+.asm-pending { color: var(--fg-2); font-style: italic; }   /* the decoder's "decoding…" line */
+.hd-pair-hint { color: var(--warn, #e0b341); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; margin-top: 4px; }
+.pass-pill.nodata { color: var(--fg-2); border-color: var(--fg-2); }
+.decode-covgap { color: #b8860b; }
+.decode-covgap-copy { margin-left: 6px; font-size: 11px; }
+.decode-match-pill.covgap { color: #b8860b; border-color: #b8860b88; }
+.decode-match-pill.illegal { color: var(--fg-2); }
+
+.pg-col-wide { flex: 1 1 100%; }
+
+.hex-val.copyable { cursor: copy; transition: background-color 100ms ease; }
+.hex-val.copyable:hover { background: rgba(78, 168, 255, 0.15); }
+.hex-val.copied { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+
+.btn-share {
+  background: rgba(78, 168, 255, 0.12);
+  color: var(--blue);
+  border: 1px solid rgba(78, 168, 255, 0.3);
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 120ms;
+}
+.btn-share:hover { background: var(--blue); color: var(--bg-0); }
+.btn-share.copied { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); border-color: var(--accent); }
+.pass-pill {
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  line-height: 1.3;
+}
+.pass-pill.ok { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+.pass-pill.mid { background: rgba(255, 180, 0, 0.2); color: var(--warn); }
+.pass-pill.fail { background: rgba(255, 72, 101, 0.2); color: var(--err); }
+/* The match mark: a quiet tint and underline that keeps the text's own colour, so it reads and still
+   says which part matched: the head, the operands or both. */
+.skr-ex mark, .ks-sass mark {
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: inherit; border-radius: 2px; padding: 0;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 65%, transparent);
+}
+/* Reuses the visualizer's .ks-ctrl / .ks-cw cells verbatim (19ch) so
+   stall/yield/↑↓/wait align with the full-kernel view. */
+.skr-pair-ctrl { grid-column: ctrl; }
+.skr-loading, .ks-empty, .skr-body .search-err { padding: 16px; color: var(--fg-2); font-size: 13px; }
+.sl-h { font-size: 13px; color: var(--fg-0); font-weight: 600; margin-bottom: 2px; }
+.sl-sub { font-size: 12px; color: var(--fg-2); margin-bottom: 10px; }
+
+.ks-fninfo { padding: 8px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; background: var(--bg-0); }
+.ks-fninfo-txt { display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; min-width: 0; }
+/* Pane show/hide pills. Lit = visible; the last lit pill is disabled — a
+   kernel always keeps at least one pane. */
+.ks-pane-toggles { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; }
+.ks-pane-lbl { font-size: 10px; color: var(--fg-2); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; margin-right: 2px; }
+.ks-pane-btn { font-family: var(--ui); font-size: 11px; background: var(--bg-2); color: var(--fg-2);
+  border: 1px solid var(--line); border-radius: 4px; padding: 2px 9px; cursor: pointer; }
+.ks-pane-btn:hover:not(:disabled) { border-color: var(--fg-2); color: var(--fg-0); }
+.ks-pane-btn.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.ks-pane-btn.on:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); filter: brightness(1.15); }
+.ks-pane-btn:disabled { cursor: default; opacity: 0.7; }
+.ks-fnfull { font-family: var(--mono); font-size: 11px; color: var(--fg-1); word-break: break-all; cursor: pointer; }
+.ks-fnfull:hover { color: var(--accent); }
+.ks-cubin { font-size: 11px; color: var(--fg-2); word-break: break-all; }
+
+.ks-cols { display: grid; gap: 0; background: var(--line); }
+/* Pane count drives the grid. A draggable gutter track sits between adjacent
+   panes; the resizer rewrites the pane fractions inline as you drag. */
+.ks-cols-1 { grid-template-columns: 1fr; }
+.ks-cols-2 { grid-template-columns: 1fr auto 1fr; }
+.ks-cols-3 { grid-template-columns: 1fr auto 1fr auto 1fr; }
+.ks-col { background: var(--bg-1); min-width: 0; display: flex; flex-direction: column; }
+/* Resize gutter: widen the hit area and brighten on hover so it is
+   discoverable. */
+.ks-gutter { width: 6px; cursor: col-resize; background: var(--line);
+  position: relative; z-index: 2; flex: 0 0 auto; }
+.ks-gutter:hover, .ks-gutter.ks-gutter-active { background: var(--accent); }
+.ks-gutter::before { content: ''; position: absolute; top: 0; bottom: 0;
+  left: -3px; right: -3px; }
+body.ks-col-resizing { cursor: col-resize; user-select: none; }
+.ks-col-head { font-size: 12px; font-weight: 700; color: var(--fg-1); padding: 6px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; position: sticky; top: 0; background: var(--bg-2); z-index: 1; }
+.ks-col-n { color: var(--fg-2); font-weight: 400; font-family: var(--mono); font-size: 11px; }
+.ks-ptx-legend { color: var(--blue); font-size: 10px; font-weight: 400; margin-left: auto; }
+/* CUDA-source pane: warm amber, distinct from PTX blue and accent green. */
+.ks-src-legend { color: var(--src, #f0a868); font-size: 10px; font-weight: 400; margin-left: auto; }
+.ks-copy { margin-left: auto; font-size: 10px; background: var(--bg-3); color: var(--fg-1); border: 1px solid var(--line); border-radius: 4px; padding: 1px 7px; cursor: pointer; }
+.ks-ptx-legend + .ks-copy { margin-left: 8px; }
+.ks-copy:hover { border-color: var(--accent); color: var(--accent); }
+.ks-copy.copied { background: var(--accent); color: #06140a; }
+.ks-scroll { overflow: auto; max-height: 520px; padding: 4px 0; }
+
+/* FULL-SCREEN SASS VISUALIZER — a fixed full-viewport flex column. The body
+   forces .ks-cols / .ks-col / .ks-scroll to stretch so the virtualized
+   scroller measures a tall viewport and stays fast on huge kernels. */
+.viz-fs {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg-0);
+  display: flex;
+  flex-direction: column;
+}
+.viz-fs[hidden] { display: none; }
+body.viz-fs-active { overflow: hidden; }
+.viz-fs-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-2);
+  flex-shrink: 0;
+}
+.viz-fs-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--accent);
+  font-family: var(--mono);
+  max-width: 46ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viz-fs-meta { font-size: 12px; color: var(--fg-1); font-family: var(--mono); }
+.viz-fs-spacer { flex: 1; }
+.viz-fs-hint { font-size: 11px; color: var(--fg-2); }
+.viz-fs-find { display: flex; align-items: center; gap: 6px; }
+.viz-fs-find-input {
+  font-size: 12px;
+  font-family: var(--mono);
+  background: var(--bg-3);
+  color: var(--fg-0);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 8px;
+  width: 190px;
+}
+.viz-fs-find-input:focus { outline: none; border-color: var(--accent); }
+.viz-fs-find-count {
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--fg-2);
+  min-width: 44px;
+  text-align: right;
+}
+.viz-fs-exit {
+  font-size: 16px;
+  line-height: 1;
+  background: var(--bg-3);
+  color: var(--fg-0);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.viz-fs-exit:hover { border-color: var(--red, #ff5555); color: var(--red, #ff5555); }
+.viz-fs-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.viz-fs-body .ks-fninfo { flex-shrink: 0; }
+.viz-fs-body .ks-cols { flex: 1; min-height: 0; }
+.viz-fs-body .ks-col { min-height: 0; }
+/* Stretch each column's scroller to fill the viewport (overrides the inline
+   520px cap); virtualization reads this height. */
+.viz-fs-body .ks-scroll { max-height: none; flex: 1; min-height: 0; }
+.ks-row.ks-ptx-hot { background: rgba(78, 168, 255, 0.16); }
+
+/* Virtualized SASS list: only the visible window is in the DOM. The scroll
+   element is the scroll boundary, a tall sizer reserves the full height, and
+   the rows layer is translated to the first mounted item. Horizontal
+   overflow is contained HERE so a long SASS line can never push the page
+   into a horizontal scrollbar. */
+.ks-viz-scroll { position: relative; }
+.ks-vsizer { position: relative; width: 100%; }
+/* Rows layer: at least container-wide so full-row highlights span it, but it
+   grows to the widest row and .ks-viz-scroll clips it locally. */
+.ks-vrows { position: absolute; top: 0; left: 0; min-width: 100%; width: max-content;
+  will-change: transform; }
+/* Every virtualized item is one fixed-height row so scroll math is exact. */
+.ks-vrow { height: 21px; box-sizing: border-box; overflow: hidden; }
+.ks-row.ks-vrow { align-items: center; }   
+
+/* Virtualized PTX pane (mountPtxScroller): every .kp-row is pinned to 18px,
+   matching the JS constant PROW_H, so the windowing offset math is exact. */
+.ks-ptx-scroll .kp-vrows { position: absolute; top: 0; left: 0;
+  min-width: 100%; width: max-content; will-change: transform; }
+.ks-ptx-scroll .kp-row { height: 18px; box-sizing: border-box; overflow: hidden;
+  align-items: center; }
+
+.ks-row { display: flex; align-items: baseline; gap: 8px; padding: 0 10px; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+.ks-row:hover { background: var(--bg-2); }
+/* Hex address: grey by default, coloured only on a branch instruction and on
+   a branch target, so the eye can trace control flow from this column. */
+.ks-addr { color: var(--fg-2); flex: 0 0 auto; font-size: 11px; min-width: 48px; }
+.ks-addr-branch { color: var(--blue); font-weight: 700; }     /* control-transfer op */
+.ks-addr-target { color: var(--accent); }                      /* a branch lands here */
+.ks-addr-branch.ks-addr-target { color: var(--blue); }         /* both: prefer branch */
+.ks-row-stall .ks-addr { color: var(--warn); }                 /* high-stall row (>=6cy) */
+/* SASS is sized to content, not the grower, so the analysis chips after it
+   sit at a stable offset; .ks-anno absorbs the slack. */
+/* --ks-anncol (set per kernel by mountVizScroller) pads the SASS cell to a
+   shared width so annotations align on most rows. */
+.ks-sass { color: var(--fg-0); white-space: pre; flex: 0 1 auto;
+  min-width: var(--ks-anncol, 0); }
+.ks-ptxline { color: var(--blue); font-size: 10px; flex: 0 0 auto; }
+/* Right-side source/PTX annotation region: the flex grower, after the
+   live-registers count. Empty rows still reserve the slack so the registers
+   column does not shift. */
+.ks-anno { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: baseline;
+  gap: 8px; overflow: hidden; }
+.ks-anno-empty {  }
+
+.kp-row { display: flex; align-items: baseline; gap: 8px; padding: 0 10px; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+.kp-row:hover { background: var(--bg-2); }
+.kp-ln { color: var(--fg-2); flex: 0 0 auto; min-width: 34px; text-align: right; font-size: 11px; }
+.kp-txt { color: var(--fg-1); white-space: pre; flex: 1 1 auto; }
+.kp-hot { background: rgba(78,168,255,0.07); }
+.kp-hot .kp-ln { color: var(--blue); }
+.kp-hot .kp-txt { color: var(--fg-0); }
+
+/* CUDA-source pane: same virtualization as PTX, every row pinned to 18px
+   (PROW_H) so the windowing offset math is exact. */
+.ks-src-scroll .kc-vrows { position: absolute; top: 0; left: 0;
+  min-width: 100%; width: max-content; will-change: transform; }
+.ks-src-scroll .kc-row, .ks-src-scroll .kc-file, .ks-src-scroll .kc-gap {
+  height: 18px; box-sizing: border-box; overflow: hidden; align-items: center; }
+.kc-row { display: flex; align-items: baseline; gap: 8px; padding: 0 10px; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+.kc-row:hover { background: var(--bg-2); }
+.kc-ln { color: var(--fg-2); flex: 0 0 auto; min-width: 34px; text-align: right; font-size: 11px; }
+.kc-txt { color: var(--fg-1); white-space: pre; flex: 1 1 auto; }
+.kc-hot { background: rgba(240,168,104,0.08); cursor: pointer; }
+.kc-hot .kc-ln { color: var(--src, #f0a868); }
+.kc-hot .kc-txt { color: var(--fg-0); }
+.kc-file { display: flex; align-items: center; padding: 0 10px; font-family: var(--mono);
+  font-size: 11px; color: var(--src, #f0a868); background: var(--bg-2); font-weight: 700;
+  border-top: 1px solid var(--line); white-space: pre; }
+.kc-gap { display: flex; align-items: center; padding: 0 10px; color: var(--fg-2); opacity: 0.5; font-size: 11px; }
+
+/* SASS visualizer: basic blocks / deps / control word / liveness. */
+.ks-viz-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
+  padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--bg-0);
+  font-family: var(--ui); font-size: 11px; position: sticky; top: 31px; z-index: 1; }
+.ks-viz-title { color: var(--fg-2); text-transform: uppercase; letter-spacing: .06em;
+  font-weight: 700; font-size: 10px; }
+.ks-toggle { display: inline-flex; align-items: center; gap: 4px; color: var(--fg-1);
+  cursor: pointer; user-select: none; }
+.ks-toggle input { accent-color: var(--accent); cursor: pointer; margin: 0; }
+.ks-toggle:hover { color: var(--fg-0); }
+/* A layer that cannot apply to THIS kernel (see .ks-viz-warn `n/a`). */
+.ks-toggle-na { color: var(--fg-2); cursor: help; }
+.ks-toggle-na:hover { color: var(--fg-1); }
+.ks-toggle-na input { cursor: help; }
+.ks-viz-spacer { flex: 1 1 auto; }
+.ks-viz-stat { color: var(--fg-2); font-family: var(--mono); font-size: 10px; }
+.ks-viz-legend { display: inline-flex; align-items: center; gap: 5px; }
+.ks-leg { font-size: 9px; font-family: var(--mono); padding: 0 4px; border-radius: 3px;
+  border-left: 3px solid currentColor; letter-spacing: .02em; }
+.ks-leg-raw { color: #ff7878; background: rgba(255,120,120,0.14); }
+.ks-leg-war { color: #ffc454; background: rgba(255,196,84,0.14); }
+.ks-leg-waw { color: #be82ff; background: rgba(190,130,255,0.16); }
+.ks-leg-sb  { color: #5ec8d8; background: rgba(94,200,216,0.14); }
+.ks-viz-ok { color: var(--accent); }
+.ks-viz-warn { color: var(--warn); cursor: help; }
+
+/* Basic-block header band: a fixed-height .ks-vrow with no vertical margin,
+   so the scroll offset math stays exact. */
+.ks-bb-head { display: flex; align-items: center; gap: 8px; padding: 0 10px;
+  background: linear-gradient(90deg, rgba(78,168,255,0.16), transparent);
+  border-left: 2px solid var(--blue); font-family: var(--mono); font-size: 11px;
+  white-space: nowrap; }
+.ks-bb-id { color: var(--blue); font-weight: 700; }
+.ks-bb-label { color: var(--accent); }
+.ks-bb-preds { color: var(--fg-2); font-size: 10px; }
+.ks-bb-spacer { flex: 1 1 auto; }
+.ks-bb-live { color: var(--purple); font-size: 10px; }
+.ks-bb-succs { display: inline-flex; gap: 5px; }
+.ks-cfg-edge { font-size: 10px; padding: 0 4px; border-radius: 3px; cursor: default;
+  background: var(--bg-3); color: var(--fg-1); }
+.ks-cfg-taken { color: #8affc1; }
+.ks-cfg-fall  { color: var(--fg-2); }
+.ks-cfg-jump  { color: var(--blue); }
+/* Reconvergence edge (BSYNC → its paired BSSY point). BREAK has no edge of its own. */
+.ks-cfg-sync  { color: #c9a0ff; font-style: italic; }
+.ks-label-line { padding: 0 10px; color: var(--accent); font-family: var(--mono);
+  font-size: 11px; display: flex; align-items: center; white-space: nowrap; }
+
+/* Control-word gutter: a fixed 19ch monospace column = stall 3 + yield 2 +
+   write-bar 3 + read-bar 3 + wait 8. Empty cells still occupy their width,
+   so every SASS line is left-aligned identically. */
+.ks-ctrl { flex: 0 0 auto; font-family: var(--mono); font-size: 10px;
+  color: var(--fg-2); display: inline-flex; gap: 0; white-space: nowrap;
+  letter-spacing: 0; width: 19ch; }
+.ks-ctrl-empty { display: inline-block; width: 19ch; }
+.ks-cw { display: inline-block; text-align: left; overflow: hidden; }
+.ks-cw-stall { width: 3ch; color: var(--fg-1); cursor: help; }
+.ks-ctrl-stall-hi .ks-cw-stall { color: var(--warn); font-weight: 700; }
+.ks-cw-yield { width: 2ch; text-align: center; }
+.ks-cw-yield-on { color: var(--warn); font-weight: 700; cursor: help; }
+/* ↑/↓ glyphs, never "R1"/"W1", which read like registers. */
+.ks-cw-wbar { width: 3ch; color: #c39bff; cursor: help; }   /* ↑N write-barrier */
+.ks-cw-rbar { width: 3ch; color: #5ec8d8; cursor: help; }   /* ↓N read-barrier  */
+/* wait holds w{0..5} → "w{012345}" is 8 chars, so reserve 8ch. */
+.ks-cw-wait { width: 8ch; color: var(--pink); cursor: help; }
+.ks-jump { flex: 0 0 auto; color: var(--blue); font-size: 10px; cursor: pointer;
+  border-bottom: 1px dotted var(--blue);
+  /* Cap and ellipsize: a branch target can be a whole mangled symbol and must
+     never force horizontal page scroll. */
+  max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  vertical-align: bottom; }
+.ks-jump:hover { color: var(--accent); border-color: var(--accent); }
+.ks-jump-ext { color: var(--fg-2); cursor: default; border-bottom-style: dotted;
+  border-bottom-color: var(--fg-2); }
+.ks-jump-ext:hover { color: var(--fg-1); border-color: var(--fg-2); }
+/* Reconvergence-point metadata chip (BSSY): muted and dashed so it never
+   reads as a control-flow target like the blue jump chip. */
+.ks-converge { flex: 0 0 auto; color: var(--fg-2); font-size: 10px; cursor: pointer;
+  border-bottom: 1px dashed var(--fg-2);
+  max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  vertical-align: bottom; }
+.ks-converge:hover { color: var(--fg-1); border-color: var(--fg-1); }
+.ks-dep { flex: 0 0 auto; font-size: 10px; font-family: var(--mono); cursor: help; }
+.ks-dep-in  { color: #ff9b9b; }
+.ks-dep-out { color: #8affc1; }
+.ks-dep-sb  { color: var(--pink); }
+.ks-live { flex: 0 0 auto; color: var(--purple); font-size: 10px; min-width: 18px;
+  text-align: right; cursor: help; opacity: 0.85; }
+.ks-reg { border-radius: 2px; }
+.ks-reg-hot { background: rgba(255,218,122,0.28); color: var(--fg-0);
+  outline: 1px solid var(--op4); }
+/* Marks every instruction using the hovered register, so off-screen uses
+   surface as they scroll in. Faint, so it does not fight the per-kind
+   dependency colours. */
+.ks-reg-row { background: rgba(255,218,122,0.07); }
+
+.ks-row[data-idx] { scroll-margin-top: 70px; }
+.ks-row-yield { box-shadow: inset 2px 0 0 var(--warn); }
+.ks-row-focus { background: color-mix(in srgb, var(--accent) 12%, transparent) !important; outline: 1px solid var(--accent); }
+/* Dependency-hover highlight, coloured per hazard kind. A row can carry
+   several at once; the left border stacks via box-shadow. */
+.ks-dep-raw    { background: rgba(255,120,120,0.16) !important; box-shadow: inset 3px 0 0 #ff7878; }
+.ks-dep-war    { background: rgba(255,196,84,0.16) !important;  box-shadow: inset 3px 0 0 #ffc454; }
+.ks-dep-waw    { background: rgba(190,130,255,0.18) !important; box-shadow: inset 3px 0 0 #be82ff; }
+.ks-dep-sbwait { background: rgba(94,200,216,0.16) !important;  box-shadow: inset 3px 0 0 #5ec8d8; }
+.ks-row-flash { animation: ksFlash 1.1s ease-out; }
+@keyframes ksFlash {
+  0% { background: var(--accent); color: #06140a; }
+  100% { background: transparent; }
+}
+
+@media (max-width: 720px) {
+  .ks-cols { grid-template-columns: 1fr; }
+  .skr-meta { display: none; }
+  .ks-viz-bar { gap: 3px 8px; }
+}
+.ks-row:hover .sass-search-btn,
+.skr-ex-wrap:hover .sass-search-btn,
+.skr-pair:hover .sass-search-btn,
+.hd-schema:hover .sass-search-btn,
+.px-ex-row:hover .sass-search-btn,
+.ex-sass-row:hover .sass-search-btn,
+.sass-search-btn:focus-visible { opacity: 1; }
+
+.ks-row .ks-sass-search { margin-left: 4px; }
+.ks-row .ks-ptxline { cursor: pointer; }
+.ks-row .ks-ptxline:hover { opacity: 1; text-decoration: underline; }
+.kp-row.kp-hot { cursor: pointer; }
+.ks-row.ks-focus { background: var(--accent-dim); outline: 1px solid var(--accent); border-radius: 3px; }
+/* "find in this kernel" matches: every match tinted, the current one also
+   carrying ks-row-flash. */
+.ks-row.ks-find-hit { background: rgba(241, 196, 15, 0.16); border-radius: 3px; }
+.ks-row.ks-find-hit .ks-sass mark,
+.ks-row.ks-find-hit .ks-sass { color: var(--fg-0); }
+.ks-row.ks-ptxhit { background: rgba(78,168,255,0.14); border-radius: 3px; }
+.ks-row.ks-ptxhit .ks-sass { color: var(--fg-0); }
+.kp-row.kp-focus { background: rgba(78,168,255,0.18); outline: 1px solid var(--blue); border-radius: 3px; }
+.kp-row.kp-focus .kp-txt { color: var(--fg-0); }
+
+/* CUDA-source affordances on SASS rows: the clickable file:line badge and the
+   secondary inline // <source text>, both from //## File attribution. */
+.ks-srcline { color: var(--src, #f0a868); font-size: 10px; flex: 0 0 auto; opacity: 0.75; cursor: pointer; white-space: nowrap; }
+.ks-srcline:hover { opacity: 1; text-decoration: underline; }
+/* Inlined-at caller frame. */
+.ks-srcline-inl { margin-left: 4px; }
+.ks-srctext { color: var(--fg-2); font-style: italic; flex: 0 1 auto;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.kc-row.kc-focus {
+  background: rgba(240,168,104,0.20);
+  outline: 1px solid var(--src, #f0a868);
+  border-radius: 3px;
+}
+.kc-row.kc-focus .kc-txt { color: var(--fg-0); }
+.ks-row.ks-srchit { background: rgba(240,168,104,0.16); border-radius: 3px; }
+.ks-row.ks-srchit .ks-sass { color: var(--fg-0); }
+
+/* Cross-pane HOVER preview, both directions. Deliberately LIGHTER than the
+   click-to-pin (ks-ptxhit/ks-srchit) and lock layers, so a hover never looks
+   pinned. */
+.kp-row.kp-hl { background: rgba(78,168,255,0.12); }
+.kp-row.kp-hl .kp-ln { color: var(--blue); }
+.kc-row.kc-hl { background: rgba(240,168,104,0.12); }
+.kc-row.kc-hl .kc-ln { color: var(--src, #f0a868); }
+.ks-row.ks-pane-hl { background: rgba(120,200,255,0.10); border-radius: 3px; }
+
+/* LOCK — click a SASS instruction or a register to pin it. A locked
+   instruction keeps its focus outline, its correlated PTX/source line and its
+   dependency partners until clicked again; a locked register pins every row
+   that uses it. The solid accent ring reads as pinned. */
+.ks-row.ks-row-lock { background: color-mix(in srgb, var(--accent) 14%, transparent) !important;
+  outline: 2px solid var(--accent); border-radius: 3px; }
+.kp-row.kp-lock { background: rgba(78,168,255,0.22);
+  outline: 1px solid var(--blue); border-radius: 3px; }
+.kp-row.kp-lock .kp-txt { color: var(--fg-0); }
+.kc-row.kc-lock { background: rgba(240,168,104,0.24);
+  outline: 1px solid var(--src, #f0a868); border-radius: 3px; }
+.kc-row.kc-lock .kc-txt { color: var(--fg-0); }
+.ks-row.ks-reg-row-lock { background: rgba(255,218,122,0.12); }
+.ks-reg-lock-tok { background: rgba(255,218,122,0.40); color: var(--fg-0);
+  outline: 1px solid var(--op4); border-radius: 2px; }
+/* Lock-owned dependency tints: a separate class set from the hover ks-dep-*
+   so a later hover's mouse-out cleanup cannot erase a pin. */
+.ks-lock-dep-raw    { background: rgba(255,120,120,0.16) !important; box-shadow: inset 3px 0 0 #ff7878; }
+.ks-lock-dep-war    { background: rgba(255,196,84,0.16) !important;  box-shadow: inset 3px 0 0 #ffc454; }
+.ks-lock-dep-waw    { background: rgba(190,130,255,0.18) !important; box-shadow: inset 3px 0 0 #be82ff; }
+.ks-lock-dep-sbwait { background: rgba(94,200,216,0.16) !important;  box-shadow: inset 3px 0 0 #5ec8d8; }
+
+.hd-schema { display: flex; align-items: baseline; gap: 6px; }
+.hd-schema .hd-sass-search { margin-left: auto; }
+.decode-retry { color: var(--accent); background: var(--bg-2); border: 1px solid var(--line); padding: 2px 8px; min-height: 24px; cursor: pointer; }
+
+/* F2FP three-layer model. Colour follows the taxonomy's own severity: ILLEGAL
+   is an error, COUPLED a warning, ALIAS information, and ELIDED grey — an
+   elided slot is a default that renders no token, not a problem. */
+.decoded-row.f2fp-row { align-items: center; gap: 6px; flex-wrap: wrap; }
+.decoded-row.f2fp-row .decoded-value {
+  display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.arch-switch-fail .btn-reset { margin-left: 4px; }
+
+/* ❐ Inline SASS: the Encoding lab's copy popover (viewer/inline_copy.js formats nvdisasm's text) */
+.bitlayout-table-wrap > .hex-row #btnInlineSass { flex: 0 1 auto; min-width: 4ch; overflow: hidden; text-overflow: ellipsis; }
+.hex-actions:has(> .ic-pop) { position: relative; }
+.ic-pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(560px, 92vw);
+  background: var(--bg-1); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
+  padding: 8px; display: flex; flex-direction: column; gap: 8px; font-family: var(--ui); font-size: 12px; color: var(--fg-1);
+}
+.ic-pop:focus { outline: none; }
+.ic-pop .ic-body { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-0); overflow: hidden; }
+.ic-pop .ic-text { flex: 1; min-width: 0; margin: 0; padding: 7px 10px; font-family: var(--mono); font-size: 12.5px; color: var(--fg-0);
+  white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }
+.ic-pop .ic-text:focus-visible { box-shadow: inset 0 0 0 1px var(--blue); }
+.ic-pop .ic-text.refused { color: var(--warn); font-family: var(--ui); }
+.ic-pop .ic-copy { flex: none; border-radius: 0; border: 0; border-left: 1px solid var(--line); padding: 0 14px; }
+.ic-pop .ic-copy:disabled { opacity: .45; cursor: not-allowed; }
+.ic-pop .ic-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ic-pop .ic-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.ic-pop .ic-seg button { border: 0; background: transparent; color: var(--fg-2); padding: 2px 8px; font: inherit; font-size: 11.5px; cursor: pointer; }
+.ic-pop .ic-seg button + button { border-left: 1px solid var(--line); }
+.ic-pop .ic-seg button.on { background: var(--bg-3); color: var(--fg-0); }
+.ic-pop .ic-span { display: inline-flex; gap: 5px; align-items: center; color: var(--fg-2); cursor: pointer; margin-left: auto; }
+.ic-pop .ic-span input { margin: 0; accent-color: var(--accent); }
+.ic-pop .ic-notes { margin: 0; padding: 0 0 0 16px; color: var(--fg-2); display: flex; flex-direction: column; gap: 2px; }

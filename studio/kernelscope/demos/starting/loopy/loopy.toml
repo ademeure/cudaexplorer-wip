@@ -1,0 +1,9 @@
+# One warp: lane i reads x[8 i] to x[8 i + 3] and goes round the loop 1 + (i mod 4) times.
+grid = [1, 1, 1]
+block = [32, 1, 1]
+smem = 0
+trace = { warp = 0 }
+
+[args]
+x = { fill = "randn", n = 256, seed = 2 }
+out = { fill = "zero", n = 32 }

@@ -1,0 +1,23 @@
+# The native stall walks of verify_kernel and repair_schedule: their own
+# workspace, beside cfgwalk, outside regen-rs (the release engine pin's
+# pathspec, ops/release/engine_pin.json).
+[workspace]
+
+[package]
+name = "stallwalk"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Native twin of the stall walks (sass-isa/tools/stall/verify_schedule.py verify_kernel, predict_stall.py repair_schedule). The Python walks are the reference; docs/perf/NATIVE_WALKS.md."
+
+[lib]
+name = "stallwalk"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"

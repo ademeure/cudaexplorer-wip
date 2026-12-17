@@ -1,0 +1,142 @@
+/* The SASS pane's EDIT MODE (sasseditor.js): the edit strip under the view
+   strip, the Monaco host in place of the listing, the status line under it.
+   The status line wraps to at most three lines, so an instruction at its
+   end reads without hovering (e2e m11); the editor gives up the height. */
+#sassPane.sass-editing {
+  --pane-accent: var(--cb48ef0);
+}
+
+/* The strip wraps rather than scrolls: in a half-width pane its options would
+   otherwise push Apply and reset draft past the pane's edge, out of sight. */
+.sme-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(3px * var(--chrome-scale, 1)) 6px;
+  padding: 2px 8px;
+  position: sticky;
+  top: 33px;
+  z-index: 2;
+  min-height: 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sme-strip[hidden],
+.sme-editor[hidden],
+.sme-status[hidden] {
+  display: none;
+}
+
+.sme-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(3px * var(--chrome-scale, 1)) 6px;
+  min-width: 0;
+}
+
+.sme-btn {
+  flex: none;
+  border: 1px solid var(--c7b5fb1);
+  border-radius: 6px;
+  background: var(--c16111f);
+  color: var(--ccbb4ef);
+  padding: 2px 9px;
+  font: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)))/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  cursor: pointer;
+}
+
+.sme-btn:hover:not(:disabled) {
+  border-color: var(--cb48ef0);
+  background: var(--cb48ef018);
+  color: var(--ceadcff);
+}
+
+.sme-btn:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.sme-apply {
+  border-color: var(--c3fb95088);
+  color: var(--c72d985);
+  background: var(--c15351d55);
+}
+
+.sme-status {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: calc(25px * var(--chrome-scale));
+  /* three lines of its own (floored) font, so a floor never clips the third */
+  max-height: calc(3 * 1.7em + 10px);
+  padding: 4px 10px;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)))/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.sme-status {
+  border-top: 1px solid var(--c30363d);
+  color: var(--c8b949e);
+  background: var(--c0d1117);
+}
+
+/* the reset's inline Undo (sasseditor.js paintStatus) */
+.sme-status .sme-undo {
+  font: inherit; padding: 0 6px; margin: 0; cursor: pointer;
+  color: var(--accent); background: none;
+  border: 1px solid var(--border); border-radius: 4px;
+}
+.sme-status .sme-undo:hover { border-color: var(--accent); }
+
+.sme-status.sme-busy {
+  color: var(--cd2a8ff);
+}
+
+.sme-status.sme-ok {
+  color: var(--c72d985);
+}
+
+.sme-status.sme-bad {
+  color: var(--cff8b83);
+  /* The last line can say how to retry an auto-apply. Keep it reachable in a narrow pane. */
+  max-height: calc(4 * 1.7em + 10px);
+  overflow: auto;
+  -webkit-line-clamp: unset;
+}
+
+.sme-editor {
+  flex: 1 1 auto;
+  min-height: 120px;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--c0e1116);
+  position: relative;
+}
+
+/* the two Monaco hosts (diff / plain) fill the one editor box; sasseditor.js
+   hides the one the `diff` setting does not ask for */
+.sme-host {
+  position: absolute;
+  inset: 0;
+}
+
+.sme-host[hidden] {
+  display: none;
+}
+
+/* Monaco diff editor: inserted lines and characters. */
+.monaco-diff-editor .line-insert,
+.monaco-diff-editor .char-insert {
+  background-color: var(--c23863622) !important;
+}
+

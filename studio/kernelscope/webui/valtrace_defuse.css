@@ -1,0 +1,227 @@
+/* valtrace_defuse.css: trace badges, register def-use marks and the waveform. Lines 288 to 550 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+.dlbadge { cursor: pointer; }
+.dlbadge:hover { filter: brightness(1.15); }
+
+/* bindings pane (index.html #vars): ONE subgrid, so the four columns —
+   NAME | EXPRESSION | REG/STATUS | TAIL — line up across every row. Each
+   .vrow spans all four tracks, so it keeps its data-part/data-binding hover
+   and its .active highlight as a single row. */
+#vars { display: grid;
+  grid-template-columns: fit-content(17ch) minmax(12ch, 1fr) max-content fit-content(15ch);
+  column-gap: 14px; padding: 3px 0; }
+#vars .vrow { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1;
+  align-items: baseline; padding: calc(3px * var(--density)) 12px; white-space: normal;
+  border-bottom: 1px solid var(--c1c222b); cursor: pointer; }
+#vars .vrow:last-child { border-bottom: 0; }
+#vars .vrow:hover, #vars .vrow.active { background: var(--hl); }
+/* NAME: the value being DEFINED. Temps (tN) wear the accent; named source
+   variables get a cooler hue. Speculative rows override both to muted. */
+#vars .b-name { font-weight: 600; white-space: nowrap; }
+#vars .b-name.b-temp { color: var(--accent); }
+#vars .b-name.b-var  { color: var(--c79c0ff); }
+/* EXPRESSION: the split-form one-op statement. An RHS temp that names another
+   row is a dotted-underline token; hovering it lights that row everywhere. */
+/* A narrow pane wraps between words: "anywhere" broke identifiers ("blockIdx." over "x"). The 12ch track keeps a
+   type like "unsigned int" on one line; a longer one wraps between its words, inside the column. */
+#vars .b-expr { color: var(--muted); min-width: 0; overflow-wrap: break-word; }
+#vars .b-tok { color: var(--fg); border-bottom: 1px dotted var(--muted);
+  border-radius: 2px; cursor: pointer; }
+#vars .b-tok:hover { color: var(--accent); border-bottom-color: var(--accent);
+  background: var(--c1f6feb22); }
+#vars .b-reg  { white-space: nowrap; }
+#vars .b-arrow { color: var(--muted); }
+/* TAIL wraps, because connected-register lists get long. The column is
+   capped so a big +Rn list never starves the EXPRESSION column. */
+#vars .b-tail { justify-self: end; text-align: right; color: var(--muted);
+  min-width: 0; }
+#vars .b-spec { color: var(--ca6b56b); cursor: help; }
+/* speculative (fused / CSE) rows read dimmer, so plain register rows pop */
+#vars .vrow.spec .b-name { color: var(--muted); font-weight: 500; }
+#vars .vrow.spec .b-expr { opacity: .85; }
+#vars .vrow-empty { grid-column: 1 / -1; color: var(--muted); padding: 3px 12px; }
+.legend { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); padding: 2px 12px 8px; }
+.legend span { margin-right: 10px; white-space: nowrap; display: inline-block; }
+
+/* ---- register def-use (dataflow). Hovering a SASS register token marks its
+   PRODUCER (nearest preceding write) and its CONSUMERS (reads up to the next
+   write). Its own violet-magenta hue keeps it clear of the part-highlight
+   roles and the fused family. Producer = LEFT inset bar, consumer = RIGHT.
+   The bars are box-shadow, so they layer over the part-highlight backgrounds,
+   which keep !important and win the background. */
+:root { --dfx: var(--ccf6bf0); }
+#sass .row.dfx-prod { background: var(--ccf6bf01f); box-shadow: inset 4px 0 0 var(--dfx); }
+#sass .row.dfx-cons { background: var(--ccf6bf012); box-shadow: inset -4px 0 0 var(--dfx); }
+/* the live-range tokens carry the def-use story through the part highlight:
+   a WRITE of the register is green, a READ is blue (the same colours as the
+   register view's `+R4` and `R5`), and a token that spans several
+   consecutive registers (`R4.64`, a `.128` load) wears a shifted shade of
+   its role's colour (rm-wide / lvx-wide). They override the reg .active
+   yellow, so the live range reads in its roles while the SAME register's
+   other ranges stay uncolored. */
+:root {
+  --reg-w: var(--ok);
+  --reg-r: var(--info);
+  /* read AND written by one instruction: the register view's `±R3` chip only
+     (a token is one occurrence, the write or the read) */
+  --reg-rw: var(--pink);
+  --reg-ww: color-mix(in oklab, var(--ok) 50%, var(--cyan));
+  --reg-wr: color-mix(in oklab, var(--info) 45%, var(--purple));
+}
+.reg.dfx-def, .reg.lvx-def { outline: 2px solid var(--reg-w); border-radius: 3px;
+  background: color-mix(in srgb, var(--reg-w) 34%, transparent) !important; }
+.reg.dfx-use, .reg.lvx-use { outline: 1.5px solid var(--reg-r); border-radius: 3px;
+  background: color-mix(in srgb, var(--reg-r) 30%, transparent) !important; }
+.reg.dfx-def.rm-wide, .reg.lvx-def.lvx-wide { outline-color: var(--reg-ww);
+  background: color-mix(in srgb, var(--reg-ww) 34%, transparent) !important; }
+.reg.dfx-use.rm-wide, .reg.lvx-use.lvx-wide { outline-color: var(--reg-wr);
+  background: color-mix(in srgb, var(--reg-wr) 30%, transparent) !important; }
+/* a register selected in the code (or from the register view's table): its
+   box a touch firmer than the generic .active highlight */
+/* (not over a write's 2px box: same specificity, later in the file) */
+.reg.active:not(.dfx-def):not(.lvx-def) { outline-width: 1.5px; border-radius: 3px; }
+/* independent-oracle cross-check panel (crossval.js) — top of the register pane */
+#xvPanel { padding: 6px 8px; margin-bottom: 6px; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--c161b2255); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#xvPanel .xv-title { color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+#xvPanel .xv-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 2px 0; }
+#xvPanel .xv-btn { white-space: nowrap; }
+#xvPanel .xv-verdict { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#xvPanel .xv-count { color: var(--fg); }
+#xvPanel .xv-detail { color: var(--muted); }
+#xvPanel .xv-note { color: var(--muted); font-style: italic; }
+#xvPanel .xv-spin { color: var(--accent); }
+#xvPanel .xv-stale { color: var(--ce3b341); background: var(--cbb800022); padding: 0 6px;
+  border-radius: 3px; font-weight: 600; }
+
+.reg-legend { padding-top: 6px; }
+.reg-legend .rl-title { color: var(--muted); }
+.rlr { padding: 0 6px; border-radius: 3px; }
+.rlr-home { background: var(--c2ea04355); outline: 1px solid var(--c3fb950); }
+.rlr-conn { background: var(--cd2992233); outline: 1px solid var(--cd29922); }
+.rlr-prod { background: var(--ccf6bf01f); box-shadow: inset 3px 0 0 var(--dfx); }
+.rlr-cons { background: var(--ccf6bf012); box-shadow: inset -3px 0 0 var(--dfx); }
+
+/* shared: the amber badge (crossval), line numbers, the strong highlight */
+.badge.warn { background:var(--cbb800033); color:var(--ce3b341); border:1px solid var(--cbb800055); }
+.ln { color: var(--muted); user-select: none; }
+.hi { background: var(--hl) !important; outline:1px solid var(--hlborder); border-radius:3px; }
+
+/* value waveform viewer */
+#srcPane #src { font-size: calc(var(--code-font-size) - 1px * var(--ui-scale, 1)); line-height: 1.65; padding: 8px 4px; }
+header .ctl { color: var(--muted); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); display: inline-flex;
+  align-items: center; gap: 6px; }
+input.ivl { background: var(--c0d1117); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 8px; width: 158px; }
+input.ivl::placeholder { color: var(--c566072); }
+/* legend strip */
+.sw { display: inline-block; width: 13px; height: 13px; border-radius: 3px; flex: none; }
+.sw.grad { width: 46px;
+  background: linear-gradient(90deg, var(--c440154), var(--c3b528b), var(--c21918c), var(--c5ec962), var(--cfde725)); }
+.sw.swmax { background: var(--cfde725); outline: 2px solid var(--c10141cd9); outline-offset: -3px; }
+.sw.swmin { background: var(--c440154); outline: 2px dashed var(--cffffff8c); outline-offset: -3px; }
+.sw.swuni { background: var(--c26304a); }
+.sw.swoff { background: repeating-linear-gradient(45deg, var(--c2a3345) 0 3px, var(--c10141c) 3px 8px); }
+.sw.swexit { background: var(--c161b26); outline: 1px solid var(--c8ab4ff); outline-offset: -2px; }
+.sw.swbad { background: var(--c8f2d3c); outline: 2px dotted var(--cff9aa5); outline-offset: -3px; }
+
+table.wv { border-collapse: separate; border-spacing: 0; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  font-variant-numeric: tabular-nums; --cw: 44px; }
+table.wv thead th { position: sticky; top: 0; z-index: 4; background: var(--panel);
+  color: var(--muted); font-weight: 600; padding: 8px 2px;
+  border-bottom: 2px solid var(--border); }
+table.wv th.lane { min-width: var(--cw); text-align: center; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  font-weight: 600; letter-spacing: .02em; }
+table.wv th.lane:hover { color: var(--accent); }
+/* the widest a lane column is drawn (trace.colMax, waveform.js colWidths): a longer value is cut short, and the
+   cell's hover card shows it whole */
+table.wv.wv-capped th.lane, table.wv.wv-capped td.cell { max-width: var(--cwmax); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+table.wv th.rowhdr, table.wv td.rowhdr {
+  position: sticky; left: 0; z-index: 2; background: var(--panel); text-align: left;
+  white-space: nowrap; padding: 4px 12px; width: var(--wv-hdr, 290px); min-width: var(--wv-hdr, 290px);
+  max-width: var(--wv-hdr, 290px); box-sizing: border-box;
+  overflow: hidden; text-overflow: ellipsis; border-right: 2px solid var(--border); }
+table.wv th.rowhdr.corner { z-index: 5; }
+.lanecap { float: right; color: var(--muted); font-weight: 500; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+table.wv td.rowhdr { border-left: 3px solid transparent; padding-left: 9px; }
+/* no `table.wv` prefix: this must NOT out-specify the dvrow-chg amber marker
+   below. Both are (0,3,2), so the later rule — the diff marker — wins. */
+tr.winst[data-part] td.rowhdr { border-left-color: var(--parttint); }
+.temp { color: var(--fg); font-weight: 600; }
+.srctext { color: var(--muted); font-weight: 400; margin-left: 8px; }
+tr.winst:hover td.rowhdr { background: var(--c1b2330); }
+td.cell { min-width: var(--cw); height: 27px; text-align: center; padding: 0 3px;
+  font-weight: 600; letter-spacing: -.2px; cursor: crosshair;
+  border-right: 1px solid var(--c0b0e1466); border-bottom: 1px solid var(--c0b0e1466); }
+td.cell.mx { outline: 2px solid var(--c10141cd9); outline-offset: -3px; }      /* row max */
+td.cell.mn { outline: 2px dashed var(--cffffff8c); outline-offset: -3px; }     /* row min */
+td.cell.uni { background: var(--c26304a); color: var(--c9fb0cc); font-weight: 400; }  /* all lanes equal */
+td.cell.bad { background: var(--c8f2d3c); color: var(--cffd7dc);                      /* NaN / ±Inf */
+  outline: 2px dotted var(--cff9aa5); outline-offset: -3px; }
+td.cell.off {                                            /* lane inactive at this instance */
+  background: repeating-linear-gradient(45deg, var(--c2a3345) 0 3px, var(--c10141c) 3px 8px);
+  cursor: default; }
+td.cell.exited { background: var(--c161b26); color: var(--c8ab4ff); text-align: center; }  /* the lane EXITed */
+td.cell.exited::after { content: "\23CF"; }
+td.cell.held { outline: 1px dashed var(--c8ab4ff); outline-offset: -2px; }  /* kept from different firings, not compared */
+tr.exband td { background: var(--c539bf526); border-top: 2px solid var(--c539bf555);
+  color: var(--c6cb6ff); padding: 6px 0; }
+/* loop-iteration band + collapsed-loop rows; labels stay visible under h-scroll */
+tr.iterband td { background: linear-gradient(180deg, var(--c202b40), var(--c1a2233));
+  border-top: 1px solid var(--c33415e); border-bottom: 1px solid var(--c33415e);
+  padding: 3px 0; height: 24px; }
+tr.elide td { background: repeating-linear-gradient(45deg, var(--c161b26) 0 6px, var(--c10141c) 6px 12px);
+  color: var(--muted); font-style: italic; padding: 2px 0; text-align: left; }
+tr.dlband td { background: var(--cf8514914); border-top: 2px solid var(--cf8514966);
+  color: var(--cff8c86); padding: 6px 0; }
+.slabel { position: sticky; left: 12px; display: inline-flex; align-items: center;
+  gap: 8px; padding-left: 12px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+tr.iterband .itno { color: var(--c8ab4ff); font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.kb { padding: 0 6px; border-radius: 8px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 700;
+  text-transform: uppercase; letter-spacing: .05em; }
+.kb-head { background: var(--c539bf526); color: var(--c6cb6ff); border: 1px solid var(--c539bf555); }
+.kb-run  { background: var(--cbb800026); color: var(--ce3b341); border: 1px solid var(--cbb800055); }
+.kb-tail { background: var(--cbc8cff26); color: var(--cbc8cff); border: 1px solid var(--cbc8cff55); }
+.xn { padding: 0 6px; border-radius: 8px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); font-weight: 700;
+  background: var(--c2ea04326); color: var(--c3fb950); border: 1px solid var(--c2ea04355); margin-left: 6px; }
+/* occurrence tag (#k): the SAME (sub-expression, iteration) fired k times.
+   Each firing is its own row. Amber, to keep it clear of the ×N run badge. */
+.xn.occn { background: var(--cbb800026); color: var(--ce3b341); border-color: var(--cbb800055); }
+/* instrument-only probe rows (condition operands, incr probes): real
+   per-evaluation values, but no artifact part */
+.pmark { color: var(--ce3b341); margin-right: 5px; font-weight: 700; cursor: help; }
+tr.winst.probe td.rowhdr .temp { color: var(--cd5dbe6); font-style: italic; }
+.itx { color: var(--accent); }
+.exttx { color: var(--muted); }
+.offtx { color: var(--ce3b341); }
+.tooltip { position: fixed; z-index: 2200; background: var(--c0d1117); border: 1px solid var(--accent);
+  border-radius: 8px; padding: 7px 11px; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); max-width: 360px;
+  pointer-events: none; box-shadow: 0 6px 22px var(--c000000bb); line-height: 1.5; }
+/* The `title=` hover layer (tooltips.js): 200 ms open delay, instant while
+   the page is warm ([data-instant="true"] skips the fade too). A fast cursor
+   sweep opens nothing. A plain tip lets the pointer through; a card
+   ([data-card="true"]: a control on it, or more text than it shows) takes
+   it. tooltips.js sets pointer-events on each tip it opens. Both kinds of tip
+   sit over the floating boxes (z 2100: the Warp timeline's pinned tips, the
+   source stack), so a tip inside a box shows over it. */
+.kt-tip { position: fixed; z-index: 2200; max-width: 400px; padding: 6px 10px;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 6px; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.45;
+  white-space: pre-line; overflow-wrap: anywhere; pointer-events: none;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--c000000) 45%, transparent); }
+/* a Monaco content card found while its editor waits on its "?" (hoverintent.js), hidden in its resizable frame
+   until the "?" is touched; a gutter glyph's card is not held */
+.kt-held .monaco-resizable-hover, .kt-held .monaco-resizable-hover .monaco-hover { visibility: hidden !important; }
+/* a MULTI-LINE tip is a block quoted from a file, not a hint: it gets room
+   and a code face, so the line breaks and the indentation survive */
+.kt-tip[data-block="true"] { max-width: min(84ch, 92vw); white-space: pre-wrap;
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.5;
+  max-height: 60vh; overflow: auto; }
+.kt-tip:not([hidden]) { animation: kt-tip-in 70ms ease-out; }
+.kt-tip[data-instant="true"] { animation: none; }
+@keyframes kt-tip-in { from { opacity: 0; } }
+.dvtip { color: var(--cff9aa5); }
+

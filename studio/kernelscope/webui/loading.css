@@ -1,0 +1,89 @@
+/* loading.css: what the page looks like BEFORE it has booted (docs/LOADING.md).
+
+   First paint used to show a half-built header (a raw "function" label and
+   a native select, empty chip slots, "probing…"), then re-lay itself out as
+   chrome.js, boundary.js and app.js filled it in. Now only the brand paints
+   until app.js declares the workspace built (body.ks-booted), and one quiet
+   line says what the page is waiting for. Nothing here changes a box that
+   is visible after boot. */
+
+/* 1. The header's controls stay invisible until boot. The brand (h1) is
+      static and final, so it paints at once. visibility keeps the layout
+      identical to the booted one: the reveal moves nothing. html.ks-boot-late (a
+      6 s timer in index.html's head) is the way out when boot fails: the
+      controls (settings, help) come back instead of leaving a dead header.
+      Timers and classes, not CSS animations: the reduced-motion rule in
+      style.css turns every animation off, and a recovery that depended on
+      one would not run for those users. */
+body.lp:not(.ks-booted) > header > :not(h1) { visibility: hidden; }
+html.ks-boot-late body.lp:not(.ks-booted) > header > :not(h1) { visibility: visible; }
+
+/* the retired desktop selects (the crumb's function and kernel segments are
+   the surface; the selects are the phone pickers and state carriers).
+   breadcrumb.js injected this rule at run time, so first paint showed them. */
+body:not(.ks-mobile) .ks-func-native { display: none; }
+
+/* 2. One line for the empty page. Fixed, so it takes no layout; it shows
+      with its shared clock on the first frame. If boot is
+      still not done after 10 s (html.ks-boot-stuck) the line says so. */
+#ksBootNote {
+  white-space: nowrap; position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%);
+  margin: 0; padding: 0; text-align: center; pointer-events: none;
+  color: var(--muted); font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1)));
+  visibility: hidden;
+}
+html.ks-boot-note #ksBootNote { visibility: visible; }
+#ksBootNote::after {
+  content: "Still waiting. If this stays, reload the page.";
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  margin-top: 6px; white-space: nowrap;
+  visibility: hidden;
+}
+html.ks-boot-stuck #ksBootNote::after { visibility: visible; }
+body.ks-booted #ksBootNote { display: none; }
+
+/* 3. The SASS pane while the artifact is on the wire (app.js loadKernel
+      raises body.ks-loading-kernel for the fetch): one dim line in the
+      still-empty listing instead of a blank rectangle. The first rows
+      replace it, and the pane is no longer :empty. */
+
+
+/* 4. The SASS pane's chrome above the listing arrives AFTER the first rows
+      (the column header, sasscols.js, shortly after them; the view strip,
+      sassviewstrip.js, once the patch history answers), and each insertion
+      dropped the whole listing by its height (CLS about 0.13 per load).
+      - The view strip keeps its row from the moment the artifact is known:
+        app.js sets .svs-reserve on an inline-SASS build, and the strip is laid
+        out but invisible while it is still [hidden].
+      - SassCols.setPlan reserves the column header before either renderer
+        draws rows. A null plan removes it immediately for a listing without flow. */
+#sassPane.svs-reserve > #sassViewStrip[hidden] { display: flex; visibility: hidden; }
+/* ...and as tall as the populated strip: one invisible option button of the
+   same font, padding, line height and border, so it scales with the pane's
+   text size (the strip's own min-height is only 22 px) */
+#sassPane.svs-reserve > #sassViewStrip[hidden]::before {
+  content: "pre-patch"; display: inline-block; flex: none; padding: 0 7px;
+  border: 1px solid transparent; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  line-height: 1.6;
+}
+
+/* 5. A block card's head never changes height. Its "17 insns" count wrapped
+      to two lines whenever the pane's scrollbar came and went (the card gets
+      narrower), 22 px <-> 31 px, and every card below moved with it. */
+.sbhead > :is(.sb-id, .sb-n, .sb-loop, .sb-label, .sb-caret) { white-space: nowrap; }
+
+/* 6. Until sassblocks.js has drawn them, a rail is a 19 px column (one lane),
+      not the 300 px an SVG with no width gets in a flex row. */
+.sbrail { width: 19px; }
+
+/* 6. The SASS pane draws a listing once, with its pipe, bank and ncu cells
+      (app_sass.js holdSass). While they are asked, a rebuild of the function
+      on screen keeps its rows, inert (.sass-held), for up to 1 s; another
+      function hides the listing and its column header at once, keeping their
+      boxes (.sass-wait), all but the `columns` button, which always shows. The
+      shared clock stays inside the sticky title. The drawn listing replaces
+      the held rows at once. */
+#sassPane.sass-held > #sass, #sassPane.sass-held > #sassColHead { pointer-events: none; }
+#sassPane.sass-wait > #sass, #sassPane.sass-wait > #sassColHead,
+#sassPane.sass-wait > #sassColHead :not(.sc-btn, .sc-btn *) { visibility: hidden; }
+#sassPane.sass-wait > #sassColHead .sc-btn { visibility: visible; }

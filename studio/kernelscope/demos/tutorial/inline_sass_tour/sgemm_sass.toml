@@ -1,0 +1,19 @@
+# Launch plan for sgemm_sass. The grid and buffers follow [dims].
+grid = "(ceil_div(N, 64), ceil_div(M, 64), 1)"
+block = [256, 1, 1]
+smem = 0
+atol = 0.0                                      # bit for bit against the twin
+rtol = 0.0
+bench = { benchtime = 0.25 }
+trace = { warp = 0 }
+
+[dims]
+M = 1024
+N = 1024
+K = 1024
+
+[args]
+A = { fill = "randn", shape = ["M", "K"], seed = 2 }
+B = { fill = "randn", shape = ["K", "N"], seed = 3 }
+C = { fill = "zero", shape = ["M", "N"] }
+alpha = 0.5

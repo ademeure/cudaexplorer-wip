@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch plan reference — CUDA Explorer</title>
+<!-- the app's colour tokens: the page follows the theme picked in the app's settings, as pair.html does -->
+<link rel="stylesheet" href="theme.css">
+<script src="personstore.js"></script>
+<script src="themeboot.js"></script>
+<!-- the key reference is built from planhelp.js before the first paint (blocking="render"), so the page
+     draws once, already at the key its address names -->
+<script src="planhelp.js" defer></script>
+<script src="planref.js" defer blocking="render"></script>
+<style>
+  /* hidden until planref.js has drawn the keys and gone to the address's key, in a browser that paints
+     before a render-blocking script has run as well */
+  html:not(.pr-ready) body { visibility: hidden; animation: pr-show 0s 3s forwards; }
+  /* if planref.js never runs (it failed to load), the page shows after 3 s rather than never */
+  @keyframes pr-show { to { visibility: visible; } }
+  /* tokens only (theme.css); no colour literals, so every theme works */
+  :root {
+    --p-soft: color-mix(in srgb, var(--chip) 55%, transparent);
+    --p-glow1: color-mix(in srgb, var(--accent) 16%, transparent);
+    --p-glow2: color-mix(in srgb, var(--purple) 12%, transparent);
+    --p-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--fg);
+    background: radial-gradient(1000px 620px at 82% -40px, var(--p-glow1), transparent 70%) top / 100% 900px no-repeat,
+                radial-gradient(760px 520px at -60px 260px, var(--p-glow2), transparent 70%) top / 100% 900px no-repeat,
+                var(--bg);
+    font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  code, pre, kbd { font-family: var(--p-mono); }
+  code { font-size: .86em; background: var(--p-soft); border-radius: 4px; padding: .05em .35em; overflow-wrap: break-word; }
+  pre code { background: none; padding: 0; font-size: inherit; border-radius: 0; overflow-wrap: normal; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 28px 96px; }
+
+  header.hero { padding: 40px 0 8px; }
+  .kicker { font: 600 12px/1 var(--p-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .kicker a { color: var(--muted); }
+  .hero h1 { font-size: 44px; line-height: 1.08; margin: 10px 0 12px; letter-spacing: -1.2px; }
+  .hero .sub { font-size: 18px; margin: 0; max-width: 42em; }
+
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 26px 0 0; font-size: 14px; }
+  nav.toc a { color: var(--muted); } nav.toc a:hover { color: var(--fg); }
+  nav.toc a.all { color: var(--accent); font-weight: 600; }
+  section { margin-top: 64px; scroll-margin-top: 18px; }
+  section h2 { font-size: 27px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.4px; }
+  p.lead { color: var(--muted); font-size: 16px; margin: 0 0 18px; max-width: 50em; }
+  h3 { font-size: 17px; margin: 28px 0 6px; }
+  p, li { max-width: 52em; }
+  ul.plain { padding-left: 20px; }
+  ul.plain li { margin: 4px 0; }
+  a.k code { color: var(--accent); }
+
+  /* an example: the kernel it is for, then the plan */
+  figure.ex { margin: 16px 0 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); overflow: hidden; }
+  figure.ex figcaption { padding: 8px 16px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  figure.ex figcaption code.sig { color: var(--fg); background: none; padding: 0; font-size: 12.5px; }
+  figure.ex .fname { font: 600 11.5px/1.4 var(--p-mono); color: var(--muted); padding: 8px 16px 0; }
+  figure.ex pre { margin: 0; border: 0; border-radius: 0; background: var(--bg2); }
+  figure.ex .fname + pre { padding-top: 6px; }
+  pre { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; overflow-x: auto;
+    font-size: 13px; line-height: 1.55; margin: 12px 0; }
+  pre .c { color: var(--muted); } pre .h { color: var(--purple); font-weight: 600; } pre .s { color: var(--ok); }
+  pre .y { color: var(--accent); }
+  .tip { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent);
+    padding: 10px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; font-size: 14px; max-width: 56em; }
+  .tip.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 7%, transparent); }
+  kbd { font-size: 12px; padding: 0 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--panel); white-space: nowrap; }
+
+  /* the key reference: a filter that stays in view, then one block per section */
+  .kbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    padding: 10px 0; margin: 10px 0 4px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .kbar input { flex: 1 1 260px; min-width: 0; font: 14px/1.4 var(--p-mono); color: var(--fg); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+  .kbar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .kbar .count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 11ch; }
+  .kjump { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin: 8px 0 0; }
+  .kjump a { color: var(--muted); } .kjump a:hover { color: var(--fg); }
+  .ksec { margin-top: 30px; scroll-margin-top: 64px; }
+  .ksec > h3 { margin: 0 0 2px; font-size: 19px; }
+  .ksec > p { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+  .key { padding: 12px 0 10px; border-top: 1px solid var(--border); scroll-margin-top: 64px; }
+  /* the filter bar wraps onto a second line on a phone, so a key the address names stops below it */
+  @media (max-width: 640px) { .key, .ksec { scroll-margin-top: 112px; } }
+  .key:target { border-top-color: var(--accent); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%); }
+  .key h4 { margin: 0; font: 600 14px/1.5 var(--p-mono); overflow-wrap: anywhere; }
+  .key h4 a { color: var(--fg); }
+  .key h4 a:hover { color: var(--accent); text-decoration: none; }
+  .key p { margin: 2px 0 6px; }
+  .key dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 14px; margin: 0; font-size: 14px; }
+  .key dt { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding-top: 2px; }
+  .key dd { margin: 0; }
+  .key pre { margin: 8px 0 0; padding: 7px 12px; font-size: 12.5px; }
+  .knone { color: var(--muted); padding: 18px 0; }
+  .foot { margin-top: 76px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 0 16px 72px; }
+    .hero h1 { font-size: 30px; letter-spacing: -.6px; }
+    section { margin-top: 48px; }
+    section h2 { font-size: 23px; }
+    .key dl { grid-template-columns: minmax(0, 1fr); }
+    .key dt { padding-top: 4px; }
+  }
+</style>
+<!-- after the style above, so it wins: with JavaScript off nothing waits -->
+<noscript><style>html:not(.pr-ready) body { visibility: visible !important; animation: none; }</style></noscript>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker"><a href="index.html">CUDA Explorer</a> · <a href="guide.html">guide</a> · launch plan reference</div>
+  <h1>Launch plan reference</h1>
+  <p class="sub">A launch plan says how to run one kernel: how many blocks and threads, what each argument holds,
+  and what the outputs should be. This page shows how to write one, then lists every key a plan can hold.</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#plan">A plan</a><a href="#launch-size">Grid and block</a><a href="#arguments">Arguments and fills</a>
+  <a href="#checking">Checking outputs</a><a href="#timing">Timing</a><a href="#sizes">Sizes and sweeps</a>
+  <a href="#tasks">Tasks</a><a href="#tensor-maps">Tensor maps</a><a href="#python">TOML or Python</a>
+  <a href="#files">Across files</a><a class="all" href="#keys">Every key</a>
+</nav>
+
+<section id="plan">
+  <h2>A plan</h2>
+  <p class="lead">Every kernel has its own plan, which you edit in the Plan tab. A run, a timing, a trace and the
+  Warp timeline all launch the kernel the way its plan says.</p>
+  <p>A plan names the kernel's parameters, not their positions. The smallest useful plan gives the
+  <a class="k" href="#grid"><code>grid</code></a> and <a class="k" href="#block"><code>block</code></a>, and puts a
+  value on every parameter under <a class="k" href="#args"><code>[args]</code></a>:</p>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void saxpy(const float* x, float* y, float a, int n)</code></figcaption>
+    <pre data-plan="toml"><code>grid = [16, 1, 1]       # 16 blocks
+block = [256, 1, 1]     # of 256 threads each
+
+[args]
+x = { fill = "randn", n = 4096, seed = 1 }   # 4096 random floats
+y = { fill = "zero", n = 4096 }              # 4096 zeros
+a = 2.0
+n = 4096
+</code></pre>
+  </figure>
+  <p>A pointer gets its contents (here a fill and a count), and a scalar gets a number. Everything else is optional:
+  reference values for the outputs, timing settings, named sizes, and more. When you hover over a key in the plan
+  editor, it shows what the key does and links to that key on this page. <kbd>Ctrl</kbd>+<kbd>Space</kbd> lists the
+  keys that fit where the cursor is.</p>
+  <p>A new kernel starts with a plan made from its signature, which you can keep or change. The plan is checked each
+  time you save it, and a key it does not know is refused by name, so a typo never turns into a setting that is
+  silently ignored.</p>
+</section>
+
+<section id="launch-size">
+  <h2>Grid and block</h2>
+  <p class="lead">How many blocks run, how many threads each block has, and how much dynamic shared memory each
+  block gets.</p>
+  <ul class="plain">
+    <li><a class="k" href="#grid"><code>grid</code></a> and <a class="k" href="#block"><code>block</code></a> take an
+    integer, a list of up to three integers, or a string of expressions. A block holds at most 1024 threads.</li>
+    <li><a class="k" href="#smem"><code>smem</code></a> is the dynamic shared memory per block, in bytes.</li>
+    <li><a class="k" href="#dims"><code>[dims]</code></a> names sizes. Counts, the grid, the block and scalar
+    arguments can then be expressions over those names, written as strings: <code>+ - * / // %</code>, parentheses,
+    <code>ceil_div</code>, <code>min</code> and <code>max</code>. Both <code>/</code> and <code>//</code> round
+    down.</li>
+    <li><code>grid = "num_sms"</code> launches one block per SM of the GPU that runs it, and
+    <code>"2*num_sms"</code> two per SM.</li>
+    <li><a class="k" href="#cooperative"><code>cooperative = true</code></a> asks for a cooperative launch, which
+    <code>grid.sync()</code> needs, and <a class="k" href="#cluster"><code>cluster</code></a> sets a thread block
+    cluster shape.</li>
+  </ul>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void saxpy(const float* x, float* y, float a, int n)</code></figcaption>
+    <pre data-plan="toml"><code>grid = "ceil_div(n, 256)"   # enough blocks to cover n
+block = 256
+smem = 0
+
+[dims]
+n = 100000
+
+[args]
+x = { fill = "randn", n = "n" }
+y = { fill = "zero", n = "n" }
+a = 2.0
+n = "n"
+</code></pre>
+  </figure>
+</section>
+
+<section id="arguments">
+  <h2>Arguments and fills</h2>
+  <p class="lead">Each parameter is bound by its name in <a class="k" href="#args"><code>[args]</code></a>. Every
+  scalar needs a value, and a plan that leaves one out is refused with the parameter's name.</p>
+  <p>A pointer can take:</p>
+  <ul class="plain">
+    <li>a fill table, such as <code>{ fill = "randn", n = 4096, seed = 1 }</code>. Zeros, constants, sequences,
+    <code>randn</code>, random bytes and the quantized formats are made on the GPU's side, so a large buffer of them
+    costs nothing to upload. <code>rand</code>, <code>randint</code> and <code>perm</code> are made by the server and
+    uploaded with the run, up to 64 Mi elements each. The <a href="#sec-fills">Fills</a> list
+    below has every fill and its own keys, such as <a class="k" href="#fill=randn.std"><code>std</code></a> for
+    <code>randn</code> or <a class="k" href="#fill=randint.lo"><code>lo</code></a> and
+    <a class="k" href="#fill=randint.hi"><code>hi</code></a> for <code>randint</code>;</li>
+    <li>a short spec string, such as <code>"float32;n=1024"</code>, for a buffer of zeros;</li>
+    <li>a list of numbers, the exact values;</li>
+    <li>a dataset in an HDF5 file, <code>{ h5 = "data.h5", dataset = "x" }</code>
+    (<a class="k" href="#args.*.h5"><code>h5</code></a>).</li>
+  </ul>
+  <p>A buffer's element type is its pointer's, and <a class="k" href="#args.*.dtype"><code>dtype</code></a> changes it.
+  <a class="k" href="#args.*.shape"><code>shape</code></a> gives a buffer two or three dimensions.</p>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void gather(const float* table, const int* idx, const unsigned char* raw, const float* w, float* out, int n)</code></figcaption>
+    <pre data-plan="toml"><code>grid = 4
+block = 256
+
+[args]
+table = { fill = "randn", n = 65536, seed = 7, std = 0.02 }   # normal, standard deviation 0.02
+idx = { fill = "randint", n = 1024, lo = 0, hi = 65535, seed = 3 }
+raw = { fill = "randbytes", n = 4096 }
+w = [0.25, 0.5, 0.75, 1.0]      # these exact values
+out = "float32;n=1024"          # 1024 zeros
+n = 1024
+</code></pre>
+  </figure>
+  <div class="tip">The same <a class="k" href="#args.*.seed"><code>seed</code></a> draws the same values every time.
+  Seeds 0 and 1 (1 is the default) also mix in the argument's position, so two buffers with the same fill still
+  differ. Any other seed ignores the position, and <a class="k" href="#args.*.salt"><code>salt</code></a> sets the mix
+  yourself. To compare two kernels on the same inputs, give their fills a seed of 2 or more, or a salt.</div>
+</section>
+
+<section id="checking">
+  <h2>Checking outputs</h2>
+  <p class="lead">A run compares each output with its reference, element by element, and says PASS or FAIL.</p>
+  <ul class="plain">
+    <li>A <code>const</code> pointer is an input and any other pointer is an output.
+    <a class="k" href="#outputs"><code>outputs</code></a> names the outputs instead.</li>
+    <li><a class="k" href="#expected"><code>[expected]</code></a> gives each output's reference: a list of numbers as
+    long as the buffer, or an HDF5 dataset.</li>
+    <li>An element passes when it is within <a class="k" href="#atol"><code>atol</code></a> + <a class="k"
+    href="#rtol"><code>rtol</code></a> × |reference| of its reference. Both default to 1e-5, and
+    <a class="k" href="#tol"><code>[tol]</code></a> sets them per output.</li>
+    <li>Without <code>[expected]</code>, a run says only that the kernel ran. A Python plan can compute the reference
+    itself (see <a href="#python">TOML or Python</a>).</li>
+    <li><a class="k" href="#readback"><code>readback</code></a> limits how many elements of each buffer come back, and
+    <a class="k" href="#probes"><code>probes</code></a> names outputs that change every launch, such as timestamps,
+    which nothing judges.</li>
+  </ul>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void twice(const float* x, float* y, int n)</code></figcaption>
+    <pre data-plan="toml"><code><!-- not a wait: The sequence fill example uses an ellipsis. -->grid = 1
+block = 8
+
+[args]
+x = { fill = "seq", n = 8 }     # 0, 1, 2, ... 7
+y = { fill = "zero", n = 8 }
+n = 8
+
+[expected]
+y = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0]
+
+[tol]
+y = { atol = 1e-3, rtol = 1e-3 }
+</code></pre>
+  </figure>
+</section>
+
+<section id="timing">
+  <h2>Timing</h2>
+  <p class="lead"><a class="k" href="#bench"><code>bench</code></a> holds how a timed run measures the kernel.</p>
+  <ul class="plain">
+    <li><code>bench = false</code>, the default, means a plain run checks the kernel and does not time it.</li>
+    <li><code>bench = true</code> times every run with the default settings.</li>
+    <li>A table sets each setting: <a class="k" href="#bench.benchtime"><code>benchtime</code></a> (how long the timed
+    launches run in all, 0.25 s by default), <a class="k" href="#bench.warmup"><code>warmup</code></a>,
+    <a class="k" href="#bench.launches"><code>launches</code></a> per timed sample, the L2 state each launch starts
+    from (<a class="k" href="#bench.l2_start"><code>l2_start</code></a>), and
+    <a class="k" href="#bench.launch_times"><code>launch_times</code></a> to keep every launch's time.</li>
+    <li><a class="k" href="#bench.phased"><code>phased</code></a> sets the phases of a power measurement: a settle,
+    an idle warm-up, the measured phase and a cool-down.</li>
+    <li>A plain run, one that asks for no timing of its own, is timed whenever <code>bench</code> is
+    <code>true</code> or a table. Put <a class="k" href="#bench.timed"><code>timed = false</code></a> in the table to
+    keep its settings for Perf, Power and the other timed runs while plain runs stay untimed, as in
+    <code>bench = { timed = false, benchtime = 0.5 }</code>. The <b>Time plain runs</b> box in the Timing tab's
+    Perf &amp; power settings sets it.</li>
+  </ul>
+  <p>The Perf &amp; power settings in the Timing tab write this table for you.</p>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void saxpy(const float* x, float* y, float a, int n)</code></figcaption>
+    <pre data-plan="toml"><code>grid = 16
+block = 256
+bench = { benchtime = 0.5, warmup = 20, l2_start = "full-clean", launches = "auto" }
+
+[args]
+x = { fill = "randn", n = 4096 }
+y = { fill = "zero", n = 4096 }
+a = 2.0
+n = 4096
+</code></pre>
+  </figure>
+  <figure class="ex">
+    <figcaption>a power measurement, for <code class="sig">__global__ void saxpy(const float* x, float* y, float a, int n)</code></figcaption>
+    <pre data-plan="toml"><code>grid = 16
+block = 256
+bench = { phased = { idle_ms = 500, measure_ms = 2000 } }
+
+[args]
+x = { fill = "randn", n = 4096 }
+y = { fill = "zero", n = 4096 }
+a = 2.0
+n = 4096
+</code></pre>
+  </figure>
+</section>
+
+<section id="sizes">
+  <h2>Sizes and sweeps</h2>
+  <p class="lead">One plan can describe a kernel at several problem sizes.</p>
+  <ul class="plain">
+    <li><a class="k" href="#shapes"><code>[shapes.&lt;name&gt;]</code></a> is a named size. It replaces values in
+    <code>[dims]</code>, and it may give its own <a class="k" href="#shapes.*.grid"><code>grid</code></a>,
+    <a class="k" href="#shapes.*.block"><code>block</code></a> or <a class="k" href="#shapes.*.args"><code>args</code></a>.</li>
+    <li>A run uses the first shape, or <a class="k" href="#default_shape"><code>default_shape</code></a>. Every other
+    shape is checked when the plan is saved, so a size that would be refused is found at once.</li>
+    <li><a class="k" href="#shapes.*.target"><code>target = true</code></a> marks the sizes that must get faster.</li>
+    <li><a class="k" href="#sweep"><code>[sweep]</code></a> lists the points a sweep runs: named shapes
+    (<a class="k" href="#sweep.points"><code>points</code></a>), every combination of some values
+    (<a class="k" href="#sweep.product"><code>product</code></a>), and sizes drawn with a seed
+    (<a class="k" href="#sweep.draw"><code>draw</code></a>).</li>
+  </ul>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void saxpy(const float* x, float* y, float a, int n)</code></figcaption>
+    <pre data-plan="toml"><code>grid = "ceil_div(n, 256)"
+block = 256
+
+[dims]
+n = 4096
+
+[args]
+x = { fill = "randn", n = "n" }
+y = { fill = "zero", n = "n" }
+a = 2.0
+n = "n"
+
+[shapes.small]
+n = 4096
+
+[shapes.big]
+n = 16777216
+target = true
+
+[sweep]
+points = ["small", "big"]
+product = { n = [1024, 65536] }   # two more points: n = 1024 and n = 65536
+</code></pre>
+  </figure>
+</section>
+
+<section id="tasks">
+  <h2>Tasks</h2>
+  <p class="lead">A <a class="k" href="#task"><code>[task]</code></a> table makes the plan a benchmark task: a kernel
+  to beat, a reference to check it against, and the rules its timing follows.</p>
+  <p>A run in CUDA Explorer uses only the plan's launch. The task's own keys are for the tools that score kernels
+  against it: the reference function (<a class="k" href="#task.check.reference"><code>check.reference</code></a>),
+  hidden variants of the inputs (<a class="k" href="#task.check.input_variants"><code>input_variants</code></a>), the speed of light
+  (<a class="k" href="#task.sol"><code>[task.sol]</code></a>) and the timing rules
+  (<a class="k" href="#task.timing"><code>[task.timing]</code></a>).</p>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void rmsnorm(const float* x, const float* w, float* y, int rows, int cols)</code></figcaption>
+    <pre data-plan="toml"><code>grid = "rows"
+block = 256
+
+[dims]
+rows = 64
+cols = 4096
+
+[args]
+x = { fill = "randn", n = "rows * cols", seed = 11, fast = "mix" }
+w = { fill = "randn", n = "cols", seed = 12, fast = "mix" }
+y = { fill = "zero", n = "rows * cols" }
+rows = "rows"
+cols = "cols"
+
+[shapes.decode]
+rows = 8
+
+[shapes.prefill]
+rows = 8192
+target = true
+
+[task]
+name = "rmsnorm"
+arch = "sm_100a"
+entry = "rmsnorm"
+
+[task.check]
+reference = "ref.py:rmsnorm"
+input_variants = ["randn*8"]
+</code></pre>
+  </figure>
+  <div class="tip warn">A task keeps the older random fills, so a random fill with no
+  <a class="k" href="#args.*.fast"><code>fast</code></a> draws other values in a task than in a plain plan.
+  Write <code>fast = "mix"</code> or <code>fast = false</code> on each random fill before you add or remove a
+  <code>[task]</code> table, and its values stay the same.</div>
+</section>
+
+<section id="tensor-maps">
+  <h2>Tensor maps</h2>
+  <p class="lead">A kernel that copies tiles with TMA takes a <code>const __grid_constant__ CUtensorMap</code>
+  parameter. The plan gives the tensor's geometry and names its buffer, and the descriptor is made at launch.</p>
+  <ul class="plain">
+    <li>The binding names its buffer with <a class="k" href="#tmap.tensor_map"><code>tensor_map</code></a>, and gives
+    <a class="k" href="#tmap.dtype"><code>dtype</code></a>, <a class="k" href="#tmap.global_dim"><code>global_dim</code></a>
+    and <a class="k" href="#tmap.box_dim"><code>box_dim</code></a>. Every list is innermost dimension first.</li>
+    <li>A buffer the kernel reads only through a map has no pointer parameter, so
+    <a class="k" href="#buffers"><code>[buffers]</code></a> declares it, with a dtype and its contents.</li>
+    <li>A map that would reach past its buffer is refused before anything runs.</li>
+  </ul>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void tile_copy(const __grid_constant__ CUtensorMap src_map, float* out)</code></figcaption>
+    <pre data-plan="toml"><code>grid = 64
+block = 128
+
+[buffers]
+src = { dtype = "float32", fill = "randn", n = 65536, shape = [256, 256] }
+
+[args]
+src_map = { tensor_map = "src", dtype = "float32", global_dim = [256, 256], box_dim = [32, 32], swizzle = "128b" }
+out = { fill = "zero", n = 65536 }
+</code></pre>
+  </figure>
+</section>
+
+<section id="python">
+  <h2>TOML or Python</h2>
+  <p class="lead">A plan is written in TOML or in Python, and both take the same keys.</p>
+  <p>TOML is data. It holds comments, it runs nothing, and it is what a new kernel starts with. A Python plan is code:
+  its <code>init_once()</code> returns the keys as a dictionary, so it can build arrays with numpy, and its optional
+  <code>run(inputs)</code> computes the reference outputs on the CPU. <code>inputs</code> holds the input buffers by
+  name; an output the kernel also reads, such as <code>y</code> below, keeps its starting value in the plan's own
+  variables.</p>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void saxpy(const float* x, float* y, float a, int n)</code></figcaption>
+    <pre data-plan="python"><code>import numpy as np
+
+N = 4096
+X = np.random.default_rng(1).standard_normal(N).astype(np.float32)
+Y = np.zeros(N, np.float32)
+
+
+def init_once():
+    return {"grid": [16, 1, 1], "block": [256, 1, 1],
+            "args": {"x": X, "y": Y, "a": 2.0, "n": N}}
+
+
+def run(inputs):
+    # the reference: y = a * x + y
+    return {"y": 2.0 * inputs["x"] + Y}
+</code></pre>
+  </figure>
+  <p>The format menu below the plan editor switches a plan between TOML and Python, with or without comments that
+  explain each line, and keeps the previous file. Python plans run code, so a shared server may accept TOML
+  plans only.</p>
+</section>
+
+<section id="files">
+  <h2>Across files</h2>
+  <p class="lead">Plans for kernels that live in several files, and plans that share their setup.</p>
+  <h3>A kernel in a project</h3>
+  <p>In a project, each kernel of each target has its own plan, written as for a kernel in a single file.</p>
+  <h3>A shared header</h3>
+  <p>Python plans that build their arguments the same way can share that code through one header module.
+  <code>HEADER = "&lt;name&gt;"</code> names it, and the plan imports it. The header is the file
+  <code>&lt;name&gt;.py</code> beside the plan, or else in the folder of headers that every plan shares. The chip
+  below the plan editor opens it, warns before you save a header that other plans use, and can copy it for this plan
+  alone.</p>
+  <figure class="ex">
+    <figcaption>for <code class="sig">__global__ void saxpy(const float* x, float* y, float a, int n)</code></figcaption>
+    <div class="fname">vector_args.py, the header</div>
+    <pre data-file="vector_args.py"><code>def saxpy_args(n, seed):
+    return {"x": {"fill": "randn", "n": n, "seed": seed},
+            "y": {"fill": "zero", "n": n},
+            "a": 2.0, "n": n}
+</code></pre>
+    <div class="fname">the plan</div>
+    <pre data-plan="python"><code>HEADER = "vector_args"
+import vector_args
+
+
+def init_once():
+    return {"grid": 16, "block": 256, "args": vector_args.saxpy_args(4096, seed=5)}
+</code></pre>
+  </figure>
+  <h3>A program across targets</h3>
+  <p>A program plan runs kernels from several of a project's targets one after another, on buffers they share, as a
+  host program would. Each step under <a class="k" href="#steps"><code>[[steps]]</code></a> names its kernel as
+  <code>target::function</code> and binds its pointers to buffers declared once in <code>[buffers]</code>. Only the
+  end state is judged: <code>[expected]</code> gives a buffer's sha256 after the last step, and
+  <a class="k" href="#versions"><code>[versions]</code></a> names the build of each target a compare runs against.
+  <code>bench = true</code> times the whole sequence.</p>
+  <figure class="ex">
+    <figcaption>for <code class="sig" data-target="blur">__global__ void blur3x3(const float* in, float* out, int w, int h)</code>
+    in target <code>blur</code>, and <code class="sig" data-target="scale">__global__ void scale_bias(float* x, float s, float b, int n)</code>
+    in target <code>scale</code></figcaption>
+    <pre data-plan="program"><code>[buffers]
+img = { fill = "rand", n = 1048576, seed = 11 }
+out = { fill = "zero", n = 1048576 }
+
+[[steps]]
+kernel = "blur::blur3x3"
+grid = [64, 64]
+block = [16, 16]
+args = { in = { buf = "img" }, out = { buf = "out" }, w = 1024, h = 1024 }
+
+[[steps]]
+kernel = "scale::scale_bias"
+grid = 4096
+block = 256
+args = { x = { buf = "out" }, s = 0.5, b = 0.25, n = 1048576 }
+</code></pre>
+  </figure>
+</section>
+
+<section id="keys">
+  <h2>Every key</h2>
+  <p class="lead">Each key with what it does, its values, its default and an example. A key under a table is written
+  with dots: <code>bench.warmup</code> is <code>warmup</code> inside <code>bench</code>, and <code>&lt;name&gt;</code>
+  stands for a name you choose, such as a parameter's.</p>
+  <div class="kbar">
+    <input type="search" id="keyFilter" placeholder="Filter keys, such as warmup or seed" aria-label="Filter keys"
+      autocomplete="off" spellcheck="false">
+    <span class="count" id="keyCount" aria-live="polite"></span>
+  </div>
+  <nav class="kjump" id="keyJump" aria-label="Key sections"></nav>
+  <div id="keyRef"></div>
+  <p class="knone" id="keyNone" hidden>No key matches.</p>
+</section>
+
+<footer class="foot"><a href="index.html">CUDA Explorer</a> · <a href="guide.html">User guide</a></footer>
+</div>
+</body>
+</html>

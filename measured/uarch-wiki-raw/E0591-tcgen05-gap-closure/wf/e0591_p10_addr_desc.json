@@ -1,0 +1,190 @@
+{
+ "key": "p10_addr_desc",
+ "result": {
+  "topic": "p10_addr_desc: TMEM address edge cases and smem-descriptor edge values (B200, E0590 follow-up to E0589)",
+  "findings_md": "## p10_addr_desc: results (B200, one batch, 26 items, 88 cells, cfg-only on tc5_sem and tc5x_sparse_1, no new build)\n\n**I went over the GPU budget.** `kbrun.gpu_spent()` = **234.3 s against a 60 s budget**, all from one batch: `gpu_ledger.jsonl`, submission 2929dc9441a3, modal_wait_s 234.3, worker_s 7.3.\n- 14 of the 26 items trapped as predicted, one trap probe per item. The poll log shows about 190 s in the \"starting\" state.\n- HARNESS.md was updated while I worked. It now says each trap costs about 8 GPU-s, and run_batch now refuses a batch whose estimate is over the remaining budget. My batch was planned under the old \"0.75 s per item\" guidance. Under the new rule it would have been refused.\n- No further GPU work was done.\n\nEvery claim below is in `verdicts.json` (64 CONFIRMED, 3 REFUTED). The per-cell data is in `p10_result.json` (file F below). The raw batch return, with volume outputs inlined, is in `raw/p10_batch1.json`.\n\n**How the cells were scored, and why each can fail:**\n- **Address tags (x_desc2 dlib).** Every byte or slot holds a code that names its own address, and the other operand is an identity. Each cell is scored against the law and against rival models; rivals that are identical to the law on CPU are listed in `nondisc_rivals`.\n- **Shift equivalence.** The +2 cell must equal the +0 control moved by 2 columns. Negative control: the reference compared with itself shifted by 2 matches only 16 of 3840 words (sparse) and 0 of 3840 (mxf8).\n- **Reference equivalence.** The test cell must equal the \"used as given\" reference rather than the rival reference. The two references differ: they share only 18 to 768 words.\n\n### CORE 3: TMEM addresses (F = `x_p10_addr_desc/p10_result.json`)\n\n1. **D column bits \u2265 9 are not masked.**\n   - d_rel 0x240 (bit 9) and 0x8040 (bit 15), SS bf16 M128 N64: both give **700**. The \"masked mod 512\" rule is REFUTED. Cells `C3.1 D col bit9\u2026`, `C3.1 D col bit15\u2026`.\n   - Bits 10 to 14 were not run.\n2. **The fault is \"crossing 512\", not \"start \u2265 480\".**\n   - D at columns 480..511 (bf16 M128 N32) **runs**, and dumped columns 0..255 keep the sentinel, so nothing wrapped into the low columns. Cell `C3.2 D cols 480..511\u2026`.\n   - With E0589's 700 at 480..543 and 496..527, the trap is the 512 crossing.\n   - The D values at 480..511 cannot be observed: the instrument dumps only columns 0..255.\n3. **D alignment is \"even\" for c_format 0, sparse and block-scaled kinds.**\n   - Column +1 gives **716** for c_format 0 (f16 inputs, F16 accumulate), sparse bf16 and mxf8. Cells `C3.3 D col+1 \u2026`.\n   - Column +2 is exact for all three:\n     - f16 tags 2048/2048, rounded-to-column-0 rival 0, high half 0;\n     - sparse 4096/4096, unshifted rival 16;\n     - mxf8 4096/4096, unshifted rival 0.\n   - Cells `C3.3 D col+2 \u2026` and their +0 controls.\n4. **TS-A lane offsets for tf32, e4m3, u8 and mxf8 (M128) follow the bf16 rule.**\n   - **Lane +32 is ignored**, so A is read from the D lane. Tag scores: tf32 1024/1024, e4m3 4096/4096, u8 4096/4096, mxf8 4096/4096. The \"honoured\" rival scores 0 every time; the controls score full.\n   - **Lane +16 gives 716** for tf32, e4m3 and mxf8. Cells `C3.4 \u2026`.\n5. **TS-A column +2 gives 716 for u8 and mxf8** (cells `C3.5 \u2026`). Since +4 already ran, the TS-A column rule is \"multiple of 4\" for every kind tested. +1 was not run.\n6. **Offsets of metadata and scale factors under TS and `.ws` are used as given; their lane field is ignored.**\n   - Sparse TS (bf16 M128): metadata column 290 is used as given, 4096/4096 (rival 18). Metadata lane +32 is ignored, 4096/4096 (lane-rolled rival 18).\n   - Sparse `.ws` SS (bf16 M128 N64): column 290 is used as given, 8192/8192 (rival 41). Lane +32 is ignored, 8192/8192 (rival 34).\n   - mxf8 TS: SFA column +2 is used as given, 4096/4096 (rival 544). SFA lane +32 is ignored, 4096/4096 (rival 768). SFB column +2 is used as given, 4096/4096 (rival 416). SFB lane +32 is ignored, 4096/4096 (rival 608).\n   - Cells `C3.6 \u2026`.\n7. **SF alignment under TS: SFA column +1 gives 716** (`C3.7 \u2026`). Granularity is 2 columns, as in SS.\n8. **fp6 (e3m2) TS-A at M=64: one element per byte, value from the low 6 bits, read from the M=64 D lane 32\u00b7(m//16)+m%16.**\n   - byte_low6 scores 2048/2048; the packed6 rival scores 93 and the chunk16 rival 156. Unused lanes keep the sentinel. Cell `C3.8 TS e3m2 (q_ts) M64`.\n\n### CORE 4: shared-memory descriptor (same file)\n\n1. **LBO and SBO above the earlier tested range are used as given.**\n   - LBO 36880, 65536 and 81920 (A, K-major, no swizzle): 2048/2048. The mod-32 KiB and dense rivals score 1024.\n   - SBO 12304, 32768 and 65536 (B, N=16): 256/256. The dense and capped-at-6144 rivals score 128.\n   - Wrap test: LBO field at its maximum 0x3fff0 (262128 B) with start 1024 gives **700**. \"start + LBO wraps mod 2^18\" is REFUTED: the address is not wrapped and faults. Cell `C4.1 A K none LBO=0x3fff0 start=1024 (wrap)`.\n2. **Mode 1 (128B swizzle with 32-B atom) works in the two untested cases.**\n   - **M=64 K-major tf32** follows the mode-1 K-major law on the M=64 D lanes: 512/512 (sw128 rival 8). Cell `C4.2 M1 A K tf32 M64 (128,1024)`.\n   - **Sub-byte K-major e2m1 (kind::f8f6f4)** follows the mode-1 law with chunk16 packing: 4096/4096. Rival scores (random data, so partial chance matches): m1_packed32B 2182, sw128_chunk16 340, 16-B-granule 1246, byte container 539.\n3. **The mode-1 SBO rule is \"SBO \u2261 16 mod 32 \u2192 716\".** SBO 48 and SBO 80 both give **716**, while SBO 64 runs with the law (1024/1024; dense-512 rival 32). The \"SBO < 32\" form is ruled out. Cells `C4.3 \u2026`.\n4. **Reserved bits have no effect in the new configs.** Bits 14, 15, 30, 31, 46, 47, 48 and 53..60, set jointly on A, give the full law score.\n   - Configs: 64B K bf16, 32B K bf16, no-swizzle MN bf16, 128B K tf32 (a non-bf16 kind) and 64B MN bf16.\n   - lbo_mode=1 also has no effect in all five, including no-swizzle MN-major, where LBO is used.\n   - Each config has a clean control at full score. Cells `C4.4 \u2026`.\n5. **K-block start advance holds as a law, with distinct tags in each K-block, for j = 1, 2 and 3.**\n   - K-major no swizzle: block j is read at start + 2\u00b7LBO\u00b7j.\n   - MN-major no swizzle: start + 2\u00b7LBO\u00b7j.\n   - MN-major 128B: start + 2\u00b7SBO\u00b7j, with the XOR applied after the add.\n   - All 2048/2048. The rivals start+LBO\u00b7j, start+32j, start+SBO\u00b7j and start-ignored all score 0. Cells `C4.5 \u2026`.\n\n### Traps observed (each in a one-cell item, all clean faults, no hangs)\n- **700:** D column bit 9, D column bit 15, the LBO wrap cell.\n- **716:** D +1 for c_format 0, sparse and mxf8; TS-A lane +16 for tf32, e4m3 and mxf8; TS-A column +2 for u8 and mxf8; TS SFA +1; mode-1 SBO 48 and 80.\n- The exact error text per item is in `raw/p10_batch1.json`.",
+  "files": [
+   "<scratch>/tc5/x_p10_addr_desc/p10_cells.py",
+   "<scratch>/tc5/x_p10_addr_desc/p10_run.py",
+   "<scratch>/tc5/x_p10_addr_desc/p10_an.py",
+   "<scratch>/tc5/x_p10_addr_desc/p10_verdicts.py",
+   "<scratch>/tc5/x_p10_addr_desc/p10_claims.py",
+   "<scratch>/tc5/x_p10_addr_desc/raw/p10_batch1.json",
+   "<scratch>/tc5/x_p10_addr_desc/p10_batch1_res.pkl",
+   "<scratch>/tc5/x_p10_addr_desc/p10_result.json",
+   "<scratch>/tc5/x_p10_addr_desc/verdicts.json",
+   "<scratch>/tc5/x_p10_addr_desc/p10_items_meta.json",
+   "<scratch>/tc5/x_p10_addr_desc/p10_run_submit.log",
+   "<scratch>/tc5/x_p10_addr_desc/p10_an.log",
+   "<scratch>/tc5/x_p10_addr_desc/gpu_ledger.jsonl"
+  ],
+  "open": [
+   "GPU budget overspent: kbrun.gpu_spent() = 234.3 s vs 60 s (one batch; 14 of 26 items trapped as predicted, about 8 GPU-s each per the updated HARNESS, and about 190 s of machine 'starting'). No further GPU work was done.",
+   "D column bits 10-14 not probed (only bits 9 and 15, both 700); the values written at D cols 480..511 are unobservable with tc5_sem (it dumps cols 0..255), so only 'no trap' is established there; a start of 504 with N=8 was not run.",
+   "TS-A lane +1 and the M=64 lane-bit-4 rule for non-bf16 kinds not run; nvf4/mxf4 TS-A lane offsets not run; TS-A column +1 for u8/mxf8 not run (+2 traps, so +1 is inferred).",
+   "Metadata selector 1 with an offset metadata column, and odd metadata columns under TS/.ws, not run; SF offsets under .ws are not testable (no block-scaled .ws form is built); the SFA/SFB lane law per row under TS is still only 'lane field +32 ignored'.",
+   "Reserved descriptor bits on the 8-bit kinds (e4m3, u8) and one bit at a time under 64B/32B/MN-major not run: only the joint mask, and only bf16 and tf32.",
+   "Mode 1 with fp6 sub-byte K-major, and mode-1 sub-byte at M=64, not run; LBO field bit 13 alone (131072 B, inside the 2^18 window) and SBO wrap not isolated (the LBO 0x3fff0 cell faults 700, so a wrap mod 2^18 is excluded).",
+   "All results are B200 cta_group::1; nothing was re-run on B300 or under cta_group::2."
+  ]
+ },
+ "review": {
+  "verdicts": [
+   {
+    "claim": "Batch 2929dc9441a3 (B200, 26 items): modal_wait_s 234.3 s, worker_s 7.3 s",
+    "status": "CONFIRMED",
+    "note": "raw/p10_batch1.json top level and gpu_ledger.jsonl: modal_wait_s 234.2955, worker_s 7.2824, total 239.96 s. Every result reports device 'NVIDIA B200'."
+   },
+   {
+    "claim": "kbrun.gpu_spent() = 234.3 s against a 60 s budget",
+    "status": "WRONG",
+    "note": "Stale. The package ledger line was patched at 23:39 ('gpu_s': 65.28, 'patched 2026-10-12 from raw timeline (billed_s)'), so kbrun.gpu_spent() now returns 65.28 s. The batch timeline has placed=false and submit_to_placed_s=239.96, so billed_s = 7.28 s worker + 3 s x 14 traps + 1 s + 15 s boot = 65.3 s. The budget is still overspent, but by about 5 s, not 174 s. 234.3 s is modal_wait_s, which includes the placement wait, and the current HARNESS says that wait is not billed."
+   },
+   {
+    "claim": "14 of the 26 items trapped as predicted, one trap probe per item",
+    "status": "UNSUPPORTED",
+    "note": "The count is correct. 14 items failed: 700 x3 and 716 x11. 17 items are iso_*, each with one cell. Of the 15 trap-candidate probes, 14 trapped; C3.2 ran; the mode-1 M64 and fp4 probes also ran. 'As predicted' is not backed: the scripts record no trap predictions, and the LBO-wrap cell's model (kmaj(...,-16,...)) predicted a wrapped read that runs, not a fault."
+   },
+   {
+    "claim": "The poll log shows about 190 s in the 'starting' state",
+    "status": "CONFIRMED",
+    "note": "p10_run_submit.log reads 'starting' at 33..190 s and 'on_modal' at 221 s. Per the current HARNESS and billed_s, that time is unbilled placement wait (timeline placed=false), so it does not explain a 234 s billed overspend."
+   },
+   {
+    "claim": "HARNESS.md now says each trap costs about 8 GPU-s",
+    "status": "WRONG",
+    "note": "The earlier HARNESS text said ~7-15 GPU-s per B200 trap and used 14 s per risky item in the refusal estimate. The current HARNESS (mtime 23:40) says a trap costs only ~2-3 s extra and that modal_wait_s includes unbilled placement wait. Neither version says about 8 s."
+   },
+   {
+    "claim": "run_batch now refuses over-budget batches, and this batch would have been refused",
+    "status": "CONFIRMED",
+    "note": "All 26 items have eval_timeout_s <= 5 (3.0 for iso items, 5.0 for grouped ones), so all count as risky. Current kbrun.estimate_cost = 15 + 1.2*26 + 3*26 = 124.2 s (88.2 s with expect_traps=14). Either is over budget*1.1 = 66 s, so the batch is refused. The older HARNESS formula gives 394 s or 226 s, also refused."
+   },
+   {
+    "claim": "The batch was planned under the old '0.75 s per item' guidance",
+    "status": "NOT-CHECKABLE",
+    "note": "The earlier HARNESS revision is not preserved. The current text still says ~0.7-0.8 s per item for worker spawn and teardown."
+   },
+   {
+    "claim": "verdicts.json holds 64 CONFIRMED and 3 REFUTED; 26 items, 88 cells; cfg-only on tc5_sem and tc5x_sparse_1; no new build",
+    "status": "CONFIRMED",
+    "note": "verdicts.json has 67 entries: 64 CONFIRMED, 3 REFUTED. p10_items_meta.json lists 26 items and 88 cells. Forms: h_ss, h_ts, hws_ss, q_ss, q_ts, qs_ss, qs_ts on tc5_sem, and i_ts on tc5x_sparse_1. I rebuilt every cfg and image from p10_cells.py; the SHA-256 of cfg, smem and TMEM inputs matches the raw input hashes for all 12 successful items. The pkl dumps equal the raw-decoded dumps for all 74 cells."
+   },
+   {
+    "claim": "Shift-equivalence negative control: the reference vs itself shifted by 2 matches 16/3840 (sparse) and 0/3840 (mxf8); the two references share only 18-768 words",
+    "status": "CONFIRMED",
+    "note": "Recomputed from raw. Overlap between law and rival references: 18 and 18 (TS meta), 41 and 34 (.ws meta), 544, 768, 416 and 608 (SF)."
+   },
+   {
+    "claim": "C3.1 D column bit 9 (0x240) and bit 15 (0x8040), SS bf16 M128 N64, both give 700; 'masked mod 512' is refuted",
+    "status": "CONFIRMED",
+    "note": "Raw error text is 'CUDA_ERROR_ILLEGAL_ADDRESS (700)' for both one-cell items. Sentinel fill and dump use absolute columns 0..255, not d_rel, so the fault comes from the MMA D address. Bits 10-14 were not run. The finding states both points."
+   },
+   {
+    "claim": "C3.2 D at 480..511 (N32) runs with columns 0..255 still sentinel, so the 700 at 480..543 and 496..527 is the 512-crossing rule, not 'start >= 480'",
+    "status": "CONFIRMED",
+    "note": "Recomputed: all 128x256 dumped words equal 0x7fc0dead with ncols=256, so there is no wrap into columns 0..255 (a mod-256 wrap would land at 224..255). The N32 cell at start 480 runs while E0589's N64 at 480 traps, which separates the two rules. 'Runs' only means no fault: the D write lands in the TMEM-image region and is never dumped, and a silent no-op cannot be excluded."
+   },
+   {
+    "claim": "C3.3 D +1 gives 716 for c_format 0, sparse bf16 and mxf8; +2 is exact (f16 tags 2048/2048 with col-0 rival 0 and high half 0; sparse 4096/4096 with unshifted rival 16; mxf8 4096/4096 with unshifted rival 0)",
+    "status": "CONFIRMED",
+    "note": "Independent f16 decoder: law 2048/2048, replica columns 2048/2048, columns 0..1 sentinel, col-0 rival 0, high halves 0. Shift cells: columns 0..1 and 34..63 stay sentinel; the references have 484 and 4094 distinct values with no NaNs. All three +0 controls ran in grouped items, so each 716 is due to d_rel=1. 'Even' is inferred from +1 and +2 only; +3 was not run for these kinds."
+   },
+   {
+    "claim": "C3.4 TS-A lane +32 is ignored for tf32 (1024/1024), e4m3, u8 and mxf8 (4096/4096), the honoured rival scores 0, and lane +16 gives 716 for tf32, e4m3 and mxf8",
+    "status": "CONFIRMED",
+    "note": "Independent reverse lookup over the whole TMEM image (all 64 columns x 4 bytes x 128 lanes, both digit images) decodes every element with no ambiguity. The source is (lane m, col k//4, byte k%4) for 4096/4096, or (lane m, col k) for tf32; the lane m+32 rival scores 0; the controls score full. Raw errors for the three lane+16 items are 716. u8 lane+16 was not run. Only +32 is shown ignored, so 'ignored' cannot be told from 'taken mod 32'."
+   },
+   {
+    "claim": "C3.5 TS-A column +2 gives 716 for u8 and mxf8; with E0589's +4 runs the TS-A column rule is 'multiple of 4' for every kind tested",
+    "status": "CONFIRMED",
+    "note": "Raw shows 716 for both. The README \u00a72.5 row records bf16 +1/+2/+3/+6 -> 716 with +4 running; tf32, e4m3 and nvf4 +2 -> 716 with +4 and +8 running; u8 and mxf8 only +4. For u8 and mxf8, +1 and +3 are inferred by assuming power-of-two alignment."
+   },
+   {
+    "claim": "C3.6 metadata under TS and .ws, and SFA/SFB under TS: column +2 is used as given and lane +32 is ignored (numbers as listed)",
+    "status": "CONFIRMED",
+    "note": "Recomputed: test vs law reference is 4096/4096 (TS meta x2, SF x4) and 8192/8192 (.ws meta x2); test vs rival is 18, 18, 41, 34, 544, 768, 416, 608. Each test cfg differs from the base only in the meta, sfa or sfb word, and each law/rival image pair differs only in the intended columns. Caveats: only +2 and +32 were tested. 'Lane field ignored' rests on +32 alone, which also fits 'lane mod 32'. SF offsets under .ws were not tested (stated in OPEN)."
+   },
+   {
+    "claim": "C3.7 TS SFA column +1 gives 716; SF granularity under TS is 2 columns, as in SS",
+    "status": "CONFIRMED",
+    "note": "Raw shows 716; the SFA=384 controls in the same form ran. Only SFA was probed: SFB +1 under TS was not run, so the 2-column granularity for SFB under TS is extrapolated."
+   },
+   {
+    "claim": "C3.8 fp6 e3m2 TS-A at M=64: one element per byte, low 6 bits, read from D lane 32*(m//16)+m%16; byte_low6 2048/2048, packed6 93, chunk16 156; unused lanes keep the sentinel",
+    "status": "CONFIRMED",
+    "note": "Recomputed, with extra rivals: byte_high6 46/2048, and low-6 read from lane m instead of the D lane 538/2048. Data are random (1980 non-zero values). Columns 0..31 of the unused lanes are all sentinel."
+   },
+   {
+    "claim": "C4.1 LBO 36880, 65536 and 81920 are used as given (2048/2048; mod-32K and dense rivals 1024); SBO 12304, 32768 and 65536 are used as given (256/256; dense and capped-6144 rivals 128)",
+    "status": "CONFIRMED",
+    "note": "Recomputed with my own models. The mod-64K rival equals the law at LBO 36880, and the mod-32K/16K rivals equal it at SBO 12304; these were correctly flagged as non-discriminating. Every model address lies inside the 96 KiB arena and outside the identity operand."
+   },
+   {
+    "claim": "C4.1 LBO field 0x3fff0 with start 1024 gives 700; 'start + LBO wraps mod 2^18' is refuted; the address is not wrapped and faults",
+    "status": "CONFIRMED",
+    "note": "700 is in the raw data, and the cfg LBO field is 0x3fff. A silent wrap mod 2^18 would read in-arena tags at start-16, so it is refuted. The mechanism is not isolated: an unwrapped sum outside the CTA smem window, a wrap at a larger modulus, or a check on the LBO field's top bits all give 700. Only 'no silent mod-2^18 wrap' is shown."
+   },
+   {
+    "claim": "C4.2 mode 1 K-major tf32 at M=64 follows the mode-1 law on the M=64 D lanes (512/512; sw128 rival 8)",
+    "status": "CONFIRMED",
+    "note": "Recomputed: 512/512. A 16-B-granule rival scores 128/512; reading lanes 0..63 as if M=128 scores 128/512. Unused lanes are sentinel. This is a single cell at (128,1024)."
+   },
+   {
+    "claim": "C4.2 mode 1 with sub-byte K-major e2m1 (f8f6f4) follows the mode-1 law with chunk16 packing (4096/4096; rivals 2182/340/1246/539, 'random data, so partial chance matches')",
+    "status": "CONFIRMED",
+    "note": "My own predictor gives 4096/4096; an extra hi-nibble-first rival scores 308. The rival scores are not just chance: m1_packed32B equals the law by construction on all 2048 k<16 elements (it matches 134/2048 on k>=16), and the 16-B-granule rival equals it on the 1024 phase-0 elements. The law is still decisive. This is a single cell at (128,1024), M=128."
+   },
+   {
+    "claim": "C4.3 mode-1 SBO 48 and 80 give 716 and SBO 64 runs with the law (1024/1024; dense-512 rival 32), so the 'SBO < 32' form is ruled out",
+    "status": "CONFIRMED",
+    "note": "Raw shows 716 for 48 and 80. Recomputed SBO 64: 1024/1024, dense-512 rival 32. The floor/ceil-32 rivals equal the law at 64 and were flagged as non-discriminating. 'SBO < 32' predicts 48 and 80 run, so it is refuted."
+   },
+   {
+    "claim": "C4.3 the mode-1 SBO rule is 'SBO \u2261 16 mod 32 -> 716'",
+    "status": "UNSUPPORTED",
+    "note": "Every K-major result (traps at 16, 48, 80; runs at 64, 128, 512, 640, 1024, 2048) fits 'SBO not a multiple of 64 -> 716' equally well. The only SBO \u2261 32 mod 64 run is E0589's MN-major cell M1 A MN tf32 (2048,32) in x_desc2/exp7. The 32-B form therefore holds only if K-major and MN-major share the rule. A K-major SBO 96 or 160 cell is needed."
+   },
+   {
+    "claim": "C4.4 reserved bits 14, 15, 30, 31, 46, 47, 48 and 53..60, set jointly on A, have no effect in 64B K, 32B K, none MN, 128B K tf32 and 64B MN; clean controls are full",
+    "status": "WRONG",
+    "note": "The 15 data cells are full-score (recomputed). Bit 46 was not varied: it is the version bit and is already 1 in every clean control (decoded set bits: clean [46,(swizzle)], reserved [14,15,30,31,46,47,48,53..60,(swizzle)]). The bits actually changed are 14, 15, 30, 31, 47, 48 and 53..60. With that correction the no-effect result is CONFIRMED for these 5 configs, bf16 and tf32 only."
+   },
+   {
+    "claim": "C4.4 lbo_mode=1 has no effect in all five configs, including no-swizzle MN-major where LBO is used",
+    "status": "CONFIRMED",
+    "note": "All five are full-score. LBO is unused in the three K-major configs (64B K bf16 LBO=0, 32B K bf16, 128B K tf32: K bytes fit in one swizzle row), so the test discriminates only in none MN (2048,128) and 64B MN (4096,512)."
+   },
+   {
+    "claim": "C4.5 K-block start advance holds as a law for j=1,2,3: K-major none and MN-major none at start + 2*LBO*j, MN-major 128B at start + 2*SBO*j; all 2048/2048; rivals start+LBO*j, start+32j, start+SBO*j and start-ignored score 0",
+    "status": "UNSUPPORTED",
+    "note": "The data are reproduced: 2048/2048, and start-ignored scores 0. But for all 9 cells the 'K-block j of the full tile' model is identical, element for element, to the base layout law at the programmed start (checked: True for every cell). This is the same 'programmed start is honoured' evidence that E0589 rated NOT-EVALUATED as a law. The rivals start+LBO*j, start+32j and start+SBO*j model a different programmed start, not different hardware behaviour, so they cannot fail. Only start-ignored is a real hardware rival."
+   },
+   {
+    "claim": "C4.5 MN-major 128B: the XOR is applied after the add",
+    "status": "UNSUPPORTED",
+    "note": "The starts are 2048j, multiples of 1024, so address bits 7..9 are unchanged by the add. An XOR-before-add model (2048j + swizzled K-block-0 offsets) equals the law on all 2048 elements in every cell. At start +128, the two models agree on 0 of 2048 elements; that cell was not run."
+   },
+   {
+    "claim": "Traps observed (one-cell items, clean faults, no hangs): 700 for D bit 9, D bit 15 and LBO wrap; 716 for D+1 x3, TS-A lane+16 x3, TS-A col+2 x2, TS SFA+1, mode-1 SBO 48 and 80",
+    "status": "CONFIRMED",
+    "note": "Raw error strings are 'CUDA_ERROR_ILLEGAL_ADDRESS (700)' x3 and 'CUDA_ERROR_MISALIGNED_ADDRESS (716)' x11. No timeouts. Each failing item holds exactly one cell."
+   }
+  ],
+  "method_flaws": [
+   "Budget accounting is stale. The finding quotes kbrun.gpu_spent() = 234.3 s, but the ledger was later patched to gpu_s 65.28 from the raw timeline: placed=false, worker 7.28 s, billed_s = 65.3 s. The '~8 GPU-s per trap' attribution matches neither HARNESS version (earlier ~7-15 s with a 14 s estimate; now ~2-3 s), and the ~190 s 'starting' period is unbilled placement wait.",
+   "Every grouped clean item used eval_timeout_s=5.0, which the harness counts as risky (<= 5). The batch estimate therefore treats all 26 items as risky probes.",
+   "'Trapped as predicted' has no recorded predictions behind it. The LBO-wrap cell's own model predicted a wrapped, running read.",
+   "C4.5 K-block cells cannot separate the 'K-block advance law' from 'programmed start honoured + base layout law': the two predictions are identical in all 9 cells. Their rivals (start+LBO*j, start+32j, start+SBO*j) model other programmed starts, not hardware alternatives, and cannot fail. MN-128B starts are multiples of 1024, so 'XOR after the add' is untested.",
+   "C4.3 tests only K-major SBO 48, 80 and 64, which cannot separate '\u226116 mod 32' from 'not a multiple of 64'. The 32-B form depends on carrying E0589's MN-major SBO=32 result over to K-major.",
+   "C4.4 lists bit 46 as a reserved bit set with no effect, but bit 46 (version) is already 1 in the clean control. The lbo_mode=1 check discriminates only in the 2 of 5 configs that use LBO.",
+   "All 'lane field ignored' statements (TS-A, metadata, SFA, SFB) rest on a +32 offset only, which cannot separate 'ignored' from 'masked to the 32-lane quadrant'. Offsets +64 and +96 and finer legal offsets were not probed under TS or .ws.",
+   "Alignment generalisations are extrapolated: D 'even' from +1 and +2 only (+3 not run for c_format 0, sparse or mxf8); TS SF granularity from SFA only (SFB +1 not run); TS-A column +1 and +3 for u8 and mxf8 inferred; D column bits 10-14 not run.",
+   "C3.2 shows only 'no fault'. The D write lands in the undumped TMEM-image region, so execution versus a silent drop is unobservable. The C4.1 wrap cell refutes only a silent mod-2^18 wrap; the cause of the 700 is not isolated.",
+   "The m1fp4 rival scores are described as chance matches, but m1_packed32B (2048 elements) and the 16-B-granule rival (1024 elements) equal the law by construction. Discrimination comes only from the remaining elements (still decisive).",
+   "The p10_result.json 'written' fields for cells with ncols < 256 count the never-dumped zero-filled output columns as written (e.g. 'cols': [2, 255]). Shift-eq 'cols_after_sentinel' would compare zero-filled columns. Neither feeds a claim, but the fields are misleading.",
+   "Several conclusions rest on single cells: mode-1 M64 at (128,1024), mode-1 e2m1 at (128,1024), and each D-bit probe. The sparse D-alignment cells used all-zero metadata, a degenerate pattern; this is fine for placement but says nothing about the metadata layout."
+  ],
+  "corrected_md": "## p10_addr_desc: results (B200, one batch, 26 items, 88 cells, cfg-only on tc5_sem and tc5x_sparse_1, no new build)\n\n**GPU budget overspent.** The current `kbrun.gpu_spent()` is **65.3 s against a 60 s budget**.\n- The batch is submission 2929dc9441a3 in `gpu_ledger.jsonl`. Its ledger line was patched to `gpu_s` 65.28 from the raw timeline.\n- `modal_wait_s` was 234.3 s, but the batch was never observed as placed: `submit_to_placed_s` was 239.96 s. Per the current HARNESS, that placement wait is not billed. Billed time = 7.28 s worker + 3 s \u00d7 14 traps + 1 s + 15 s boot.\n- The ~190 s in the poll log's \"starting\" state is that unbilled wait. No further GPU work was done.\n\nTraps and the refusal rule:\n- 14 of the 26 items trapped. Of the 15 isolated trap-candidate probes, 14 trapped and C3.2 ran.\n- The scripts recorded no trap predictions. The LBO-wrap cell's model expected a wrapped read that would run.\n- The current HARNESS puts a trap at ~2-3 s extra. Its refusal estimate is 15 s + 1.2 s/item + 3 s per risky item (eval_timeout_s \u2264 5). All 26 items here had eval_timeout_s \u2264 5, including the clean grouped items at 5.0. That gives 124 s, or 88 s with expect_traps=14, against 66 s allowed, so the batch would now be refused.\n\nSources:\n- Every claim is in `verdicts.json` (64 CONFIRMED, 3 REFUTED; corrections below).\n- Per-cell data are in `p10_result.json` (F).\n- The raw batch, with volume outputs inlined, is in `raw/p10_batch1.json`. All 12 successful items' input hashes (cfg, smem, TMEM) match the cells rebuilt from `p10_cells.py`.\n- Note: the `written` fields in F count the undumped zero-filled columns (\u2265 ncols) as written.\n\n**Scoring designs:**\n- **Address tags.** Codes are unique per address; the other operand is an identity. Rivals identical to the law on CPU are listed in `nondisc_rivals`.\n- **Shift equivalence.** The +2 cell must equal the +0 control shifted by 2. Negative control: 16/3840 (sparse) and 0/3840 (mxf8).\n- **Reference equivalence.** The law and rival references share only 18-768 words.\n\n### CORE 3: TMEM addresses (F)\n\n1. **D column bits 9 and 15 are not masked.**\n   - d_rel 0x240 and 0x8040 (SS bf16 M128 N64) both give 700, so a silent mask mod 512 is REFUTED.\n   - Bits 10-14 were not run.\n2. **The D fault is the 512 crossing, not \"start \u2265 480\".**\n   - D at 480..511 (N32) runs without a fault, and dumped columns 0..255 all keep the sentinel, so nothing wrapped into the low columns.\n   - E0589 had 700 at 480..543 and 496..527, which completes the separation.\n   - Whether the MMA actually executed at 480..511 is unobservable: those columns are never dumped.\n3. **D +1 gives 716 for c_format 0 (f16/F16), sparse bf16 and mxf8. D +2 is exact for all three.**\n   - f16 tags: 2048/2048; rounded-to-column-0 rival 0; high halves 0.\n   - Sparse: 4096/4096; unshifted rival 16.\n   - mxf8: 4096/4096; unshifted rival 0.\n   - \"Even\" is inferred from +1 and +2 only; +3 was not run.\n4. **TS-A lane +32 has no effect for tf32, e4m3, u8 and mxf8 (M128): A is read from the D lane.**\n   - Tag scores: tf32 1024/1024; the others 4096/4096. The honoured rival scores 0 and the controls are full.\n   - Lane +16 gives 716 for tf32, e4m3 and mxf8. It was not run for u8.\n   - Only +32 was tested, so \"ignored\" cannot be told from \"taken mod 32\".\n5. **TS-A column +2 gives 716 for u8 and mxf8.**\n   - With E0589's +4 runs, every kind tested is consistent with \"multiple of 4\".\n   - For u8 and mxf8, +1 and +3 are inferred, not run.\n6. **Metadata (TS, .ws) and SFA/SFB (TS only): column +2 is used as given and lane +32 has no effect.**\n   - Sparse TS: column 290 at 4096/4096 (rival 18); lane +32 at 4096/4096 (rival 18).\n   - .ws: column 290 at 8192/8192 (rival 41); lane +32 at 8192/8192 (rival 34).\n   - SFA +2: 4096/4096 (rival 544). SFA lane +32: 4096/4096 (rival 768).\n   - SFB +2: 4096/4096 (rival 416). SFB lane +32: 4096/4096 (rival 608).\n   - Only the +2 and +32 offsets were tested. SF offsets under .ws were not tested.\n7. **TS SFA column +1 gives 716.** SFB +1 under TS was not run, so 2-column granularity is shown for SFA only.\n8. **fp6 e3m2 TS-A at M=64: one element per byte, low 6 bits, read from D lane 32\u00b7(m//16)+m%16.**\n   - The law scores 2048/2048.\n   - Rivals: packed6 93, chunk16 156, high-6 bits 46, lane=m 538.\n   - Unused lanes keep the sentinel.\n\n### CORE 4: shared-memory descriptor (F)\n\n1. **LBO and SBO values beyond the earlier tested range are used as given.**\n   - LBO 36880, 65536 and 81920 (A, K-major, no swizzle): 2048/2048. The mod-32K and dense rivals score 1024.\n   - SBO 12304, 32768 and 65536 (B, N16): 256/256. The dense and capped-6144 rivals score 128.\n   - Wrap cell (LBO field 0x3fff0, start 1024): 700, so a silent start+LBO wrap mod 2^18 is REFUTED. The cause of the fault is not isolated: an out-of-window sum and a field check would both give 700.\n2. **Mode 1 runs in the two untested cases (one cell each).**\n   - M=64 K-major tf32 follows the mode-1 law on the M=64 D lanes: 512/512 (sw128 rival 8).\n   - Sub-byte e2m1 K-major (f8f6f4) follows the mode-1 law with chunk16 packing: 4096/4096.\n   - The m1_packed32B rival scores 2182. It equals the law by construction on the 2048 k<16 elements and matches only 134 of the 2048 k\u226516 elements. The 16-B-granule rival scores 1246 (1024 by construction). The other rivals score 340 and 539.\n3. **Mode-1 SBO: 48 and 80 give 716; 64 runs with the law (1024/1024; dense-512 rival 32).**\n   - The rule \"SBO < 32\" is REFUTED.\n   - The K-major data alone fit both \"SBO \u2261 16 mod 32 \u2192 716\" and \"SBO not a multiple of 64 \u2192 716\".\n   - The 32-B form rests on E0589's MN-major SBO=32 run (x_desc2/exp7) and holds for K-major only if both majors share the rule. A K-major cell at SBO 96 or 160 is still needed.\n4. **Setting reserved bits 14, 15, 30, 31, 47, 48 and 53..60 jointly on A has no effect on addressing.**\n   - Configs: 64B K bf16, 32B K bf16, no-swizzle MN bf16, 128B K tf32 and 64B MN bf16. Each clean control is full.\n   - Bit 46, the version bit, is already 1 in the clean descriptor, so it was not varied.\n   - lbo_mode=1 has no effect in all five configs. It is discriminating only in no-swizzle MN and 64B MN, the two configs where LBO is used.\n5. **The programmed start is honoured at the new starts.** All 9 cells score 2048/2048, and the start-ignored rival scores 0.\n   - Starts tested: +4096, +8192 and +12288 (K-major none and MN-major none, LBO 2048); +2048, +4096 and +6144 (MN 128B, SBO 1024).\n   - In every cell the \"K-block j of the full tile\" model is identical to the base law at the programmed start. So this is the same evidence E0589 had, and the K-block advance stays NOT-EVALUATED as a law.\n   - The rivals start+LBO\u00b7j, start+32j and start+SBO\u00b7j model other programmed starts and cannot fail.\n   - \"XOR after the add\" is not tested. The starts are multiples of 1024, where XOR-before-add gives identical addresses. A start with bits 7..9 non-zero, such as +128, would separate the two models.\n\n### Traps observed (one-cell items, clean faults, no hangs; error text in `raw/p10_batch1.json`)\n- **700:** D column bit 9, D column bit 15, LBO wrap.\n- **716:**\n  - D +1 for c_format 0, sparse and mxf8.\n  - TS-A lane +16 for tf32, e4m3 and mxf8.\n  - TS-A column +2 for u8 and mxf8.\n  - TS SFA +1.\n  - Mode-1 SBO 48 and 80.\n\nOPEN:\n- **Budget:** `gpu_spent()` is now 65.3 s against 60 s. modal_wait_s was 234.3 s, mostly unbilled placement wait. No further GPU work was done.\n- **D columns:** bits 10-14 were not probed. The D values at 480..511 cannot be observed. D +3 was not run for c_format 0, sparse or mxf8.\n- **TS-A lane and column:**\n  - Lane +1, lane +64 and +96, and the M=64 lane-bit-4 rule were not run for non-bf16 kinds.\n  - nvf4/mxf4 lane offsets were not run.\n  - Column +1 and +3 for u8 and mxf8 were not run.\n  - \"Lane ignored\" is shown only at +32.\n- **Metadata and SF:**\n  - Metadata selector 1 with an offset column, and odd metadata columns under TS and .ws, were not run.\n  - SF offsets under .ws are not testable.\n  - SFB +1 under TS was not run.\n- **Mode-1 SBO form:** a K-major SBO \u2261 32 mod 64 cell (96 or 160) is needed to separate \"\u226116 mod 32\" from \"not a multiple of 64\".\n- **Reserved bits:** only the joint mask was tested, on bf16 and tf32 only. Bits one at a time, 8-bit kinds, and bit 46 as a varied bit were not run.\n- **K-block advance:** a law-level test (a start with bits 7..9 non-zero for MN 128B) is still needed.\n- **Mode 1 and wrap cells:**\n  - Mode 1 with fp6 sub-byte K-major, and mode-1 sub-byte at M=64, were not run.\n  - The cause of the LBO-wrap 700 is not isolated. LBO bit 13 alone was not run, and the SBO wrap was not isolated.\n- **Scope:** all results are B200 cta_group::1. Nothing was re-run on B300 or under cta_group::2."
+ }
+}

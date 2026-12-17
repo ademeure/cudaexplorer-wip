@@ -1,0 +1,290 @@
+/* sasscols.css — the SASS pane's column header (sasscols.js,
+   docs/SASS_COLUMNS.md): one thin sticky line above the listing that names
+   each gutter column over its cells, the `+name` chips of the columns you
+   hid, and the `columns` menu. Tokens only, no colour literals
+   (tests/test_settings_ui.py). */
+
+:root {
+  --sc-col-hl: color-mix(in srgb, var(--accent) 9%, transparent);
+  --sc-h: calc(18px * var(--chrome-scale));
+}
+/* the line follows the SASS text size with the listing it names (settings.js
+   PANE_TEXT gives it the pane's --chrome-scale; a :root value would not) */
+:where(#sassPane > .sc-head) { --sc-h: calc(18px * var(--chrome-scale)); }
+
+/* a column's inert row (sassflow.js rowHtml, the comments column's comment-only lines) holds the cells of the row it
+   sits beside, hidden, so its empty text starts where that row's does */
+#sass .row.sc-inert > .sc-inert-cells { display: contents; visibility: hidden; }
+
+/* the line: sticky under whatever sticks above it (sasscols.js measures
+   that offset and writes `top`), labels placed over the cells they name.
+   It is as wide as the pane, or as the rows where a long instruction makes
+   them wider (sasscols.js writes that `min-width`), so a sideways scroll
+   moves the labels with their cells. `clip`, not `hidden`: it must not
+   scroll on its own, and the end group sticks to the pane through it.
+   Under the footer (z-index 4) and the pane divider's grip (4), except
+   where the footer reaches it in a very short pane (sasscols.js overFoot):
+   there `columns` stays whole and the footer's top goes under it. Never
+   over the SM Latency Model's panel: its grip and close button are how a
+   person gets the room back. */
+#sassPane > .sc-head {
+  position: sticky; top: 34px; z-index: 2;
+  display: flex; justify-content: flex-end;
+  height: var(--sc-h); box-sizing: border-box;
+  background: var(--panel); border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+  line-height: calc(var(--sc-h) - 1px);
+  color: var(--muted); white-space: nowrap; overflow: clip;
+  user-select: none;
+}
+#sassPane:not(:has(> .sass-foot > #sassPipe:not([hidden]))) > .sc-head.sc-over-foot { z-index: 5; }
+#sassPane > .sc-head[hidden] { display: none; }
+/* The listing reaches the bottom after its measured sticky header stack and
+   footer. The register bar is inside the footer, not a sibling of the list. */
+#sassPane.sc-on:has(> .sass-foot) > #sass {
+  box-sizing: border-box;
+  min-height: calc(100% - var(--sass-list-head, 54px) - var(--sfh, 28px));
+}
+/* Bring-into-view lands a row between the stuck header and the footer. The band sits on what scrolls (scroll-margin),
+   not on the pane (scroll-padding): a pane's padding would also cover its own sticky chrome, so the browser would
+   scroll the listing about 200 px on every focus of a header or SM Latency Model control. The listing itself carries it
+   too, so a Tab onto it (its one Tab stop) leaves it where it is instead of tucking its first rows under the header. */
+#sassPane.sc-on > :is(#sass, #sassStats), #sassPane.sc-on > :is(#sass, #sassStats) * {
+  scroll-margin-top: var(--sass-list-head, 54px);
+  scroll-margin-bottom: var(--sfh, 28px);
+}
+#sassPane.sass-editing > .sc-head { display: none; }
+
+.sc-head .sc-labels { position: absolute; inset: 0; }
+/* 100 characters of the rows' text, unseen: where the label of a column right of the text starts is counted in them
+   (sasscols.js endBoxes sets the rows' font on it) */
+.sc-head .sc-chprobe { position: absolute; left: 0; top: 0; width: 100ch; height: 0; visibility: hidden;
+  pointer-events: none; }
+.sc-head .sc-h {
+  position: absolute; top: 0; bottom: 0; display: flex; align-items: center;
+  min-width: 0; overflow: hidden; border-radius: 3px;
+}
+.sc-head .sc-h.sc-a-right { justify-content: flex-end; }
+.sc-head .sc-h.sc-a-center { justify-content: center; }
+.sc-head :is(.sc-t, .sc-t2) { overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
+/* a label's `short` form: measured but unseen, until the full one does not
+   fit (sasscols.js paintLabels) */
+.sc-head .sc-t2, .sc-head .sc-h.sc-short .sc-t { position: absolute; visibility: hidden; }
+.sc-head .sc-h.sc-short .sc-t2 { position: static; visibility: visible; }
+/* a custom label (a column's `header`) is laid out over the column's width;
+   what its click flips is the part it marks `.sc-flipword`, not all of it */
+.sc-head .sc-h.sc-custom .sc-t { flex: 1; min-width: 0; }
+.sc-head .sc-h.sc-act.sc-custom .sc-t { text-decoration: none; }
+.sc-head .sc-h.sc-act .sc-flipword { text-decoration: underline dotted
+  color-mix(in srgb, var(--muted) 55%, transparent); text-underline-offset: 2px; }
+.sc-head .sc-h.sc-act:hover .sc-flipword { text-decoration-color: currentColor; }
+/* a label with a key (sub-fields) under it: keyboard-focusable */
+.sc-head .sc-h.sc-keyed { cursor: help; }
+.sc-head .sc-h.sc-keyed:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sc-head .sc-h:hover { color: var(--fg); }
+/* a label that does something on click (`#` ↔ hex, a column's details) */
+.sc-head .sc-h.sc-act { cursor: pointer; }
+.sc-head .sc-h.sc-act .sc-t { text-decoration: underline dotted
+  color-mix(in srgb, var(--muted) 55%, transparent); text-underline-offset: 2px; }
+.sc-head .sc-h.sc-act:hover .sc-t { text-decoration-color: currentColor; }
+.sc-head .sc-h.sc-act:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sc-head .sc-h.sc-flipped { color: var(--fg); }
+
+/* the end group: the chips of hidden columns, other modules' tools (pipe
+   stats), then the menu button. It sticks to the pane's right edge by CSS
+   alone, so `columns` is in view before and between layouts too, and what
+   does not fit runs out at the group's left end, never at the button: a
+   sticky box keeps its margin box inside the header, so the negative margin
+   lets a group wider than the pane pass the header's left edge. */
+.sc-head .sc-end {
+  position: sticky; right: 6px; margin-left: -100vw; flex: none; display: flex; align-items: center; gap: 4px;
+}
+/* a pane too narrow for it beside the labels: the end group's own line under them (sasscols.js placeEnd) */
+#sassPane > .sc-head.sc-wrap { height: calc(2 * var(--sc-h)); }
+.sc-head.sc-wrap .sc-labels { bottom: auto; height: var(--sc-h); }
+.sc-head.sc-wrap .sc-end { margin-top: var(--sc-h); }
+.sc-head .sc-ghosts { display: inline-flex; align-items: center; gap: 3px; }
+.sc-head .sc-ghost, .sc-head .sc-btn {
+  display: inline-flex; align-items: center; gap: 2px;
+  height: calc(var(--sc-h) - 4px); padding: 0 5px; box-sizing: border-box;
+  border-radius: 5px; font: inherit; line-height: 1; cursor: pointer;
+  color: var(--muted); background: none; border: 1px solid transparent;
+}
+.sc-head .sc-ghost {
+  border: 1px dashed color-mix(in srgb, var(--muted) 45%, transparent);
+  opacity: .85;
+}
+/* the menu button: the line's one control, a step brighter and bigger than
+   the column names beside it, with a faint rim so it reads as a button. It
+   grows with the pane's text up to 14px, at which its whole word still fits
+   the narrowest pane (120px); the largest SASS text at 125% would make it
+   about 31px. */
+.sc-head .sc-btn {
+  color: color-mix(in srgb, var(--fg) 80%, var(--muted)); font-weight: 500;
+  font-size: min(14px, max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))));
+  border-color: color-mix(in srgb, var(--ch-line, var(--border)) 70%, transparent);
+}
+.sc-head .sc-ghost:hover, .sc-head .sc-btn:hover, .sc-head .sc-btn.ks-open {
+  color: var(--fg); background: var(--ch-hover, color-mix(in srgb, var(--fg) 7%, transparent));
+  border-color: var(--ch-line, var(--border)); opacity: 1;
+}
+.sc-head .sc-btn .ki { width: 10px; height: 10px; margin-left: 1px; }
+/* the tools: quieter than `columns`, with no rim until hovered, so they
+   stay as subtle as possible */
+.sc-head .sc-tools { display: inline-flex; align-items: center; gap: 1px; }
+.sc-head .sc-tool {
+  display: inline-flex; align-items: center; gap: 2px;
+  height: calc(var(--sc-h) - 4px); padding: 0 4px; box-sizing: border-box;
+  border-radius: 5px; font: inherit; line-height: 1; cursor: pointer;
+  color: var(--muted); background: none; border: 1px solid transparent;
+}
+.sc-head .sc-tool:hover, .sc-head .sc-tool.sc-on {
+  color: var(--fg); background: var(--ch-hover, color-mix(in srgb, var(--fg) 7%, transparent));
+  border-color: var(--ch-line, var(--border));
+}
+.sc-head .sc-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.sc-head .sc-tool .ki { width: calc(11px * var(--chrome-scale, 1)); height: calc(11px * var(--chrome-scale, 1)); }
+.sc-head .sc-tl { display: inline-flex; align-items: center; gap: 2px; }
+.sc-head .sc-pstats .sc-ticon { margin-right: 2px; }
+/* open: the button is blue, and the panel's ✕ closes it as the button does */
+.sc-head .sc-tool.sc-pstats.sc-on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.sc-head .sc-pstats .sc-tl .ki { width: 9px; height: 9px; transition: transform .12s; }
+.sc-head .sc-pstats.sc-on .sc-tl .ki { transform: rotate(180deg); }
+/* short of room these go, in this order, so `columns` keeps its whole word (sasscols.js placeEnd) */
+.sc-head.sc-tight .sc-tl, .sc-head.sc-bare .sc-tools, .sc-head.sc-lean .sc-ghosts { display: none; }
+.sc-head.sc-tight .sc-pstats .sc-ticon { margin-right: 0; }
+/* pipe stats need the pipe catalog (as the pipe column) */
+.sc-head .sc-pstats[hidden] { display: none; }
+.sc-head :is(.sc-ghost, .sc-btn):focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* hide a column: one small button beside the hovered label, an overlay,
+   outside the label's box (sasscols.js showX). The 13px circle sits in a
+   2px transparent rim: the rim is the gap you see between the circle and
+   the label's text, and it is still the button's, so the pointer goes from
+   the label straight onto the button with no blank space between. */
+.sc-head .sc-x {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; padding: 0; border-radius: 50%;
+  color: var(--muted); background: var(--panel); background-clip: padding-box;
+  border: 2px solid transparent; box-shadow: inset 0 0 0 1px var(--ch-line, var(--border));
+  cursor: pointer;
+}
+/* a header of two lines: the labels, and so their ×, are on the first */
+.sc-head.sc-wrap .sc-x { top: calc(var(--sc-h) / 2); }
+.sc-head .sc-x[hidden] { display: none; }
+.sc-head .sc-x:hover { color: var(--bad);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 55%, var(--border)); }
+.sc-head .sc-x .ki { width: 8px; height: 8px; }
+
+/* a column's key (`parts`): under the hovered label, one line per
+   sub-field, each starting where that sub-field sits in the rows. The
+   samples wear the cells' own colours (style.css, the ctrl gutter). */
+.sc-key {
+  position: fixed; z-index: 1900; pointer-events: none;
+  padding: 5px 10px 6px; border-radius: 6px;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--border);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--c000000) 45%, transparent);
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.6;
+  max-width: min(150ch, calc(100vw - 8px));
+}
+.sc-key[hidden] { display: none; }
+/* a long line wraps under its own text, so the sample and the name keep their column */
+.sc-key .sc-kline { display: flex; align-items: baseline; }
+.sc-key .sc-ksample, .sc-key .sc-kname { flex: none; white-space: nowrap; }
+.sc-key .sc-khead {
+  color: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); margin-bottom: 1px;
+}
+.sc-key .sc-ksample { font-weight: 600; margin-right: .7ch; }
+.sc-key .sc-kname { color: var(--fg); margin-right: .7ch; }
+.sc-key .sc-ktext { color: var(--muted); }
+
+/* ------------------------------------------------------------ the menu */
+/* as wide as its longest note beside a switch, so a wide window shows every note whole; the cap grows with the
+   text, or the Large preset cuts the marks note at every window width */
+.sc-menu { min-width: 300px; max-width: min(calc(560px * var(--chrome-scale, 1)), calc(100vw - 16px)); padding: 6px 6px 4px; }
+.sc-menu .sc-mhead {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 2px 8px 6px; color: var(--muted);
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); letter-spacing: .06em; text-transform: uppercase;
+}
+.sc-menu .sc-mhint {
+  margin-left: auto; letter-spacing: 0; text-transform: none; opacity: .8;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+}
+.sc-menu .sc-mrow {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-height: 28px; padding: 2px 6px 2px 2px;
+  border-radius: 6px;
+}
+/* a row's grip: drag it up or down, or focus it and press the arrow keys */
+.sc-menu .sc-grip {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 22px; padding: 0; border: 0; border-radius: 4px;
+  background: none; color: var(--muted); cursor: grab; touch-action: pinch-zoom; opacity: .6;
+}
+.sc-menu .sc-mrow:hover .sc-grip, .sc-menu .sc-grip:focus-visible { opacity: 1; }
+.sc-menu .sc-grip:hover { color: var(--fg); background: var(--ch-hover, transparent); }
+.sc-menu .sc-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sc-menu.sc-dragging, .sc-menu.sc-dragging * { cursor: grabbing; user-select: none; }
+.sc-menu .sc-mrow.sc-drag {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: -1px;
+}
+.sc-menu .sc-mrow.sc-drag .sc-grip { opacity: 1; color: var(--accent); }
+/* a column right of the SASS text (side "end") does not move: the grip's room keeps its box in line */
+.sc-menu .sc-nogrip { flex: none; width: 16px; }
+.sc-menu .sc-mrow:hover { background: var(--ch-hover, color-mix(in srgb, var(--fg) 6%, transparent)); }
+/* the note keeps its whole width: a switch that does not fit beside it (the wait views) wraps under it. A menu as wide
+   as the window (a phone) wraps the note in its own column instead of cutting it, and the box and the name centre on it */
+.sc-menu .sc-mrow > label {
+  flex: 1 0 auto; max-width: calc(100% - 22px); display: flex; align-items: center; gap: 8px; cursor: pointer;
+}
+.sc-menu .sc-mrow input { margin: 0; align-self: center; accent-color: var(--accent); }
+.sc-menu .sc-mrow input:disabled { opacity: .6; }
+.sc-menu .sc-mrow input:disabled + .sc-mname { cursor: default; }
+.sc-menu .sc-mname { flex: none; min-width: 11.5ch; font-family: var(--mono); color: var(--fg); }
+.sc-menu .sc-mnote {
+  min-width: 0;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.sc-menu .sc-mrow.sc-nodata .sc-mname { color: var(--muted); }
+.sc-menu .sc-mrow.sc-nodata .sc-mnote { font-style: italic; }
+/* a column's own switch (`#` number | hex, a column's details); one wider than the menu (a small phone with large text)
+   takes a second line */
+.sc-menu .sc-seg {
+  flex: 0 1 auto; display: inline-flex; flex-wrap: wrap; border: 1px solid var(--ch-line, var(--border));
+  border-radius: 5px; overflow: hidden; margin-left: auto;
+}
+.sc-menu .sc-seg > button {
+  border: 0; border-right: 1px solid var(--ch-line, var(--border)); background: none;
+  color: var(--muted); padding: 1px 7px; cursor: pointer;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.5;
+}
+.sc-menu .sc-seg > button:last-child { border-right: 0; }
+.sc-menu .sc-seg > button:hover { color: var(--fg); background: var(--ch-hover, transparent); }
+.sc-menu .sc-seg > button[aria-pressed="true"] {
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); font-weight: 600;
+}
+.sc-menu .sc-mfoot {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 4px; padding: 5px 2px 1px; border-top: 1px solid var(--ch-line, var(--border));
+}
+.sc-menu :is(.sc-msettings, .sc-mreset) {
+  border: 0; background: none; color: var(--muted); cursor: pointer; padding: 3px 6px;
+  border-radius: 5px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+}
+.sc-menu .sc-mreset { margin-left: auto; color: var(--accent); }
+.sc-menu :is(.sc-msettings, .sc-mreset):hover { color: var(--fg); background: var(--ch-hover, transparent); }
+
+/* B in flight: zero is the common case and its cell is empty (sassflow.js
+   memoryCellHtml), so the rows that do have bytes outstanding stand out
+   ("?" stays: unknown) */
+#sass .sf-memory.sf-zero { color: var(--muted); opacity: .55; }
+
+/* An instruction wider than its card ends in an ellipsis instead of being cut
+   mid-token at the card's edge (UX audit 2026-10-03; the narrow-pane column
+   rule above keeps this rare). The code cell may shrink below its text;
+   `overflow-x: clip` leaves the vertical axis alone, so the hover outlines
+   and the row's sticky stack button are not cut. */
+#sass .sbcard .row > .code { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }

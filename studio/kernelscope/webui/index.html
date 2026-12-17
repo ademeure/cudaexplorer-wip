@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CUDA Explorer</title>
+  <link rel="stylesheet" href="theme.css">
+  <!-- the former style.css, as contiguous slices in its own order (tests/kshelpers.py WEBUI_CSS_PARTS): keep it -->
+  <link rel="stylesheet" href="layout_shell.css">
+  <link rel="stylesheet" href="valtrace_defuse.css">
+  <link rel="stylesheet" href="notices.css">
+  <link rel="stylesheet" href="panes_dock.css">
+  <link rel="stylesheet" href="waveform.css">
+  <link rel="stylesheet" href="sassflow.css">
+  <link rel="stylesheet" href="latency.css">
+  <link rel="stylesheet" href="liveedit.css">
+  <link rel="stylesheet" href="sassedit.css">
+  <link rel="stylesheet" href="source_editor.css">
+  <link rel="stylesheet" href="boundary.css">
+  <link rel="stylesheet" href="history.css">
+  <link rel="stylesheet" href="h5view.css">
+  <link rel="stylesheet" href="outputpane.css">
+  <link rel="stylesheet" href="patch_views.css">
+  <link rel="stylesheet" href="srcide.css">
+  <link rel="stylesheet" href="timeline_ux.css">
+  <link rel="stylesheet" href="loading.css">
+  <link rel="stylesheet" href="sasseditor.css">
+  <link rel="stylesheet" href="settings.css">
+  <link rel="stylesheet" href="toolbar.css">
+  <!-- the former chrome.css, as contiguous slices in its own order -->
+  <link rel="stylesheet" href="chrome_header.css">
+  <link rel="stylesheet" href="chrome_popovers.css">
+  <link rel="stylesheet" href="chrome_panes.css">
+  <link rel="stylesheet" href="chrome_dialogs.css">
+  <link rel="stylesheet" href="sasscols.css">
+  <link rel="stylesheet" href="sassstats.css">
+  <link rel="stylesheet" href="ncusource.css">
+  <link rel="stylesheet" href="sassbank.css">
+  <link rel="stylesheet" href="sasslat.css">
+  <link rel="stylesheet" href="sasscomments.css">
+  <link rel="stylesheet" href="sasspipe.css">
+  <link rel="stylesheet" href="sassmarks.css">
+  <link rel="stylesheet" href="sbfocus.css">
+  <link rel="stylesheet" href="sassfind.css">
+  <link rel="stylesheet" href="cmdk.css">
+  <link rel="stylesheet" href="heatpalette.css">
+  <link rel="stylesheet" href="filewatch.css">
+  <link rel="stylesheet" href="srcpane.css">
+  <link rel="stylesheet" href="compiler.css">
+  <link rel="stylesheet" href="catalog.css">
+  <link rel="stylesheet" href="execpane.css">
+  <link rel="stylesheet" href="busy.css">
+  <link rel="stylesheet" href="statebar.css">
+  <link rel="stylesheet" href="timingpane.css">
+  <link rel="stylesheet" href="sweeppane.css">
+  <link rel="stylesheet" href="atlaspane.css">
+  <link rel="stylesheet" href="importview.css">
+  <link rel="stylesheet" href="uisize.css">
+  <link rel="stylesheet" href="welcome.css">
+  <link rel="stylesheet" href="kboxlink.css">
+  <!-- the boot note's timers and the theme before first paint: files, so the page's CSP runs no inline script -->
+  <!-- first of all: whose browser storage this is, before any script reads it (personstore.js) -->
+  <script src="personstore.js"></script>
+  <script src="elapsed.js"></script>
+  <script src="bootnote.js"></script>
+  <script src="themeboot.js"></script>
+  <script src="footerboot.js"></script>
+</head>
+<body class="lp">
+  <!-- the first Tab stop: jumps over the header's controls to the panes
+       (chrome.js wires it; a button, not a #hash link, which the page's own
+       hash routing would read) -->
+  <button type="button" class="ks-skip" id="ksSkip">Skip to the panes</button>
+  <!-- loading.css: the one line the empty page shows until app.js boots it
+       (body.ks-booted hides it). Fixed position: no layout. -->
+  <div id="ksBootNote" role="status"></div>
+  <!-- THE HEADER (docs/CHROME.md): the subject on the left (brand, crumb,
+       the build's proof badge and status), the session on the right (the
+       GPU chip, the reference chip, the command palette key, help, settings).
+       One nowrap line; chrome.css sets the visual order. -->
+  <header>
+    <h1 title="source &harr; SASS &harr; registers &harr; runtime values" data-tip="help"><svg class="ks-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M12 3v4.2M12 16.8V21M3 12h4.2M16.8 12H21"/></svg>CUDA Explorer</h1>
+    <!-- Tooltips (helptips.js, setting ui.tooltips): its face shows the mode (? first, fade, on or off), which rules
+         every tip and hover card, the atlas pane's included. A click opens the Tooltips box right after it
+         (#ksTipsBox, helptips.js fillBox): the mode, the fade wait and the tooltip switches. First after the brand,
+         in the DOM too, so the tab order is the screen order, and the box sits right behind it (breadcrumb.js
+         mounts the crumb after both). data-ks-anchor is the stable hook a tour points at (docs/SETTINGS.md). -->
+    <button type="button" class="hdr-tips" id="ksTipsBtn" data-ks-anchor="tooltips-toggle" data-setting="ui.tooltips" aria-label="Tooltips" aria-pressed="true" aria-haspopup="dialog" aria-controls="ksTipsBox" hidden></button>
+    <div class="ks-pop kts-box" id="ksTipsBox" role="dialog" aria-label="Tooltips" hidden></div>
+    <!-- Retired from the desktop chrome: the searchable picker and the
+         breadcrumb are the visible surfaces. This select stays the state
+         carrier and the phone picker; style.css hides it outside
+         body.ks-mobile. -->
+    <label class="ks-kernel-native">kernel <select id="kernel" data-not-setting="which kernel is open"></select></label>
+    <!-- Kernels tagged probe/smoke are hidden by default. On desktop the
+         way back to them is the picker footer's chip (picker.js); this
+         button is the phone control. app.js hides it when nothing is
+         filtered out. -->
+    <button type="button" class="hdr-btn" id="kernelHidden" hidden></button>
+    <!-- Retired from the desktop chrome like the kernel select: the crumb's
+         function segment is the desktop surface. This select stays the state
+         carrier and the phone selector. -->
+    <label class="ks-func-native">function <select id="func" data-not-setting="which function is open"></select></label>
+    <!-- the proof badge ends the work side, in the DOM as on screen (chrome.css); its tip also holds the build's line
+         and attribution (app_sass.js renderProofTip) -->
+    <span id="equiv"></span>
+    <!-- ONE GPU chip (boundary.js): a status dot, the GPU runs go to and
+         WHERE they go. It opens #bndPop: the probe verdict, the where + default-GPU
+         selectors and the keep-warm choice (#bndCtl), the SASS line (#bndPopSass, while the SASS on
+         screen is for another arch than the next build; below the controls
+         that show and hide it, so they never move), the shared GPU's queue,
+         warm or cold, and the operator hint. Dormant with no serve status. -->
+    <span id="bndChipHost" class="hdr-gpu"></span>
+    <div class="ks-pop bnd-pop" id="bndPop" role="dialog" aria-label="GPU and execution" hidden>
+      <div class="bp-head" id="bndPopHead"></div>
+      <!-- Runs on: the Included GPU or the person's own Modal GPU (boundary.js, kboxlink.js), above the rows it changes -->
+      <div class="bp-sec bp-runs" id="bndRunsOn" hidden></div>
+      <div class="bp-sec"><div id="bndCtl" class="bnd-ctl"></div></div>
+      <div class="bp-row bp-sass" id="bndPopSass" hidden></div>
+      <div class="bp-sec" id="bndPopLive"></div>
+      <div class="bp-hint" id="bndPopHint" hidden></div>
+      <div class="bp-foot"><button type="button" class="bp-link" id="bndPopSettings"><!-- not a wait: static documentation or an action label. -->Server…</button></div>
+    </div>
+    <!-- the workspace's data (wsdata.js): "0.4 of 2 GiB" for a person, the size for the shared workspace; it opens
+         #wsPop, what is kept, for how long, what happens when it is full, and the data by kind. Hidden where the
+         status has no workspace block. .ws-room is a hidden copy of the widest face, so the item never changes width. -->
+    <span id="wsHost" hidden><button type="button" class="ws-chip" id="wsChip"
+      aria-haspopup="dialog" aria-controls="wsPop" aria-expanded="false"></button><span class="ws-chip ws-room" aria-hidden="true"></span></span>
+    <div class="ks-pop ws-pop" id="wsPop" role="dialog" aria-label="Workspace data" hidden>
+      <div id="wsPopRules" class="ws-rules"></div>
+      <div id="wsPopRows" class="ws-rows"></div>
+      <!-- the workspace rules' last pass (wsdata.js autoHtml, serve/space_rules.py): what goes now and in the days ahead -->
+      <div id="wsPopAuto" class="ws-rows ws-auto" hidden></div>
+      <!-- "Free data older than N days" (wsdata.js freeBuild): made once, filled in place -->
+      <div id="wsPopFree" class="ws-freebox" data-not-setting="one free of old data" hidden></div>
+      <p id="wsPopFoot" class="ws-foot" hidden>The studio's owner sets the limit.</p>
+      <!-- the owner's invite (wsdata.js invite, docs/design/INVITE_LINKS.md): shown only in the owner's popover -->
+      <div id="wsPopInvite" class="ws-invite" data-not-setting="an invite" hidden>
+        <div class="ws-invite-row"><input id="wsInviteName" class="ws-invite-in" type="text" maxlength="80"
+          placeholder="Who it is for (optional)" aria-label="A note of whom the invite is for, optional"
+          autocomplete="off"><input id="wsInviteUses" class="ws-invite-in ws-invite-uses" type="number" min="1"
+          max="10000" value="1" title="How many people may sign up with the link"
+          aria-label="How many people may sign up with the link"><button
+          type="button" class="ws-free" id="wsInviteGo">Invite</button></div>
+        <div id="wsInviteOut" class="ws-invite-row" hidden><input id="wsInviteLink" class="ws-invite-in ws-invite-link"
+          type="text" readonly aria-label="The invite link"><button type="button" class="ws-free"
+          id="wsInviteCopy">Copy link</button></div>
+        <p id="wsInviteSaid" class="ws-invite-said" role="status"></p>
+        <!-- the public sign-up (wsdata.js publicAsk, docs/ops/PREVIEW_MODE.md "The public invite"): its counts in one
+             line and the limit's box, shown once the door has answered the owner -->
+        <div id="wsPublic" hidden>
+          <p id="wsPublicSaid" class="ws-invite-said" role="status"></p>
+          <div class="ws-invite-row"><label for="wsPublicLimit" class="ws-invite-said">Public sign-up limit (empty:
+            off)</label><input id="wsPublicLimit" class="ws-invite-in ws-invite-uses"
+            type="number" min="0" max="10000"
+            title="At most this many accounts are made through the public link. Empty turns it off."><button
+            type="button" class="ws-free" id="wsPublicGo">Set</button></div>
+        </div>
+      </div>
+    </div>
+    <!-- what the next run saves in its .h5 (outputpane_insass.js paintH5Save): one popover for the page, opened from
+         the H5 Explorer's chip (#h5Save) or from a buffer's "in .h5" cell on the Overview -->
+    <div class="ks-pop h5s-pop" id="h5SavePop" role="dialog" aria-label="What the next run saves" hidden></div>
+    <!-- ONE reference chip (refcompare.js): pin / unpin / compare vs the
+         pinned reference, and the last compare's verdict, in #refPop -->
+    <span id="refHost" class="hdr-ref"><button type="button" class="hdr-chipbtn ref-chip" id="refChip" hidden
+      aria-haspopup="dialog" aria-controls="refPop" aria-expanded="false"></button></span>
+    <div class="ks-pop ref-pop" id="refPop" role="dialog" aria-label="Reference" hidden>
+      <div id="refPopHead"></div>
+      <div id="refCtl" class="ref-ctl"></div>
+      <div id="refStripHost" class="ref-striphost"></div>
+    </div>
+    <!-- the door's account (signout.js, account.js): one button, the person icon and the name this browser is signed in
+         as (signout.js showWho), shown only once the door says this browser is signed in, so a serve with no door
+         never shows it. It opens the account box (#ksAcctPop): who is signed in, the storage (the storage item above
+         folds into it), what the door's account page offers, Log out, and a link to that page -->
+    <span id="ksAcct" class="hdr-acct" hidden><button type="button" id="ksAcctBtn" aria-haspopup="dialog"
+      aria-controls="ksAcctPop" aria-expanded="false" aria-label="Your account" title="Your account"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span
+      class="hdr-who" id="ksWho" hidden></span></button></span>
+    <div class="ks-pop acct-pop" id="ksAcctPop" role="dialog" aria-label="Your account" hidden></div>
+    <!-- a visitor's preview (preview.js, docs/VISITOR_PREVIEW.md): "Preview" and the door's Sign in and Register
+         pages; hidden outside preview -->
+    <span id="ksVisitor" class="hdr-visitor" hidden></span>
+    <span class="hdr-sep" aria-hidden="true"></span>
+    <!-- the command palette (cmdk.js, window.KCmdk); hidden without it -->
+    <button type="button" class="hdr-kbd" id="ksCmdkBtn" aria-label="Command palette" hidden></button>
+    <!-- welcome.js shows Welcome beside ? for visitors and temporary accounts. Everyone keeps the menu row. -->
+    <button type="button" class="hdr-welcome" id="ksWelcomeBtn" aria-haspopup="dialog" hidden>Welcome</button>
+    <!-- ? = help: guide, compare, command palette and keyboard shortcuts -->
+    <button type="button" class="hdr-icon" id="ksHelpBtn" aria-label="Help" aria-haspopup="menu"
+      aria-controls="ksHelpMenu" aria-expanded="false"></button>
+    <div class="ks-pop ks-menu" id="ksHelpMenu" role="menu" aria-label="Help" hidden>
+      <!-- welcome.js: the first-run dialog, reopened here (text: first_words.md) -->
+      <button type="button" class="ks-mi" role="menuitem" id="ksHelpWelcome" data-ico="info">Welcome</button>
+      <a class="ks-mi" role="menuitem" href="guide.html" target="_blank" rel="noopener" data-ico="book">Guide</a>
+      <!-- whatsnew.js: this release's changes, each one click away -->
+      <button type="button" class="ks-mi" role="menuitem" id="ksHelpNew" data-ico="sparkle">What's new</button>
+      <!-- aboutbox.js: the build that is running (commit, release, built, deployed, host) -->
+      <button type="button" class="ks-mi" role="menuitem" id="ksHelpAbout" data-ico="chip">About CUDA Explorer</button>
+      <!-- pair.html: the agent folder mode (watch → Agent), for the person and for the agent; the eye is the watch's -->
+      <a class="ks-mi" role="menuitem" href="pair.html" target="_blank" rel="noopener" data-ico="eye">Pair with an agent</a>
+      <!-- dsl.html: how a kernel that Triton or CuTe DSL built comes in (the New kernel dialog's Import cubin) -->
+      <a class="ks-mi" role="menuitem" href="dsl.html" target="_blank" rel="noopener" data-ico="layers">Bring a Triton or CuTe DSL kernel</a>
+      <!-- ownerlink.js: the deployment's console, for its owner only (hidden
+           until /api/status says the viewer is the owner). The console is
+           beside the door's /lineinfo mount, not under it, so the href is the
+           door's root, then /_kg/console, which ownerlink.js:apply gives
+           every owner-only link: each one is the console. -->
+      <a class="ks-mi" role="menuitem" id="ksHelpConsole" href="/_kg/console" target="_blank" rel="noopener" data-ico="gear" data-owner-only hidden>Owner console</a>
+      <div class="ks-mi-sep" role="separator"></div>
+      <button type="button" class="ks-mi" role="menuitem" id="ksHelpCmdk" data-ico="command" hidden>Command palette<kbd class="ks-kbd" id="ksHelpCmdkKey"></kbd></button>
+      <button type="button" class="ks-mi" role="menuitem" id="ksHelpKeys" data-ico="keyboard">Keyboard shortcuts</button>
+      <button type="button" class="ks-mi" role="menuitem" id="ksHelpEditorCmds" data-ico="rows">Editor commands<kbd class="ks-kbd">F1</kbd></button>
+    </div>
+    <!-- THE settings door (settingsdialog.js wires #ksSettingsBtn; Ctrl/⌘+,
+         is the keyboard door) -->
+    <button type="button" class="hdr-icon" id="ksSettingsBtn" aria-label="Settings (Ctrl/⌘+,)"
+      title="Settings (Ctrl/⌘+,)" data-tip="help"></button>
+    <!-- the UI scale, once for the whole page (uisize.js; KSettings ui.scale):
+         the panes' ⋯ drawers hold only their own text size. Last, so Tab reaches it where it is drawn, in the
+         header's top-right corner -->
+    <span class="ksz-host hdr-size" id="hdrSize" data-ks-size="header"></span>
+  </header>
+  <!-- ONE notice strip: the deep-link, load-error and mega-artifact notices
+       and the build-freshness notice (staleness.js). They may not go inside <header>, whose desktop
+       contract is one nowrap line. It takes a row only while one of them
+       shows (style.css). -->
+  <div id="ksNotices"><span id="buildFreshness" role="status" hidden><span id="buildFreshnessText"></span><button type="button" id="rebuildItem" hidden title="Builds this item again from its current source and settings. Your edits are kept, and the older build stays in History." aria-label="Rebuild. Builds this item again from its current source and settings. Your edits are kept, and the older build stays in History.">Rebuild</button><button type="button" id="restoreOriginal" hidden title="Builds the tutorial&#39;s original in place of your copy. Your copy stays in History, and saved edits that were never built come back as unbuilt edits to put back." aria-label="Restore original. Builds the tutorial&#39;s original in place of your copy. Your copy stays in History, and saved edits that were never built come back as unbuilt edits to put back.">Restore original</button><button type="button" id="hideDiffers" hidden title="Hide this line for every kernel; Settings › Layout brings it back" aria-label="Hide this line for every kernel">✕</button></span></div>
+  <!-- THE STATE BAR (statebar.js): shown only when the screen is not simply
+       the working version: look mode (a frozen version, read-only) with its
+       way back, a B picked, a Work from here in flight. Hidden (no row) on
+       the working version: the version crumb names it. -->
+  <div id="ksStateBar" role="status" aria-live="polite" aria-label="State" hidden></div>
+  <!-- an agent's own copy on screen: "Codex's copy of rk: its
+       working copy, not yours" and the way back to rk. app.js fills it;
+       static markup, hidden while empty, so it never shifts the grid. -->
+  <div id="ksCopyBanner" role="note" hidden></div>
+  <!-- variant banner: shown only for an alternative-compilation artifact (a
+       __variant) or a base kernel that HAS variants. It states what is
+       verified (split==unsplit within the variant) and what is not
+       (cross-side SASS identity). app.js fills it. -->
+  <div id="variantBanner" role="note" style="display:none"></div>
+  <!-- the register view's other home (sassflow.js, sass.regViewPos = top): a
+       full-width strip under the header. Empty and hidden in the default
+       position, the SASS footer. -->
+  <div id="regTop" class="reg-top" hidden></div>
+  <main id="ksMain" tabindex="-1">
+    <!-- UNIFIED source pane: ONE Monaco editor is both the source viewer
+         (char-precise part anchors, hover joins) and the live editor (edit ->
+         Ctrl/⌘-Enter -> /api/recompile -> every pane refreshes). Editor core
+         = srcview.js; edit lifecycle = liveedit.js; app.js decides what gets
+         painted. -->
+    <div class="pane" id="diffPane" tabindex="-1">
+      <h2><span class="pane-title">Diff</span>
+        <select id="diffMode" data-setting="diff.mode" aria-label="Diff history">
+          <option value="versions">Versions</option><option value="runs">Runs</option><option value="agent">Agent changes</option>
+        </select>
+        <span class="diff-step"><button id="diffPrev" type="button" data-not-setting data-key-repeats aria-label="Previous comparison" title="Previous comparison (Alt+Left)">◀</button>
+        <span id="diffPosition" aria-live="polite">version 0 of 0</span>
+        <button id="diffNext" type="button" data-not-setting data-key-repeats aria-label="Next comparison" title="Next comparison (Alt+Right)">▶</button></span></h2>
+      <div class="diff-controls">
+        <select id="diffCompare" data-setting="diff.compare" aria-label="Comparison style">
+          <option value="step">Step by step</option><option value="now">Against now</option>
+        </select>
+        <select id="diffAgentBase" data-setting="diff.agentBase" aria-label="Agent baseline">
+          <option value="replaced">Against what it replaced</option><option value="agent">Against the agent’s last change</option>
+        </select>
+        <button id="diffHuman" type="button" data-not-setting aria-pressed="false" hidden>Your edits</button>
+        <label>Context <input id="diffContext" data-setting="diff.contextLines" type="text" size="4" aria-label="Diff context lines" title="Surrounding lines, or all"></label>
+        <label><input id="diffSide" data-setting="diff.sideBySide" type="checkbox"> Side by side</label>
+      </div>
+      <div id="diffMon" aria-label="CUDA C++ source diff"></div>
+      <div id="diffStatus" role="status">Select a source file.</div>
+    </div>
+    <div class="pane" id="srcPane">
+      <!-- THE HEADER = a row of controls + a drawer behind ⋯ (toolbar.js, docs/TOOLBAR.md).
+           The row reads left to right in four groups, with a thin line between them:
+           the pane's verbs (Build, Share, the build loop, watch, unroll), what it shows (SASS heat, the fold menu),
+           how it links to the SASS pane (jump), and what it does with the text (copy with export and import
+           behind its caret, revert). The drawer holds the rare controls in labelled groups, and a narrow pane
+           moves the lowest data-tb-prio row items into it: unroll, revert and watch go first.
+           Build and #edCtl RESERVE their space from first paint (visibility, not
+           display): the live-serve probe reveals them late. -->
+      <h2><span class="pane-title">Source</span>
+        <span class="tb-core" id="srcCore">
+          <span class="tb-grp">
+            <!-- Build, then Share right beside it, then the other build controls in #edCtl. Build and
+                 #edCtl hide together where nothing builds (liveedit.js paintMode); Share stays outside both, so a kernel
+                 that cannot be built (an imported cubin, a Python DSL) keeps it. -->
+            <button type="button" class="ed-btn ed-go" id="edGo" data-tb-id="build" data-tb-prio="100"
+              title="Build and verify (Ctrl/⌘+Enter)" data-tip="help" style="visibility:hidden">Build</button>
+            <!-- A high priority alone would still let Share move into the drawer, so data-tb-fixed keeps it in the
+                 header at every width (toolbar.js). It reserves its width before /api/status answers via
+                 visibility:hidden (share.js). -->
+            <button type="button" class="ed-btn tb-item src-share-btn" id="srcShareBtn" data-tb-id="share"
+              data-tb-prio="98" data-tb-fixed title="Share a public link to this kernel" data-tip="help" style="visibility:hidden" disabled>Share</button>
+            <span class="tb-cluster" id="edCtl" style="visibility:hidden">
+              <!-- the SM picker: the arch Build targets and its CUDA release. A visitor's compile-only preview lists the
+                   box's arch first (liveedit.js paintGuestArch, paintGuestCompiler); a signed-in person with a GPU sees
+                   the GPU's name first, and another arch is their compile only (paintPersonArch, paintPersonCuda) -->
+              <span class="tb-item ed-build-arch" id="edGuestArchWrap" data-tb-id="arch" data-tb-prio="99" hidden>
+                <select id="edGuestArch" aria-label="GPU arch to build for" data-tip="help" data-not-setting="which arch a visitor's build compiles for; a signed-in person's is server.compileOnly"></select>
+                <select id="edGuestCompiler" aria-label="compiler and CUDA release to build with" data-tip="help" data-not-setting="which compiler a visitor's build uses; a signed-in person's is the kernel's build record" hidden></select></span>
+              <span class="src-hdr-ctl" id="srcHdrCtl" style="visibility:hidden">
+                <!-- THE BUILD LOOP, inline with no popup, just the toggle
+                     and "after [N]s [mode]": auto-build on/off,
+                     its idle seconds, and the step after every clean automatic
+                     build (and after the builds you start, with "also on
+                     manual builds").
+                     The ids and bindings stay (liveedit.js, KSettings edit.*). -->
+                <span class="tb-item ed-loop" id="edLoop" data-tb-id="loop" data-tb-prio="65"
+                      role="group" aria-label="Build loop">
+                  <!-- the switch alone, no "auto" word under 1800 px: its title and aria-label
+                       say it, and the 28 px are room for another control of the row.
+                       Both say "Auto-build, on" or "off"
+                       (chrome.js loopFace), and the tip is no help tip, so a bare switch always has its name. -->
+                  <span class="ed-loop-cap" aria-hidden="true">auto</span>
+                  <label class="ed-loop-auto" id="edAutoWrap" title="Auto-build: builds after typing stops"
+                    data-tip-state="own"><input type="checkbox" id="edAuto" aria-label="Auto-build"></label>
+                  <span class="ed-loop-n"><input type="number" id="edAutoN" min="0.2" step="0.1" value="0.5" aria-label="Idle delay in seconds, at least 0.2"
+                    title="Idle delay before building, at least 0.2 s" data-tip="help">s</span>
+                  <!-- build only, the steps (rerun last first), everything, and last the "also on manual builds"
+                       toggle (liveedit.js wireAuto: a pick flips edit.thenManual and is never a step); an <hr> in a
+                       <select> is a separator the keyboard skips. No multi-perf here, and
+                       none on the Overview either; a saved multi-perf step reads as run (settings.js RENAMED_VALUES). -->
+                  <select id="edAutoRun" aria-label="After build" data-tip="help">
+                    <option value="">build only</option><hr>
+                    <option value="last">rerun last</option><option value="run">run</option><option value="time">time</option>
+                    <option value="ktime">Warp timeline</option><option value="trace">CUDA trace</option>
+                    <option value="sass_trace">SASS trace</option><option value="profile">NCU profile</option>
+                    <hr id="edAutoAllSep"><option value="all">everything</option><hr>
+                    <option value="manual" id="edAutoManual">also on manual builds</option>
+                  </select>
+                </span>
+              </span>
+              <span class="fw-slot" id="srcWatch" data-tb-id="watch" data-tb-prio="45"></span>
+            </span>
+            <!-- the forced-unroll mode: a source rewrite, so it lives with the
+                 source, in the header after watch. Values are the build record's `build.unroll`; "auto"
+                 (no value) leaves loops to the compiler. -->
+            <label class="tb-item" id="edUnrollSrcWrap" style="visibility:hidden" data-tb-id="unroll" data-tb-prio="30"
+                   title="Force or forbid loop unrolling on the next build" data-tip="help">
+              <span class="tb-cap">unroll</span> <select id="edUnrollSrc" aria-label="forced unroll mode"><option value="">auto</option><option value="none_all">none (all loops)</option><option value="none_soft">none (respect pragmas)</option><option value="full_all">force (all loops)</option><option value="full_soft">force (respect pragmas)</option></select></label>
+          </span>
+          <span class="tb-grp">
+            <!-- SASS heat: the toggle and its palette button, whose face is the
+                 palette (heatpalette.js: colours, thresholds, layers — the same
+                 value as Settings → Source pane → SASS heat colors). The word is
+                 "SASS" alone, because the palette beside it says heat. -->
+            <span class="tb-item src-heat-ctl" id="srcHeatCtl" data-tb-id="heat" data-tb-prio="80">
+              <label class="ed-auto" id="edHeatWrap" title="SASS heat: color the source by the SASS each part made"
+                data-tip="help"><input type="checkbox" id="edHeat" aria-label="SASS heat"> SASS</label>
+              <button type="button" class="hp-btn tb-bare" id="edHeatPal" aria-haspopup="dialog" aria-expanded="false"
+                      aria-label="heat colors and thresholds" title="Heat colors and thresholds" data-tip="help"><span class="hp-strip" aria-hidden="true"></span></button>
+            </span>
+            <!-- fold and unfold, the same button as in the SASS header, opening a menu of what to fold or
+                 unfold (srcide.js fills it) -->
+            <span class="tb-item" id="srcFoldAll" data-tb-id="foldall" data-tb-prio="48"></span>
+          </span>
+          <!-- nav.jumpSource, what a source hover or click does to the SASS pane (the SASS header has
+               its own). A click steps hover -> select -> no jump (app_source.js wireJumpButtons); the words
+               share one cell, so the width holds. It outranks watch, so a narrowing pane moves watch into the
+               drawer first. -->
+          <span class="tb-grp">
+          <button type="button" class="tb-item jump-btn" id="edJump" data-tb-id="jump" data-tb-prio="50"
+                  data-tip="help"><span class="jump-v"><span data-v="hover">hover</span><span
+                  data-v="select">select</span><span data-v="never">no jump</span></span></button>
+          </span>
+          <!-- copy with its caret (export and import) and revert (srctransfer.js fills it; each is its own item,
+               so revert can move into the drawer alone) -->
+          <span class="tb-grp src-transfer" id="srcTransfer"></span>
+        </span>
+        <!-- the inline SASS reference (sassref.html), at the header's right end before ⋯ -->
+        <a class="pane-help" id="srcHelp" href="sassref.html" target="_blank" rel="noopener" aria-label="Inline SASS reference" title="Read the inline SASS syntax, binders, registers, options and refusals." data-tip="help"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.7-2.8 2.7"/><path d="M12 17h.01"/></svg></a>
+      </h2>
+      <!-- Two short groups and the door to every Source setting, so the drawer fits on about two lines: tints at
+           rest, part tooltips and the compiler door live only in Settings › Source pane, and the folds in the row's
+           fold menu. -->
+      <div class="tb-drawer" id="srcDrawer">
+        <div class="tb-group" data-tb-group="highlight" data-tb-label="Highlight"
+             data-tb-tip="how hovering and the SASS rows light the source lines">
+          <!-- #srcCtl hosts the highlight-mode select (app.js
+               wireSrcHoverCtl): hover / SASS-only / off / plain lineinfo -->
+          <span class="sassctl" id="srcCtl" data-tb-id="hlmode"></span>
+          <!-- all lineinfo levels (srclevels.js, src.allLevels): on by default,
+               so it moved from the core to here -->
+          <label class="ed-auto" id="edAllLevelsWrap" data-tb-id="levels"
+                 title="Link all inlined source frames" data-tip="help">
+            <input type="checkbox" id="edAllLevels"> all levels</label>
+        </div>
+        <!-- the UI scale and this pane's text size (uisize.js fills it;
+             KSettings ui.scale and src.fontDelta) -->
+        <div class="tb-group" data-tb-group="size" data-tb-label="Size" data-tb-tip="this pane's text size">
+          <span class="ksz-host" id="srcSize" data-ks-size="orig" data-tb-id="size"></span>
+        </div>
+      </div>
+      <div class="file-tabs" id="origTabs"></div>
+      <div class="ed-hint" id="edHint" role="note" style="display:none"></div>
+      <div id="srcNotes"></div>
+      <div id="mon"></div>
+      <!-- the pane footer: build status on the left (liveedit.js), the
+           editor status bar on the right (srcide.js) -->
+      <div class="src-foot" id="srcFoot">
+        <div class="ed-status" id="edStatus" role="status" aria-live="polite" style="visibility:hidden"></div>
+      </div>
+    </div>
+    <!-- THE EDITOR PANE (editorpane.js): a plain editor on the
+         Source pane's models, so an edit in either shows in the other at once.
+         Linked to nothing: no heat, lineinfo, hover links, tints or jumps. Its
+         tabs are its own; builds follow the Source header's auto build and watch. -->
+    <div class="pane" id="editorPane">
+      <h2><span class="pane-title">Editor</span>
+        <span class="ep-note" id="epNote" data-tip="help"
+          title="No heat, highlights or jumps; builds follow the Source pane's auto build and watch">unlinked: no SASS</span></h2>
+      <div class="file-tabs" id="epTabs"></div>
+      <div id="epMon" aria-label="Editor"></div>
+    </div>
+    <div class="pane" id="splitPane">
+      <h2><span class="pane-title">Split Source <span class="pane-sub">one operation per line</span></span></h2>
+      <div class="file-tabs" id="splitTabs"></div>
+      <div class="legend" id="legend"></div>
+      <pre id="split"></pre>
+    </div>
+    <div class="pane" id="sassPane">
+      <!-- The row reads in the Source header's four groups: the pane's verbs (edit,
+           the patch history), what it shows (diff against the reference, the SM
+           Latency Model, fold and unfold every block), how it links to the Source pane (jump), and what it does with the
+           text (copy with export and import behind its caret, find). The drawer behind ⋯ holds the inline SASS reference,
+           tools for the active cubin and the text size. A narrowing pane gives up words before controls and
+           the read-only build chip before any control: the chip drops its time, then moves
+           into the drawer. SM Latency Model, find and the rest leave by priority.
+           The slots are static so the modules that fill them (sasstextedit, sassedit, sassdiff, sasspipe,
+           sassblocks, sasstransfer, sasssearch) never re-order the header. -->
+      <h2><span class="pane-title">SASS <span class="pane-sub" id="sassCount"></span>
+        <span class="pane-sub" id="sassKtSched"></span></span>
+        <span class="tb-core" id="sassCore">
+          <span class="tb-grp">
+            <span class="ste-slot" id="steChip" data-tb-id="edit" data-tb-prio="95"></span>
+            <span class="se-slot" id="seChip" data-tb-id="history" data-tb-prio="60"></span>
+          </span>
+          <span class="tb-grp">
+            <span class="sd-ctl" id="sdCtl" data-tb-id="diff" data-tb-prio="80"></span>
+            <span class="sass-pipe-chip" id="sassPipeChip" data-tb-id="pipe" data-tb-prio="30"></span>
+            <!-- fold and unfold every block, the same button as in the Source header (sassblocks.js fills it;
+                 blocks view only) -->
+            <span class="tb-item" id="sassFoldAll" data-tb-id="foldall" data-tb-prio="48"></span>
+          </span>
+          <!-- nav.jumpSass, what a SASS row hover or click does to the Source pane (app_source.js wireJumpButtons) -->
+          <span class="tb-grp">
+          <button type="button" class="tb-item jump-btn" id="sassJump" data-tb-id="jump" data-tb-prio="81"
+                  data-tip="help"><span class="jump-v"><span data-v="hover">hover</span><span
+                  data-v="select">select</span><span data-v="never">no jump</span></span></button>
+          </span>
+          <!-- copy and find are fillers (data-tb-fill, toolbar.js): each is small enough to take room
+               that the next control by priority is too wide for. In a 509 px pane (1024 px two-column) jump
+               (80 px) could not come back, and without this the row kept that room empty with both icons in the drawer. -->
+          <span class="tb-grp">
+            <span class="sass-transfer" id="sassTransfer" data-tb-id="transfer" data-tb-prio="55" data-tb-fill></span>
+            <span class="sfind-slot" id="sassFindSlot" data-tb-id="find" data-tb-prio="35" data-tb-fill></span>
+          </span>
+        </span>
+        <!-- the build chip, one line at the header's right end, so its growing moves no control.
+             It is read-only, so it is the first thing a narrow header gives up: its time, then its place. -->
+        <span class="sass-arch" id="sassArch" role="note" tabindex="0" data-tb-id="build" data-tb-prio="20"
+              data-tb-short="10" hidden></span>
+        <span class="ks-progress-slot"></span>
+      </h2>
+      <div class="tb-drawer" id="sassDrawer">
+        <!-- The inline SASS reference (sassref.html) has its own Help group so it is easy to find even
+             when the whole row fits. It takes no room from the row's controls and never counts towards the
+             number on ⋯ (toolbar.js). -->
+        <div class="tb-group" data-tb-group="reference" data-tb-label="Help">
+          <a class="pane-help" id="sassHelp" data-tb-id="reference" href="sassref.html" target="_blank" rel="noopener"
+             aria-label="Inline SASS reference" title="Read the inline SASS syntax, binders, registers, options and refusals."
+             data-tip="help"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.7-2.8 2.7"/><path d="M12 17h.01"/></svg>Inline SASS reference</a>
+        </div>
+        <div class="tb-group" data-tb-group="patch" data-tb-label="Active cubin">
+          <span id="seOpt" data-tb-id="optimize"></span>
+          <span class="se-tools" id="seTools" data-tb-id="tools"></span>
+          <!-- download the cubin on screen and its build's PTX (sassarch.js; none in a visitor's preview) -->
+          <button type="button" class="se-btn" id="sassDlCubin" data-tb-id="dlcubin" hidden data-tip="help"
+                  title="Download the cubin on screen, the SASS-edited one when an edit is applied.">download cubin</button>
+          <button type="button" class="se-btn" id="sassDlPtx" data-tb-id="dlptx" hidden data-tip="help"
+                  title="Download the PTX of the build on screen.">download PTX</button>
+          <span id="sassDlSay" role="status"></span>
+        </div>
+        <!-- the UI scale and this pane's text size (uisize.js fills it;
+             KSettings ui.scale and sass.fontDelta) -->
+        <div class="tb-group" data-tb-group="size" data-tb-label="Size">
+          <span class="ksz-host" id="sassSize" data-ks-size="sass" data-tb-id="size"></span>
+        </div>
+      </div>
+      <!-- THE VIEW STRIP (sassviewstrip.js): which listing the pane shows —
+           original | active pN (pre-patch | patched on an inline-SASS build)
+           and baseline | ktime shard N. Hidden while there is one choice. -->
+      <div class="sass-viewstrip" id="sassViewStrip" hidden><span class="svs-label">view</span></div>
+      <!-- EDIT MODE (sasseditor.js): the header's `edit` toggle swaps the
+           listing below for the Monaco SASS editor. This strip holds its
+           controls (sasseditor.js adds diff / ctrl / check / auto ...); the
+           status line sits under the editor. Both hidden in listing mode. -->
+      <div class="sme-strip" id="sassEditStrip" hidden>
+        <span class="sme-controls">
+          <button type="button" class="sme-btn sme-apply" id="smeApply"
+            title="Assemble, repair control words, oracle-check and activate the draft (Ctrl/⌘+Enter)" data-tip="help">Apply</button>
+          <button type="button" class="sme-btn" id="smeReload"
+            title="Discard this function's draft and reload the original SASS" data-tip="help">reset draft</button>
+        </span>
+      </div>
+      <pre id="sass" tabindex="0" aria-label="SASS listing: arrow keys move between the opcodes, Enter opens one, Tab leaves the listing"></pre>
+      <div class="sme-editor" id="sassMon" role="region" aria-label="SASS editor" hidden></div>
+      <div class="sme-status" id="smeStatus" role="status" aria-live="polite" hidden></div>
+      <!-- THE SASS FOOTER (docs/CHROME.md): sticky under the listing it
+           describes. Left, what the hovered or selected row is made of
+           (app.js: `7 line · 5 op` and the source stack button,
+           docs/SASS_PROVENANCE.md); then the register view (sassflow.js
+           #livebar) when it sits here; last, the `regs` button that brings a
+           hidden register view back, wherever it sits. Static, so its first
+           paint shifts nothing. -->
+      <div class="sass-foot" id="sassFoot">
+        <!-- the SM pipeline view (sasspipe.js, docs/PIPELINE_VIEW.md): off by default; a stored "on" opens it by itself where the serve has a pipeline model -->
+        <div class="sass-pipe" id="sassPipe" hidden></div>
+        <div class="sf-src" id="sassFootSrc"></div>
+        <div id="livebar" style="display:none"></div>
+        <button type="button" class="lvmore lv-show" id="lvShow" hidden
+          title="Show the register view" data-tip="help">regs</button>
+      </div>
+    </div>
+    <div class="pane" id="ptxPane">
+      <h2><span class="pane-title" title="The PTX of the split build">PTX <span class="pane-sub" id="ptxCount"></span></span></h2>
+      <pre id="ptx" tabindex="0" aria-label="PTX listing"></pre>
+    </div>
+    <!-- The IR ladder (importview.js, docs/IMPORT_BINARY.md §7; pane id `ir`):
+         an imported DSL kernel from its Python down to SASS, one tab per
+         rung. It registers (and gets its pill) only once an imported kernel
+         loads: a CUDA source build has no stages in between. -->
+    <div class="pane" id="irPane" data-lazy-pane="ir">
+      <h2><span class="pane-title">IR Ladder <span class="pane-sub">source &rarr; IRs &rarr; PTX &rarr; SASS</span></span> <span class="pane-sub" id="irNote"></span></h2>
+      <div class="ir-tabs" id="irTabs" role="tablist"></div>
+      <div class="ir-body" id="irBody"></div>
+    </div>
+    <div class="pane" id="regPane">
+      <h2><span class="pane-title">Bindings <span class="pane-sub">variable &rarr; registers</span></span></h2>
+      <div id="vars"></div>
+      <h2 id="rfHead">register file (register &rarr; variables)</h2>
+      <table class="rf" id="rf"><tbody></tbody></table>
+    </div>
+    <div class="pane" id="latPane">
+      <h2><span class="pane-title">SM Latency Timeline</span>
+        <span class="sassctl" id="latCtl"></span></h2>
+      <div id="lat"></div>
+    </div>
+    <!-- THE Execution pane (outputpane.js; docs/OUTPUT_PANE.md; pane id
+         `output`): one verdict line, then tabs — Overview (the verbs, their
+         options and the results), Plan (the plan editor), and one tab per
+         result of the iterate loop. -->
+    <div class="pane" id="outputPane">
+      <h2><span class="pane-title" id="opTitle">Execution</span>
+        <span class="sassctl op-tabs" id="opTabs"></span></h2>
+      <!-- THE EXECUTION LINE: the verdict of the last
+           run, build or capture, the busy line and its errors, on a line of
+           its own under the tabs instead of crowding the header. Always
+           there ("no result yet"), so nothing below moves when one lands.
+           outputpane.js setVerdict() fills #opVerdict. A live region, so a
+           new verdict is announced, named by the pane's heading. -->
+      <div class="op-headline" id="opHeadline" role="status" aria-live="polite"
+           aria-labelledby="opTitle"><span class="op-verdict" id="opVerdict"></span><span class="op-ovhead" id="ovHeadUp"></span></div>
+      <div class="op-actions" id="opActions" hidden>
+        <button type="button" class="se-btn" id="opLaunchNow" disabled></button>
+      </div>
+      <div class="op-body" id="opBody">
+        <!-- THE PLAN TAB, id `launch` (launchpane.js; docs/LAUNCH_PLAN.md):
+             the plan editor. It uses the `lx-` class prefix: `lp-` is the
+             SASS pane's namespace. -->
+        <div class="op-tab" data-tab="launch"><div class="lx-body" id="launchBody"></div></div>
+        <!-- THE SWEEP TAB (sweeppane.js, sweepgrid.js; docs/PLAN_SWEEPS.md §1): the plans' sweep points run
+             in one request, each point's row judged against a reference row, and a compare with another build. -->
+        <div class="op-tab" data-tab="sweep"><div class="sw-body" id="sweepBody"></div></div>
+        <!-- THE COMPILER TAB (compilepane.js; docs/LAUNCH_SETTINGS.md): THE
+             one place for a kernel's compile settings — its build record's
+             nvcc flags. The same editor serves scratch kernels and project
+             targets. Static controls; the module hydrates. Two cards:
+             Compiler settings (compilepane.js, compiler.css) and CompileIQ
+             (compileiq.js builds its own card once into #ciqPanel).
+             NOT here: the build TARGET arch (the header's default GPU picks
+             it), the writes-as name (that renames the artifact, not the
+             build), and the forced-unroll mode (a source rewrite, so it
+             lives in the source header, beside Build). -->
+        <div class="op-tab" data-tab="compiler">
+          <div class="cp-body" id="compilerBody">
+            <div class="cp-subject" id="cpSubject"></div>
+            <div class="cp-cards">
+            <section class="cp-card cp-group" id="cpCard" aria-labelledby="cpTitle">
+              <header class="cp-head"><h3 id="cpTitle">Compiler settings</h3>
+                <span class="cp-status" id="lxBuildStatus" role="status" aria-live="polite"></span></header>
+              <!-- build-scope actions (once in the source strip's Edit
+                   options): what one build measures or proves.
+                   First under the head, as every section's action is first. -->
+              <div class="cp-row cp-actions">
+                <button id="edCtAdv" class="ed-btn cp-foreign" type="button"
+                        title="Measure NVCC stages with an extra compile" data-tip="help">Analyze compile time</button>
+                <button type="button" id="lxBuildAll" style="display:none" title="Overwrites the other targets' compile settings with these" data-tip="help"></button>
+                <label class="ed-auto cp-foreign" id="edVerifyAllWrap" style="display:none"
+                       title="Off: only the function on screen is proven" data-tip="help">
+                  <input type="checkbox" id="edVerifyAll"> Verify all functions</label>
+              </div>
+              <div class="cp-sec">
+                <!-- a hint is its label's hover (cp-tip: kept for aria-describedby and as the anchor of a refusal note) -->
+                <!-- the three plain values build on the pinned CUDA release; status's cuda_releases adds
+                     nvcc@13.0, nvrtc@13.0 and so on, and relabels these with the pinned release (compilepane.js) -->
+                <label class="cp-cap" for="lxCompiler" title="The CUDA option uses NVRTC (faster) for a file without includes or host code, else NVCC. Another CUDA release runs only the first compile, with the NVCC or NVRTC you pick; disassembly, parsing and scheduling stay on the pinned release. The CUDA option builds on the pinned release only." data-tip="help">Compiler</label>
+                <select id="lxCompiler" aria-describedby="lxCompilerHint"><option value="auto">CUDA</option><option value="nvcc">NVCC</option><option value="nvrtc">NVRTC</option></select>
+                <div class="cp-hint cp-tip" id="lxCompilerHint">The CUDA option builds a file with no includes and no host code with NVRTC, which is faster, and anything else with NVCC. Another CUDA release runs the first compile alone; every later step uses the pinned release.</div>
+              </div>
+              <div class="cp-sec">
+                <div class="cp-cap">Code generation</div>
+                <div class="cp-row">
+                  <label class="cp-chip" id="lxFastMathWrap" title="Flush denormals; fast division/sqrt; fused multiply-add" data-tip="help"><input type="checkbox" id="lxFastMath"> Fast math</label>
+                  <label class="cp-field"><span>Max registers</span><input id="lxRegs" type="number" min="1" max="255" placeholder="auto" aria-label="max registers per thread (-maxrregcount)"></label>
+                </div>
+                <div class="cp-note" id="lxFastNote" hidden></div>
+              </div>
+              <div class="cp-config">
+              <div class="cp-sec">
+                <label class="cp-cap" for="lxFlags" title="More NVCC flags. Quote spaces; there is no shell expansion." data-tip="help">Extra flags</label>
+                <input id="lxFlags" class="cp-mono" placeholder="-O3 --ftz=true" spellcheck="false" autocomplete="off" aria-describedby="lxFlagsHint">
+                <div class="cp-hint cp-tip" id="lxFlagsHint">Quote spaces; no shell expansion.</div>
+              </div>
+              <!-- Preprocessor defines (defines step 5): the build.defines
+                   channel recompile and source_preprocessed read. Set them
+                   here, not as -D in the flags above (the strict {NAME: value}
+                   grammar is the security boundary). The dim toggle drives
+                   ifdim.js over the source pane. -->
+              <div class="cp-sec">
+                <label class="cp-cap" for="lxDefines" title="NAME or NAME=value, space separated. Passed as -D to NVCC and to the source pane." data-tip="help">Defines</label>
+                <input id="lxDefines" class="cp-mono" placeholder="FAST=1 TILE=128 DEBUG" spellcheck="false" autocomplete="off" aria-describedby="lxDefinesHint">
+                <div class="cp-hint cp-tip" id="lxDefinesHint"><code>NAME</code> or <code>NAME=value</code>; space separated.</div>
+                <div class="cp-cmd"><code class="cp-resolved" id="lxDefinesResolved"></code></div>
+                <label class="ed-auto" id="lxDimWrap" title="Dim excluded #if branches" data-tip="help"><input type="checkbox" id="lxDimIfdef"> Dim inactive <code>#if</code></label>
+                <div class="cp-hint" id="lxDimStatus" role="status" aria-live="polite"></div>
+              </div>
+              </div>
+              <div class="cp-sec" id="lxResolvedSec">
+                <div class="cp-cap">Resolved</div>
+                <div class="cp-cmd"><code class="cp-resolved" id="lxResolved"></code><button type="button" class="cp-btn" id="lxCopy">Copy</button></div>
+                <div class="cp-hint" id="lxResolvedNote"></div>
+              </div>
+            </section>
+            <!-- CompileIQ (compileiq.js; studio/kernelbox/docs/COMPILEIQ.md):
+                 NVIDIA's ptxas-controls tuner, run on a KernelBox server that
+                 offers it. cp-foreign: compilepane.js never enables or
+                 disables what is inside. -->
+            <section class="cp-card ciq cp-foreign" id="ciqPanel" aria-labelledby="ciqTitle"></section>
+            </div>
+          </div>
+        </div>
+        <!-- THE OVERVIEW TAB (first on the strip): launchpane.js mounts the
+             verb bar and the run options into #exTop (docs/LAUNCH_PLAN.md);
+             outputpane.js paints the results into #ovBody. -->
+        <div class="op-tab" data-tab="overview"><div class="ex-top" id="exTop"></div><div class="ov-body" id="ovBody"></div></div>
+        <div class="op-tab" data-tab="waveform">
+          <div class="op-wavehead op-sect-head"><span id="waveTitle"></span><span class="wave-seeded" id="waveSeeded"></span>
+            <span class="wave-controls" id="waveCtl"></span>
+            <span class="op-wavenext">
+              <label title="The warps the next capture traces: an index, 'all', or a set like blocks=0,17 in_block=0,3" data-tip="help">trace warps
+                <input id="edWarp" class="lx-warp" type="text" size="3" value="0" spellcheck="false" aria-label="warps to capture: an index, 'all', or a set such as blocks=0,17,40 in_block=0,3"></label>
+              <label id="edItersWrap" hidden title="Iterations a block trace keeps per point and thread; 1 keeps the last" data-tip="help">loop iterations
+                <input id="edIters" class="lx-warp" type="number" min="1" max="64" step="1" value="1" aria-label="loop iterations kept per trace point"></label>
+              <label id="edOpsWrap" hidden title="Record every CUDA operation beside the __sass__ blocks" data-tip="help">
+                <input id="edOps" type="checkbox" checked aria-label="record every CUDA operation">CUDA ops</label>
+              <label id="edTraceRefWrap" hidden title="Compare __sass__ blocks against their else branches" data-tip="help">
+                <input id="edTraceRef" type="checkbox" data-setting="output.traceRef" checked aria-label="compare __sass__ blocks against their else branches">vs else</label>
+              <label id="edScopeWrap" hidden title="Which __sass__ blocks the CUDA trace checks against their else branches" data-tip="help">
+                <select id="edScope" data-setting="output.traceScope" aria-label="which __sass__ blocks the CUDA trace checks"></select></label>
+              <label id="edLinesWrap" hidden title="Source lines whose CUDA operations are recorded; blank for all" data-tip="help">on lines
+                <input id="edLines" class="lx-warp" type="text" size="7" placeholder="all" spellcheck="false" aria-label="source lines to record"></label>
+              <span class="op-sizeslot" id="opTraceSizeSlot" hidden><button type="button" class="op-sizechip"
+                id="opTraceSize" aria-haspopup="dialog" title="What the next CUDA trace records"
+                data-tip="help"></button></span>
+              <div class="op-sizepop" id="opTraceSizePop" role="dialog" aria-label="what the next CUDA trace records" hidden></div>
+            </span></div>
+          <div class="op-ktruns" id="waveRuns"></div>
+          <div class="op-vs op-wave-vs" id="waveVs"></div>
+          <!-- the legend is a chip at the start of the meta line, its body a popover, so it takes no line
+               of its own but stays very visible -->
+          <div class="wave-metarow"><div class="wave-legend" id="waveLegend"></div><div class="wave-meta" id="waveMeta"></div>
+            <div class="wave-note" id="waveNote" style="display:none"></div></div>
+          <div id="waveGrid"></div>
+        </div>
+        <!-- THE SASS TRACE TAB (sasstrace.js; docs/SASS_TRACE.md): every
+             destination write of every SASS row of the traced warps, in
+             execution order, one row per record and one column per lane.
+             Hover a record: its SASS row lights in the SASS pane. -->
+        <div class="op-tab" data-tab="sasstrace">
+          <div class="op-st-runbar op-sect-head">
+            <div class="op-ktruns" id="stRuns"></div>
+            <span class="op-sizeslot" id="stSizeSlot" hidden><button type="button" class="op-sizechip" id="stSize"
+              aria-haspopup="dialog" title="What the next SASS trace records" data-tip="help"></button></span>
+            <div class="op-sizepop" id="stSizePop" role="dialog" aria-label="what the next SASS trace records" hidden></div>
+          </div>
+          <div class="op-st-captureinfo"><span class="st-capturemeta" id="stMeta"></span></div>
+          <div id="stHost"></div>
+        </div>
+          <div class="op-tab" data-tab="timing"></div>
+        <!-- THE KTIME TAB (ktimeline.js; docs/KTIME_PLAN.md): the
+             MEASURED per-warp timeline of a kernelscope/ktime@1 artifact —
+             where each warp waited, for how long, and on which producer.
+             Rows are warps, grouped by SM or ordered by global warp ID.
+             With no serve status the widget mounts empty and says so. -->
+        <div class="op-tab" data-tab="ktime">
+          <div class="op-kt-runbar op-sect-head">
+            <button type="button" class="op-adv-toggle" id="ktAllOptions" aria-expanded="false"
+              aria-controls="ktCapture ktHost" data-tip="help"
+              title="Open all four option folds of this tab; with all open, a press sets each back as it began">All options</button>
+            <span class="op-vs-slot" id="ktVsMode"></span>
+            <div class="op-kt-history">
+              <div class="op-ktruns" id="ktRuns"></div>
+              <div class="op-ktprogress" id="ktProgress"></div>
+            </div>
+          </div>
+          <section id="ktCapture" class="op-kt-capture" aria-label="Warp timeline capture settings"></section>
+          <div class="lx-kt-preview" id="lxKtPreview"></div>
+          <div class="op-kt-captureinfo">
+            <span class="kt-seeded" id="ktSeeded"></span>
+            <span class="kt-capturemeta" id="ktMeta"></span>
+            <span class="op-ktshards" id="ktShards"></span>
+          </div>
+          <div class="op-kt-vs" id="ktVs"></div>
+          <!-- a capture too big to send whole arrives without its
+               per-warp records; this says so in words where the timeline
+               would be (outputpane.js paintKtime), and ktHost hides -->
+          <div class="op-kt-withheld" id="ktWithheld" role="status" hidden></div>
+          <div id="ktHost"></div>
+          <div class="op-kt-hostbcap" id="ktHostBCap" hidden></div>
+          <div class="op-kt-hostb" id="ktHostB" hidden></div>
+        </div>
+        <!-- NCU profile: its own action row (the button, the NCU set and the
+             .ncu-rep box; outputpane.js profileTopHtml) above the result -->
+        <div class="op-tab" data-tab="profile"><div class="op-sect-top" id="opProfTop"></div>
+          <div class="op-ktruns" id="profRuns"></div><div id="opProfBody"></div></div>
+        <div class="op-tab" data-tab="stdout"></div>
+        <div class="op-tab" data-tab="details"></div>
+      </div>
+    </div>
+    <!-- Project pane: multi-file, multi-target project@2 projects
+         (project.js; /api/project_* — docs/MULTIFILE_PLAN.md): the
+         cross-target entry list, per-entry build/run/trace, and the raw
+         project-JSON editor. -->
+    <div class="pane" id="projPane">
+      <h2><span class="pane-title">Project</span>
+        <span class="sassctl" id="projCtl"></span></h2>
+      <div id="projBody" class="proj-body"></div>
+    </div>
+    <!-- History pane: ONE pane, three views of the same past (history.js).
+         The selector picks `experiments` (the branch-preserving experiment
+         tree, POST /api/exp_tree — docs/EXPERIMENT_TREE.md), `runs` (the
+         data/rindex.json catalog, a plain file so it also works on a static
+         host) or `activity` (the newest-first feed of the same exp_tree
+         events). Hidden by default, bottom dock. -->
+    <div class="pane" id="historyPane">
+      <h2><span class="pane-title">History</span>
+        <span class="sassctl" id="hsCtl"></span></h2>
+      <div id="hsBody" class="runs-body"></div>
+    </div>
+    <!-- H5 explorer pane: server-side .h5 browsing (h5view.js). The
+         /api/h5_* backend is optional; without it the pane shows a note. -->
+    <div class="pane" id="h5Pane">
+      <h2><span class="pane-title">H5 Explorer</span>
+        <span class="sassctl" id="h5Ctl"></span></h2>
+      <!-- what the next run saves and Rerun (outputpane_insass.js paintH5Save): h5view.js puts them at the right of
+           the open run's line, and keeps them here while the pane shows no such line -->
+      <div class="h5s-park" hidden><span id="h5Save" class="h5s-host" role="group"
+        aria-label="what the next run saves in its H5" hidden></span></div>
+      <div id="h5Body" class="h5-body" tabindex="-1"></div>
+    </div>
+    <!-- ISA atlas pane (atlaspane.js): the ISA viewer's own atlas page in a
+         frame (atlas.html?embed=1, sass-isa/atlas-embed@1). A SASS opcode's
+         second click, Alt+I and the palette open it; the bar under the frame
+         applies the atlas's line to the SASS draft or the source. Hidden by
+         default, bottom dock. -->
+    <div class="pane" id="atlasPane">
+      <h2><span class="pane-title">ISA Atlas</span>
+        <span class="atl-ctx" id="atlCtx"></span>
+        <span class="sassctl atl-ctl" id="atlCtl"></span><span class="ks-progress-slot"></span></h2>
+      <div id="atlBody" class="atl-body"></div>
+      <div id="atlBar" class="atl-bar" hidden></div>
+    </div>
+  </main>
+  <!-- Monaco is vendored under webui/vendor/monaco: no CDN, no build step.
+       The esm cpp module is Monaco's own Monarch C++ grammar; srcview.js
+       deep-copies it into the CUDA mode. Module scripts are deferred, so
+       SrcView waits for the cpp-ready event. -->
+  <script type="module" src="cpplang.js"></script>
+  <!-- Monaco's loader, through a link at the top level (monaco_loader.js -> vendor/monaco/vs/loader.js), so the
+       shell's token covers its bytes and it goes in the pack with the page's own scripts (serve/shellpack.py) -->
+  <script src="monaco_loader.js"></script>
+  <!-- first of the page's own scripts: the fetch choke point (kssession.js) wraps the browser's own fetch, so every
+       later wrapper ends in it; then Your Modal GPU (kboxlink.js) wipes a link's # part before the page sends
+       anything -->
+  <script src="kssession.js"></script>
+  <script src="kboxlink.js"></script>
+  <!-- the visitor preview's page answers its boot's first reads from the replies the preview builder wrote into it
+       (bootreplies.js); every net below wraps it, so each sees those answers as replies -->
+  <script src="bootreplies.js"></script>
+  <!-- the focus rule's key listeners run before any other module's -->
+  <script src="focusrule.js"></script>
+  <!-- the actions of controls written into markup strings (data-ks-act): the CSP runs no inline handler -->
+  <script src="pageacts.js"></script>
+  <script src="fmt.js"></script>
+  <script src="sass_tokens.js"></script>
+  <script src="resultgpu.js"></script>
+  <script src="seededchip.js"></script>
+  <script src="seededbanner.js"></script>
+  <script src="theme_tokens.js"></script>
+  <script src="uicaps.js"></script>
+  <script src="tooltips.js"></script>
+  <script src="hoverintent.js"></script>
+  <!-- version names (KVName): the shortest unique prefix of a version id,
+       read by every display site (statebar, statepair, history, crumb, …) -->
+  <script src="vname.js"></script>
+  <!-- one stored result as the result tabs' pickers list it (ResultEntry) -->
+  <script src="resultentry.js"></script>
+  <script src="subject.js"></script>
+  <script src="layoutdefault.js"></script>
+  <!-- the GPU idle window's cost line (IdleTail), BEFORE settings.js: its Keep GPU warm row's help
+       and cost line, and the GPU chip's, are drawn with it -->
+  <script src="idletail.js"></script>
+  <script src="settings_schema.js"></script>
+  <script src="settings_migrate.js"></script>
+  <script src="settings.js"></script>
+  <script src="sasstail.js"></script>
+  <script src="isa_links.js"></script>
+<script src="sassinspect.js"></script>
+  <script src="rowwin.js"></script>
+  <!-- readshare.js: identical reads share one reply; before every module that fetches -->
+  <script src="readshare.js"></script>
+  <script src="knet.js"></script>
+  <!-- first_words.js: the words of the first messages (webui/first_words.md), which the serve puts in this shell; before
+       every script that says them -->
+  <script src="first_words.js"></script>
+  <!-- preview.js: a visitor's preview (docs/VISITOR_PREVIEW.md) sends no write; its net lets out only the reads it
+       lists, before any module sends anything, and app_load.js's look-mode net wraps it -->
+  <script src="preview.js"></script>
+  <!-- line.js: a person waiting for a seat (docs/VISITOR_PREVIEW.md) sees the line's box over the demo. On any other
+       page its net reloads the page once at a 503 in_line, so it wraps the preview's net before any module sends
+       anything -->
+  <script src="line.js"></script>
+  <!-- the boot's kernel list and subjects, asked for now, through the nets above, so that they travel while the rest
+       of the page's scripts load and run (bootreads.js, docs/LOADING.md) -->
+  <script src="bootreads.js"></script>
+  <!-- browserkernel.js: the kernel that lives only in this page (a compile-only build's view); its net answers every
+       request that names it, outside the preview's and the line's -->
+  <script src="browserkernel.js"></script>
+  <!-- share.js: share links, made from a kernel's ⋯ menu or the palette and opened at #share=<id> as a kernel that
+       lives only in this page (browserkernel.js) -->
+  <script src="share.js"></script>
+  <!-- buildprofile.js BEFORE panes.js, launchpane.js, sassedit.js, liveedit.js and
+       outputpane.js: they take BuildProfile.fetch at wire time
+       (tests/test_buildprofile_ui.py pins the order). -->
+  <script src="buildprofile.js"></script>
+  <!-- the chrome's ONE icon set (KIcons): panes.js and toolbar.js draw
+       their frame buttons with it -->
+  <script src="icons.js"></script>
+  <!-- KHold: painters hold a repaint while a <select> list in their area is open -->
+  <script src="selecthold.js"></script>
+  <script src="kstate.js"></script>
+  <script src="panes_base.js"></script>
+  <script src="panes_sass.js"></script>
+  <script src="panes_highlight.js"></script>
+  <script src="panes.js"></script>
+  <script src="busy.js"></script>
+  <script src="ownerlink.js"></script>
+  <script src="signout.js"></script>
+  <script src="toolbar.js"></script>
+  <script src="cmdk.js"></script>
+  <script src="settingsdialog.js"></script>
+  <script src="retention.js"></script>
+  <!-- the size doors: Alt = − 0, ⌃ on macOS (UI scale), and the drawers' Size groups -->
+  <script src="uisize.js"></script>
+  <script src="helptips.js"></script>
+  <script src="breadcrumb.js"></script>
+  <!-- ☆/★ bookmarks (KBookmarks): read by statebar.js, statepair.js, history.js -->
+  <script src="bookmarks.js"></script>
+  <script src="statebar.js"></script>
+  <script src="statepair.js"></script>
+  <script src="lookmeasure.js"></script>
+  <script src="staleness.js"></script>
+  <script src="textsearch.js"></script>
+  <script src="picker.js"></script>
+  <script src="catalog.js"></script>
+  <script src="cubinimport.js"></script>
+  <!-- ks-pack cut: the body's scripts come in three packs of about 1/6, 1/3 and 1/2 of their bytes, so the first
+       ones run while the later ones still come (serve/shellpack.py) -->
+  <!-- the page chrome (KChrome): header popovers, the help menu, the build
+       loop chip, the output tabs' overflow. AFTER picker.js (it places the
+       search button), BEFORE boundary.js and refcompare.js (their chips open
+       KChrome popovers). -->
+  <script src="chrome.js"></script>
+  <script src="whatsnew.js"></script>
+  <script src="aboutbox.js"></script>
+  <!-- the Welcome dialog: its text is the Welcome of first_words.md (docs/WELCOME.md) -->
+  <script src="welcome.js"></script>
+  <!-- BEFORE boundary.js and liveedit.js: both render THROUGH StageBar, so
+       a first recompile that lands before this file would silently drop its
+       stage bar (tests/test_stagebar_ui.py pins the order). -->
+  <script src="stagebar.js"></script>
+  <script src="boundary_catalog.js"></script>
+  <script src="boundary_pop.js"></script>
+  <script src="boundary.js"></script>
+  <!-- the top bar's workspace data item and its popover (#wsHost, #wsPop) -->
+  <script src="wsdata.js"></script>
+  <!-- the account box (#ksAcctPop), behind the door: after chrome.js (its popover) and signout.js (Log out) -->
+  <script src="account.js"></script>
+  <!-- AFTER boundary.js and BEFORE liveedit.js/sassedit.js, whose triggers
+       press LaunchPanel.launch. -->
+  <script src="compilepane.js"></script>
+  <!-- the compiler tab's CompileIQ card (after compilepane.js, whose
+       CompilePane.open it lands on; it asks the serve which KernelBox
+       servers offer CompileIQ when the tab is first shown) -->
+  <script src="compileiq.js"></script>
+  <script src="kttypes.js"></script>
+  <script src="launchrules.js"></script>
+  <script src="launchktime.js"></script>
+  <script src="launchrun.js"></script>
+  <!-- the plan keys' help table and the plan editor's hover and completion (before launchedit.js) -->
+  <script src="planhelp.js"></script>
+  <script src="planhelp_editor.js"></script>
+  <script src="launchedit.js"></script>
+  <script src="launchinfile.js"></script>
+  <script src="launchpaint.js"></script>
+  <script src="launchpane.js"></script>
+  <!-- sassdiff.js BEFORE sassflow.js: the pane's row renderer and header
+       strip read window.SassDiff at wire time. -->
+  <script src="sassdiff.js"></script>
+  <!-- BEFORE sassflow.js, sassrange.js, sbfocus.js: the serve's SASS analyses (POST /api/sass_pane) -->
+  <script src="sasspane.js"></script>
+  <!-- BEFORE sassflow.js/outputpane.js/app.js: they paint the view strip. -->
+  <script src="sassviewstrip.js"></script>
+  <script src="sassarch.js"></script>
+  <script src="sasscols.js"></script>
+  <script src="ctrlwait.js"></script>
+  <script src="sassflow.js"></script>
+  <script src="sassblocks.js"></script>
+  <!-- AFTER sasscols.js + sassflow.js: instructions per pipe, the panel and the block card -->
+  <script src="sassstats.js"></script>
+  <!-- the SASS pane's ncu column (a SassCols entry) + the Profile tab's list -->
+  <script src="ncusource.js"></script>
+  <!-- AFTER sasscols.js + sassflow.js: registers the `bank` column -->
+  <script src="sassbank.js"></script>
+  <!-- AFTER sasscols.js: registers the `lat` column, which reads the SM Latency Model's answer (sasspipe.js) -->
+  <script src="sasslat.js"></script>
+  <!-- AFTER sasscols.js: registers the `comments` column (comments written inside inline SASS blocks) -->
+  <script src="sasscomments.js"></script>
+  <!-- AFTER sasscomments.js, whose reading of the inline SASS text it shares: a block's label by its author's name -->
+  <script src="sasslabels.js"></script>
+  <script src="sassrange.js"></script>
+  <!-- AFTER sasscols.js + sassflow.js: the SM pipeline view (docs/PIPELINE_VIEW.md) -->
+  <script src="sasspipe_model.js"></script>
+  <script src="sasspipe_draw.js"></script>
+  <script src="sasspipe_api.js"></script>
+  <script src="sasspipe_play.js"></script>
+  <script src="sasspipe_panel.js"></script>
+  <script src="sasspipe.js"></script>
+  <script src="sassmarks.js"></script>
+  <!-- AFTER sassflow.js + sasscols.js: the ctrl column's scoreboard focus -->
+  <script src="sbfocus.js"></script>
+  <!-- AFTER panes.js, rowwin.js, icons.js; BEFORE app.js, which hands it the rows
+       (docs/SASS_SEARCH.md) -->
+  <script src="sasssearch.js"></script>
+  <script src="sasspick.js"></script>
+  <!-- AFTER sasspick.js and sassviewstrip.js: a long function's section is the SASS pane selection -->
+  <script src="sasssection.js"></script>
+  <script src="sassedit_ktime.js"></script>
+  <script src="sassedit_sasstrace.js"></script>
+  <script src="sassedit_press.js"></script>
+  <script src="sassedit.js"></script>
+  <!-- BEFORE sasseditor.js AND srcview.js: it owns the ONE SASS Monarch rule
+       set. Both colour their SASS with it
+       (tests/test_inline_sass_ui.py pins the order). -->
+  <script src="vreg_names.js"></script>
+  <script src="sasslang.js"></script>
+  <script src="sassdraft.js"></script>
+  <script src="sasseditui.js"></script>
+  <script src="sasseditchecks.js"></script>
+  <script src="sasseditor.js"></script>
+  <script src="sasstextedit.js"></script>
+  <script src="sasstransfer.js"></script>
+  <script src="crossval.js"></script>
+  <script src="latency.js"></script>
+  <!-- the Source pane's text before Monaco has loaded, painted as Monaco will paint it; srcview.js hands over -->
+  <script src="srcearly.js"></script>
+  <script src="srcview.js"></script>
+  <script src="ifdim.js"></script>
+  <script src="cudahelp.js"></script>
+  <script src="srcide_index.js"></script>
+  <script src="srcide.js"></script>
+  <script src="livemerge.js"></script>
+  <script src="livestatus.js"></script>
+  <!-- ks-pack cut: the body's third pack (serve/shellpack.py) -->
+  <script src="liveinline.js"></script>
+  <script src="livebuild.js"></script>
+  <script src="livearmed.js"></script>
+  <script src="liveedit.js"></script>
+  <script src="editorpane.js"></script>
+  <script src="fnlens.js"></script>
+  <!-- the source pane under the state pair (KPair): A vs B's frozen source -->
+  <script src="srcpair.js"></script>
+  <script src="diffhistory.js"></script>
+  <script src="diffpane.js"></script>
+  <script src="pairfolder.js"></script>
+  <script src="filewatch_popover.js"></script>
+  <script src="filewatch_logic.js"></script>
+  <script src="filewatch_save.js"></script>
+  <script src="filewatch_sync.js"></script>
+  <script src="filewatch_poll.js"></script>
+  <script src="filewatch.js"></script>
+  <script src="pairloop_logic.js"></script>
+  <script src="pairloop.js"></script>
+  <!-- source pane layers that app.js wires: the all-lineinfo-levels join
+       (srclevels.js) and the copy / bulk / revert strip (srctransfer.js) -->
+  <script src="srcstack.js"></script>
+  <script src="srclevels.js"></script>
+  <!-- SASS heat's palette: the generated heat classes, the header button
+       and its editor (the settings dialog mounts the same editor) -->
+  <script src="heatpalette.js"></script>
+  <script src="srctransfer.js"></script>
+  <script src="waveform.js"></script>
+  <script src="ktmodel.js"></script>
+  <script src="ktlayout.js"></script>
+  <script src="ktsummary.js"></script>
+  <script src="kttips.js"></script>
+  <script src="ktquery.js"></script>
+  <script src="ktpanel.js"></script>
+  <script src="ktanswer.js"></script>
+  <script src="ktdetail.js"></script>
+  <script src="ktwire.js"></script>
+  <script src="ktselect.js"></script>
+  <script src="ktactivity.js"></script>
+  <script src="ktcanvas.js"></script>
+  <script src="ktimeline.js"></script>
+  <script src="sasstrace.js"></script>
+  <!-- outputpane.js AFTER waveform.js, ktimeline.js AND sasstrace.js (it
+       creates the three widgets) and BEFORE app.js (which registers it and
+       feeds it traces). -->
+  <script src="powercard.js"></script>
+  <script src="launchtimes.js"></script>
+  <script src="benchform.js"></script>
+  <script src="timingpane.js"></script>
+  <!-- two kernels in one dispatch (bench_pair): the Timing tab's Time against… and its card -->
+  <script src="benchpair.js"></script>
+  <!-- the Sweep tab: the plans' sweep points of one or more kernels in one request, their rows judged against a
+       reference row, the grid and chart views of those rows, the words for the earlier sweeps and the editor of a
+       plan's sweep (sweepgrid.js, sweepchart.js, sweeplist.js, sweepedit.js, before the pane that draws with them) -->
+  <script src="sweepgrid.js"></script>
+  <script src="sweepchart.js"></script>
+  <script src="sweeplist.js"></script>
+  <script src="sweepedit.js"></script>
+  <script src="sweeppane.js"></script>
+  <!-- what a run's H5 holds and how long it is kept (outputpane.js, h5view.js) -->
+  <script src="h5store.js"></script>
+  <!-- "Auto-download .ncu-rep": a new profile's .ncu-rep saved at once (outputpane.js, outputpane_profile.js) -->
+  <script src="dlready.js"></script>
+  <script src="outputpane_render.js"></script>
+  <script src="outputpane_insass.js"></script>
+  <script src="outputpane_profile.js"></script>
+  <script src="outputpane_ktime.js"></script>
+  <script src="outputpane_traces.js"></script>
+  <script src="outputpane_views.js"></script>
+  <script src="outputpane_busy.js"></script>
+  <script src="outputpane.js"></script>
+  <script src="projectdialog.js"></script>
+  <script src="project_entries.js"></script>
+  <script src="project_flow.js"></script>
+  <script src="project_build.js"></script>
+  <script src="project.js"></script>
+  <script src="history.js"></script>
+  <script src="vpreview.js"></script>
+  <script src="importview.js"></script>
+  <!-- a release's countdown to a restart (KReleaseNotice, carried by the activity poll below), and "back" after it -->
+  <script src="releasenotice.js"></script>
+  <!-- your agents' activity (KAgentActivity, GET /api/activity): their running work in the busy chip, new versions and runs -->
+  <script src="agentactivity.js"></script>
+  <!-- the background refine of the split on screen (KSplitRefine, POST /api/split_refine): rebuilds once a finer split is ready -->
+  <script src="splitrefine.js"></script>
+  <script src="accview.js"></script>
+  <script src="compare.js"></script>
+  <script src="h5view_list.js"></script>
+  <script src="h5view_h5web.js"></script>
+  <script src="h5view_diff.js"></script>
+  <script src="h5view.js"></script>
+  <!-- the ISA atlas pane, then its CUDA-pane half (hover card, hints, quick
+       fixes, Alt+I), which reads AtlasPane.resolve -->
+  <script src="inline_copy.js"></script>
+  <script src="atlaspane.js"></script>
+  <script src="inlineatlas.js"></script>
+  <!-- Ctrl+. in a __sass__ block: pin or strip the rows' control words as one edit -->
+  <script src="inlinewords.js"></script>
+  <script src="refcompare.js"></script>
+  <script src="app_traces.js"></script>
+  <script src="app_source.js"></script>
+  <script src="app_state.js"></script>
+  <script src="app_nav.js"></script>
+  <script src="app_load.js"></script>
+  <script src="app_lines.js"></script>
+  <script src="app_sass.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

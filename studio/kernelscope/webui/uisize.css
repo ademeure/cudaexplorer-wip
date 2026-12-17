@@ -1,0 +1,94 @@
+/* uisize.css — the size doors (uisize.js, docs/SETTINGS.md "Sizes and
+   presets"): the ⋯ drawers' Size group and the UI-scale toast.
+   Colors: semantic tokens only (theme.css); sizes ride the chrome scale. */
+
+/* the Size group: the header's `− 100% + ↺`, `SASS text A− 13 px A+ ↺`, All sizes… */
+.ksz-host.ksz { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ksz .ksz-step {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 0 2px 0 8px; border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+.ksz .ksz-step > .tb-cap { margin-right: 4px; white-space: nowrap; }
+.tb-drawer .ksz .ksz-btn:not(.tb-bare) {
+  min-width: 26px; height: 22px; padding: 0 6px; justify-content: center;
+  border-color: transparent; background: transparent;
+}
+.tb-drawer .ksz .ksz-btn:not(.tb-bare):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+}
+.ksz .ksz-val {
+  display: inline-block; min-width: 5ch; text-align: center;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  font-variant-numeric: tabular-nums; color: var(--fg);
+}
+.tb-drawer .ksz .ksz-reset:not(.tb-bare) { color: var(--accent); min-width: 22px; padding: 0 4px; }
+.tb-drawer .ksz .ksz-more:not(.tb-bare) { color: var(--muted); }
+/* ↺ keeps its slot while hidden, so − A− + A+ never move under the pointer */
+.ksz .ksz-reset[hidden] { display: inline-flex; visibility: hidden; }
+/* the header's one UI-scale stepper (index.html #hdrSize): pinned to the
+   header's top-right corner, out of the flex flow, and outside the scale (its
+   own box and text stay one size), so pressing + or − again needs no mouse
+   move, even when a step crosses the two-row break (chrome.js sizeHeader).
+   The header keeps a fixed reserve on its right (--ksz-hdr-w, the stepper's
+   measured width once uisize.js runs) and a fixed floor on its height
+   (--ksz-hdr-h, read by chrome.css); custom properties are not box-scaled.
+   Phones keep it in the wrapping flow. */
+body.lp > header > #hdrSize { order: 17; flex: none; margin-left: 4px; align-self: flex-start; margin-top: 7px; }
+@media (min-width: 701px) {
+  body.lp > header { position: relative; --ksz-hdr-w: 118px; --ksz-hdr-h: 40px;
+    padding-right: calc(8px + var(--ksz-hdr-w)); }
+  body.lp > header > #hdrSize { position: absolute; top: 7px; right: 8px; margin: 0; }
+  /* Only the first row shares the stepper's corner. A flex spacer reserves
+     that corner without taking the same width from the session row. */
+  body.lp > header.ks-header-rows { padding-right: 8px; }
+  body.lp > header.ks-header-rows::before {
+    content: ""; order: 9; flex: 0 0 var(--ksz-hdr-w); height: 26px;
+  }
+}
+#hdrSize, .ksz-toast, .monaco-editor { --box-scale: 1; }
+/* the browser's own control sizes (13 px check boxes, a 13.33 px button face
+   an icon sizes itself from), as sizes the UI scale can move (the face names
+   --box-scale itself: no text knob moves it); :where() keeps specificity 0,
+   so any page rule still wins */
+:where(input[type="checkbox"], input[type="radio"]) { width: 13px; height: 13px; }
+:where(button) { font-size: calc(13.3333px * var(--box-scale, 1)); }
+:where(svg.ki) { width: calc(var(--ki-s, 16px) * var(--box-scale, 1)); height: calc(var(--ki-s, 16px) * var(--box-scale, 1)); }
+/* the toast's way: chrome text on the tokens pinned here, so 13 px at every scale */
+#hdrSize, .ksz-toast { --chrome-scale: 1; --chrome-floor: 10px; }
+#hdrSize { font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1))); }
+/* no word (uisize.js mount): one face at every width and value, so the corner never changes size */
+#hdrSize .ksz-step { height: 26px; box-sizing: border-box; padding: 0 2px; }
+#hdrSize .ksz-btn { min-width: 24px; height: 24px; padding: 0 4px; border: 0; background: none;
+  color: var(--muted); cursor: pointer; border-radius: 5px; font: inherit; }
+#hdrSize .ksz-btn:hover:not(:disabled) { color: var(--fg); background: var(--ch-hover); }
+#hdrSize .ksz-btn:disabled { opacity: .4; cursor: default; }
+/* The header's ↺ (first in its group, uisize.js stepperHtml) is drawn outside the box, on its left, so the box hugs
+   − 100% +, with no blank slot after +. The stepper keeps room for ↺ (its left padding, which the
+   header's corner reserve follows, uisize.js) only while ↺ shows: at 100% the line has those 26 px for its words. A
+   scale step lays the whole header out again anyway, and − and + stay where they are, pinned to the right. */
+#hdrSize:has(.ksz-reset:not([hidden])) { padding-left: 26px; }
+#hdrSize .ksz-step { position: relative; }
+#hdrSize .ksz-reset { color: var(--accent); position: absolute; right: calc(100% + 2px); top: 0; }
+#hdrSize .ksz-val { min-width: 4.5ch; border-radius: 5px; }   /* its ring, when a step hands it the focus, as round as the buttons' */
+
+/* the toast after a key step: fixed, bottom centre, nothing moves */
+.ksz-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 9000;
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 6px 8px 6px 14px; border-radius: 9px;
+  font-family: var(--mono); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); color: var(--fg);
+  background: var(--panel); border: 1px solid var(--border);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--bg) 60%, transparent);
+}
+.ksz-toast[hidden] { display: none; }
+.ksz-toast .ksz-toast-v { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 13ch; }
+.ksz-toast .ksz-toast-k { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.ksz-toast button {
+  height: 22px; padding: 0 9px; border-radius: 6px; cursor: pointer;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  color: var(--accent); background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.ksz-toast button[hidden] { display: none; }
+.ksz-toast .ksz-toast-reset[hidden] { display: inline-block; visibility: hidden; }

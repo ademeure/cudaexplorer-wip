@@ -1,0 +1,234 @@
+/* sassedit.css: the verified SASS history and optimizer, and line-level attribution. Lines 1952 to 2122 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* ------------------------- sassedit.js (verified SASS history / optimizer) -- */
+.row.se-patched .code .se-mark { color: var(--ce3b341); padding-right: 6px; }
+.row.se-patched .code { color: var(--ce3b341); }
+#seChip { margin-left: 10px; text-transform: none; letter-spacing: 0;
+  display: inline-flex; flex: none; gap: 6px; align-items: center;
+  white-space: nowrap; }
+/* The drawer's Active cubin slot starts beside its label and wraps its tools inside it, as the Source drawer's Fold
+   slot does. Under Large text or on a phone the whole group used to wrap and leave the label alone. */
+.tb-drawer #seTools { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; flex: 1 1 0; }
+.tb-drawer #seOpt, .tb-drawer #seTools, .tb-drawer .tb-group:has(> #seTools) > .tb-glabel { align-self: baseline; }
+.pane-head > #seChip { flex: 0 1 auto; min-width: 15ch; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: thin; }
+.se-chip { color: var(--ce3b341); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); max-width: 18ch;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.se-pid { color: var(--ce3b341); font-weight: 600; }
+.se-btn { font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); line-height: 1.4; padding: 1px 8px;
+  background: var(--c21262d); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 6px; cursor: pointer; text-transform: none; }
+.se-btn:hover { border-color: var(--accent); color: var(--accent); }
+.se-btn:disabled { opacity: .42; cursor: not-allowed; color: var(--muted);
+  border-color: var(--border); }
+.se-btn:disabled:hover { color: var(--muted); border-color: var(--border); }
+.se-branches { color: var(--c8ab4ff); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+/* The whole-kernel order and register optimizer looks different from the
+   neutral history actions. Its dot says that a choice in its dialog is not the default (sassedit.js paintMark), so a
+   Shift+click, which runs without the dialog, never surprises. */
+.se-btn.se-kbr { background: var(--c173a5e); border-color: var(--c315f8c); color: var(--cc9e3ff); }
+.se-btn.se-kbr:hover { background: var(--c204b76); border-color: var(--c58a6ff);
+  color: var(--cf0f7ff); }
+.se-kbr-mark { margin-left: 3px; color: var(--c79c0ff); }
+.se-force-used { color: var(--c79c0ff); font-weight: 600; }
+/* Optimize's dialog (sassedit.js optDialog): what optimize does, then one row per option, its control on the left and
+   what it does and when to use it on the right, in one column on a phone. */
+#seOptDialog { color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+  width: min(760px, 94vw); max-height: 90vh; padding: 16px 20px; box-sizing: border-box;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+#seOptDialog::backdrop { background: color-mix(in srgb, var(--bg) 65%, transparent); }
+#seOptDialog h3 { margin: 0 0 6px; font-size: max(min(15px, var(--chrome-floor, 10px)), calc(15px * var(--chrome-scale, 1))); }
+.se-od-lead { margin: 0 0 10px; color: var(--muted); line-height: 1.5; }
+.se-od-opt { display: grid; grid-template-columns: minmax(180px, 32%) 1fr; column-gap: 18px; padding: 8px 0;
+  border-top: 1px solid var(--border); }
+.se-od-name { grid-row: span 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; align-content: start;
+  min-width: 0; font-weight: 600; }
+.se-od-name select { max-width: 100%; min-width: 0; }   /* a long preset name shrinks into its column */
+.se-od-saved { flex-basis: 100%; font-weight: 400; color: var(--muted); }   /* the saved preset, under its select */
+.se-od-preset { display: block; margin-top: 4px; cursor: help; }
+.se-od-preset[aria-current] b { color: var(--accent); }
+.se-od-whenlabel { color: var(--fg); opacity: .8; }
+.se-od-name label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.se-od-name input[type=checkbox] { margin: 0; accent-color: var(--c388bfd); }
+#seOdLocal { border: 1px solid var(--border); margin: 4px 0 10px; padding: 8px 12px; border-radius: 6px; }
+#seOdLocal label { cursor: pointer; }
+#seOdLocal p { margin: 2px 0 8px 24px; line-height: 1.4; color: var(--muted); }
+#seOdLocal p:last-of-type { margin-bottom: 2px; }
+#seOdLocal input { margin: 0 5px 0 0; accent-color: var(--c388bfd); }
+.se-od-short, .se-od-what, .se-od-when { margin: 0; line-height: 1.45; }
+.se-od-what { margin-top: 3px; }
+.se-od-when { margin-top: 3px; color: var(--muted); }
+/* the explanations show for every option at once, behind "explain each option" (sassedit.js paintExplain) */
+#seOptDialog .se-od-long { display: none; }
+#seOptDialog.se-od-explain .se-od-long { display: block; }
+#seOptDialog .se-od-lead > .se-od-link { margin-left: 6px; }
+#seOptDialog :is(select, input[type=text], button) { color: var(--fg); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 5px; padding: 3px 8px; font: inherit; font-weight: 400; }
+#seOdThreads { width: 7em; }
+#seOptDialog input[type=text] { width: 6em; font-family: var(--mono); }
+#seOptDialog #seOdGo { background: var(--c173a5e); border-color: var(--c315f8c); color: var(--cc9e3ff);
+  font-weight: 600; }
+#seOptDialog #seOdGo:hover { background: var(--c204b76); border-color: var(--c58a6ff); color: var(--cf0f7ff); }
+#seOptDialog :is(button, input):disabled { opacity: .45; cursor: not-allowed; }
+/* an option the public site does not offer: shown, greyed, its short words saying why */
+#seOptDialog .se-od-off :is(.se-od-name, .se-od-name label, .se-od-short, .se-od-long) {
+  color: var(--muted); font-weight: 400; cursor: not-allowed; }
+#seOptDialog .se-od-preset.se-od-off, #seOptDialog .se-od-preset.se-od-off b {
+  color: var(--muted); font-weight: 400; cursor: not-allowed; }
+/* "change the saved default": a link to the setting, under the preset's select */
+#seOptDialog button.se-od-link { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 400;
+  text-decoration: underline; cursor: pointer; }
+.se-od-status { min-height: 1.4em; margin: 6px 0 0; color: var(--bad); }
+.se-od-actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.se-od-gap { flex: 1; }
+@media (max-width: 560px) {
+  .se-od-opt { grid-template-columns: 1fr; }
+  .se-od-name { grid-row: auto; margin-bottom: 4px; }
+}
+
+/* One reserved line directly below the sticky SASS toolbar. History and
+   optimizer messages get long, but they never change this line's height or
+   move the first block. The full text stays in `title` and in the live
+   region's accessible name. */
+.se-pane-status { height: 25px; min-height: 25px; max-height: 25px;
+  margin: 0; padding: 3px 12px; border-bottom: 1px solid var(--border);
+  background: var(--c111720); color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 18px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.se-pane-status:empty { display: none; }   /* no reserved row: it appears with its first message */
+/* a tap opens the cut line in full (sassedit.js paneStatusEl), since a phone has no hover for its title */
+.se-pane-status.se-status-open { height: auto; max-height: none; white-space: normal; }
+.se-pane-status.se-status-error { color: var(--cffa198); background: var(--cf851490d); }
+.se-pane-status.se-status-history { color: var(--c9fbfff); background: var(--c1f6feb0d); }
+.se-pane-status.se-status-optimizer { color: var(--c9ecbff); background: var(--c173a5e22); }
+.se-pane-status .se-reason { color: var(--cffa198); }
+
+/* Keep the button outside the clamped text. Its glyph never enters the live region's message. */
+#outputPane .pane-note, #sassPane :is(#sePaneStatus, .sme-status, .is-unverified):has(> .pane-dismiss),
+#latStale:has(> .pane-dismiss) {
+  position: relative; padding-right: 32px; min-height: 25px;
+}
+.sme-status:empty { display: none; }
+.sme-status.sme-warn { color: var(--warn); }
+.pane-dismiss {
+  position: absolute; right: 3px; top: 0; width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer;
+  font-family: sans-serif; font-size: max(min(16px, var(--chrome-floor, 10px)), calc(16px * var(--chrome-scale, 1))); line-height: 24px;
+}
+.pane-dismiss::before { content: "×"; }
+.pane-dismiss:hover { background: var(--chip); }
+.pane-dismiss:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.se-verdict { margin: 2px 8px 6px 3.2em; padding: 5px 10px; border-radius: 6px;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); white-space: normal; }
+.se-verdict .se-reason { color: var(--cffa198); }
+.se-note { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); margin-top: 2px; }
+/* an inline SASS refusal's code, linking its entry on the reference page (sassref.html) */
+a.is-ref { font-family: var(--mono); color: var(--accent); }
+
+/* run results render in the OUTPUT pane (outputpane.js; docs/ITERATE_UX.md §2) */
+.se-runtitle { display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  color: var(--fg); margin-bottom: 4px; }
+.se-runtitle code { color: var(--accent); }
+.se-runsame { color: var(--muted); margin: 4px 0; }
+.se-stdout { margin: 4px 0; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+.se-stdout pre { margin: 2px 0 4px; padding: 4px 6px; max-height: 220px;
+  overflow: auto; background: var(--bg2, rgba(110,118,129,0.1));
+  border-radius: 4px; }
+.se-stdout-na, .se-stdout-empty { opacity: 0.65; }
+/* on the Console tab the output takes the room it needs and the tab scrolls; a 220 px box scrolling inside the tab
+   showed 11 lines of 30 over an empty maximised pane. A long line wraps as a terminal's does, so no sideways
+   scrollbar sits at the far end of a long output */
+#opPanel-stdout .se-stdout pre { max-height: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* `.rc-remembered` is the `remembered: …` chip. Both the run result and the
+   panel's record row render it. The panel never prefills a field: a filled
+   box is a touched box, and a touched field is SENT, which is exactly the
+   value the server can then no longer inherit. The remembered value is the
+   placeholder, and the chip beside it names the layer. */
+.rc-remembered { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); cursor: help;
+  border: 1px dashed var(--border); border-radius: 3px; padding: 0 4px;
+  white-space: nowrap; }
+.rc-remembered button { background: none; border: 0; color: var(--muted);
+  cursor: pointer; font: inherit; padding: 0 0 0 5px; }
+.rc-remembered button:hover { color: var(--fg); }
+.se-hashes { color: var(--muted); }
+.se-hashes code { color: var(--accent); }
+.se-hashes .rc-ok { color: var(--c56d364); }
+.se-hashes .rc-stale { color: var(--cf85149); }
+table.se-runtab { border-collapse: collapse; margin: 2px 0 6px; }
+table.se-runtab th, table.se-runtab td { padding: 0 12px 0 0; text-align: right;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); color: var(--muted); border: 0; }
+table.se-runtab th { color: var(--fg); font-weight: 600; }
+table.se-runtab tr.se-dl td { color: var(--fg); }
+table.se-runtab tr.se-dl td:last-child { color: var(--ce3b341); }
+
+/* ---- line-level attribution (rows with file+line but NO sub-expression) ----
+   The FLOOR under the part mapping: library-header code and project prologue
+   and epilogue lines still hover at LINE granularity. A neutral slate, dashed
+   family: a coarser claim than the part yellow, and clear of the dependency
+   blues and the def-use purple. */
+/* SASS rows: full colour as every row (above), with a hover affordance */
+#sass .row.ll-live, #ptx .row.ll-live { cursor: pointer; }
+/* The current find match keeps its own tint under the pointer (sassfind.css). */
+#sass .row.ll-live:not(.sfind-cur):hover, #ptx .row.ll-live:hover { background: var(--c8b949e1f); }
+/* source lines (original pane, library "lib" tabs, split pane) whose only SASS
+   is line-level: dotted underline = hoverable at line granularity */
+#orig .row.ll-src, #split .row.ll-src { cursor: pointer; }
+#orig .row.ll-src .code, #split .row.ll-src .code {
+  text-decoration: underline dotted var(--c76839088); text-underline-offset: 3px; }
+#orig .row.ll-src:hover, #split .row.ll-src:hover { background: var(--c8b949e1f); }
+/* the active line-granularity highlight, in both directions. The row under
+   the pointer (.ll-cur) keeps the dashed ring; rows merely sharing its
+   lineinfo are fill-only, the same rule as .lp-hi and .lp-cur. */
+.row.ll-hi { background: var(--c8b949e22) !important;
+  border-radius: 3px; opacity: 1 !important; }
+.row.ll-hi.ll-cur { background: var(--c8b949e2b) !important; outline: 1px dashed var(--c8b949e); }
+/* The SASS rows a hover or pin lights, a step stronger than the other panes'
+   fill: from the Source pane they are the only mark (no register boxes).
+   The row under the pointer stays a step above its lit
+   siblings. :where() keeps these at the base rules' specificity, so the light
+   theme's lit-row rule still wins. */
+:where(#sass) .row.lp-hi:not(.lp-cur) { background: color-mix(in srgb, var(--cffd33d) 12%, transparent) !important; }
+:where(#sass) .row.ll-hi:not(.ll-cur) { background: var(--c8b949e2b) !important; }
+:where(#sass) .row.ll-hi.ll-cur { background: var(--c8b949e36) !important; }
+/* Forced colours drop these fills, so the rows a hover or a source line lights are outlined in system colours.
+   The current find match keeps its own outline under the pointer (sassfind.css). */
+@media (forced-colors: active) {
+  #sass .row:is(.lp-hi, .ll-hi) { outline: 1px solid Highlight; outline-offset: -1px; }
+  #sass .row:is(.lp-cur, .ll-cur) { outline: 2px solid Highlight; outline-offset: -2px; }
+  #sass .row:is([data-part], .ll-live):not(.lp-hi, .ll-hi, .sfind-cur):hover { outline: 1px dashed CanvasText; outline-offset: -1px; }
+}
+/* per-pane notes: zero-SASS file for this function / read-only library header */
+.ll-filenote, .ll-libnote { margin: 6px 10px; padding: 5px 10px; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  line-height: 1.5; color: var(--muted); background: var(--c539bf50d);
+  border: 1px dashed var(--c444c56); border-radius: 6px; white-space: normal; }
+.ll-filenote b, .ll-libnote b { color: var(--fg); }
+/* library-header tabs: a dashed border and a LIB chip. The strip scrolls when
+   an artifact embeds many headers, instead of wrapping tall. */
+.file-tabs.multi { overflow-x: auto; scrollbar-width: thin; }
+.file-tab { flex: none; }
+.file-tab.ft-lib { border-style: dashed; color: var(--c768390cc); }
+.file-tab.ft-lib:hover { color: var(--fg); }
+/* host-only and library tabs collapse behind the "+N more" toggle. The active
+   tab always shows, even while its group is collapsed. */
+.file-tabs .file-tab.ft-cold { display: none; }
+.file-tabs.show-cold .file-tab.ft-cold { display: block; }
+.file-tabs .file-tab.ft-cold.ft-on { display: block; }
+.file-tab.ft-more { border-style: dotted; color: var(--muted); font-style: italic; }
+/* project-only files: in the owning project's doc, NOT in this build. Dashed
+   like the lib tabs but EDITABLE — edits save to the project document. The
+   PROJ chip separates them from library headers. */
+.file-tab.ft-extra { border-style: dashed; color: var(--c768390cc); }
+.file-tab.ft-extra:hover { color: var(--fg); }
+.file-tab.ft-extra.ft-on { border-style: dashed; border-bottom-style: solid; }
+.file-tab .ftproj { color: var(--c768390); font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1)));
+  text-transform: uppercase; letter-spacing: .05em; margin-left: 6px; }
+/* the files and targets dialog opener — a control, not a file */
+.file-tab.ft-manage { border-style: dotted; color: var(--muted); font-style: italic; }
+.file-tab.ft-manage:hover { color: var(--fg); border-color: var(--accent); }
+/* SASS rows re-attributed from an inlined library frame to a project line.
+   The tooltip carries the full chain. */
+#sass .row.ll-inl { box-shadow: inset 2px 0 0 rgba(88,166,255,.4); }
+.file-tab.ft-lib.ft-on { color: var(--cd2a8ff); border-style: dashed;
+  border-bottom-style: solid; }
+.file-tab .ftlib { color: var(--cd2a8ff99); font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1))); text-transform: uppercase;
+  letter-spacing: .05em; margin-left: 6px; }
+

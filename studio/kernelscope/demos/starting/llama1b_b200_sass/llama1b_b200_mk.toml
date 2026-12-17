@@ -1,0 +1,143 @@
+# ======================================================================================================================
+# Llama-3.2-1B Dual-Die Single-GPU (1x B200) Decode Megakernel — Uncompressed 16.0 bpw BF16 Launch Plan
+# ======================================================================================================================
+# Shared by the SASS megakernel (1,629 instructions) and its standalone CUDA reference.
+#
+# Architecture & Memory Layout:
+#   - Hard-locked to Blackwell datacenter GPUs (`allowed_arches = ["sm_100a", "sm_103a"]`) because this kernel uses
+#     tcgen05 Tensor Memory (TMEM), 218 KiB dynamic SMEM, and Dual-Die Single-GPU (1x B200) N=2 TP.
+#   - 148 persistent CTAs on 1x B200 (74/die across its 2 on-package dies) in fixed `cluster = [2, 1, 1]` (74 clusters).
+#   - `places` pins die-0 buffers (`w0`, `rw0`) to HBM side 0 and die-1 buffers (`w1`, `rw1`) to side 1 so every CTA
+#     reads local-die weights and KV cache with zero cross-die weight traffic.
+#   - `mode = 1` enables 2x periodic layer weight reuse (`W_LAYERS = 8` unique layers shared across 16 logical layers,
+#     spaced 464 MiB/die apart so every layer still streams cold from HBM3e while keeping default buffers at 1.43 GiB <
+#     2 GiB).
+#   - Every buffer size, TMA `global_dim`, and `off_act` is derived from `[dims]` below — each shape only overrides the
+#     dimensions that change.
+# ======================================================================================================================
+
+gpu_type = "B200"
+allowed_arches = ["sm_100a", "sm_103a"]
+grid = 148
+cluster = [2, 1, 1]
+block = 512
+smem = 223232                         # 218 KiB dynamic SMEM (127 mbarriers + act/attn/merge rings)
+default_shape = "ctx16_s16"           # Fast, low-overhead 16L full-vocab check (1.43 GiB total)
+
+# Judge only final-step FP32 logits and per-step argmax token IDs; skip readback on weight/KV arenas.
+outputs = ["logits_out", "out_tokens"]
+places = { w0 = "side0", rw0 = "side0", w1 = "side1", rw1 = "side1" }
+readback = { w0 = 0, w1 = 0, sm_side = 0, norm_w = 0, rope = 0, rw0 = 0, rw1 = 0, logits_out = 128256, out_tokens = 256 }
+saved = { logits_out = 128256, out_tokens = 256 }
+tol = { logits_out = { atol = 0.15, rtol = 0.05 }, out_tokens = { atol = 0.0, rtol = 0.0 } }
+
+[bench]
+benchtime = 0.1
+warmup = 1
+
+[sweep]
+points = ["ctx16_s16", "ctx1_s1", "ctx32_s127", "ctx4096_s16", "ctx8192_s16"]
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Parameterized Model & Workload Dimensions (inherited and overridden per shape)
+# ----------------------------------------------------------------------------------------------------------------------
+[dims]
+N_LAYERS   = 16       # Logical transformer layers executed per token (Llama-3.2-1B = 16)
+W_LAYERS   = 8        # Unique weight layers stored per die (8 when MODE=1 2x reuse, 16 when MODE=0)
+LM_TILES16 = 4008     # 16-row LM-head tiles per die (4008 * 16 * 2 dies = 128,256 vocab)
+MAX_CTX    = 1024     # KV cache capacity per layer in tokens (16384 for long-context shapes)
+POS        = 16       # Starting KV position (prefix length)
+NSTEPS     = 16       # Dependent autoregressive decode steps per launch
+MODE       = 1        # Bit 0 = 2x periodic weight reuse (`w_l = l % (N_LAYERS / 2)`)
+PF_WIN     = 1408     # W13 L2 prefetch lead window in 32 KiB weight stages (~44 MiB/die)
+TOK        = 0        # Initial input token ID
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Kernel Arguments & Derived TMA Descriptors (zero per-shape duplication!)
+# ----------------------------------------------------------------------------------------------------------------------
+[args]
+sm_side = { fill = "sm_side" }        # Per-SM die-side map populated by B200 CUDA locality API
+
+# Weights per die: 1,856 stages/layer (192 QKV + 128 O + 1024 GU + 512 DOWN) + 2*LM_TILES16 LM stages, each 16x1024 BF16
+# = 16,384 BF16 (32 KiB) in F=8 coalesced layout. `fast = "mix"` seeds on GPU (~2 ms).
+w0 = { fill = "randn", mean = 0.0, std = 0.02, n = "(W_LAYERS * 1856 + LM_TILES16 * 2) * 16384", seed = 11, fast = "mix" }
+w1 = { fill = "randn", mean = 0.0, std = 0.02, n = "(W_LAYERS * 1856 + LM_TILES16 * 2) * 16384", seed = 12, fast = "mix" }
+
+# RMSNorm weights ((2*N_LAYERS + 1) x 2048 BF16) and RoPE cos/sin table (MAX_CTX x 64 BF16).
+norm_w = { fill = "randn", mean = 0.25, std = 0.06, n = "(N_LAYERS * 2 + 1) * 2048", seed = 13 }
+rope   = { fill = "randn", mean = 0.0, std = 0.70710678, n = "MAX_CTX * 64", seed = 14 }
+
+# Per-die KV + ActState arena: `off_act = N_LAYERS * MAX_CTX * 1024` bytes + 1,638,400 B ActState.
+rw0 = { fill = "zero", n = "N_LAYERS * MAX_CTX * 1024 + 1638400" }
+rw1 = { fill = "zero", n = "N_LAYERS * MAX_CTX * 1024 + 1638400" }
+
+logits_out = { fill = "zero", n = "LM_TILES16 * 32" }
+out_tokens = { fill = "zero", n = 256 }
+
+# 2D TMA descriptors: weight prefetch pulls 16x128 BF16 (2 KiB sink -> 32 KiB L2 256B-promoted stage); KV TMA loads
+# 128B-swizzled 64-token x 64-BF16 tiles (8 KiB K + 8 KiB V per slot).
+mw0  = { tensor_map = "w0",  dtype = "bfloat16", global_dim = [8, "(W_LAYERS * 1856 + LM_TILES16 * 2) * 128"], global_strides = [256], box_dim = [8, 128], swizzle = "none", l2_promotion = "256b" }
+mw1  = { tensor_map = "w1",  dtype = "bfloat16", global_dim = [8, "(W_LAYERS * 1856 + LM_TILES16 * 2) * 128"], global_strides = [256], box_dim = [8, 128], swizzle = "none", l2_promotion = "256b" }
+mkv0 = { tensor_map = "rw0", dtype = "uint8",    global_dim = [128, "N_LAYERS * MAX_CTX * 8"],                 global_strides = [128], box_dim = [128, 64], swizzle = "128b", l2_promotion = "256b" }
+mkv1 = { tensor_map = "rw1", dtype = "uint8",    global_dim = [128, "N_LAYERS * MAX_CTX * 8"],                 global_strides = [128], box_dim = [128, 64], swizzle = "128b", l2_promotion = "256b" }
+
+n_layers        = "N_LAYERS"
+lm_tiles16      = "LM_TILES16"
+off_act         = "N_LAYERS * MAX_CTX * 1024"
+max_ctx         = "MAX_CTX"
+pos             = "POS"
+token_id        = "TOK"
+pf_window_units = "PF_WIN"
+mode            = "MODE"
+num_steps       = "NSTEPS"
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Workload Shapes (only changed dims are specified; all buffers & TMA maps derive automatically)
+# ----------------------------------------------------------------------------------------------------------------------
+[shapes.ctx16_s16]
+note = "Default fast 16L full-vocab check (mode=1, max_ctx=1024, 16 steps, 1.43 GiB)"
+POS = 16
+NSTEPS = 16
+
+[shapes.ctx1_s1]
+note = "Single-token smoke test (16L mode=1, pos=0, 1 step)"
+POS = 0
+NSTEPS = 1
+
+[shapes.ctx32_s127]
+note = "Short-context decode (16L mode=1, ctx=32, 127 dependent steps, max_ctx=16384)"
+MAX_CTX = 16384
+POS = 32
+NSTEPS = 127
+
+[shapes.ctx4096_s16]
+note = "Mid-context benchmark (16L mode=1, ctx=4096, 16 steps, W13 KV L2 prefetch active)"
+MAX_CTX = 16384
+POS = 4080
+NSTEPS = 16
+
+[shapes.ctx8192_s16]
+note = "Long-context benchmark (16L mode=1, ctx=8192, 16 steps)"
+MAX_CTX = 16384
+POS = 8176
+NSTEPS = 16
+
+[shapes.ctx65536_s4]
+note = "64K-context benchmark (16L mode=1, ctx=65536, 4 steps, streaming KV HBM3e)"
+MAX_CTX = 65536
+POS = 65532
+NSTEPS = 4
+
+[shapes.ctx131072_s4]
+note = "128K-context benchmark (16L mode=1, ctx=131072, 4 steps, streaming KV HBM3e)"
+MAX_CTX = 131072
+POS = 131068
+NSTEPS = 4
+
+[shapes.ctx32_s127_full16]
+note = "Full 16 unique weight layers (mode=0, 2.47 GB weights, ctx=32, 127 steps)"
+W_LAYERS = 16
+MAX_CTX = 16384
+POS = 32
+NSTEPS = 127
+MODE = 0

@@ -1,0 +1,436 @@
+/* panes_dock.css: the boot reveal, the variant banner, the pane grid, docks and sashes. Lines 716 to 1173 of the former style.css, in its order: index.html links these files in that order, so the cascade is the old file's (tests/kshelpers.py WEBUI_CSS_PARTS). */
+/* boot reveal (layout-stability contract): raw <main> paints before panes.js
+   reparents the panes into zones, and that construction moved everything.
+   Invisible elements shift nothing, so the grid and the bar stay hidden until
+   app.js declares the workspace built (body.ks-booted, added synchronously
+   with the final geometry). */
+body.lp:not(.ks-booted) main { visibility: hidden; }
+body.lp:not(.ks-booted) .pane-bar { visibility: hidden; }
+body.lp:not(.ks-booted) #variantBanner { visibility: hidden; }
+.pane-bar .pb-pills { display: inline-flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+/* the per-pane settings gear (panes.js mountPaneSettings): the FIRST control
+   in every header that owns a settings section. Quiet until hovered: it is a
+   door, not a state. */
+.pane-setbtn { font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1)));
+  line-height: 1.4; padding: 1px 7px; margin-left: 8px; flex: none;
+  border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
+  background: var(--c161b22); color: var(--muted);
+  text-transform: none; letter-spacing: normal; font-weight: 400; }
+.pane-setbtn:hover { color: var(--accent); border-color: var(--accent); }
+.pane-pill { font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.4; min-height: 24px; padding: calc(2px * var(--density)) 8px;
+  border-radius: 6px; border: 1px solid var(--border); background: var(--c161b22);
+  color: var(--fg); cursor: pointer; transition: color .12s ease,
+  border-color .12s ease, background .12s ease, transform .12s ease; }
+.pane-pill:hover { border-color: var(--accent); }
+.pane-pill:focus-visible { outline-offset: -2px; }
+.pane-pill.on { background: linear-gradient(180deg, var(--c284a743d), var(--c1f6feb25));
+  border-color: var(--c539bf599); color: var(--c79c0ff); box-shadow: inset 0 1px 0 var(--cffffff0c); }
+.pane-pill.off { background: transparent; color: var(--muted); }
+.pane-pill.off:hover { color: var(--fg); }
+/* A bottom-lane pane remembers that home while hidden. The dock glyph on its
+   pill says the pane opens below, not to the right. */
+.pill-wrap[data-zone="bottom"] > .pane-pill::after {
+  content: "↓"; color: var(--cf778ba); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); margin-left: 6px; opacity: .9; }
+/* settings section divider — separates the pane pills from the view toggles */
+.pane-bar .pb-sep { width: 1px; align-self: stretch; margin: 1px 6px;
+  background: var(--border); }
+/* A focused pane uses the same gold accent as the restore action. */
+.pill-wrap { display: inline-flex; align-items: center; }
+/* a closed advanced pane has no tab (panes.js renderAdvMenu) */
+.pill-wrap[hidden] { display: none; }
+.pane-pill.focused { color: var(--cffd33d); border-color: var(--cffd33d88);
+  background: linear-gradient(180deg, var(--c4a3c1030), var(--cffd33d14)); }
+/* layout undo/redo — one reversible step per pane mutation or restore */
+.pb-histbtn { font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1; width: 22px;
+  height: 21px; display: inline-grid; place-items: center; padding: 0;
+  color: var(--muted); background: var(--c161b22); border: 1px solid var(--border);
+  border-radius: 5px; cursor: pointer; }
+.pb-histbtn:hover:not(:disabled) { color: var(--c79c0ff); border-color: var(--c539bf588); }
+.pb-histbtn:disabled { opacity: .35; cursor: default; }
+/* saved-layout quick chips — a visibly different family from the pane pills */
+.pb-laychip { font: inherit; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); line-height: 1.4;
+  padding: 2px 9px; border-radius: 5px; border: 1px dashed var(--c539bf566);
+  background: var(--c131a26); color: var(--c8ab4ff); cursor: pointer; }
+.pb-laychip:hover { border-style: solid; color: var(--c79c0ff);
+  border-color: var(--accent); }
+/* a long saved name stops here, in em so a UI scale step keeps what is cut (panes.js titleLayoutChips) */
+.pb-laychip-name { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-layouts[hidden] { display: none; }
+/* the saved-layout list inside the PANES popover */
+/* it scrolls, so it keeps a focus ring's width (2 px outline + 2 px offset) of padding inside its box, and the
+   negative margin gives it back so the rows line up with the menu's other buttons. Its one column is the list's
+   width, not a long name's, so that name ends in its ellipsis and every row's buttons stay inside. */
+.pb-lay-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; margin: 4px -4px; padding: 4px;
+  max-height: 180px; overflow: auto; }
+.pb-lay-empty { color: var(--muted); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); white-space: normal;
+  line-height: 1.45; }
+.pb-lay-row { display: flex; align-items: center; gap: 4px; }
+.pb-lay-row .pb-lay-go { flex: 1 1 auto; min-width: 0; width: auto;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-lay-row .pb-lay-upd, .pb-lay-row .pb-lay-ren,
+.pb-lay-row .pb-lay-del { width: 26px; flex: none;
+  padding: 5px 0; text-align: center; }
+.pb-lay-row .pb-lay-show { accent-color: var(--c539bf5); margin: 0 2px; }
+.pb-lay-opt { display: flex; align-items: center; gap: 6px;
+  color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); margin-bottom: 8px;
+  white-space: normal; line-height: 1.4; cursor: pointer; }
+.pb-lay-opt input { accent-color: var(--c539bf5); margin: 0; flex: none; }
+/* drag & drop insertion markers: pane pills on the pill list, saved-layout
+   chips (horizontal) and popover rows (vertical) */
+.pill-wrap.pill-drop-before { box-shadow: -3px 0 0 0 var(--accent); }
+.pill-wrap.pill-drop-after { box-shadow: 3px 0 0 0 var(--accent); }
+.pb-laychip.lay-drop-before { box-shadow: -3px 0 0 0 var(--accent); }
+.pb-laychip.lay-drop-after { box-shadow: 3px 0 0 0 var(--accent); }
+.pb-lay-row.lay-drop-before { box-shadow: 0 -2px 0 0 var(--accent); }
+.pb-lay-row.lay-drop-after { box-shadow: 0 2px 0 0 var(--accent); }
+
+/* Number inputs: drop the spinners. On the narrow fields they overlap the
+   digits and add nothing you cannot type. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none; appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+/* Workspace controls, pane tabs, then global settings. */
+.pane-bar > #pbSettingsBtn { order: 60; margin-left: auto; }
+.pane-bar > .pb-layout-menu { order: 0; }
+.pane-bar > .pb-layouts { order: 1; }
+.pb-closeall:hover:not(:disabled) { color: var(--cf85149); border-color: var(--cf8514988);
+  background: var(--cf851491a); }
+.pane-bar > .pb-sep-pills { order: 4; }
+.pane-bar > .pb-pills:not(.pb-layouts) { order: 5; }
+.pane-bar > .pb-focus-chip { order: 6; }
+/* the Advanced menu: right after the pane tabs it holds the rest of */
+.pane-bar > .pb-adv-menu { order: 5; }
+.pane-bar > .pb-adv-menu[hidden] { display: none; }
+.pane-bar > .valstale { order: 51; }
+
+/* Compact layout help/reset menu. It lives beside the pane pills rather than
+   adding more loose settings controls to an already information-dense bar. */
+.pb-layout-menu { position: relative; }
+.pb-layout-menu > summary, .pb-focus-chip {
+  list-style: none; font: inherit; font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); line-height: 1.4;
+  text-transform: none; letter-spacing: normal; color: var(--muted);
+  background: var(--c161b22); border: 1px solid var(--border); border-radius: 5px;
+  padding: 2px 8px; cursor: pointer; }
+.pb-layout-menu > summary::-webkit-details-marker, .pane-menu > summary::-webkit-details-marker {
+  display: none; }
+.pb-layout-menu > summary::after { content: " ▾"; color: var(--c64748b); }
+.pb-layout-menu[open] > summary, .pb-layout-menu > summary:hover,
+.pb-focus-chip:hover { color: var(--c79c0ff); border-color: var(--c539bf588); }
+.pb-layout-pop { position: fixed; top: 0; left: 0; z-index: 50;
+  width: 290px; max-width: calc(100vw - 16px); padding: 11px;
+  max-height: calc(100vh - 16px); overflow: auto;
+  border: 1px solid var(--c3b4656); border-radius: 9px;
+  background: var(--c111822); box-shadow: 0 14px 38px var(--c000000bb), inset 0 1px 0 var(--cffffff0a);
+  text-transform: none; letter-spacing: normal; }
+.pb-layout-title { color: var(--fg); font-weight: 700; margin-bottom: 4px; }
+.pb-layout-help { color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.5;
+  white-space: normal; margin-bottom: 9px; }
+.pb-layout-pop button { width: 100%; font: inherit; color: var(--fg);
+  background: var(--c1b2430); border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 8px; cursor: pointer; text-align: left; }
+.pb-layout-pop button:hover:not(:disabled) { border-color: var(--accent); color: var(--c79c0ff); }
+.pb-layout-pop .pb-histbtn { display: block; height: auto; margin-top: 5px; line-height: 1.4; }
+/* the Advanced menu (panes.js ensureAdvMenu): the tab look, one pane per row */
+.pb-adv-menu { position: relative; }
+.pb-adv-menu > summary { list-style: none; font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  line-height: 1.4; min-height: 24px; box-sizing: border-box; display: inline-flex; align-items: center;
+  padding: 0 8px; color: var(--muted); border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.pb-adv-menu > summary::-webkit-details-marker { display: none; }
+.pb-adv-menu > summary::after { content: " ▾"; color: var(--c64748b); white-space: pre; }
+.pb-adv-menu[open] > summary, .pb-adv-menu > summary:hover { color: var(--fg); border-color: var(--border); }
+.pb-adv-n { color: var(--c79c0ff); }
+.pb-adv-pop { position: fixed; top: 0; left: 0; z-index: 50; width: 200px;
+  max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto;
+  padding: 6px; display: grid; gap: 3px; border: 1px solid var(--c3b4656); border-radius: 9px;
+  background: var(--c111822); box-shadow: 0 14px 38px var(--c000000bb), inset 0 1px 0 var(--cffffff0a);
+  text-transform: none; letter-spacing: normal; }
+.pb-adv-project { margin-top: 3px; padding-top: 6px; border-top: 1px solid var(--border); }
+.pb-adv-pop .pb-adv-item { display: flex; align-items: center; gap: 8px; width: 100%;
+  font: inherit; color: var(--fg); background: var(--c1b2430); border: 1px solid var(--border);
+  border-radius: 6px; padding: 5px 8px; cursor: pointer; text-align: left; }
+.pb-adv-pop .pb-adv-item:hover { border-color: var(--accent); color: var(--c79c0ff); }
+.pb-adv-item::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%;
+  box-sizing: border-box; border: 1.5px solid var(--pane-accent, var(--accent)); }
+.pb-adv-item.on::before { background: var(--pane-accent, var(--accent)); }
+.pb-adv-name { flex: 1 1 auto; }
+.pb-adv-state { color: var(--muted); font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); }
+.pb-focus-chip { color: var(--cffd33d); border-color: var(--cffd33d55); text-transform: none; }
+.pb-focus-chip[hidden] { display: none; }
+.pane-live-region { position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* Workspace structure. Each zone is an independent CSS grid; panes remain
+   their original DOM nodes and their own scroll containers. */
+.pane-grid.pane-workspace { display: grid; grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0; min-width: 0; min-height: 0; overflow: hidden; background: var(--c202a36); }
+.pane-zone { display: grid; gap: 0; min-width: 0; min-height: 0;
+  position: relative; overflow-x: auto; overflow-y: hidden; background: var(--c202a36);
+  scrollbar-width: thin; scrollbar-color: var(--c3b4656) var(--c0d1117); }
+.pane-zone[hidden] { display: none; }
+.pane-zone > .pane { height: 100%; min-height: 0; border: 0; }
+.pane-zone-main { box-shadow: inset 0 -1px 0 var(--c00000088); }
+.pane-zone-bottom { box-shadow: inset 0 1px 0 var(--cffffff08); }
+
+/* Pane identity: quiet color rails make a seven-pane workspace easy to scan
+   without turning the content into a rainbow. */
+#srcPane   { --pane-accent: var(--cf0a868); }
+#editorPane { --pane-accent: var(--cf0a868); }
+#sassPane  { --pane-accent: var(--c56d364); }
+#regPane   { --pane-accent: var(--cbc8cff); }
+#splitPane { --pane-accent: var(--ce3b341); }
+#ptxPane   { --pane-accent: var(--c6cb6ff); }
+#latPane   { --pane-accent: var(--c39c5cf); }
+#outputPane  { --pane-accent: var(--cf778ba); }
+.pane > h2.pane-head { display: flex; align-items: center; gap: 6px;
+  min-width: 0; width: 100%; min-height: 32px; padding-right: 8px;
+  padding-block: calc(4px * var(--density));
+  white-space: nowrap; overflow: hidden; left: 0;
+  border-top: 2px solid color-mix(in srgb,
+  var(--pane-accent, var(--accent)) 74%, transparent);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--pane-accent, var(--accent)) 8%, var(--panel)) 0%,
+    var(--panel) 45%); box-shadow: inset 3px 0 0
+    color-mix(in srgb, var(--pane-accent, var(--accent)) 50%, transparent); }
+.pane-grip, .pane-winbtn, .pane-menu > summary { width: 24px; height: 24px; }
+.pane-grip { flex: none; font: max(min(14px, var(--chrome-floor, 10px)), calc(14px * var(--chrome-scale, 1)))/1 monospace;
+  padding: 0; margin: 0 2px 0 -5px; color: var(--c64748b); background: transparent;
+  border: 0; border-radius: 4px; cursor: grab; text-transform: none;
+  letter-spacing: -2px; }
+.pane-grip:hover, .pane-grip:focus-visible { color: var(--pane-accent, var(--accent));
+  background: var(--cffffff0a); outline: 1px solid var(--cffffff10); }
+.pane-grip:active { cursor: grabbing; }
+/* A right-docked toolbar that STAYS IN FLOW (order-last plus
+   margin-left:auto), so controls appended to the header flow to its LEFT and
+   it sticks to the right edge when the header scrolls. NOT position:absolute
+   (that hid appended controls) and NOT a transform (a transformed ancestor
+   re-roots the position:fixed menu popup). */
+.pane-winbtns { order: 9999; margin-left: auto; flex: none;
+  position: sticky; right: 4px; z-index: 3;
+  display: inline-flex; gap: 1px; align-items: center; align-self: center;
+  background: var(--panel); padding-left: 6px; }
+.pane-winbtn { font: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)))/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: grid; place-items: center; padding: 0;
+  color: var(--c64748b); background: transparent; border: 1px solid transparent;
+  border-radius: 5px; cursor: pointer; text-transform: none;
+  letter-spacing: normal; }
+.pane-winbtn:hover, .pane-winbtn:focus-visible {
+  color: var(--pane-accent, var(--accent)); border-color: var(--c475569);
+  background: var(--c0d1117); }
+.pane-winbtn[aria-pressed="true"] { color: var(--cffd33d); border-color: var(--cffd33d55); }
+.pane-winmax:hover, .pane-winmax:focus-visible { color: var(--c3fb950);
+  border-color: var(--c3fb95066); background: var(--c3fb9501a); }
+.pane-winclose:hover, .pane-winclose:focus-visible { color: var(--cf85149);
+  border-color: var(--cf8514966); background: var(--cf851491a); }
+.pane-menu { position: relative; flex: none; z-index: 3;
+  margin-left: 0; background: var(--panel);
+  text-transform: none; letter-spacing: normal; }
+.pane-menu > summary { list-style: none; display: grid; place-items: center;
+  color: var(--c64748b); background: transparent;
+  border: 1px solid transparent; border-radius: 5px; cursor: pointer;
+  font-size: max(min(16px, var(--chrome-floor, 10px)), calc(16px * var(--chrome-scale, 1))); line-height: 1; letter-spacing: normal; }
+.pane-menu > summary:hover, .pane-menu[open] > summary {
+  color: var(--c79c0ff); border-color: var(--c539bf588); background: var(--c0d1117); }
+.pane-menu-pop { position: fixed; top: 0; left: 0; right: auto; z-index: 60;
+  display: grid; min-width: 175px; max-width: calc(100vw - 16px);
+  padding: 5px; background: var(--c111822);
+  border: 1px solid var(--c3b4656); border-radius: 8px; box-shadow: 0 12px 30px var(--c000000cc); }
+.pane-menu-pop button { font: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)))/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--fg); background: transparent; border: 0; border-radius: 5px;
+  padding: 5px 8px; text-align: left; cursor: pointer; white-space: nowrap; }
+.pane-menu-pop button:hover:not(:disabled) { color: var(--c79c0ff); background: var(--c1f6feb25); }
+.pane-menu-pop button:disabled { color: var(--c475569); cursor: default; }
+.pane.pane-focused { box-shadow: inset 0 0 0 1px
+  color-mix(in srgb, var(--pane-accent, var(--accent)) 45%, transparent); }
+/* Maximise/Focus is per-pane by content shape: code, instruction (the ISA Atlas's tile grid too), timeline and
+   run-table (History) panes fill the FULL width. The rest cap to a CENTRED column (--focus-max,
+   default 1040px); bindings are narrower still and H5 is roomier. Force full
+   width with .pane-focus-wide. */
+.pane-grid.pane-focus-mode .pane-zone { justify-items: center; }
+.pane-grid.pane-focus-mode .pane.pane-focused {
+  width: min(100%, var(--focus-max, 1040px)); }
+.pane-grid.pane-focus-mode #srcPane.pane-focused,
+.pane-grid.pane-focus-mode #editorPane.pane-focused,
+.pane-grid.pane-focus-mode #diffPane.pane-focused,
+.pane-grid.pane-focus-mode #splitPane.pane-focused,
+.pane-grid.pane-focus-mode #sassPane.pane-focused,
+.pane-grid.pane-focus-mode #ptxPane.pane-focused,
+.pane-grid.pane-focus-mode #atlasPane.pane-focused,
+.pane-grid.pane-focus-mode #latPane.pane-focused,
+.pane-grid.pane-focus-mode #outputPane.pane-focused,
+.pane-grid.pane-focus-mode #historyPane.pane-focused,
+.pane-grid.pane-focus-mode #h5Pane.pane-focused { width: 100%; }
+#regPane { --focus-max: calc(780px * var(--box-scale, 1)); }
+/* the H5 explorer's one control (refresh) sits beside its title, as the source pane's do: with the generic
+   margin-left:auto it split the free space with the window buttons and floated mid-header */
+#h5Pane > h2 > .sassctl { margin-left: 8px; }
+/* the same for these panes, at the header's own gap: a fixed margin took its room from a narrow pane's title */
+#historyPane > h2 > .sassctl, #projPane > h2 > .sassctl, #latPane > h2 > .sassctl { margin-left: 0; }
+.pane > h2.pane-head + .file-tabs.multi { top: 35px; }
+
+/* Draggable column and row sashes. The visible rail is narrow; pseudo-elements
+   create generous hit targets and a centered tactile handle. */
+.pane-divider { cursor: col-resize; background: var(--c263241); position: relative;
+  min-width: 7px; outline-offset: -2px; z-index: 4; }
+.pane-divider::before, .pane-row-divider::before { content: ""; position: absolute;
+  top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.pane-divider::before { width: 24px; height: 54px; }
+.pane-divider::after { content: ""; position: absolute; width: 2px; height: 34px;
+  border-radius: 2px; background: var(--c526175); top: 50%; left: 50%;
+  transform: translate(-50%, -50%); transition: height .12s, background .12s; }
+.pane-divider:hover, .pane-divider:focus-visible, .pane-divider.dragging {
+  background: var(--c1f6feb55); }
+.pane-divider:hover::after, .pane-divider:focus-visible::after,
+.pane-divider.dragging::after { height: 54px; background: var(--c79c0ff); }
+.pane-row-divider { cursor: row-resize; background: var(--c202a36); position: relative;
+  min-height: 8px; outline-offset: -2px; z-index: 5; }
+.pane-row-divider[hidden] { display: none; }
+.pane-row-divider::before { width: 86px; height: 24px; }
+.pane-row-divider::after { content: ""; position: absolute; width: 54px; height: 2px;
+  border-radius: 2px; background: var(--c526175); left: 50%; top: 50%;
+  transform: translate(-50%, -50%); transition: width .12s, background .12s; }
+.pane-row-divider:hover, .pane-row-divider:focus-visible, .pane-row-divider.dragging {
+  background: var(--c1f6feb55); }
+.pane-row-divider:hover::after, .pane-row-divider:focus-visible::after,
+.pane-row-divider.dragging::after { width: 86px; background: var(--c79c0ff); }
+body.pane-resizing { cursor: col-resize; user-select: none; }
+body.pane-resizing .pane { pointer-events: none; }
+body.pane-row-resizing { cursor: row-resize; user-select: none; }
+body.pane-row-resizing .pane { pointer-events: none; }
+
+/* Drag-and-dock preview: both lanes become explicit targets, with a bright
+   insertion rail before the pane that would follow the drop. */
+body.pane-dragging .pane-zone { outline: 1px dashed var(--c539bf555); outline-offset: -2px; }
+.pane-zone.pane-drop-target { background: var(--c14243a); outline-color: var(--c79c0ff) !important; }
+.pane.pane-drag-source { opacity: .38; filter: saturate(.65); }
+.pane.pane-drop-before::before { content: ""; position: absolute; top: 0; bottom: 0;
+  left: -5px; width: 4px; z-index: 80; border-radius: 4px; background: var(--c79c0ff);
+  box-shadow: 0 0 14px var(--c539bf5); pointer-events: none; }
+.pane-zone.pane-drop-end::after { content: ""; position: absolute; top: 8px; bottom: 8px;
+  right: 3px; width: 4px; z-index: 80; border-radius: 4px; background: var(--c79c0ff);
+  box-shadow: 0 0 14px var(--c539bf5); pointer-events: none; }
+body.pane-dragging .pane-zone-empty::before { content: "Drop pane in " attr(data-zone) " lane";
+  position: absolute; inset: 12px; display: grid; place-items: center; z-index: 4;
+  color: var(--c79c0ff); border: 1px dashed var(--c539bf588); border-radius: 10px;
+  background: var(--c1f6feb12); text-transform: uppercase; letter-spacing: .08em;
+  font-size: max(min(10px, var(--chrome-floor, 10px)), calc(10px * var(--chrome-scale, 1))); pointer-events: none; }
+
+/* Keep compact/narrow windows to one horizontally scrollable command row.
+   The menus themselves are fixed-position overlays, so they are never clipped
+   by this scroll container. */
+@media (max-width: 1000px), (max-height: 650px) {
+  .pane-bar { padding-inline: 9px; }
+  .pane-bar, .pane-bar .pb-pills { flex-wrap: nowrap; }
+  .pane-bar { overflow-x: auto; scrollbar-width: thin; }
+  .pane-bar > *, .pane-bar .pb-pills > * { flex: none; }
+  .pane-bar .pb-sep { display: none; }
+  .pane-menu-pop { min-width: 160px; }
+}
+
+@media (max-height: 650px) {
+  body.lp header { padding: 5px 10px; gap: 8px; }
+  body.lp .pane-bar { padding-block: 3px; }
+}
+
+/* line-part highlight engine (see the panes.js header comment).
+   Two colour families encode the two relationship kinds:
+   · fused-into / fused-from / CSE-reuse mean "probably the same value" and are
+     SPECULATIVE (dashed). lp-fi is orange; lp-ff and lp-cse share a muted
+     sage that stays clear of the hover yellow and of the cool read hues.
+   · reads / read-by are the two directions of a dataflow arrow: two cool hues
+     desaturated toward the text colour, plus the inset-bar side (left =
+     reads, right = read-by).
+   · .lp-cur, the element under the pointer, keeps the full yellow INCLUDING
+     the ring. Elements merely sharing its part (.lp-hi) are fill-only: the
+     ring is reserved for the pointer and the pin.
+   Priority: lp-cur > lp-hi > lp-fi/lp-ff/lp-cse > lp-read/lp-readby. */
+.lp-hi { background: var(--cffd33d14) !important; border-radius: 3px; }
+.lp-cur, .lp-hi.lp-cur { background: var(--hl) !important;
+  outline: 1px solid var(--hlborder); border-radius: 3px; }
+.lp-read   { background: var(--c58a6ff10) !important; box-shadow: inset 2px 0 0 var(--ca7bcd6a6); }
+.lp-readby { background: var(--c34d3990e) !important; box-shadow: inset -2px 0 0 var(--c9fc9baa6); }
+.lp-fi { background: var(--cf28d332b) !important; outline: 1px dashed var(--cf28d33);
+  border-radius: 3px; }
+.lp-ff { background: var(--ca6b56b2b) !important; outline: 1px dashed var(--ca6b56b);
+  border-radius: 3px; }
+/* CSE reuse: the fused-from sage family, with a dotted outline instead of a
+   dashed one. It points back to an earlier identical load. */
+.lp-cse { background: var(--ca6b56b2b) !important; outline: 1px dotted var(--ca6b56b);
+  border-radius: 3px; }
+/* A hover NEVER dims what it did not match: there is no .lp-dim rule. */
+/* A double ring marks the pinned anchor. */
+.lp-pin { outline: 2px solid var(--hlborder) !important; outline-offset: 0;
+  border-radius: 3px; box-shadow: 0 0 0 3px var(--cffd33d2e); position: relative; z-index: 1; }
+/* A row no source part claims is faded outside the SASS listing (the split pane). In the listing every row's text is
+   the same colour at rest, whatever source it maps to: rows that map to a source line only (.ll-live) or to no
+   source (.lp-untracked) were faded, and with nothing selected that read as a darker grey for no reason the reader
+   could see. Hovering still lights each row's own source, part or line (.lp-hi, .ll-hi). Diff-vs-ref's inert
+   reference rows keep their .82 (below), which says "this row is not in the current SASS", and the listing's hint
+   rows ("… N more rows", no data-i) stay muted. */
+.lp-untracked:not(#sass .lp-untracked) { opacity: .55; }
+#sass .row.lp-untracked:not([data-i], .sd-ref) { color: var(--muted); }
+/* A quick build's row on nvcc's statement line, because the split changed its code (pipeline_rows.py quick_rows):
+   a thin bar 3px left of its number, clear of the row's left-edge marks and shorter than them. */
+#sass .row.lp-plain > .gutter { position: relative; }
+#sass .row.lp-plain > .gutter::before { content: ""; position: absolute; right: calc(100% + 3px); top: 3px;
+  bottom: 3px; width: 2px; background: var(--warn); pointer-events: none; }
+/* (the SASS rows draw no part tick at all since 2026-10-01: see "#sass .row
+   .tick" below) */
+span.lp-orig { border-radius: 3px; cursor: pointer; }
+/* hover affordance only on NOT-yet-highlighted spans: on a .lp-hi element
+   this rule would out-specify .lp-hi's outline (0,2,1 vs 0,1,0) and make the
+   hovered part look weaker than a lingering highlight */
+span.lp-orig:not(.lp-hi):hover { background: var(--c1f6feb3a); outline: 1px solid var(--c539bf566); }
+/* part tick: its own column between the gutter and the text, never overlapped */
+.lp-rows .row .tick { position: relative; min-height: 0; flex: none; width: 3px; margin: 1px 7px 1px 0;
+  border-radius: 1px; background: transparent; }
+.lp-rows .row[data-part] .tick { background: var(--parttint); }
+.lp-rows .row .gutter.g-addr { width: 4.4em; }
+.lp-rows .row.lp-label { color: var(--accent); font-weight: 600; margin-top: 5px; }
+.lp-rows .row[data-part] { cursor: pointer; }
+.lp-rows .row[data-part]:not(.lp-hi):hover { background: var(--c1f6feb22); }
+/* windowed row lists (rowwin.js): one spacer above the painted rows and one
+   below, so the scrollbar measures the WHOLE list. The height is set inline;
+   nothing else may style these. */
+.rw-pad { display: block; flex: none; padding: 0; margin: 0; border: 0; }
+/* highlight-role legend chips */
+.lgroles { color: var(--muted); white-space: normal !important; }
+.lgr { padding: 0 6px; border-radius: 3px; margin: 2px 0 2px 6px;
+  white-space: nowrap; display: inline-block; }
+.lgr-hi { background: var(--hl); outline: 1px solid var(--hlborder); color: var(--fg); }
+.lgr-read { background: var(--c58a6ff10); box-shadow: inset 2px 0 0 var(--ca7bcd6a6); }
+.lgr-readby { background: var(--c34d3990e); box-shadow: inset -2px 0 0 var(--c9fc9baa6); }
+.lgr-fi { background: var(--cf28d332b); outline: 1px dashed var(--cf28d33); }
+.lgr-ff { background: var(--ca6b56b2b); outline: 1px dashed var(--ca6b56b); }
+.lgr-cse { background: var(--ca6b56b2b); outline: 1px dotted var(--ca6b56b); }
+
+/* line-part view (index.html) — flex column so the pane bar's height is absorbed */
+body.lp { display: flex; flex-direction: column; height: 100vh; }
+body.lp header, body.lp .pane-bar,
+body.lp #ksNotices, body.lp #regTop { flex: none; }
+body.lp main { height: auto; flex: 1; min-height: 0; }
+/* split lines with NO part (comments, signature, braces, lowering scaffolding):
+   dim + dotted tick so they read as "untracked", not merely de-emphasized */
+#split .row.lp-untracked .tick {
+  background: repeating-linear-gradient(180deg, var(--c444c56) 0 2px, transparent 2px 5px); }
+#split .row.lp-untracked .code { color: var(--muted); }
+
+/* per-file tab strip (source and split panes), shown only when the artifact
+   carries more than one file (.multi). It sticks under the pane's sticky
+   <h2>. The active-tab class is ft-on, NOT the global .active highlight. */
+.file-tabs { display: none; }
+.file-tabs.multi { display: flex; gap: 3px; align-items: flex-end;
+  padding: 4px 12px 0; background: var(--panel);
+  border-bottom: 1px solid var(--border); position: sticky; top: 29px; z-index: 1; }
+.file-tab { font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); line-height: 1.4; padding: 3px 11px;
+  border: 1px solid var(--border); border-bottom: none;
+  border-radius: 6px 6px 0 0; background: var(--c0d1117); color: var(--muted);
+  cursor: pointer; margin-bottom: -1px; }
+.file-tab:hover { color: var(--fg); border-color: var(--accent); }
+.file-tab.ft-on { color: var(--c6cb6ff); background: var(--bg);
+  border-color: var(--border); border-bottom: 1px solid var(--bg); }
+.file-tab .ftmain { color: var(--c768390); font-size: max(min(9px, var(--chrome-floor, 10px)), calc(9px * var(--chrome-scale, 1))); text-transform: uppercase;
+  letter-spacing: .05em; margin-left: 6px; }
+/* source-pane tabs: ft-dirty = this file's Monaco model has unposted edits */
+/* The editor's amber top rule carries the dirty state. A short auto build needs no flashing tab dot. */
+

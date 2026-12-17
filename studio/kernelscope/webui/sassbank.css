@@ -1,0 +1,46 @@
+/* sassbank.css — the SASS pane's `bank` column (sassbank.js, docs/PIPELINE_VIEW.md "The bank
+   column"): `<n>+<m>` (even+odd) per fixed-latency row, each count coloured by its class. Tokens only, no
+   colour literals (tests/test_settings_ui.py). */
+
+#sass .sc-bank {
+  flex: none; display: inline-flex; align-items: baseline; justify-content: flex-start;
+  /* `2+1` (one digit a side) in a cell as wide as its header word `banks`, so the word stands whole beside any
+     neighbour (with the live column on, a `2+1`-wide cell cut it to `ban…`) */
+  width: calc(5ch + 2px); box-sizing: border-box;
+  /* the word fills its cell, so the gap after it is the only room for the header's hide button (style.css
+     --sc-x-room); a 1ch gap left the banks header none beside the live column */
+  margin-right: max(var(--sc-gap), var(--sc-x-room));
+  overflow: hidden; white-space: nowrap;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); font-variant-numeric: tabular-nums;
+  color: var(--fg); user-select: none; cursor: help;
+}
+#sass .sc-bank:not([title]) { cursor: default; }
+#sass .sc-bank.bk-unk { color: var(--muted); }
+#sass .sc-bank.bk-x { width: 9ch; }
+#sass .sc-bank :is(.bk-e, .bk-o) { padding: 0 2px; border-radius: 3px; }
+#sass .sc-bank .bk-sp { color: var(--muted); }
+
+/* the classes (bank_classes, rising concern), shared with the header's key (sasscols.js
+   .sc-key samples): none uncoloured; the greens faint to strong, "guaranteed" a little brighter */
+:is(#sass .sc-bank, .sc-key) .bkc-none { color: var(--muted); }
+:is(#sass .sc-bank, .sc-key) .bkc-green_subtle {
+  color: color-mix(in srgb, var(--ok) 70%, var(--fg)); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+:is(#sass .sc-bank, .sc-key) .bkc-green_subtle_guaranteed {
+  color: color-mix(in srgb, var(--ok) 85%, var(--fg)); background: color-mix(in srgb, var(--ok) 18%, transparent); }
+:is(#sass .sc-bank, .sc-key) .bkc-green_dark {
+  color: var(--bg); background: color-mix(in srgb, var(--ok2) 75%, var(--bg)); font-weight: 600; }
+:is(#sass .sc-bank, .sc-key) .bkc-green_dark_guaranteed {
+  color: var(--bg); background: var(--ok); font-weight: 700; }
+/* green_bank_free: a teal green apart from the reuse greens (legal early reads, no
+   cached value), ringed so it reads apart by shape too */
+:is(#sass .sc-bank, .sc-key) .bkc-green_bank_free {
+  color: color-mix(in srgb, var(--ok) 55%, var(--cyan)); background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cyan) 55%, transparent); font-weight: 600; }
+:is(#sass .sc-bank, .sc-key) .bkc-yellow {
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); font-weight: 600; }
+:is(#sass .sc-bank, .sc-key) .bkc-very_red {
+  color: color-mix(in srgb, var(--bad) 72%, var(--warn));
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 50%, transparent); font-weight: 700; }
+:is(#sass .sc-bank, .sc-key) .bkc-red {
+  color: var(--bg); background: var(--bad); font-weight: 800; }

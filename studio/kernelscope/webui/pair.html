@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pair with an agent — CUDA Explorer</title>
+<!-- the app's colour tokens: the page follows the theme picked in the app's settings, as guide.html does -->
+<link rel="stylesheet" href="theme.css">
+<script src="personstore.js"></script>
+<script src="themeboot.js"></script>
+<style>
+  /* tokens only (theme.css); no colour literals, so every theme works */
+  :root {
+    --p-soft: color-mix(in srgb, var(--chip) 55%, transparent);
+    --p-glow1: color-mix(in srgb, var(--accent) 16%, transparent);
+    --p-glow2: color-mix(in srgb, var(--purple) 12%, transparent);
+    --p-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    --p-agent: var(--purple);
+    --p-you: var(--accent);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--fg);
+    background: radial-gradient(1000px 620px at 82% -40px, var(--p-glow1), transparent 70%) top / 100% 900px no-repeat,
+                radial-gradient(760px 520px at -60px 260px, var(--p-glow2), transparent 70%) top / 100% 900px no-repeat,
+                var(--bg);
+    font: 15px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  code, pre, kbd, .ui { font-family: var(--p-mono); }
+  code { font-size: .86em; background: var(--p-soft); border-radius: 4px; padding: .05em .35em; overflow-wrap: break-word; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 28px 96px; }
+
+  /* the first screen */
+  header.hero { padding: 40px 0 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .kicker { font: 600 12px/1 var(--p-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .kicker a { color: var(--muted); }
+  .hero h1 { font-size: 44px; line-height: 1.08; margin: 10px 0 12px; letter-spacing: -1.2px; max-width: 14em; }
+  .hero h1 .you { color: var(--p-you); }
+  .hero h1 .agent { color: var(--p-agent); }
+  .hero .sub { font-size: 18px; margin: 0; max-width: 40em; color: var(--fg); }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 18px; padding: 0; list-style: none; }
+  /* block, not flex: a flex chip makes each text run a column, and a narrow screen wraps them side by side */
+  .facts li { display: block; padding: 5px 12px 5px 10px; border-radius: 16px; line-height: 1.5;
+    border: 1px solid var(--border); background: color-mix(in srgb, var(--panel) 78%, transparent); font-size: 13.5px; }
+  .facts li b { font-family: var(--p-mono); font-size: 13px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none;
+    margin-right: 8px; vertical-align: 1px; }
+  .dot.a { background: var(--p-agent); } .dot.ok { background: var(--ok); } .dot.w { background: var(--warn); }
+
+  /* the first picture */
+  .hero-shot { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--panel); box-shadow: 0 18px 60px -28px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .hero-cap { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  video.hero-shot { aspect-ratio: 16 / 9; background: #0e1116; }
+
+  /* the loop diagram */
+  .loop { margin: 30px 0 4px; border: 1px solid var(--border); border-radius: 14px; padding: 18px 18px 10px;
+    background: color-mix(in srgb, var(--panel) 72%, transparent); }
+  .loop svg { width: 100%; height: auto; display: block; }
+  .loop .box { fill: var(--bg2); stroke: var(--border); stroke-width: 1.2; }
+  .loop .box.you { stroke: var(--p-you); } .loop .box.agent { stroke: var(--p-agent); }
+  .loop .box.dir { stroke: var(--warn); stroke-dasharray: 4 3; }
+  .loop .t1 { fill: var(--fg); font: 700 15px system-ui, sans-serif; }
+  .loop .t2 { fill: var(--muted); font: 12px var(--p-mono); }
+  .loop .t3 { fill: var(--fg); font: 12.5px var(--p-mono); }
+  .loop .wire { fill: none; stroke: var(--border); stroke-width: 2; }
+  .loop .flow { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 2 12; animation: dash 1.4s linear infinite; }
+  .loop .flow.a { stroke: var(--p-agent); } .loop .flow.y { stroke: var(--p-you); } .loop .flow.g { stroke: var(--ok); }
+  .loop .lab { fill: var(--muted); font: 11.5px var(--p-mono); }
+  @keyframes dash { to { stroke-dashoffset: -28; } }
+  @media (prefers-reduced-motion: reduce) { .loop .flow { animation: none; stroke-dasharray: none; } }
+
+  /* sections */
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 26px 0 0; font-size: 14px; }
+  nav.toc a { color: var(--muted); } nav.toc a:hover { color: var(--fg); }
+  section { margin-top: 72px; scroll-margin-top: 18px; }
+  section h2 { font-size: 27px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.4px; }
+  p.lead { color: var(--muted); font-size: 16px; margin: 0 0 18px; max-width: 50em; }
+  h3 { font-size: 17px; margin: 28px 0 6px; }
+  p, li { max-width: 52em; }
+
+  /* the two sides of the quick start */
+  .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+  .side { border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px 18px; background: var(--panel); }
+  .side.you { border-top: 3px solid var(--p-you); } .side.agent { border-top: 3px solid var(--p-agent); }
+  .side h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+  .side .who { font: 600 11px/1 var(--p-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 10px 0 0; }
+  ol.steps > li { position: relative; padding: 2px 0 2px 40px; margin: 12px 0; }
+  ol.steps > li::before { counter-increment: s; content: counter(s); position: absolute; left: 0; top: 1px;
+    width: 26px; height: 26px; border-radius: 50%; border: 1px solid currentColor; display: flex; align-items: center;
+    justify-content: center; font: 700 13px system-ui, sans-serif; }
+  .side.you ol.steps > li::before { color: var(--p-you); background: color-mix(in srgb, var(--p-you) 12%, transparent); }
+  .side.agent ol.steps > li::before { color: var(--p-agent); background: color-mix(in srgb, var(--p-agent) 12%, transparent); }
+
+  /* pictures */
+  figure { margin: 16px 0 24px; }
+  .shot { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+  figure.wide .shot { width: 100%; }
+  figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); max-width: 64em; }
+  .tp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 28px; align-items: start; }
+  .tp > figure { margin-top: 4px; max-width: 560px; }
+  .tp > div > :first-child { margin-top: 0; }
+  .gal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .gal figure { margin: 0; }
+
+  /* tables, code, notes */
+  .tscroll { overflow-x: auto; }
+  table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
+  table.t th, table.t td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.t th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; }
+  table.t td:first-child { white-space: nowrap; font-family: var(--p-mono); font-size: 13px; }
+  table.t.trouble td:first-child { white-space: normal; font-family: inherit; font-size: 14px; font-weight: 600; width: 30%; }
+  table.t td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  pre { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; overflow-x: auto;
+    font-size: 13px; line-height: 1.55; margin: 12px 0; }
+  pre .c { color: var(--muted); } pre .k { color: var(--p-agent); } pre .s { color: var(--ok); }
+  /* the agent brief and its command wrap, so the text a person copies is never cut at the right */
+  pre.brief { white-space: pre-wrap; overflow-wrap: anywhere; }
+  button.copy { margin-left: auto; font: 600 12px/1 var(--p-mono); padding: 5px 10px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--panel); color: var(--fg); }
+  button.copy:hover { border-color: var(--p-agent); }
+  button.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .scroll-hint { display: none; font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  .ui { display: inline-block; font-size: 12.5px; line-height: 1.5; padding: 0 6px; border: 1px solid var(--border);
+    border-radius: 5px; background: var(--panel); color: var(--fg); white-space: nowrap; }
+  kbd { font-size: 12px; padding: 0 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--panel); white-space: nowrap; }
+  .tip { border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent);
+    padding: 10px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; font-size: 14px; max-width: 56em; }
+  .tip.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 7%, transparent); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+  .card { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); padding: 14px 16px; }
+  .card h4 { margin: 0 0 4px; font-size: 15px; }
+  .card p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  .card .big { font: 700 26px/1.1 var(--p-mono); color: var(--fg); letter-spacing: -.5px; }
+  .foot { margin-top: 76px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 900px) {
+    /* minmax(0, …): a plain 1fr grows to the agent brief's widest line, so the page scrolls sideways */
+    .sides, .gal, .cards, .tp { grid-template-columns: minmax(0, 1fr); }
+    .hero h1 { font-size: 34px; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 0 16px 72px; }
+    /* shrunk to a phone's width its labels are unreadable, so the diagram scrolls in its box instead */
+    .loop { overflow-x: auto; } .loop svg { min-width: 720px; } .scroll-hint { display: block; }
+    .hero h1 { font-size: 28px; letter-spacing: -.6px; }
+    section { margin-top: 54px; }
+    section h2 { font-size: 23px; }
+    table.t td:first-child { white-space: normal; }
+    table.t.trouble tr:first-child { display: none; }
+    table.t.trouble tr, table.t.trouble td, table.t.trouble td:first-child { display: block; width: auto; }
+    table.t.trouble tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    table.t.trouble td { border: 0; padding: 2px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div>
+    <div class="kicker"><a href="index.html">CUDA Explorer</a> · <a href="guide.html">guide</a> · pair with an agent</div>
+    <h1><span class="agent">Your agent</span> writes the kernel. <span class="you">You</span> steer it, live.</h1>
+    <p class="sub">A coding agent in your terminal edits CUDA in a folder. CUDA Explorer
+    builds changes and writes results back to that folder. Follow the edits in your browser or
+    point the agent at one line of code. A CPU studio can do all of this without a GPU.</p>
+    <ul class="facts">
+      <li>Start in <b>Chrome or Edge</b> on your computer.</li>
+      <li>The folder needs no MCP connection.</li>
+      <li>GPU actions start off. Modal charges for both CPU and GPU work.</li>
+    </ul>
+  </div>
+  <figure style="margin:0">
+    <a href="guide/quickstart_click_open.png"><img class="hero-shot" src="guide/quickstart_click_open.png"
+      width="1450" height="757" alt="The CUDA source and machine code of the multiply-add example"></a>
+    <figcaption class="hero-cap">Try <a href="guide.html#quickstart">the rounding example</a>.
+    Which instruction changes when you fuse the multiply and add?</figcaption>
+  </figure>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#how">How it works</a><a href="#fast">Costs and timing</a><a href="#start">Try it</a>
+  <a href="#go">What the agent writes</a><a href="#state">What CUDA Explorer writes</a><a href="#controls">Your controls</a>
+  <a href="#who">Who changed what</a><a href="#trouble">Troubleshooting</a>
+</nav>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="lead">One folder is the meeting point. The agent writes source files and a short request, and CUDA Explorer
+  writes back what happened. Nothing else connects the two, so any agent that can edit files can take part.</p>
+  <div class="loop" role="img" aria-label="The loop: the agent edits files and writes go in the folder. CUDA Explorer reads
+    them, builds on the studio server, and writes kscope-state.json back. The person's edits in
+    CUDA Explorer are written back to the files.">
+    <svg viewBox="0 30 1040 220" aria-hidden="true">
+      <!-- the agent; each gap between boxes is wide enough for its two labels -->
+      <rect class="box agent" x="10" y="60" width="210" height="150" rx="14"/>
+      <text class="t1" x="28" y="94">Your agent</text>
+      <text class="t2" x="28" y="118"><!-- not a wait: static documentation or an action label. -->Claude Code, Codex…</text>
+      <text class="t3" x="28" y="150">edits  matmul.cu</text>
+      <text class="t3" x="28" y="172">writes go</text>
+      <text class="t3" x="28" y="194">reads  kscope-state.json</text>
+      <!-- the folder -->
+      <rect class="box dir" x="320" y="35" width="200" height="200" rx="14"/>
+      <text class="t1" x="338" y="68">The agent folder</text>
+      <text class="t3" x="338" y="98">matmul.cu</text>
+      <text class="t3" x="338" y="122">go</text>
+      <text class="t3" x="338" y="146">kscope-state.json</text>
+      <text class="t3" x="338" y="170">kscope-history/</text>
+      <text class="t2" x="338" y="212">on your computer</text>
+      <!-- CUDA Explorer -->
+      <rect class="box you" x="650" y="35" width="210" height="200" rx="14"/>
+      <text class="t1" x="668" y="68">CUDA Explorer</text>
+      <text class="t2" x="668" y="92">the page, in your browser</text>
+      <text class="t3" x="668" y="126">source · SASS</text>
+      <text class="t3" x="668" y="150">timing · Warp timeline</text>
+      <text class="t3" x="668" y="174">you point and type here</text>
+      <!-- the GPU -->
+      <rect class="box" x="930" y="85" width="100" height="100" rx="14"/>
+      <text class="t1" x="944" y="120">serve</text>
+      <text class="t2" x="944" y="144">NVCC</text>
+      <text class="t2" x="944" y="164">GPU optional</text>
+      <!-- wires -->
+      <path class="wire" d="M220 110 H320"/><path class="flow a" d="M220 110 H320"/>
+      <path class="wire" d="M320 170 H220"/><path class="flow g" d="M320 170 H220"/>
+      <path class="wire" d="M520 100 H650"/><path class="flow a" d="M520 100 H650"/>
+      <path class="wire" d="M650 180 H520"/><path class="flow y" d="M650 180 H520"/>
+      <path class="wire" d="M860 120 H930"/><path class="flow g" d="M860 120 H930"/>
+      <path class="wire" d="M930 155 H860"/><path class="flow g" d="M930 155 H860"/>
+      <text class="lab" x="236" y="100">edit, go</text>
+      <text class="lab" x="244" y="192">answer</text>
+      <text class="lab" x="542" y="90">every 50 ms</text>
+      <text class="lab" x="526" y="202">state, your edits</text>
+      <text class="lab" x="874" y="110">build</text>
+      <text class="lab" x="866" y="177">results</text>
+    </svg>
+  </div>
+  <p class="scroll-hint">Swipe the diagram sideways to see all of it.</p>
+  <div class="cards">
+    <div class="card"><h4>The agent edits, then says <code>go</code></h4>
+      <p>It saves the source, then requests a build. Edits arrive together when
+      <code>go</code> changes. The helper <code>kgo.py</code> writes that request.</p></div>
+    <div class="card"><h4>CUDA Explorer answers in the folder</h4>
+      <p>Each result lands in the page as you watch it, and in <code>kscope-state.json</code> as a short digest. A whole
+      result the agent asks for lands in <code>kscope-results/</code>, and every result also gets its own file in
+      <code>kscope-history/</code>. Nothing else is needed: no MCP, no token.</p></div>
+    <div class="card"><h4>You are part of the loop</h4>
+      <p>Click a line and the agent knows what "this one" means. Type in the page and your change goes back to the file
+      and reaches the agent as a diff. Your edit is the message, so there is no chat box.</p></div>
+  </div>
+</section>
+
+<section id="fast">
+  <h2>Costs and timing</h2>
+  <p>The browser watches <code>go</code> while the folder is paired. Keep the tab visible
+  because browsers slow down background tabs. Each completed step updates the folder, so an agent
+  can read one result while another step is still running.</p>
+  <p><b>cheap</b> is the initial mode. It reuses available results for the current code and stops at the
+  first failure. When possible, the GPU worker can measure time and a Warp timeline in one dispatch.
+  Use <b>fast</b> for fresh measurements. Timing can arrive before verification finishes, so wait for
+  verification before drawing conclusions. The agent can name a mode in a request.</p>
+  <p>Choose GPU permissions separately under <b>watch</b>. Enabling <b>time</b> allows both timing and
+  output checks. Enable Warp timeline, CUDA trace, SASS trace or NCU only when needed.
+  The browser saves your choices. Your GPU selection and the size of each capture affect cost.</p>
+</section>
+
+<section id="start">
+  <h2>Try it</h2>
+  <p class="lead">Use the studio from <code>uv run local.py --cpu</code> on Linux, a dedicated GPU
+  server or Everything on Modal. Open it in a desktop Chromium browser. Keep the agent
+  and the paired folder on the computer running that browser.</p>
+  <div class="sides">
+    <div class="side you">
+      <div class="who">you, in CUDA Explorer</div>
+      <h3>Pair in a folder</h3>
+      <ol class="steps">
+        <li>Open the kernel. In the Source pane's header press <span class="ui">watch</span> (in the header's
+          <span class="ui">⋯</span> drawer when the pane is narrow), then under <b>Agent</b> press
+          <span class="ui"><!-- not a wait: static documentation or an action label. -->Pair in a folder…</span>.</li>
+        <li>Pick an empty folder (the picker's New Folder button makes one). The browser asks <i>Allow this site to edit
+          files?</i> Press <b>Allow</b>. CUDA Explorer writes the kernel's project there: every source file, its launch
+          plans, <code>kscope-project.json</code> and the agent's guide. It creates <code>go</code>, writes
+          <code>kscope-state.json</code> and <code>kscope-extra.json</code>, and starts watching at once.</li>
+        <li>Keep <b>requests</b> on and review the GPU permissions. With all GPU actions off,
+          the agent can still inspect code and request builds. Keep the browser tab visible.</li>
+        <li>Press <span class="ui">Stop</span> beside the folder's name to stop. The folder keeps the whole project, your
+          last typing included (if your typing in a file could not be written there, Stop asks first). To go on later, press <span class="ui"><!-- not a wait: static documentation or an action label. -->Pair in a folder…</span>
+          and pick the same folder, from any kernel: CUDA Explorer opens that kernel, or makes it from the folder when
+          this CUDA Explorer does not have it, and picks up where you stopped.</li>
+      </ol>
+    </div>
+    <div class="side agent">
+      <div class="who">your agent, in its terminal</div>
+      <h3>Start it with this prompt <button class="copy" type="button" data-copy="brief">copy</button></h3>
+      <p>Start your coding agent in the paired folder. Paste the prompt below and add your task.
+      For a first test, ask which SASS instructions implement one source line. This needs no GPU.</p>
+<pre class="brief" id="brief">The prompt is section 6, "Start a session", of kscope-guide.md in the paired folder.</pre>
+      <p>CUDA Explorer writes the agent's whole guide into the folder as <code>kscope-guide.md</code> at every pick, so it
+      matches this CUDA Explorer: the protocol, inline SASS, the method and where to find more. It also writes an
+      <code>AGENTS.md</code>, which Codex reads by itself, and a <code>CLAUDE.md</code>, which Claude Code reads by
+      itself, when the folder has none, so an agent started there finds the guide even without the prompt.</p>
+    </div>
+  </div>
+  <div class="tip">If the folder already holds files with other text under the kernel's file names, CUDA Explorer asks
+  first: <b>Overwrite</b> writes the kernel's text, <b>Load the folder's</b> keeps the folder's, and <b>Cancel</b> writes
+  nothing. When you pick a folder again and its files differ from the kernel's text in CUDA Explorer, the folder's text
+  arrives as an edit, and Ctrl/⌘Z brings the other text back.</div>
+  <h3>Test the folder with Python 3</h3>
+  <p>You can try the protocol without an agent. Open a terminal in the newly paired folder
+  and run these commands in order. The first reads the current state and saves its base.
+  The second requests a CPU build and waits for the reply.</p>
+  <pre>python3 kgo.py
+python3 kgo.py '{"want":["build"]}'</pre>
+  <p>Look for <code>done</code> and a build result. Run <code>python3 kgo.py</code>
+  again before editing the source, save your change in the paired folder and repeat the
+  build command. Check the SASS listing in the browser. If the request times out, use
+  <code>python3 kgo.py --wait ID</code> with its printed ID before requesting more work.</p>
+</section>
+
+<section id="go">
+  <h2>What the agent writes: <code>go</code></h2>
+  <p>The example below assumes GPU work is enabled. Use the Python helper above for a CPU build.</p>
+  <p class="lead">One JSON object. Writing it again with a new <code>id</code> is the agent's "now". Files it saved before
+  the <code>go</code> land together, then one build runs if the source changed.</p>
+<pre>{"id": "7", "want": ["time", "ktime", "ncu"], "mode": "fast", "base": "v_3d7e9a1b2c3d:12",
+ "focus": "matmul.cu:42", "cancel": ["6"]}</pre>
+  <div class="tscroll"><table class="t">
+    <tr><th>key</th><th>meaning</th></tr>
+    <tr><td>id</td><td>Any string, echoed in the state. Only its first 64 characters count, so two longer ids that share them are one id. A request runs once per id, so the same
+      <code>go</code> read again (a reload, a second save) changes nothing. The page remembers the ids of the newest 20
+      requests across a reload, so never reuse an old one. A <code>want</code> with no <code>id</code> runs nothing, and
+      the state's <code>go_error</code> says so.</td></tr>
+    <tr><td>want</td><td><code>build</code>, <code>time</code>, <code>check</code> (an untimed run whose outputs are
+      compared, as the person's plain Run compares them), <code>ktime</code> (the Warp timeline), <code>ncu</code>,
+      <code>sass_trace</code>, <code>cuda_trace</code>. A check is allowed whenever time is. Time runs first and the rest
+      in the order asked. A build happens anyway when the source changed. With no change it runs on the current build:
+      "time came back, now the timeline".</td></tr>
+    <tr><td>mode</td><td><code>fast</code> runs time first, riding the build, then the rest, each published as it lands.
+      <code>cheap</code> reduces GPU calls by reusing what the current code already has (never a check)
+      and stops at the first failure. With no mode, the person's choice in the popover applies, and any other word refuses the
+      request.</td></tr>
+    <tr><td>base</td><td>The <code>base</code> token from the state the agent read before the files. The person's edits after it are its news. The page
+      keeps state and history bases for up to an hour within a 16 MiB budget of distinct code. Each publication has a new base token;
+      <code>version</code> in the extra file still identifies the code's content. An unknown or expired base refuses the request; its why names the current base token.</td></tr>
+    <tr><td>focus</td><td>A source line (<code>matmul.cu:42</code>) or a SASS address (<code>sass:0x2f0</code>). The page
+      jumps there, flashes it, and marks it with a bar for about six seconds. A <code>go</code> may hold only this.</td></tr>
+    <tr><td>cancel</td><td>Request ids. What they have not started is cancelled, and what is already on the GPU finishes and lands.</td></tr>
+    <tr><td>plan</td><td>A <code>.toml</code> file in the folder, such as <code>launch.toml</code>. The page saves it as the
+      kernel's launch plan, and shows it, before the request runs. A broken plan refuses the request's kinds.</td></tr>
+    <tr><td>against</td><td>A version of this kernel's code, the part of a state's <code>base</code> before the colon
+      (<code>v_3d7e9a1b2c3d</code>), with <code>time</code> in <code>want</code>. The time is then one dispatch of the
+      first build that version was shown with against the build on screen, alternating on one board as the Timing
+      tab's Time against does. The code now's outputs are judged against the version's (<code>outputs</code>, with
+      <code>outputs_against</code> naming it), so no <code>[expected]</code> is needed, and
+      <code>latest.time.verdict</code> is that pair's call. <code>outputs</code> is the pair's own reading, so two
+      versions that agree on the same wrong values fail. Any version the page showed built since it paired the folder
+      works, an inline SASS one by its patched build. One it never saw built, or the build on screen itself, refuses
+      the time. One whose kernel takes other arguments (a changed signature, <code>const</code> added to a pointer
+      included) lands as a failed time whose <code>why</code> says to time against a build of the old code with the
+      same signature change. <code>against</code> without <code>time</code> refuses the
+      request.</td></tr>
+    <tr><td>get</td><td>Results to fetch whole after the request runs: <code>plan</code>, <code>sass</code> (the function
+      on screen's SASS for the code now, one instruction per line with its address, control bits and source line;
+      <code>args</code> <code>from</code> and <code>to</code> or <code>src</code> keep part of it), <code>time</code>,
+      <code>check</code> (with each output's <code>comparison</code> in the serve's names, or
+      <code>comparison: null</code> and <code>comparison_why</code> once the page no longer holds it), <code>ktime</code>, <code>ncu</code>, <code>sass_trace</code>, <code>cuda_trace</code>, or
+      <code><!-- not a wait: static documentation or an action label. -->{"kind": "ktime", "id": "…"}</code> for an older one. Each lands in
+      <code>kscope-results/&lt;id&gt;.&lt;kind&gt;.json</code>.</td></tr>
+  </table></div>
+</section>
+
+<section id="state">
+  <h2>What CUDA Explorer writes: <code>kscope-state.json</code> and <code>kscope-extra.json</code></h2>
+  <p class="lead">The whole picture, rewritten on every change as two files, each in one piece, so a reader never sees
+  half a file. <code>kscope-state.json</code> is what the agent reads every time. <code>kscope-extra.json</code> holds
+  the rest, which the agent opens only when it needs it. Both carry the same <code>base</code> and <code>seq</code>,
+  and the extra file is written first. Results are short digests, and a go's <code>get</code> writes the full data to
+  <code>kscope-results/</code>.</p>
+<pre><!-- not a wait: static documentation or an action label. -->{"schema": "kscope-pair@2", "seq": 42, "base": "v_3d7e9a1b2c3d:42", "kernel": "matmul_live",
+ "edited_by": "human", "human_diff": "--- a/matmul.cu\n+++ b/matmul.cu\n@@ …", "not_on_disk": [],
+ "requests": {"7": {"state": "done", "mode": "fast", "done": ["time", "ktime"], "pending": [],
+                    "refused": {"ncu": "not allowed"}, "cancelled": []}},
+ "latest": {"build": {"ok": true, "registers": {"matmul": 64}, "by": "agent"},
+            "time":  {"ok": true, "median_us": 390.1, "vs_baseline": "-52.3%", "id": "rn_…", "by": "agent",
+                      "launch": {"grid": [64, 64, 1], "block": [16, 16, 1], "shmem": 0,
+                                 "counts": [1048576, 1048576, 1048576], "count_names": ["A", "B", "C"], "scalars": [1024]}},
+            "ktime": {"ok": true, "top_waits": [{"at": "matmul.cu:20", "sass": "STS [R40], R17", "share": 0.21}]}},
+ "say": "390 microseconds, down 52.3 percent from the first time. The top wait is STS at line 20 of matmul dot C U, 21 percent.",
+ "human_focus": "matmul.cu:20", "human_selection": null, "go_error": null, "base_warning": null}</pre>
+  <div class="tscroll"><table class="t">
+    <tr><th><code>kscope-state.json</code></th><th>meaning</th></tr>
+    <tr><td>latest.&lt;kind&gt;</td><td>The newest result of each kind <i>for the current code</i>, whoever ran it
+      (<code>by</code>: <code>agent</code> or <code>human</code>), with its <code>id</code>, and <code>file</code> once a
+      <code>get</code> fetched it whole. A time that rode the build has its id at once, and the run is stored under it
+      when the build's verify lands, usually within seconds.</td></tr>
+    <tr><td>latest.time.launch, warning</td><td>What ran: the grid, the block, the shared memory, the buffer sizes and
+      the scalar values. <code>vs_baseline</code> compares only with the first time of the same work (the same launch,
+      function and GPU), and after the first time, a time of new work says <code>new_launch: true</code> instead.
+      <code>warning</code> is there, on a failed result too, when nothing sized the
+      launch (the built-in 1 block of 32 threads, or the sizes <code>kernel_new</code> made up): write the plan to
+      <code>launch.toml</code>, send it with <code>"plan": "launch.toml"</code> and ask again.</td></tr>
+    <tr><td>latest.time.verdict, outputs</td><td>The serve's own call on the time, which weighs the noise:
+      <code>{call, delta_pct, noise_pct, against}</code>, where <code>call</code> is <code>FASTER</code>,
+      <code>SLOWER</code>, <code>PARITY</code>, <code>INCONCLUSIVE</code> or null (then <code>why</code> says why), a
+      negative <code>delta_pct</code> is faster, and <code>against</code> is <code>previous</code> (the previous correct
+      run at this launch on this GPU), or <code>original</code> or <code>reference</code> for a patched run timed in one
+      dispatch with it. <code>against_us</code> is the other side's median, <code>against_run</code> the previous run's
+      id, and <code>unchecked: true</code> says the outputs had nothing to be checked against. For a time
+      <code>against</code> a version, <code>against</code> names that version and the verdict is the pair's call, with
+      its <code>rounds</code>. <code>outputs</code> is the serve's reading of the timed outputs, as in a check.</td></tr>
+    <tr><td>latest.check</td><td><code>ok</code> only when the outputs passed every check that ran, else
+      <code>why</code>. <code>outputs</code> is the serve's reading (<code>pass</code>, <code>identical</code>,
+      <code>fail</code>, <code>differ</code>, <code>unverified</code>, <code>unknown</code>, <code>incomplete</code>,
+      <code>ran</code>, <code>none</code> or <code>error</code>), <code>against</code> what judged them
+      (<code>reference</code>, <code>original</code>, <code>expected</code> or null), then <code>compared</code>,
+      <code>differ</code>, <code>worst</code> (<code>{name, abs}</code>) and the serve's <code>note</code>. A check that
+      compared nothing (<code>ran</code> or <code>none</code>) stays <code>ok: false</code>, and <code>say</code> calls
+      it unchecked.</td></tr>
+    <tr><td>latest.cuda_trace.diff</td><td>For a block trace, whether the SASS side matched the CUDA side:
+      <code>identical</code>, <code>complete</code>, the diverged and compared thread counts, and <code>first</code>, the
+      first difference (the <code>__sass__</code> block, <code>at</code> as <code>file:line</code>, the point, the
+      thread block, thread and lane, and the two values as <code>sass</code> and <code>cuda</code>).</td></tr>
+    <tr><td>latest.build.code, hint</td><td>When the serve refused an inline SASS patch: its refusal code (the specific
+      one, such as <code>write_to_in</code>, else the stage's) and the fix when it gives one. A compiler error has
+      neither.</td></tr>
+    <tr><td>latest.build.warnings, unverified</td><td>When an inline SASS patch landed with them: the engine's warnings
+      as short strings, and <code>true</code> when its schedule was forced past what the scheduler could
+      verify.</td></tr>
+    <tr><td>requests</td><td>Each request's <code>state</code> (queued, running, done, refused, cancelled, stopped,
+      superseded) and the kinds done, pending, refused (with why) and cancelled, the plan's save, and the
+      <code>files</code> its <code>get</code> wrote. A request still waiting when a newer one comes with newer code is
+      superseded, so the newest edit wins. The newest 20, and any older one still waiting or
+      running. A kind that was already on the GPU when its request was cancelled still lands in <code>latest</code>
+      afterwards.</td></tr>
+    <tr><td>edited_by, human_diff</td><td><code>human</code> when the person changed the code since the agent's base, and
+      then <code>human_diff</code> holds only the person's changes, as a unified diff. <code>agent</code> when only the
+      files changed it, and null when nothing did.</td></tr>
+    <tr><td>human_focus, human_selection</td><td>What the person points at: the line their cursor is on, or a pinned
+      SASS row. And the SASS lines they selected for the agent, or null.</td></tr>
+    <tr><td>say</td><td>The current code's results in a few short sentences for an agent that talks, with words where a
+      voice would stumble on symbols and three significant digits. A failed build says so alone.</td></tr>
+    <tr><td>not_on_disk, base_warning, go_error</td><td>Each is empty or null unless the agent must act on it now: files
+      whose current text could not be written to disk (read it in the extra file's <code>sources</code>), a base the
+      page no longer knows, and a <code>go</code> that was not a request the page could read.</td></tr>
+    <tr><td>ready</td><td>In an agent workspace only: true once the page watches <code>go</code> and every source
+      file.</td></tr>
+    <tr><td>base, seq, kernel</td><td>The token to copy into the next request, the publication's number, and the
+      kernel the page shows.</td></tr>
+  </table></div>
+<pre><!-- not a wait: static documentation or an action label. -->{"schema": "kscope-pair-extra@1", "seq": 42, "base": "v_3d7e9a1b2c3d:42", "version": "v_3d7e9a1b2c3d",
+ "since_agent": "v_3c1a00000000", "sources": {"matmul.cu": "…"}, "settings": {"sass.view": "list", …},
+ "allowed": ["time", "ktime"], "mode": "fast", "conflicts": null, "baselines": [{"launch": {…}, "median_us": 818.0}],
+ "history": "kscope-history/20261017T221503Z_v3d7e_agent-r7_time-390.1us.json"}</pre>
+  <div class="tscroll"><table class="t">
+    <tr><th><code>kscope-extra.json</code></th><th>meaning</th></tr>
+    <tr><td>sources</td><td>Every file's current text, unsaved and unbuilt edits included. Read it for a file that the
+      state's <code>not_on_disk</code> names.</td></tr>
+    <tr><td>settings</td><td>Every setting's value by id.</td></tr>
+    <tr><td>allowed, mode</td><td>The kinds the person lets the agent run, and the mode for a request that names
+      none.</td></tr>
+    <tr><td>version, since_agent, at</td><td>A hash of every source file's text, which comes back when the same text
+      does; the version at the agent's last request; and when the page wrote the picture.</td></tr>
+    <tr><td>conflicts</td><td>The person's edits that could not be written back. Each such file is also in the state's
+      <code>not_on_disk</code>.</td></tr>
+    <tr><td>baselines</td><td>The first time of each work, which <code>vs_baseline</code> compares with, kept across a
+      reload.</td></tr>
+    <tr><td>history, previous</td><td>The newest two files in <code>kscope-history/</code>. Each holds the whole picture as
+      it was when a result landed, both files' keys in one document, and its name reads at a glance:
+      <code>20261017T221503Z_v3d7e_agent-r7_time-390.1us.json</code>. The folder keeps the newest 50 by default.</td></tr>
+    <tr><td>workspace, built, launch</td><td>In an agent workspace: the folder's binding, whether a build has run, and
+      whether a launch plan is saved.</td></tr>
+  </table></div>
+</section>
+
+<section id="controls">
+  <h2>Your controls</h2>
+  <div class="tp"><div>
+    <p class="lead">Everything sits in one place, the watch popover's <b>Agent</b> row.</p>
+    <ul>
+      <li><span class="ui">requests</span> turns the agent's requests on or off. Off, they are refused with
+        "agent requests are off", and the agent's file edits still land under your own Auto-build rule.</li>
+      <li>On a GPU installation each lit chip enables an action. With fresh settings, all GPU
+        actions are off. The CPU studio hides these controls and remembers your GPU choices.</li>
+      <li><span class="ui">fast</span> or <span class="ui">cheap</span> is the mode for requests that do not name one.</li>
+      <li><b>Plain watched-file conflict</b> applies to watched files and text triggers. For a JSON request,
+        a change that missed your latest edits goes back to the agent. Nothing is applied or run.</li>
+      <li><span class="ui">Stop</span> beside the folder's name stops pairing. The folder keeps the project, and
+        picking it again resumes.</li>
+    </ul>
+    <p>While the agent's request runs, the Execution pane's busy line wears an <span class="ui">agent</span> chip.</p>
+  </div>
+  <figure><img class="shot" src="guide/watch_files.png" width="570" height="551" loading="lazy" decoding="async"
+    alt="The Agent controls in the watch menu on a CPU studio">
+    <figcaption>In the CPU studio, choose <b>Pair in a folder</b> under Agent. Once paired,
+    the folder name and <b>Stop</b> appear here.</figcaption></figure></div>
+</section>
+
+<section id="who">
+  <h2>Who changed what</h2>
+  <p class="lead">The files are the one source of truth. CUDA Explorer never keeps a second copy the agent cannot see.</p>
+  <ul>
+    <li><b>Your typing reaches the agent.</b> The page writes your text back before publishing a version.
+      Files it cannot sync are listed in <code>not_on_disk</code>. A stale JSON request is refused with your diff,
+      so the agent can redo its change on your current code. A newer disk save is never replaced by that restore.</li>
+    <li><b>The agent's edits are not news to the agent.</b> <code>human_diff</code> holds your stretches of typing only,
+      never the agent's own lines between them.</li>
+    <li><b>Pointing works both ways.</b> Your cursor line or pinned SASS row is <code>human_focus</code>, and the agent's
+      <code>focus</code> flashes the line or row it means.</li>
+  </ul>
+  <p>The source marks a line the agent points to with a brief purple flash and a bar.</p>
+</section>
+
+<section id="trouble">
+  <h2>Troubleshooting</h2>
+  <div class="tscroll"><table class="t trouble">
+    <tr><th>you see</th><th>it means, and what to do</th></tr>
+    <tr><td>No <b>Agent</b> row in the popover</td><td>The browser has no folder picker (Firefox, Safari, and Brave, which ships
+      with it turned off). Use Chrome, Edge or Arc.</td></tr>
+    <tr><td>The agent waits and <code>requests</code> never shows its id</td><td>Check <code>go_error</code>, which says
+      when the <code>go</code> was not valid JSON, was not one JSON object, or had a <code>want</code> but no
+      <code>id</code>. A <code>go</code>
+      that does not start with <code>{</code> or <code>[</code> is the older plain trigger: it builds but is not a request. An id the
+      folder already answered never runs again, so use a new one each time.</td></tr>
+    <tr><td>A request stays <code>queued</code></td><td>The page runs one thing at a time, and your own build or run goes
+      first. If nothing is running, the tab may be hidden. Chrome slows a hidden tab's timers to once a second at first
+      and to once a minute after about five minutes, so keep the page visible.</td></tr>
+    <tr><td><code>refused: {"ncu": "not allowed"}</code></td><td>The person has switched that kind off. Light its chip
+      under Agent again, or ask for another kind.</td></tr>
+    <tr><td><code><!-- not a wait: static documentation or an action label. -->refused: … "agent requests are off"</code></td><td>The <span class="ui">requests</span> toggle is off.</td></tr>
+    <tr><td><code><!-- not a wait: static documentation or an action label. -->refused: … "the build failed"</code></td><td><code>latest.build</code> has <code>why</code> and the
+      compiler's <code>stderr</code>. Fix the source and send a new request.</td></tr>
+    <tr><td><code>conflicts</code> is not null</td><td>A source file could not be synced to disk.
+      Read <code>sources</code> for the current code. A stale request is refused with the person's diff and must be redone.</td></tr>
+    <tr><td>A <code>get</code> of time says <code>phase_a_run_not_stored</code></td><td>That time rode the build ahead
+      of its proof, and the verify failed or a newer build replaced it, as its <code>reason</code> says: ask for
+      <code>time</code> again with no source change. (A time still being verified is fetched once the verify lands.)</td></tr>
+    <tr><td><code>latest.time</code> has a null id</td><td>The serve did not store that run: a pending apply, or a
+      phase-A run its build never stored (its proof failed, a newer build replaced it, or the serve could not hold it). Ask for <code>time</code> again with no source change for a stored one. A
+      time that failed has no id either, and its <code>why</code> says what went wrong.</td></tr>
+    <tr><td>The kernel name ends in <code>_live</code></td><td>A seeded or shared kernel builds into a working copy of
+      that name, and the state names it from its first write.</td></tr>
+    <tr><td>The popover says <b>needs OK</b> after a browser restart</td><td>The browser asks again for the folder once per
+      session: press <b>Re-allow</b>.</td></tr>
+    <tr><td>A request ends <code>stopped</code></td><td>The page reloaded or moved to another kernel before it ran. Send it
+      again with a new id.</td></tr>
+  </table></div>
+</section>
+
+<div class="foot">CUDA Explorer · <a href="guide.html">the user guide</a> · <a href="index.html">open CUDA Explorer</a>.
+</div>
+</div>
+<script src="doccopy.js"></script>
+<script src="pairpage.js"></script>
+</body>
+</html>

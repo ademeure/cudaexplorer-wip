@@ -1,0 +1,164 @@
+{
+  "format": "kernelbox-published-gpu-peaks@1",
+  "authored": "Explicit physical GPU specifications, reviewed against the linked NVIDIA publications. Not generated; not an execution or price catalog.",
+  "basis": "NVIDIA published per-GPU peaks; BF16 dense; FMA=2 FLOPs",
+  "gpus": [
+    {
+      "gpu_types": ["T4"],
+      "device_name": "Tesla T4",
+      "device_names": ["Tesla T4", "NVIDIA T4", "NVIDIA Tesla T4"],
+      "published": {
+        "dram_gbps": 320,
+        "tflops": {"fp32": 8.1},
+        "bf16_supported": false,
+        "note": "The current T4 page states 320+ GB/s; 320 is its stated lower bound. Turing has no native BF16 Tensor Core peak.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/tesla-t4/", "https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.pdf"]
+      }
+    },
+    {
+      "gpu_types": ["L4"],
+      "device_name": "NVIDIA L4",
+      "device_names": ["NVIDIA L4"],
+      "published": {
+        "dram_gbps": 300,
+        "tflops": {"fp32": 30.3, "bf16_tc": 121},
+        "bf16_supported": true,
+        "note": "BF16 is half the published 242 TFLOPS with sparsity.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/l4/"]
+      }
+    },
+    {
+      "gpu_types": ["L40S"],
+      "device_name": "NVIDIA L40S",
+      "device_names": ["NVIDIA L40S"],
+      "published": {
+        "dram_gbps": 864,
+        "tflops": {"fp32": 91.6, "bf16_tc": 362.05},
+        "bf16_supported": true,
+        "note": "The current NVIDIA specification explicitly prints 362.05 dense BF16 TFLOPS beside 733 with sparsity; the dense number is used as printed.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/l40s/"]
+      }
+    },
+    {
+      "gpu_types": ["A10"],
+      "device_name": "NVIDIA A10",
+      "device_names": ["NVIDIA A10"],
+      "published": {
+        "dram_gbps": 600,
+        "tflops": {"fp32": 31.2, "bf16_tc": 125},
+        "bf16_supported": true,
+        "source_urls": ["https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a10/pdf/a10-datasheet.pdf"]
+      }
+    },
+    {
+      "gpu_types": ["A10G"],
+      "device_name": "NVIDIA A10G",
+      "device_names": ["NVIDIA A10G"],
+      "published": {
+        "dram_gbps": 600,
+        "tflops": {"fp32": 35, "bf16_tc": 70},
+        "bf16_supported": true,
+        "note": "The NVIDIA/AWS A10G datasheet is a different physical SKU from A10.",
+        "source_urls": ["https://d1.awsstatic.com/product-marketing/ec2/NVIDIA_AWS_A10G_DataSheet_FINAL_02_17_2022.pdf"]
+      }
+    },
+    {
+      "gpu_types": ["A100-40GB"],
+      "request_ambiguous_labels": ["A100-40GB"],
+      "device_name": "NVIDIA A100-SXM4-40GB",
+      "device_names": ["NVIDIA A100-SXM4-40GB", "NVIDIA A100-PCIE-40GB", "NVIDIA A100 40GB PCIe"],
+      "published": {
+        "dram_gbps": 1555,
+        "tflops": {"fp32": 19.5, "bf16_tc": 312},
+        "bf16_supported": true,
+        "note": "40GB SXM and PCIe publish these same peaks. A Modal A100-40GB request may be upgraded to 80GB; use the reported device.",
+        "source_urls": ["https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/a100-80gb-datasheet-update-a4-nvidia-1485612-r12-web.pdf"]
+      }
+    },
+    {
+      "gpu_types": ["A100-80GB"],
+      "device_name": "NVIDIA A100-SXM4-80GB",
+      "device_names": ["NVIDIA A100-SXM4-80GB"],
+      "published": {
+        "dram_gbps": 2039,
+        "tflops": {"fp32": 19.5, "bf16_tc": 312},
+        "bf16_supported": true,
+        "note": "80GB SXM; the PCIe edition has a separate 1935 GB/s row. A device name without form factor is not matched.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/a100/"]
+      }
+    },
+    {
+      "gpu_types": ["A100-80GB-PCIe"],
+      "device_name": "NVIDIA A100 80GB PCIe",
+      "device_names": ["NVIDIA A100 80GB PCIe", "NVIDIA A100-PCIE-80GB"],
+      "published": {
+        "dram_gbps": 1935,
+        "tflops": {"fp32": 19.5, "bf16_tc": 312},
+        "bf16_supported": true,
+        "note": "80GB PCIe; do not use the SXM edition's memory bandwidth.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/a100/"]
+      }
+    },
+    {
+      "gpu_types": ["H100"],
+      "device_name": "NVIDIA H100 80GB HBM3",
+      "device_names": ["NVIDIA H100 80GB HBM3", "NVIDIA H100-SXM5-80GB"],
+      "published": {
+        "dram_gbps": 3350,
+        "tflops": {"fp32": 67, "bf16_tc": 989.5},
+        "bf16_supported": true,
+        "note": "H100 SXM; BF16 is half the published 1979 TFLOPS with sparsity. KernelBox asks Modal for its strict H100, which never returns an H200.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/h100/"]
+      }
+    },
+    {
+      "gpu_types": ["H200"],
+      "device_name": "NVIDIA H200",
+      "device_names": ["NVIDIA H200", "NVIDIA H200-SXM5-141GB", "NVIDIA H200 SXM"],
+      "published": {
+        "dram_gbps": 4800,
+        "tflops": {"fp32": 67, "bf16_tc": 989.5},
+        "bf16_supported": true,
+        "note": "H200 SXM, the Modal form factor; BF16 is half the published 1979 TFLOPS with sparsity. H200 NVL is not an alias.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/h200/"]
+      }
+    },
+    {
+      "gpu_types": ["RTX-PRO-6000"],
+      "device_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "device_names": ["NVIDIA RTX PRO 6000 Blackwell Server Edition"],
+      "published": {
+        "dram_gbps": 1597,
+        "tflops": {"fp32": 120},
+        "bf16_supported": true,
+        "note": "Server Edition only. The product page's 1 PFLOP BF16 peak omits its sparsity basis, so no unverified dense BF16 peak is supplied.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/", "https://dam-cdn.nvd.orangelogic.com/AssetLink/707m1632ypg4du1fj3ci1jo3h4w1k78j.pdf"]
+      }
+    },
+    {
+      "gpu_types": ["B200"],
+      "request_ambiguous_labels": ["B200"],
+      "device_name": "NVIDIA B200",
+      "device_names": ["NVIDIA B200"],
+      "published": {
+        "dram_gbps": 7700,
+        "tflops": {"fp32": 75, "bf16_tc": 2250},
+        "bf16_supported": true,
+        "note": "Current HGX B200 per-GPU specifications: 7.7 TB/s, 75 FP32 TFLOPS, 4.5 PFLOPS sparse BF16 / 2. GB200 Superchip specifications and older 8 TB/s catalog facts remain separate. A Modal B200 request may return B300.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/hgx/", "https://dam-cdn.nvd.orangelogic.com/AssetLink/y441155802qub41q118b2852i557jem5.pdf"]
+      }
+    },
+    {
+      "gpu_types": ["B300"],
+      "device_name": "NVIDIA B300",
+      "device_names": ["NVIDIA B300", "NVIDIA B300 SXM6 AC"],
+      "published": {
+        "dram_gbps": 7700,
+        "tflops": {"fp32": 75, "bf16_tc": 2250},
+        "bf16_supported": true,
+        "note": "HGX B300 per-GPU specifications: 7.7 TB/s, 75 FP32 TFLOPS, 4.5 PFLOPS sparse BF16 / 2. NVIDIA identifies B300-SXM6-AC as the B300 SKU in DGX B300-class deployments, separately from GB300 Superchip. MLOPart partitions are not full-GPU aliases.",
+        "source_urls": ["https://www.nvidia.com/en-us/data-center/hgx/", "https://dam-cdn.nvd.orangelogic.com/AssetLink/1k0p832eq8r5ca0u5383ie5o4tp3bst1.pdf", "https://docs.nvidia.com/nim/bionemo/boltz2/1.10.0/release-notes.html"]
+      }
+    }
+  ]
+}

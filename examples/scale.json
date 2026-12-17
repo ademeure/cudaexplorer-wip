@@ -1,0 +1,44 @@
+{
+  "kernel_source": "extern \"C\" __global__ void scale(float* out, float factor, unsigned n) {\n    unsigned i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] = factor * float(i);\n}\n",
+  "func_names": [
+    "scale"
+  ],
+  "n": 16,
+  "plan": {
+    "steps": [
+      {
+        "kernel": 0,
+        "grid": 1,
+        "block": 32,
+        "params": [
+          {
+            "ptr": "output",
+            "idx": 0
+          },
+          {
+            "scalar": "float32",
+            "value": 2
+          },
+          {
+            "scalar": "uint32",
+            "expr": "n"
+          }
+        ]
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "spec": "float32;n=16"
+    }
+  ],
+  "benchmark": {
+    "benchtime": 0.05
+  },
+  "compact": false,
+  "wait_s": 30,
+  "return_compiled": {
+    "sass": "spans",
+    "resources": true
+  }
+}

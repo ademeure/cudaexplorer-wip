@@ -1,0 +1,365 @@
+/* Settings dialog, the help-tips tier and the switch control. Colors are
+   theme tokens only (docs/SETTINGS.md); sizes ride the chrome scale. */
+.hdr-btn { font: inherit; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1; padding: 4px 8px; min-height: 24px;
+  background: var(--bg2); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 6px; cursor: pointer; }
+.hdr-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ---- the switch: every on/off setting in the dialog, and the help-tips
+   toggle. A real checkbox (so labels, forms and tests work), drawn as a
+   track and a thumb. */
+.ks-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative;
+  width: 30px; height: 18px; margin: 0; border-radius: 999px; cursor: pointer; vertical-align: middle;
+  background: color-mix(in srgb, var(--muted) 28%, transparent); border: 1px solid var(--border);
+  transition: background-color .15s, border-color .15s; }
+.ks-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--muted); transition: transform .15s, background-color .15s; }
+.ks-switch:checked { background: var(--accent); border-color: var(--accent); }
+.ks-switch:checked::before { transform: translateX(12px); background: var(--bg); }
+.ks-switch:hover { border-color: var(--accent); }
+.ks-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ks-switch:disabled { opacity: .45; cursor: default; }
+/* Forced colours (Windows High Contrast) repaint every background in the canvas colour, so the thumb vanished
+   into its track and on and off drew the same empty oval: the switch keeps its own system colours there. Opting
+   out of the repaint also stops the browser correcting its focus ring, so the ring takes a system colour too
+   rather than a saved accent that may match the canvas. */
+@media (forced-colors: active) {
+  .ks-switch { forced-color-adjust: none; background: Canvas; border-color: CanvasText; }
+  .ks-switch::before { background: CanvasText; }
+  .ks-switch:checked { background: Highlight; border-color: Highlight; }
+  .ks-switch:checked::before { background: HighlightText; }
+  .ks-switch:focus-visible { outline-color: CanvasText; }
+}
+
+/* ---- the dialog: a fixed frame, so switching sections never resizes it */
+dialog.kss { width: min(1000px, 96vw); height: min(86vh, 820px); max-width: 100vw; padding: 0;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 12px; font: var(--ui-font-size)/1.45 var(--mono); overflow: hidden; position: relative;
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--c000000) 55%, transparent); }
+dialog.kss::backdrop { background: color-mix(in srgb, var(--c000000) 55%, transparent); }
+/* minmax(0, 1fr): an input's intrinsic width must never widen the frame
+   past a phone screen; the search box shrinks instead */
+.kss-frame { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto;
+  height: 100%; min-height: 0; }
+.kss-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+  border-bottom: 1px solid var(--border); background: var(--bg2); }
+.kss-head h2 { margin: 0 6px 0 2px; font-size: max(min(14px, var(--chrome-floor, 10px)), calc(14px * var(--chrome-scale, 1))); font-weight: 600; letter-spacing: .01em; }
+.kss-search { flex: 1; min-width: 0; padding: 0 10px; height: 28px; box-sizing: border-box;
+  background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; }
+.kss-search:focus { outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+@media (forced-colors: active) { .kss-search:focus { outline: 2px solid Highlight; } }
+/* The search's clear button: a thin cross in the muted colour, as the dialog's own close, not the browser's heavy one */
+.kss-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 9px; height: 9px;
+  margin-inline-start: 6px; cursor: pointer; --kss-cx: var(--muted);
+  background: linear-gradient(45deg, transparent calc(50% - .75px), var(--kss-cx) 0 calc(50% + .75px), transparent 0),
+    linear-gradient(-45deg, transparent calc(50% - .75px), var(--kss-cx) 0 calc(50% + .75px), transparent 0); }
+.kss-search::-webkit-search-cancel-button:hover { --kss-cx: var(--fg); }
+/* forced colours drop the drawn cross with every background: the browser's own button stays there */
+@media (forced-colors: active) { .kss-search::-webkit-search-cancel-button { -webkit-appearance: auto; appearance: auto;
+  background: none; } }
+.kss-x { font: inherit; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); background: none; border: 1px solid var(--border);
+  border-radius: 6px; color: var(--muted); cursor: pointer; padding: 0 10px; height: 28px; white-space: nowrap; }
+.kss-x:hover { color: var(--fg); border-color: var(--accent); }
+.kss-x.kss-close { width: 28px; padding: 0; }
+.kss-x[aria-pressed="true"] { color: var(--fg); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+@media (forced-colors: active) { .kss-x[aria-pressed="true"]:not(:focus-visible) { border-color: Highlight; outline: 1px solid Highlight; outline-offset: -2px; } }
+/* the sidebar is as wide as its longest name, up to the larger of 176 px and 35 % of the dialog, where a long name
+   wraps: a fixed 176 px cut "Timing & prof…" at the large preset */
+.kss-main { display: grid; grid-template-columns: fit-content(max(176px, 35%)) minmax(0, 1fr); min-height: 0; }
+
+/* sidebar: the two views, then four labelled groups of sections */
+.kss-nav { border-right: 1px solid var(--border); overflow: auto; padding: 10px 8px 14px; background: var(--bg2); }
+.kss-navviews { padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.kss-navhead { margin: 12px 10px 4px; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); font-weight: 600;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.kss-nav button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit;
+  padding: 0 10px; min-height: 28px; margin: 1px 0; background: none; border: 0; border-radius: 6px;
+  color: var(--muted); cursor: pointer; }
+.kss-nav button:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.kss-nav button.on { color: var(--fg); background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent); }
+/* forced colours drop the tint and the accent bar, so the open section keeps a system-coloured frame there */
+@media (forced-colors: active) { .kss-nav button.on:not(:focus-visible) { outline: 1px solid Highlight; outline-offset: -1px; } }
+/* the high-contrast theme rings the open section in its highlight colour too (a 16 % tint on black is a faint mark) */
+:root[data-theme="hc"] .kss-nav button.on:not(:focus-visible) { outline: 1px solid var(--hlborder); outline-offset: -1px; }
+.kss-nav .kss-navlabel { flex: 1; min-width: 0; padding-block: 3px; line-height: 1.25; }
+/* a name without a changed count keeps the room of a two-digit count, so a count appearing, or reaching 10, never
+   widens the sidebar (2ch in the count's own font) */
+.kss-nav button:not(:has(> .n))::after { content: ""; flex: none; width: calc(2ch + 10px);
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.kss-nav button .n { flex: none; min-width: calc(2ch + 10px); padding: 0 5px; box-sizing: border-box; text-align: center;
+  font-variant-numeric: tabular-nums;
+  border-radius: 999px; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); line-height: 16px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* the section body */
+.kss-body { overflow: auto; min-width: 0; padding: 10px 16px 18px; background: var(--bg); }
+.kss-cat { margin: 0 0 2px; font-size: max(min(15px, var(--chrome-floor, 10px)), calc(15px * var(--chrome-scale, 1))); font-weight: 600; color: var(--fg); }
+.kss-body.kss-searching .kss-cat { margin-top: 18px; font-size: max(min(13px, var(--chrome-floor, 10px)), calc(13px * var(--chrome-scale, 1))); }
+.kss-body.kss-searching .kss-cat:first-child { margin-top: 0; }
+.kss-blurb { margin: 0 0 10px; color: var(--muted); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.5; }
+/* a sub-group heading: small caps and a hairline to the right edge */
+.kss-group, .kss-sec { display: flex; align-items: center; gap: 10px; margin: 18px 0 4px;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); font-weight: 600; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--muted); }
+.kss-group::after, .kss-sec::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.kss-sec { color: var(--fg); }
+.kss-tools { display: flex; gap: 8px; margin: 4px 0 8px; align-items: center; }
+.kss-tools .kss-blurb { flex: 1; margin: 0; }
+.kss-tools button, .kss-foot button, .kss-row button, .kss-color button { font: inherit; font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  padding: 0 10px; height: 24px; min-width: 24px; background: var(--bg2); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.kss-tools button:hover, .kss-foot button:hover, .kss-row button:hover, .kss-color button:hover {
+  color: var(--accent); border-color: var(--accent); }
+
+/* One row per setting: [label / hint] · control · reset · ?, in that DOM order (settingsdialog.js, retention.js), then
+   anything full width (the ? text, a retention box or message). The row gives room by content: the label and its
+   control share a line where both fit whole, and otherwise the control, with its reset and ?, drops to a line of its
+   own under the label, at the right edge. Neither is crushed or cut, whatever the label's length, the value's, the
+   size preset or the UI scale (a fixed split between them cut "high contrast" beside "Theme" at 150 %). The reset and
+   ? slots are always there (a placeholder stands in), so controls line up. */
+.kss-row { display: flex; flex-wrap: wrap; align-items: center; row-gap: 4px;
+  padding: 4px 8px 4px 12px; margin: 0 -8px 0 -12px;
+  border-radius: 8px; border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+.kss-group + .kss-row, .kss-sec + .kss-row, .kss-blurb + .kss-row { border-top-color: transparent; }
+.kss-row:hover { background: color-mix(in srgb, var(--fg) 3%, transparent); }
+/* Forced colours draw the separator in the text colour and drop the hover tint the rounding is for, so a rounded row
+   ended each separator in a hook at its left end: there the row is square (after the rule above, which it overrides). */
+@media (forced-colors: active) { .kss-row { border-radius: 0; } }
+.kss-row.kss-changed { box-shadow: inset 2px 0 0 var(--accent); }
+/* the agent set it (docs/PAIR_LOOP.md "Settings"): the agent's purple, as its focus bar and busy chip */
+.kss-row.kss-agent { box-shadow: inset 2px 0 0 var(--purple); }
+.kss-row.kss-agent .kss-label::after { content: "agent"; margin-left: 6px; padding: 0 5px; border-radius: 999px;
+  font-size: 0.8em; font-weight: 650; color: var(--purple);
+  border: 1px solid color-mix(in srgb, var(--purple) 55%, transparent); }
+.kss-row.kss-flash { animation: kss-flash 1.6s ease-out; }
+@keyframes kss-flash { from { background: color-mix(in srgb, var(--accent) 26%, transparent); } }
+.kss-text { flex: 1 1 auto; min-width: 0; margin-inline-end: 8px; }
+/* the label alone asks for room: a hint under it wraps to whatever width the label's line has */
+.kss-text > :not(.kss-label) { contain: inline-size; }
+/* The control's slot carries the room of the reset and ? slots after it as a margin (8 + 24 + 8 + 24 px), and the
+   reset slot takes it back with a negative one, so the line breaks before the control whenever the three do not fit
+   beside the label, never between them. Logical sides, so a right-to-left page keeps the room on the ? side. */
+.kss-row > :nth-child(2) { margin-block: 0; margin-inline: auto 64px; max-width: calc(100% - 64px); }
+.kss-row > :nth-child(3) { flex: none; width: 24px; margin-inline-start: -56px; }
+.kss-row > :nth-child(4) { flex: none; width: 24px; margin-inline-start: 8px; }
+.kss-row > :nth-child(n+5) { flex: 0 0 100%; }
+/* a row whose box spans the line under it (retention.js .kss-ret-wide) has only a status beside its label, so a label
+   that fits in two lines beside its ? wraps there rather than send the ? to a line of its own (at 360 px under
+   "Per-project and per-kernel overrides"); 18em is about half that label, so it never wraps to three */
+.kss-row:has(> .kss-ret-wide) > .kss-text { flex-basis: 18em; }
+.kss-row .kss-label { display: block; color: var(--fg); overflow-wrap: anywhere; }
+.kss-hint { margin-top: 1px; color: var(--muted); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); line-height: 1.4;
+  overflow-wrap: anywhere; }
+/* a row's line under an open custom box whose text is not saved (Keep GPU warm's 700 or "abc") */
+.kss-hint.kss-note.bad { color: var(--bad); }
+.kss-hint code, .kss-helpbody code, .kss-tip code { color: var(--fg); }
+.kss-row .kss-ctl { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px;
+  min-width: 0; }
+.kss-row .kss-ctl input[type=number] { width: 6em; }
+.kss-row .kss-ctl input[type=text] { width: 20em; max-width: 30vw; }
+.kss-row .kss-ctl input:not(.ks-switch), .kss-row .kss-ctl select { height: max(24px, calc(1.2em + 6px)); box-sizing: border-box;
+  padding: 0 8px; min-width: 0; max-width: 100%;
+  background: var(--bg2); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; }
+/* as wide as the option it shows, not its longest one (Theme was 262 px around "dark") */
+.kss-row .kss-ctl select { padding-right: 4px; text-overflow: ellipsis; field-sizing: content; }
+.kss-row .kss-ctl input:not(.ks-switch):focus, .kss-row .kss-ctl select:focus { border-color: var(--accent); }
+.kss-row .kss-ctl .kss-action { color: var(--fg); }
+.kss-row .kss-reset { visibility: hidden; width: 24px; padding: 0; border-color: transparent; background: none; }
+.kss-row.kss-changed .kss-reset { visibility: visible; }
+.kss-row .kss-why { width: 20px; height: 20px; min-width: 0; padding: 0;
+  font-weight: 700; color: var(--muted); border-radius: 50%; line-height: 18px; }
+.kss-row .kss-why-none { visibility: hidden; }
+.kss-row > button.kss-why:nth-child(4) { width: 20px; margin-block: 0; margin-inline: 10px 2px; }
+.kss-row.kss-open .kss-why { color: var(--accent); border-color: var(--accent); }
+.kss-helpbody { margin: 6px 0 2px; }
+.kss-helpbody p { margin: 0; padding: 6px 12px; color: var(--muted); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.55;
+  max-width: 80ch; border-left: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent);
+  border-radius: 0 6px 6px 0; }
+.kss-tip { position: absolute; z-index: 5; padding: 8px 10px; background: var(--panel); color: var(--muted);
+  border: 1px solid var(--border); border-radius: 6px; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.5;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--c000000) 45%, transparent); pointer-events: none; }
+.kss-tip p { margin: 0; }
+.kss-status { font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); color: var(--muted); max-width: 40ch; }
+.kss-status.ok { color: var(--ok); }
+.kss-status.bad { color: var(--bad); }
+/* an empty status takes no gap: a narrow dialog would indent its control past the others */
+.kss-row .kss-ctl > .kss-status:empty { display: none; }
+/* a status line wraps inside the slot, even mid-word at a large scale, rather than spill past the row */
+.kss-row .kss-ctl > .kss-status { min-width: 0; overflow-wrap: anywhere; }
+.kss-empty { color: var(--muted); padding: 16px 0; overflow-wrap: anywhere; }   /* a long search, quoted whole */
+/* the colors panel */
+.kss-row-colors { border-top-color: transparent; }
+.kss-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 4px 14px;
+  margin: 4px 0 8px; }
+.kss-color { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 0; }
+.kss-color input[type=color] { width: 34px; height: 24px; padding: 0; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--bg2); cursor: pointer; }
+.kss-color .kss-cname { color: var(--fg); }
+.kss-color .kss-cdesc { display: block; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.kss-color.kss-changed .kss-cname::after { content: " •"; color: var(--accent); }
+.kss-color .kss-reset { visibility: hidden; }
+.kss-color.kss-changed .kss-reset { visibility: visible; }
+.kss-foot { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 14px;
+  border-top: 1px solid var(--border); background: var(--bg2); }
+.kss-foot .kss-note { margin-left: auto; color: var(--muted); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+.kss-foot .kss-note.kss-bad { color: var(--bad); }
+.kss-foot input[type=file] { display: none; }
+/* ---- Settings › History › Retention (retention.js): one nested server
+   setting drawn as ordinary rows, plus the dry-run report under them */
+.kss-ret .kss-ctl .kss-status { white-space: nowrap; }
+/* a cap's box keeps its width, and its unit word wraps under it where the two do not fit side by side */
+.kss-ret .kss-ret-cap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0;
+  max-width: 100%; color: var(--muted);
+  font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+.kss-ret .kss-ctl .kss-ret-cap input[type=number] { flex: none; width: 5.5em; }
+.kss-ret .kss-ret-wide { margin: 4px 0 2px; }
+.kss-ret .kss-ret-json { display: block; width: 100%; box-sizing: border-box; resize: vertical; padding: 6px 8px;
+  font: inherit; font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  background: var(--bg2); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; }
+.kss-ret .kss-ret-json:focus { outline: none; border-color: var(--accent); }
+.kss-ret .kss-ret-json::placeholder { color: var(--muted); opacity: .75; }
+.kss-ret .kss-ret-json:disabled, .kss-ret .kss-in:disabled { opacity: .6; }
+.kss-ret .kss-ret-msg { max-width: none; margin: 2px 0; overflow-wrap: anywhere; }
+.kss-ret .kss-ret-note { margin: 2px 0 6px; max-width: none; }
+.kss-ret .kss-ret-last { overflow-wrap: anywhere; }
+.kss-row .kss-ctl .kss-ret-link { border-color: transparent; background: none; color: var(--accent);
+  text-decoration: underline; text-underline-offset: 2px; padding: 0 4px; }
+.kss-row .kss-ctl button[hidden] { display: none; }
+.kss-ret-out { margin: 6px 0 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg2); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+  line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+.kss-ret-out[hidden] { display: none; }
+.kss-ret-out p { margin: 4px 0; color: var(--muted); }
+.kss-ret-out .kss-ret-head { color: var(--fg); }
+.kss-ret-out .kss-status { max-width: none; font-size: inherit; }
+.kss-ret-out .kss-status.bad { color: var(--bad); }
+.kss-ret-out .kss-status.ok { color: var(--ok); }
+.kss-ret-table { width: 100%; border-collapse: collapse; margin: 6px 0; table-layout: auto; }
+.kss-ret-table caption { text-align: left; padding: 2px 0; color: var(--muted); font-weight: 600;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1)));
+  text-transform: uppercase; letter-spacing: .06em; }
+.kss-ret-table th, .kss-ret-table td { padding: 2px 6px; text-align: left; vertical-align: top;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); overflow-wrap: anywhere; }
+.kss-ret-table th { color: var(--muted); font-weight: 600; border-top: 0; }
+.kss-ret-table .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kss-ret-table .kss-ret-more { color: var(--muted); }
+.kss-ret-table .kss-ret-sum td { color: var(--fg); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.kss-ret-table .kss-ret-vid { color: var(--muted); }
+.kss-ret-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--bad) 55%, var(--border)); border-radius: 6px;
+  background: color-mix(in srgb, var(--bad) 8%, transparent); color: var(--fg); }
+.kss-ret-confirm span { flex: 1 1 16em; min-width: 0; }
+.kss-ret-confirm button { font: inherit; font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+  padding: 0 10px; height: 24px; background: var(--bg2); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.kss-ret-confirm button:hover { border-color: var(--accent); color: var(--accent); }
+.kss-ret-confirm .kss-ret-danger { color: var(--bad); border-color: var(--bad); }
+@media (max-width: 700px) {
+  dialog.kss { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
+  /* The title and the doors keep one row, closer together, and the search stays beside them while the row holds
+     its words (the head's container rule below). Beside them it was a 32 px empty box at 390 px and 150 %, and at
+     200 % the close button ran off the screen. */
+  .kss-head { flex-wrap: wrap; gap: 8px 6px; padding: 8px; container: kss-head / inline-size;
+    font-size: calc(var(--ui-font-size) * (2 + max(1, var(--chrome-scale, 1))) / 3); }
+  .kss-head h2 { margin: 0 auto 0 2px; }
+  .kss-x { padding: 0 6px; }
+  .kss-search { padding: 0 8px; font-size: var(--ui-font-size); }
+  .kss-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .kss-nav { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 4px; }
+  .kss-navviews, .kss-navgroup { display: contents; }
+  .kss-navhead { display: none; }
+  .kss-nav button { width: auto; white-space: nowrap; border-radius: 0; min-height: 30px;
+    box-shadow: none; border-bottom: 2px solid transparent; }
+  .kss-nav button.on { box-shadow: none; border-bottom-color: var(--accent); }
+  .kss-nav button .n, .kss-nav button:not(:has(> .n))::after { display: none; }
+  .kss-body { padding: 8px 10px 16px; }
+  .kss-row { row-gap: 6px; margin: 0; padding: 7px 6px; }
+}
+/* A phone's head too narrow for the title, the doors and the search's words (about 10 em) gives the search a line of
+   its own under them. In em of the head's text (24 em is about 310 px at 100 %), so it follows the text size and
+   the UI scale. The title and the doors, about a third of that width, grow with the chrome scale instead, so the
+   head's own text (the phone rule above) grows by a third of it: at 140 % chrome the search kept a 340 px row and
+   cut its words. */
+@container kss-head (max-width: 24em) {
+  .kss-search { order: 1; flex: 1 1 100%; }
+}
+
+/* ---- the header's Tooltips switch (helptips.js, ui.tooltips): ? (the "?"
+   first, aria-pressed mixed), ON (true) and OFF (false), slightly yellow,
+   green and red on the border, a faint background and the
+   state word. The name keeps the text colour (muted when off), and OFF keeps
+   its dashed outline and crossed icon, so under forced colours the three
+   still differ by word, icon and dash. The state word has a fixed width, so
+   the pill, and the crumb after it, never move when it flips. */
+.hdr-tips { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; box-sizing: border-box;
+  padding: 0 10px 0 8px; margin: 0; border: 1px solid var(--ch-line, var(--border)); border-radius: 999px; cursor: pointer;
+  background: none; color: var(--muted);
+  font: inherit; font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); font-weight: 600; line-height: 1; white-space: nowrap; }
+.hdr-tips[hidden] { display: none; }
+.hdr-tips .kts-short { display: none; }
+.hdr-tips .kts-state { display: inline-block; min-width: 2.7em; text-align: left;   /* "fade", the widest word */
+  text-transform: uppercase; letter-spacing: .06em; font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); }
+.hdr-tips[aria-pressed="mixed"] { --kts: var(--warn); }
+.hdr-tips[aria-pressed="true"] { --kts: var(--ok); }
+.hdr-tips[aria-pressed="false"] { --kts: var(--bad); }
+.hdr-tips[aria-pressed] { color: var(--fg); border-color: color-mix(in srgb, var(--kts) 45%, var(--border));
+  background: color-mix(in srgb, var(--kts) 9%, transparent); }
+.hdr-tips[aria-pressed="false"] { color: var(--muted); border-style: dashed; }
+.hdr-tips[aria-pressed] .kts-state { color: var(--kts); }
+.hdr-tips:hover { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.hdr-tips:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---- help tips (helptips.js): the tier switch's side effects */
+/* on-screen basic help text follows the switch */
+body.ks-nohelp .ks-helptext { display: none; }
+/* the one-click footer the first help tips of a session carry */
+.kt-tip .kt-foot { margin: 7px -10px -6px; padding: 4px 10px 5px; white-space: normal;
+  border-top: 1px solid var(--border); border-radius: 0 0 6px 6px;
+  background: color-mix(in srgb, var(--bg2) 70%, transparent); }
+.kt-foot-btn { font: inherit; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); padding: 0; background: none; border: 0;
+  color: var(--accent); cursor: pointer; }
+.kt-foot-btn:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* the toast after the footer turned tips off: fixed, so nothing moves */
+.kht-note { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2100;
+  display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  padding: 6px 6px 6px 14px; background: var(--panel); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 10px; font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); line-height: 1.4;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--c000000) 50%, transparent); }
+.kht-note[hidden] { display: none; }
+.kht-note .kht-note-txt { min-width: 0; }
+.kht-link { font: inherit; padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px; }
+.kht-btn, .kht-x { flex: none; font: inherit; height: 24px; padding: 0 10px; border-radius: 6px; cursor: pointer;
+  background: var(--bg2); color: var(--fg); border: 1px solid var(--border); }
+.kht-btn:hover, .kht-x:hover { border-color: var(--accent); color: var(--accent); }
+.kht-x { width: 24px; padding: 0; color: var(--muted); border-color: transparent; background: none; }
+/* a labelled switch: a row of the Tooltips box (helptips.js switchRow) */
+.kht-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap;
+  color: var(--muted); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1))); }
+.kht-toggle:hover { color: var(--fg); }
+/* The header's Tooltips box (helptips.js fillBox; the pill opens it, and chrome.css .ks-pop draws the box): the four
+   modes as radio rows, each with a line on what it does, the fade wait under them, then the switches as rows, then
+   how soon a tip opens. */
+.kts-box { width: 300px; padding: 8px; }
+.kts-modes { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 1px; }
+.kts-head { padding: 0 6px 4px; font-weight: 600; }
+.kts-mode { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 4px 6px; border-radius: 6px;
+  cursor: pointer; }
+.kts-mode:hover { background: var(--ch-hover); }
+.kts-mode input { grid-row: span 2; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
+.kts-mode-name { font-weight: 600; }
+.kts-mode-say { color: var(--muted); }
+.kts-box input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a number as one line (helptips.js numberRow): the fade wait under the modes, and how soon a tip opens under the
+   switches */
+.kts-numrow { display: flex; align-items: center; gap: 6px; padding: 4px 6px; }
+.kts-numrow:has(.kts-num:disabled) { color: var(--muted); }
+.kts-fade { padding: 4px 6px 8px 28px; }
+.kht-toggle + .kts-numrow { margin-top: 2px; padding-top: 9px; border-top: 1px solid var(--ch-line); }
+.kts-num { width: 4.5em; font: inherit; font-size: var(--control-font-size); padding: 2px 4px; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px; }
+.kts-num:disabled { opacity: .55; }
+.kts-box > .kht-toggle { display: flex; padding: 5px 6px; color: var(--fg); font-size: inherit; white-space: normal; }
+.kts-modes + .kht-toggle { margin-top: 2px; padding-top: 9px; border-top: 1px solid var(--ch-line); }

@@ -1,0 +1,1251 @@
+/* ISA viewer domain styles: variant matrix, modifier tables, field/bit editor, cross-SM, and F2FP. */
+
+.op-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+.op-header .op-name {
+  font-family: var(--mono);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--accent);
+}
+/* Description sits inline right of the opcode name, baseline-aligned by the
+   header's align-items: baseline. */
+.op-header .op-desc-inline { color: var(--fg-1); font-size: 13px; line-height: 1.4; }
+
+.op-header .op-class {
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--bg-3);
+  color: var(--fg-1);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.op-structural-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(255, 180, 138, 0.15);
+  color: #ffb48a;
+  border: 1px solid rgba(255, 180, 138, 0.35);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.op-structural-note {
+  margin: 12px 0 16px;
+  padding: 10px 14px;
+  background: rgba(255, 180, 138, 0.06);
+  border-left: 3px solid #ffb48a;
+  border-radius: 4px;
+  color: var(--fg-1);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.op-structural-note strong { color: #ffb48a; }
+.op-structural-note em { color: var(--fg-2); }
+
+/* Variant matrix: one row per variant, columns = operand-position kinds. */
+.variant-matrix-wrap {
+  margin: 2px 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  overflow: auto;
+}
+/* Variant Catalog 3-state cycle: 12-row scroll window → unlimited → hidden.
+   The 12 mirrors app.js VARIANT_CATALOG_ROWS — change both together.
+   346px = sticky thead 27.5px + 12 rows × 26.5px. */
+.variant-matrix-wrap[data-rows="12"] { max-height: 346px; }
+.variant-matrix-wrap[data-rows="all"] { max-height: none; }
+/* Short viewports: shrink the default window to 8 rows so the Layout header
+   stays above the fold. FIRST-PAINT FALLBACK ONLY — app.js sizeRowWindow()
+   measures the painted rows and overrides with an inline max-height, reading
+   data-rows-short="8" at this same breakpoint. */
+@media (max-height: 950px) {
+  .variant-matrix-wrap[data-rows="12"] { max-height: 239px; }
+}
+/* Caption line: count · Getting Started hover · attest buttons · filter box,
+   one line, filter shrinks. */
+.variant-matrix-caption {
+  font-size: 10px;
+  color: var(--fg-2);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.variant-matrix {
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 11px;
+  min-width: 100%;
+}
+.variant-matrix thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-2);
+  color: var(--fg-2);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 10px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  z-index: 1;
+}
+.variant-matrix th.mx-col-idx,
+.variant-matrix th.mx-col-opc,
+.variant-matrix th.mx-col-op { text-align: center; }
+/* GOLD and EVIDENCE hold right-aligned numbers, so their headers are too. */
+.variant-matrix th.mx-col-ev { text-align: right; }
+.variant-matrix tbody tr { cursor: pointer; transition: background-color 100ms ease; }
+.variant-matrix tbody tr:hover { background: rgba(78, 168, 255, 0.06); }
+.variant-matrix tbody tr.active {
+  background: var(--accent-dim);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.variant-matrix td { padding: 4px 8px; border-bottom: 1px solid var(--bg-3); white-space: nowrap; }
+.variant-matrix td.mx-idx {
+  color: var(--fg-2);
+  text-align: right;
+  font-size: 10px;
+  width: 32px;
+}
+.variant-matrix td.mx-opc { color: var(--fg-1); text-align: center; }
+.variant-matrix td.mx-opc code {
+  background: var(--bg-0);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+.variant-matrix td.mx-kind {
+  text-align: center;
+  font-weight: 600;
+  color: var(--bg-0);
+  min-width: 34px;
+  white-space: nowrap; /* R/W grammar cells like '=R×2-4' must not wrap */
+}
+.variant-matrix td.mx-kind > div,
+.variant-matrix td.mx-kind { padding: 2px 6px; }
+.variant-matrix td.mx-empty { min-width: 34px; color: var(--bg-3); text-align: center; }
+.variant-matrix td.mx-empty::before { content: '·'; color: var(--bg-3); }
+/* Operand-kind cell colors, keyed by family (app.js operandKindFamily). One
+   swatch per family; the exact kind stays in the cell text + title. */
+/* Address sub-types split into a red family ([R] [R+I] [R+UR] [R+UR+I]) and a
+   pink family ([UR] [UR+I]): the immediate / uniform-register make-up of an
+   address changes how it is encoded. */
+.variant-matrix td.mx-k-r    { background: var(--op0); }            /* [R]      */
+.variant-matrix td.mx-k-ri   { background: #ff6f5a; color: var(--bg-0); } /* [R+I]    */
+.variant-matrix td.mx-k-rur  { background: #ff97a8; color: var(--bg-0); } /* [R+UR]   */
+.variant-matrix td.mx-k-ruri { background: #e0607f; color: var(--bg-0); } /* [R+UR+I] */
+.variant-matrix td.mx-k-ur   { background: var(--op1); }            /* [UR]     */
+.variant-matrix td.mx-k-uri  { background: #e98ac4; color: var(--bg-0); } /* [UR+I]   */
+.variant-matrix td.mx-k-i    { background: var(--op2); }
+.variant-matrix td.mx-k-p    { background: #ffda7a; color: var(--bg-0); }
+.variant-matrix td.mx-k-up   { background: #ffd24a; color: var(--bg-0); }
+.variant-matrix td.mx-k-c    { background: var(--op3); }
+.variant-matrix td.mx-k-desc { background: var(--op4); }
+.variant-matrix td.mx-k-snf  { background: #c58cff; color: var(--bg-0); }
+.variant-matrix td.mx-k-attr { background: #5ed3c4; color: var(--bg-0); }
+.variant-matrix td.mx-k-other { background: var(--bg-3); color: var(--fg-1); }
+/* "≡ R when imm=0" marker on RI/RURI/URI cells (display-only). */
+.variant-matrix td .mx-eqv { opacity: 0.7; font-weight: 700; cursor: help; }
+.variant-matrix td.mx-ev-cell { text-align: right; }
+.mx-ev { font-size: 10px; padding: 2px 6px; border-radius: 3px; }
+.mx-ev.pass { background: var(--accent-dim); color: var(--accent); }
+.mx-ev.mid  { background: rgba(255, 218, 122, 0.15); color: #ffda7a; }
+.mx-ev.fail { background: rgba(255, 90, 90, 0.15); color: #ff7a7a; }
+.mx-ev.none { color: var(--fg-2); background: transparent; }
+/* Catalog-hover dimming: rows lacking the hovered modifier token. */
+.variant-matrix tr.mx-dim { opacity: 0.25; }
+
+/* ── Token-centric modifier catalog (opcode-level cross-variant view) ─── */
+.modifier-catalog { padding: 4px 0 6px; overflow-x: auto; }
+/* Default 5-row scroll window; every token row renders, the thead stays
+   sticky, 'all' removes the bound. The 5 mirrors app.js
+   MOD_CAT_PREVIEW_ROWS — change both together. 187px = thead ~24px + 5 × ~32px. */
+.mod-cat-scroll { overflow: auto; }
+.mod-cat-scroll[data-rows="5"] { max-height: 187px; }
+.mod-cat-scroll[data-rows="all"] { max-height: none; }
+.mod-cat-scroll .mod-landscape thead th { position: sticky; top: 0; z-index: 2; }
+.ml-caption { font-size: 11px; color: var(--fg-2); margin: 0 0 9px; line-height: 1.45; }
+.ml-caption strong { color: var(--fg-1); letter-spacing: 0.4px; }
+/* Catalog controls: row count, corpus filter, and full-table expansion. */
+.ml-head { display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin: 0 0 4px; }
+.ml-count { font-size: 11px; color: var(--fg-2); }
+.mod-landscape { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12px; }
+.mod-landscape thead th {
+  text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--fg-2); font-weight: 600; padding: 3px 10px;
+  border-bottom: 1px solid var(--bg-3); background: var(--bg-1);
+}
+.mod-landscape thead th:first-child { border-radius: 5px 0 0 0; }
+.mod-landscape thead th:last-child { border-radius: 0 5px 0 0; }
+.mod-landscape td {
+  padding: 4px 10px; border-bottom: 1px solid var(--bg-2); vertical-align: top;
+}
+.mod-landscape tr.ml-row:hover td { background: var(--bg-1); }
+.ml-token { font-family: var(--mono); font-weight: 650; color: var(--fg-0); white-space: nowrap; }
+.ml-token-dot { color: var(--accent); }
+.ml-kind-cell { min-width: 170px; }
+.ml-kind {
+  display: inline-block; margin: 0 4px 2px 0; padding: 1px 5px;
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px;
+  color: var(--fg-1); border: 1px solid var(--bg-3); border-radius: 3px;
+  white-space: nowrap;
+}
+.ml-kind-constant { color: var(--op4); }
+.ml-kind-bit-field { color: var(--blue); }
+.ml-kind-flag { color: #c6a8ff; }
+.ml-kind-conditional-pseudo-op { color: var(--op3); }
+.ml-flag-warning, .ml-flag-pending, .ml-flag-ok { margin-top: 3px; font-size: 10px; line-height: 1.35; }
+.ml-flag-warning { color: var(--warn); }
+.ml-flag-pending { color: var(--fg-2); font-style: italic; }
+/* Positive per-flag oracle verdict + semantic-owner marker. */
+.ml-flag-ok { color: var(--accent); cursor: help; }
+.ml-flag-owner { margin-left: 6px; color: var(--op0); font-size: 10px; font-family: var(--mono); cursor: help; }
+/* The bit-window list must wrap at its " · " separators: as nowrap text it
+   pushed the VARIANTS/REACH verdict columns behind a horizontal scrollbar. */
+.ml-bits {
+  font-family: var(--mono); font-size: 11px; color: var(--fg-1);
+  white-space: normal; overflow-wrap: anywhere;
+}
+.ml-varies { font-size: 9px; color: #ffda7a; text-transform: uppercase; letter-spacing: 0.5px; }
+.ml-cov { font-family: var(--mono); font-size: 11px; text-align: right; white-space: nowrap; }
+.ml-cov[title] { cursor: help; }
+.ml-cov-all  { color: var(--accent); }
+.ml-cov-most { color: #ffda7a; }
+.ml-cov-few  { color: #ff7a7a; }
+.ml-corpus {
+  display: inline-block; font-family: var(--mono); font-size: 10px;
+  border-radius: 3px; padding: 1px 6px; white-space: nowrap;
+}
+.ml-corpus-safe { color: var(--accent); background: var(--accent-dim); }
+
+/* Missing corpus observations use neutral styling, separate from hardware warnings. */
+.ml-corpus-na { color: var(--fg-2); border: 1px dashed var(--bg-3); }
+.ml-corpus-inferred { font-size: 9px; color: var(--fg-2); font-style: italic; margin-left: 3px; font-weight: normal; }
+.variant-operands {
+  border-top: 1px solid var(--bg-2); padding-top: 14px; margin-top: 2px;
+}
+.variant-operands { padding-bottom: 4px; }
+/* The operand strip sits below the matrix scroll box; the wrap's
+   border-bottom is the divider. */
+.variant-operand-strip { border-top: none; padding-top: 2px; margin-top: 0; padding-bottom: 2px; }
+.detail-decode-readout { margin: 0 0 2px; }
+.detail-decode-readout:empty { display: none; }
+.detail-field-editor > .field-editor { margin-top: 0; }
+.adv-routing { font-family: var(--mono); font-size: 12px; color: var(--fg-1); cursor: help; }
+.adv-routing:empty { display: none; }
+.bitlayout-table-wrap { display: flex; flex-direction: column; align-items: stretch; }
+.bitlayout-table-wrap > .bitlayout-halves { order: 2; }
+.bitlayout-table-wrap > .field-editor { order: 3; }
+
+.bitcell {
+  padding: 2px 0;
+  text-align: center;
+  background: var(--bg-3);
+  color: var(--fg-2);
+  font-size: 10px;
+  border-radius: 2px;
+  cursor: help;
+  position: relative;
+  transition: all 0.1s;
+  min-height: 18px;
+}
+.bitcell.set { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+.bitcell.opcode   { background: var(--accent); color: var(--bg-0); }
+.bitcell.predicate{ background: #ffda7a; color: var(--bg-0); }
+.bitcell.op0      { background: var(--op0); color: var(--bg-0); }
+.bitcell.op1      { background: var(--op1); color: var(--bg-0); }
+.bitcell.op2      { background: var(--op2); color: var(--bg-0); }
+.bitcell.op3      { background: var(--op3); color: var(--bg-0); }
+.bitcell.op4      { background: var(--op4); color: var(--bg-0); }
+.bitcell.modgrp   { background: #4ea8ff; color: var(--bg-0); }
+.bitcell.flag     { background: #b084ff; color: var(--bg-0); }
+.bitcell.routing  { background: #ff9f43; color: var(--bg-0); }
+.bitcell.structural { background: #ff6b8a; color: var(--bg-0); }
+.bitcell.reserved { background: var(--bg-3); color: var(--fg-2); }
+.bitcell.ctrl     { background: #2a3240; color: var(--fg-1); border: 1px dashed var(--line);}
+/* Bits that tools/probe_field_legality.py found to have no observable effect
+   on nvdisasm output. The class colour stays so the bit's role is still
+   visible; a diagonal stripe marks "ignored". */
+.bit.ignored-bit, .bitcell.ignored-bit {
+  background-image: repeating-linear-gradient(45deg,
+    transparent 0, transparent 2px,
+    rgba(0,0,0,0.32) 2px, rgba(0,0,0,0.32) 4px);
+}
+/* Quad-state modifier-value styling on dropdowns: default = seen by THIS
+   variant; opt-sibling = seen by a sibling only; opt-unseen = legal per
+   nvdisasm, never in corpus; opt-illegal = nvdisasm rejects it. `disabled`
+   blocks selection; the visual state advertises why. */
+option.opt-sibling { font-style: italic; }
+option.opt-unseen { font-style: italic; }
+option.opt-illegal { color: #ff7878; text-decoration: line-through; }
+option.opt-rsv     { color: var(--fg-2); font-style: italic; }
+/* opt-real: a real compiler emitted this token — the strongest evidence,
+   so it wins over the seen/sibling italics. */
+option.opt-real    { color: var(--accent); font-weight: 600; font-style: normal; }
+
+/* ===== Corpus attestation surfaces (real-compiler evidence) ===== */
+.variant-matrix td.mx-att-cell { text-align: center; white-space: nowrap; }
+.variant-matrix th.mx-col-att { text-align: center; }
+.mx-att {
+  display: inline-block; font-family: var(--mono); font-size: 10px;
+  border-radius: 4px; padding: 0 6px; cursor: help; border: 1px solid transparent;
+}
+.mx-att.real   { color: var(--accent); background: var(--accent-dim); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.mx-att.oracle { color: var(--warn);   background: var(--warn-dim);   border-color: var(--warn); }
+.mx-att.none   { color: var(--bg-3); background: transparent; cursor: default; }
+
+.mv-real-dot { color: var(--accent); font-size: 8px; margin-right: 4px; cursor: help; vertical-align: middle; }
+.mn.mn-real { color: var(--fg-0); }
+
+/* Attestation trichotomy: this SM (green) / other SMs (blue) / oracle-only
+   (amber). The browsed arch's chip is outlined so "where" is clear. */
+.mx-att.this-sm   { color: var(--accent); background: var(--accent-dim);        border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.mx-att.other-sm  { color: var(--blue);   background: rgba(78,168,255,0.12);    border-color: rgba(78,168,255,0.5); }
+
+.bitcell:hover { transform: scale(1.3); z-index: 2; outline: 1px solid var(--fg-0); }
+
+.bitlayout-table-wrap {
+  background: var(--bg-1);
+  border-radius: 8px;
+  padding: 14px;
+  overflow-x: auto;
+}
+/* Random Sample result: the kernel the instruction came from, plus a link.
+   Link + metadata only — never an inline visualizer. */
+.variant-sample-panel {
+  margin-top: 8px;
+  padding: 7px 12px;
+  background: var(--bg-0);
+  border-radius: 6px;
+  border-left: 3px solid var(--blue);
+  font-family: var(--mono);
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--fg-0);
+}
+.variant-sample-panel.vsp-note,
+.variant-sample-panel.vsp-empty { color: var(--fg-1); border-left-color: var(--fg-2, #666); }
+.variant-sample-panel .vsp-tag {
+  font-family: var(--ui);
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--blue);
+  border: 1px solid var(--blue);
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+.variant-sample-panel .vsp-fn { color: var(--accent); font-weight: 600; }
+.variant-sample-panel .vsp-meta { color: var(--fg-1); }
+.variant-sample-panel .vsp-cubin {
+  color: var(--fg-2, #888);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 38ch;
+}
+.variant-sample-panel .vsp-open {
+  margin-left: auto;
+  font-family: var(--ui);
+  font-size: 11px;
+  background: var(--bg-2);
+  color: var(--fg-0);
+  border: 1px solid var(--blue);
+  border-radius: 4px;
+  padding: 2px 9px;
+  cursor: pointer;
+}
+.variant-sample-panel .vsp-open:hover { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+/* 'routes to <vk>': the settled decode landed on a different variant than the
+   open record. */
+.route-mismatch-chip {
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-family: var(--ui);
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  cursor: help;
+  background: rgba(255, 184, 108, 0.12);
+  color: var(--warn, #ffb86c);
+  border: 1px solid rgba(255, 184, 108, 0.5);
+}
+
+/* Cross-SM decode panel: one row per other known SM — our schema decode vs
+   nvdisasm, plus a per-arch match pill. */
+.cross-sm-panel {
+  margin-top: 8px;
+  padding: 8px 14px;
+  background: var(--bg-0);
+  border-radius: 6px;
+  border-left: 3px solid var(--fg-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-x: auto;
+}
+.cross-sm-panel .xsm-head {
+  color: var(--fg-1);
+  font-family: var(--ui);
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  margin-bottom: 6px;
+}
+.xsm-table { border-collapse: collapse; width: 100%; }
+.xsm-table th {
+  text-align: left; color: var(--fg-2); font-weight: 500;
+  font-size: 10px; padding: 2px 10px 2px 0;
+}
+.xsm-table td { padding: 2px 10px 2px 0; vertical-align: top; white-space: pre; }
+.xsm-arch { color: var(--fg-1); }
+.xsm-noschema, .xsm-miss, .xsm-off { color: var(--fg-2); font-style: italic; }
+.xsm-err { color: var(--red, #ff5555); opacity: 0.85; }
+/* Empty context-slice: the shared-bit context matches no learned row, so the
+   dropdown is a disabled placeholder, never the unsliced table. */
+.field-select.ctx-empty { opacity: 0.7; font-style: italic; }
+.field-ctx-note.ctx-empty { color: var(--warn); }
+.xsm-pill { font-size: 10px; padding: 1px 7px; }
+/* The header is its own inline-size container: below 880px the verbose labels
+   drop to icon-only (titles still explain them). */
+@container (max-width: 880px) {
+  .bitlayout-table-wrap > .hex-row .hex-actions { gap: 4px; }
+  .bitlayout-table-wrap > .hex-row .btn-reset,
+  .bitlayout-table-wrap > .hex-row .btn-share { padding: 4px 6px; }
+  .bitlayout-table-wrap > .hex-row .btn-label { display: none; }
+  .bitlayout-table-wrap > .hex-row #btnAssembleSass,
+  .bitlayout-table-wrap > .hex-row #btnSearchCorpus { min-width: 0; flex: 0 0 auto; }
+}
+
+.field-editor {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--bg-0);
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.field-editor-title {
+  font-size: 11px;
+  color: var(--fg-2);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.field-row {
+  display: grid;
+  grid-template-columns: 176px 80px 190px auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.field-select {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 3px 6px;
+  color: var(--fg-0);
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+  width: 100%;
+}
+.field-select:focus { border-color: var(--accent); }
+.field-select-empty { }
+/* Every control on a field row is the same height: a native <select> renders
+   24px and the combo renders 22px. */
+.field-row .field-edit,
+.field-row .field-select,
+.field-row .field-combo,
+.field-row .field-combo-main,
+.field-row .field-combo-input,
+.field-row .field-combo-btn { min-height: 24px; }
+.field-select-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.field-select-wrap .field-select { flex: 1 1 auto; width: auto; min-width: 0; }
+.field-optcount {
+  font-family: var(--mono); font-size: 10px; color: var(--fg-2);
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 3px;
+  padding: 0 4px; flex: 0 0 auto; cursor: help;
+}
+.field-combo .field-optcount { align-self: center; margin-left: 5px; }
+/* Context-gated dropdown note: the field's table is indexed jointly over bits
+   another selector owns, so only rows matching those bits are listed. */
+.field-ctx-note {
+  font-size: 9px;
+  margin-left: 4px;
+  cursor: help;
+  display: inline-block;
+}
+.field-label {
+  padding: 2px 8px;
+  border-radius: 3px;
+  color: var(--bg-0);
+  font-weight: 500;
+  text-align: center;
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+.field-label.opcode    { background: var(--accent); }
+.field-label.predicate { background: #ffda7a; }
+.field-label.op0       { background: var(--op0); }
+.field-label.op1       { background: var(--op1); }
+.field-label.op2       { background: var(--op2); }
+.field-label.op3       { background: var(--op3); }
+.field-label.op4       { background: var(--op4); }
+.field-label.modgrp    { background: #4ea8ff; }
+.field-label.flag      { background: #b084ff; }
+.field-label.routing   { background: #ff9f43; }
+.field-label.structural { background: #ff6b8a; }
+.field-derived-note {
+  display: block; margin: 3px -5px -1px; padding-top: 3px;
+  border-top: 1px solid rgba(0,0,0,0.25); color: var(--bg-0);
+  font-family: var(--ui); font-size: 8.5px; line-height: 1.2; font-weight: 650;
+  text-transform: none;
+}
+.field-edit {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 4px 8px;
+  color: var(--fg-0);
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+  width: 100%;
+}
+.field-edit:focus { border-color: var(--accent); }
+.field-edit.invalid {
+  border-color: #ff7a7a;
+  background: rgba(255, 90, 90, 0.08);
+  animation: invalidShake 0.3s ease;
+}
+@keyframes invalidShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+.field-hint { color: var(--fg-2); font-size: 10px; }
+/* Foot of the field editor: the hide-reserved toggle, rendered only when a
+   field of the variant declares reserved options. */
+.field-editor-foot {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: flex-end;
+}
+.bitlayout-halves {
+  display: flex;
+  flex-direction: column;
+  /* 32-bit bands are stacked — keep them tight so consecutive bytes read as
+     one block, not four tables. */
+  gap: 2px;
+}
+
+.bitlayout-table {
+  font-family: var(--mono);
+  font-size: 10px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  min-width: 512px;
+  width: 100%;
+}
+.bitlayout-table td { padding: 2px 1px; text-align: center; border: 1px solid var(--bg-0); }
+.bitlayout-table .axis-row td { color: var(--fg-2); border: 0; }
+.bitlayout-table .label-row td { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bitlayout-table .bit-row .bit { cursor: pointer; user-select: none; font-weight: 600; }
+.bitlayout-table .bit-row .bit:hover { outline: 2px solid var(--accent); }
+.bitlayout-table .bit-row .bit.readonly { cursor: not-allowed; }
+.bitlayout-table .bit-row .bit.readonly:hover { outline: none; }
+/* A bit claimed by more than one field: the paint winner keeps its color, an
+   amber underline notch marks the sharing. */
+.bitlayout-table .bit-row .bit.bit-shared { box-shadow: inset 0 -3px 0 rgba(255, 184, 108, 0.55); }
+.bitlayout-table .bitgrp { cursor: pointer; }
+/* Field-level highlight: click a group label, double-click a bit, or hover a
+   field row. */
+.bitlayout-table [data-field].field-hover {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  filter: brightness(1.25);
+}
+.bitlayout-table [data-field].field-pulse { animation: field-pulse 0.9s ease-out; }
+@keyframes field-pulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); filter: brightness(1.5); }
+  60%  { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 0%, transparent); filter: brightness(1.2); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); filter: brightness(1.0); }
+}
+.field-row { cursor: help; }
+.field-row:hover { background: var(--bg-2); border-radius: 3px; }
+/* A compound value table grows a facet strip on a second line; tint the whole
+   row so the strip reads as part of THAT row. */
+.field-row:has(> .field-facets) { background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
+.bitlayout-table td.opcode    { background: var(--accent); color: var(--bg-0); }
+.bitlayout-table td.predicate { background: #ffda7a; color: var(--bg-0); }
+.bitlayout-table td.op0       { background: var(--op0); color: var(--bg-0); }
+.bitlayout-table td.op1       { background: var(--op1); color: var(--bg-0); }
+.bitlayout-table td.op2       { background: var(--op2); color: var(--bg-0); }
+.bitlayout-table td.op3       { background: var(--op3); color: var(--bg-0); }
+.bitlayout-table td.op4       { background: var(--op4); color: var(--bg-0); }
+/* Single-bit per-operand flags sit far from the operand's register bits: keep
+   the operand colour, add a contrasting border. */
+.bitlayout-table td.op0[data-field^="flag-"],
+.bitlayout-table td.op1[data-field^="flag-"],
+.bitlayout-table td.op2[data-field^="flag-"],
+.bitlayout-table td.op3[data-field^="flag-"],
+.bitlayout-table td.op4[data-field^="flag-"] { outline: 1px solid #b084ff; outline-offset: -1px; }
+.bitlayout-table td.modgrp    { background: #4ea8ff; color: var(--bg-0); }
+.bitlayout-table td.flag      { background: #b084ff; color: var(--bg-0); }
+.bitlayout-table td.routing   { background: #ff9f43; color: var(--bg-0); }
+.bitlayout-table td.structural { background: #ff6b8a; color: var(--bg-0); }
+.bitlayout-table td.reserved { background: var(--bg-3); color: var(--fg-2); }
+.bitlayout-table td.ctrl { background: #2a3240; color: var(--fg-1); border-color: #1a1f28; }
+.bitlayout-table td.ctrl[data-label="stall"] { background: #223550; }
+.bitcell.ctrl[data-label="stall"]            { background: #223550; }
+
+.bit-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--fg-1);
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 12px; height: 12px; border-radius: 2px; }
+
+.table-grid {
+  display: grid;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.table-grid .row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  padding: 6px 12px;
+  background: var(--bg-1);
+  border-radius: 6px;
+  align-items: center;
+}
+.table-grid .row .k { color: var(--fg-1); min-width: 80px; }
+.table-grid .row .v { color: var(--fg-0); }
+.table-grid .row .b { color: var(--fg-2); font-size: 11px; }
+
+.modifier-table {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px;
+  background: var(--bg-1);
+  border-radius: 6px;
+  padding: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  max-width: 500px;
+}
+.modifier-table .mv {
+  padding: 4px 8px;
+  color: var(--blue);
+  background: var(--bg-0);
+  border-radius: 3px;
+}
+.modifier-table .mn { padding: 4px 8px; color: var(--fg-0); }
+.modifier-table .mn.empty { color: var(--fg-2); font-style: italic; }
+/* Reserved/underived placeholders (INVALID/UNKNOWN/???) are muted. .rsv-part
+   is a compound value CONTAINING a placeholder — visible but marked. */
+.modifier-table .mn.rsv, .modifier-table .mv.rsv { color: var(--fg-2); font-style: italic; }
+.modifier-table .mn.rsv-part { color: var(--fg-1); }
+details.mod-rsv { margin-top: 6px; max-width: 500px; }
+details.mod-rsv > summary { cursor: pointer; color: var(--fg-2); font-size: 11px; font-style: italic; user-select: none; }
+details.mod-rsv > summary:hover { color: var(--fg-1); }
+
+.rsv-badge {
+  display: inline-block; font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--fg-2); border: 1px dashed var(--bg-3); border-radius: 3px; padding: 0 4px;
+  vertical-align: 1px; font-style: normal; white-space: nowrap;
+}
+
+.op-list { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.op-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  background: var(--bg-1);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.op-item .op-idx { color: var(--fg-2); font-size: 10px; }
+.op-item .op-kind {
+  background: var(--bg-3);
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-weight: 500;
+  font-size: 10px;
+  min-width: 0;
+  text-align: center;
+}
+.op-item .op-kind[data-kind="R"] { background: var(--op0); color: var(--bg-0); }
+/* Same red/pink gradient as the variant matrix. */
+.op-item .op-kind[data-kind="RI"] { background: #ff6f5a; color: var(--bg-0); }
+.op-item .op-kind[data-kind="RUR"] { background: #ff97a8; color: var(--bg-0); }
+.op-item .op-kind[data-kind="RURI"] { background: #e0607f; color: var(--bg-0); }
+.op-item .op-kind[data-kind="UR"] { background: var(--op1); color: var(--bg-0); }
+.op-item .op-kind[data-kind="URI"] { background: #e98ac4; color: var(--bg-0); }
+.op-item .op-kind[data-kind="P"] { background: #ffda7a; color: var(--bg-0); }
+.op-item .op-kind[data-kind="UP"] { background: #ffd070; color: var(--bg-0); }
+.op-item .op-kind[data-kind="SR"] { background: var(--op3); color: var(--bg-0); }
+.op-item .op-kind[data-kind="I"] { background: var(--op2); color: var(--bg-0); }
+.op-item .op-kind[data-kind="F"] { background: var(--op2); color: var(--bg-0); }
+.op-item .op-kind[data-kind="L"] { background: var(--op4); color: var(--bg-0); }
+/* Corpus-evidence register R/W badges (schemas/<arch>/rw_annotations.json, built by
+   tools/rw_annotate.py). ∅ = an encoded register operand with no observed
+   register activity — a schema-suspicion flag. */
+.op-item .op-rw {
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-weight: 700;
+  font-size: 10px;
+  background: var(--bg-3);
+  color: var(--fg-1);
+}
+.op-item .op-rw[data-role="R"] { background: #2e5e3a; color: #b5eec2; }
+.op-item .op-rw[data-role="W"] { background: #5e2e2e; color: #ffc2b5; }
+.op-item .op-rw[data-role="RW"] { background: #5e4a2e; color: #ffe3a8; }
+.op-item .op-rw[data-role="none"] { background: var(--bg-3); color: var(--fg-2); }
+
+/* branch_target: a PC-relative displacement operand. op-bt-cond marks the
+   offset_when form, where the render bias is gated on a bit condition. */
+.op-item .op-bt {
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-weight: 700;
+  font-size: 10px;
+  background: #2e4a5e;
+  color: #b5dcee;
+}
+.op-item .op-bt-cond { background: #4a3a5e; color: #dcc2ee; }
+
+.bt-law {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 3px;
+  background: var(--bg-2);
+  border-left: 3px solid #4a7ea8;
+  font-size: 11px;
+}
+.bt-law-tag {
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #8fc4e6;
+}
+.bt-law-op { color: var(--fg-2); font-size: 10px; }
+.bt-law-expr {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  color: var(--fg-1);
+  background: var(--bg-3);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+.bt-law-cond {
+  font-weight: 700;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: #4a3a5e;
+  color: #dcc2ee;
+  cursor: help;
+}
+.exact-rw-chip {
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--bg-3);
+  color: var(--fg-1);
+}
+.exact-rw-chip[data-role="R"] { background: #2e5e3a; color: #b5eec2; }
+.exact-rw-chip[data-role="W"] { background: #5e2e2e; color: #ffc2b5; }
+.exact-rw-chip[data-role="RW"] { background: #5e4a2e; color: #ffe3a8; }
+.exact-rw-idx { color: inherit; margin-right: 3px; }
+
+.bitmap-container { flex: 1; overflow: auto; padding: 24px; }
+.table-grid .v .ok { color: var(--accent); font-size: 11px; margin-left: 4px; }
+
+.opt-hide-toggle { font-size: 12px; opacity: 0.78; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
+.opt-hide-toggle input { margin: 0; }
+.variant-matrix td.mx-vk {
+  max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--mono); font-size: 11px;
+}
+.variant-matrix td.mx-vk a { color: var(--fg-1); text-decoration: none; }
+.variant-matrix td.mx-vk a:hover { color: var(--blue); text-decoration: underline; }
+.variant-matrix tr.active td.mx-vk a { color: var(--accent); }
+.variant-matrix th.mx-col-vk { text-align: left; }
+.mx-route-none { color: var(--bg-3); cursor: help; }
+.variant-matrix td.mx-cmods { white-space: nowrap; }
+.variant-matrix th.mx-col-cmods { text-align: center; }
+.mx-cmod { margin-right: 3px; font-size: 10px; }
+.mx-fold-note {
+  color: var(--warn);
+  cursor: help;
+  letter-spacing: 0.3px;
+  text-transform: none;
+}
+/* "synth" badge: an oracle-synthesized variant that survived the twin fold —
+   no real-compiler corpus row named this exact form. */
+.mx-synth {
+  display: inline-block; margin-left: 5px; padding: 0 4px; border-radius: 3px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.4px;
+  color: var(--warn); background: rgba(255,180,0,0.10);
+  border: 1px solid rgba(255,180,0,0.30); cursor: help; vertical-align: 1px;
+}
+.variant-matrix td.mx-gold {
+  font-family: var(--mono); font-size: 11px; color: var(--warn);
+  text-align: right; white-space: nowrap; cursor: help;
+}
+/* Donor-inherited gold (goldCellHtml): dimmed and asterisked so it never
+   reads as this opcode's own evidence. */
+.variant-matrix td.mx-gold.mx-gold-inherited { color: var(--fg-2); font-style: italic; }
+/* Gold stamp the current corpus cannot reproduce (evidence total = 0): a
+   claimed count, not a witnessed one. */
+.variant-matrix td.mx-gold.mx-gold-unwitnessed {
+  color: var(--fg-2); font-style: italic; text-decoration: underline dotted;
+}
+.variant-matrix th.mx-col-gold { text-align: right; }
+.variant-matrix th.mx-sortable { cursor: pointer; user-select: none; }
+.variant-matrix th.mx-sortable button {
+  background: none; border: 0; color: inherit; font: inherit;
+  cursor: pointer; min-height: 24px; padding: 0;
+}
+.variant-matrix th.mx-sortable:hover { color: var(--fg-0); }
+.variant-matrix th.mx-sorted::after { content: ' ▾'; color: var(--accent); }
+.variant-matrix th.mx-sorted.mx-sorted-asc::after { content: ' ▴'; }
+.mx-toolbar { margin-left: 14px; display: inline-flex; align-items: center; gap: 8px; }
+.mx-filter {
+  background: var(--bg-1); color: var(--fg-0); border: 1px solid var(--bg-3);
+  border-radius: 4px; font-family: var(--mono); font-size: 11px;
+  padding: 2px 8px; width: 330px; max-width: 45vw;
+}
+.mx-filter:focus { outline: none; border-color: var(--accent); }
+.mx-filter-count { font-family: var(--mono); font-size: 11px; color: var(--fg-2); }
+/* One-line caption: the filter box shrinks instead of wrapping, and its
+   padding matches the attest buttons' so every control is the same height. */
+.variant-matrix-caption .mx-toolbar { min-width: 0; flex: 0 1 auto; }
+.variant-matrix-caption .mx-filter { min-width: 80px; flex: 0 1 auto; padding: 3px 8px; }
+
+/* ── Modifier surface: canonical order / constant / conditional / legend ── */
+.mod-surface {
+  margin-bottom: 16px; padding: 10px 12px; background: var(--bg-1);
+  border-radius: 6px; display: flex; flex-direction: column; gap: 8px;
+}
+
+/* ── Modifier group cards (structured, bounded value tables) ────────────── */
+.mg-card { margin-bottom: 18px; }
+.mg-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px;
+  font-size: 12px; margin-bottom: 6px;
+}
+.mg-role { color: var(--blue); font-family: var(--mono); font-weight: 600; cursor: help; }
+.mg-owner-op { color: var(--op0); font-family: var(--mono); font-size: 11px; cursor: help; }
+.mg-where { color: var(--fg-1); }
+.mg-bits { color: var(--fg-1); font-family: var(--mono); font-size: 11px; }
+.mg-badge {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--op3); border: 1px solid var(--bg-3); border-radius: 3px;
+  padding: 0 4px; cursor: help; white-space: nowrap;
+}
+.mg-badge-faith { color: var(--accent); }
+.mg-badge-derived { color: var(--warn); border-color: var(--warn); background: var(--warn-dim); }
+/* Two groups whose bit windows overlap are indexed jointly over the shared
+   bits; the badge appears on BOTH cards. */
+.mg-badge-overlap { color: var(--warn); border-color: rgba(255, 184, 108, 0.5); }
+.mg-counts { color: var(--fg-2); font-size: 11px; margin-left: auto; white-space: nowrap; }
+.mg-filter {
+  display: block; background: var(--bg-1); color: var(--fg-0);
+  border: 1px solid var(--bg-3); border-radius: 4px; font-family: var(--mono);
+  font-size: 11px; padding: 3px 8px; width: 320px; max-width: 100%; margin-bottom: 6px;
+}
+.mg-filter:focus { outline: none; border-color: var(--accent); }
+.mg-more { margin-top: 6px; max-width: 500px; }
+.mg-more > summary {
+  cursor: pointer; color: var(--fg-2); font-size: 11px; user-select: none;
+}
+.mg-more > summary:hover { color: var(--fg-1); }
+.mg-more > .mg-more-body { margin-top: 4px; }
+.mg-capnote, .mg-hitcount { font-size: 10.5px; color: var(--fg-2); margin: 4px 0; font-style: italic; }
+.modifier-table .mv.mv-default { color: var(--accent); }
+.mg-plain-badge {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--fg-2); border: 1px dashed var(--bg-3); border-radius: 3px;
+  padding: 0 4px; margin-left: 6px; font-style: normal;
+}
+.modifier-table .mn .tok { color: inherit; }
+
+/* ── Bit editor: combo (facets + search) for big or compound value tables ── */
+.field-combo { position: relative; display: flex; align-items: stretch; min-width: 0; }
+.field-combo-main { position: relative; display: flex; align-items: stretch; min-width: 0; flex: 1 1 auto; }
+/* Facet strip: a full-width sub-row starting under the select column
+   (label 176 + gap 8 + value 80 + gap 8 = 272px). Each facet is one pill. */
+.field-row .field-facets {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 4px 6px; padding: 0 0 3px 272px; min-width: 0;
+}
+.field-factored { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.field-now {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--mono); font-size: 12px; color: var(--fg-0);
+  background: var(--bg-1); border: 1px solid var(--line); border-radius: 3px; padding: 3px 6px;
+}
+.field-combo-input {
+  flex: 1 1 auto; min-width: 0;
+  background: var(--bg-1); color: var(--fg-0); border: 1px solid var(--line);
+  border-radius: 3px 0 0 3px; font-family: var(--mono); font-size: 12px;
+  padding: 3px 6px; outline: none;
+}
+.field-combo-input:focus { border-color: var(--accent); }
+.field-combo-input.invalid {
+  border-color: #ff7a7a; background: rgba(255, 90, 90, 0.08);
+  animation: invalidShake 0.3s ease;
+}
+/* Flat, input-coloured chevron: a combo and a native <select> sit in the same
+   column, and a raised grey button made them read as two kinds of control. */
+.field-combo-btn {
+  flex: 0 0 auto; min-width: 24px; background: var(--bg-1); color: var(--fg-2);
+  border: 1px solid var(--line); border-left: none; border-radius: 0 3px 3px 0;
+  font-size: 10px; padding: 0 6px; cursor: pointer;
+}
+.field-combo-btn:hover { color: var(--fg-0); background: var(--bg-3); }
+.field-combo-pop {
+  position: absolute; top: 100%; left: 0; z-index: 60; margin-top: 2px;
+  min-width: 100%; max-width: 360px; max-height: 300px; overflow-y: auto;
+  background: var(--bg-1); border: 1px solid var(--line); border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.fc-item.opt-sibling { font-style: italic; }
+.fc-item.opt-unseen { font-style: italic; }
+.fc-item.opt-illegal { color: #ff7878; text-decoration: line-through; cursor: not-allowed; }
+.fc-item.opt-rsv { color: var(--fg-2); font-style: italic; }
+
+/* Click-to-pin: the pinned row keeps its highlight until re-clicked or a
+   click lands outside the catalog rows. */
+.ml-row { cursor: pointer; }
+.ml-row.ml-pinned td { background: var(--accent-dim); }
+.ml-row.ml-pinned td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+
+/* Byte-identical variant twin marker. */
+.mx-dup {
+  margin-left: 6px; padding: 1px 5px; border-radius: 3px; font-size: 10px;
+  background: rgba(255, 180, 0, 0.15); color: #ffb400;
+  border: 1px solid rgba(255, 180, 0, 0.4);
+}
+
+/* Optional (sentinel-suppressed) operand marker in the variant matrix */
+
+/* ── Corpus filters: 3-way variant attest filter + modifier-usage marks ── */
+.mx-attfilter { margin-left: 14px; display: inline-flex; align-items: center; }
+.mx-af {
+  font: 10px/1.7 var(--mono); padding: 1px 8px; cursor: pointer;
+  background: var(--bg-1); color: var(--fg-2); border: 1px solid var(--bg-3);
+}
+.mx-af + .mx-af { border-left: none; }
+.mx-af:first-of-type { border-radius: 3px 0 0 3px; }
+.mx-af:last-of-type { border-radius: 0 3px 3px 0; }
+.mx-af:hover:not(:disabled):not(.active) { color: var(--fg-1); }
+.mx-af.active { color: var(--accent); background: var(--accent-dim); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.mx-af:disabled { opacity: 0.4; cursor: not-allowed; }
+.mx-af-count { margin-left: 8px; font: 10px var(--mono); color: var(--fg-2); }
+.variant-row.mx-af-hidden { display: none; }
+/* Cross-SM decode toggle: ALWAYS rendered — it drives the bit editor, not
+   attest. */
+.mx-crosssm {
+  margin-left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 11px var(--ui);
+  color: var(--fg-1);
+  cursor: pointer;
+}
+.mx-crosssm input { margin: 0; accent-color: var(--accent); }
+
+.mu-mark { margin-left: 5px; font-size: 8px; vertical-align: middle; cursor: help; }
+.mu-mark.mu-this { color: var(--accent); }
+.mu-mark.mu-op { color: var(--warn); }
+.mu-mark.mu-none { color: var(--bg-3); }
+.mu-toggle-label {
+  margin-left: 12px; font: 10px var(--mono); color: var(--fg-1);
+  cursor: pointer; user-select: none; white-space: nowrap;
+}
+.mu-toggle-label input { vertical-align: middle; margin-right: 3px; accent-color: var(--accent); }
+.mu-hidden-note { font: 10px var(--mono); color: var(--fg-2); font-style: italic; }
+/* ============================================================ */
+/* Viewer polish: bit-map link, legend, legacy tab */
+/* ============================================================ */
+
+/* "Bit map" opens from the Layout section of a variant page, not a top tab,
+   and offers a back link. */
+.bitmap-open-link {
+  font-family: var(--mono); font-size: 11px; font-weight: 400;
+  margin-left: 10px; color: var(--blue); text-decoration: none; cursor: pointer;
+}
+.bitmap-open-link:hover { text-decoration: underline; }
+.bitmap-topbar {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 8px 4px 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.bitmap-back-link { font-family: var(--mono); font-size: 12px; color: var(--blue); text-decoration: none; }
+.bitmap-back-link:hover { text-decoration: underline; }
+.bitmap-title { color: var(--fg-2); font-size: 12px; }
+
+/* The gold/evidence/attest legend chip in the variant-matrix caption. */
+.mx-getstarted { color: var(--fg-2); font-size: 10px; cursor: pointer; border-bottom: 1px dotted var(--fg-2); flex: 0 0 auto; width: fit-content; }
+.mx-getstarted:hover { color: var(--fg-1); }
+/* Closed it is one inline chip in the caption row; open it takes the full
+   caption width. */
+.mx-gs { display: inline-flex; flex: 0 0 auto; }
+.mx-gs[open] { display: block; flex-basis: 100%; }
+.mx-gs summary { list-style: none; }
+.mx-gs summary::-webkit-details-marker { display: none; }
+.mx-gs-body {
+  font-size: 11.5px;
+  color: var(--fg-2);
+  line-height: 1.55;
+  max-width: 88ch;
+  margin: 6px 0 2px;
+  /* the caption row is uppercase + letter-spaced — prose must not inherit
+     the shouting */
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  font-weight: 400;
+}
+.mx-gs-body p { margin: 5px 0; }
+.mx-gs-body ul { margin: 4px 0; padding-left: 18px; }
+.mx-gs-body li { margin-bottom: 3px; }
+.mx-gs-body b { color: var(--fg-1); }
+.ml-combo-add {
+  font: inherit; line-height: 1; cursor: pointer; margin-right: 4px;
+  padding: 0 3px; color: var(--accent); background: transparent;
+  border: 1px solid transparent; border-radius: 4px;
+}
+.ml-combo-add:hover { border-color: var(--accent); background: var(--bg-1); }
+.modcombo-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.modcombo-token {
+  font-family: var(--mono); font-size: 12px; font-weight: 650;
+  padding: 2px 4px 2px 6px; border-radius: 4px;
+  color: var(--fg-0); background: var(--bg-1); border: 1px solid var(--line);
+}
+.modcombo-del {
+  font: inherit; cursor: pointer; margin-left: 4px; padding: 0 2px;
+  color: var(--fg-2); background: transparent; border: none;
+}
+.modcombo-del:hover { color: var(--warn); }
+.modcombo-input {
+  font-family: var(--mono); font-size: 12px; padding: 2px 6px;
+  color: var(--fg-0); background: var(--bg-0);
+  border: 1px solid var(--line); border-radius: 4px;
+  align-self: stretch;   
+}
+.modcombo-scope { display: flex; gap: 12px; font-size: 11px; color: var(--fg-2); margin-bottom: 6px; }
+.modcombo-scope label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
+.modcombo-head { font-size: 12px; margin: 4px 0 6px; }
+.modcombo-note, .modcombo-note-inline, .modcombo-empty { font-size: 11px; color: var(--fg-2); }
+.modcombo-note-inline { margin-left: 8px; }
+.modcombo-empty { padding: 6px 0; line-height: 1.5; }
+.modcombo-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 4px 0; border-top: 1px solid var(--line);
+}
+.modcombo-vk { font-family: var(--mono); font-size: 12px; font-weight: 650; min-width: 230px; }
+.modcombo-chip {
+  font-family: var(--mono); font-size: 11px; padding: 1px 5px; border-radius: 4px;
+  color: var(--fg-1); background: var(--bg-1); border: 1px solid var(--line);
+}
+.modcombo-bits { color: var(--fg-2); }
+.modcombo-extra { font-size: 11px; color: var(--fg-2); font-style: italic; }
+.modcombo-zero { font-size: 12px; line-height: 1.6; }
+.modcombo-blockers { margin: 4px 0 4px 16px; font-size: 11px; line-height: 1.6; }
+.modcombo-refused, .modcombo-defect { color: var(--warn); font-size: 11px; }
+.modcombo-pending { color: var(--fg-2); font-size: 11px; }
+.modcombo-synth-out { flex-basis: 100%; }
+.modcombo-synth-card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 4px 0 4px 12px; padding: 4px 8px; font-size: 11px;
+  border-left: 2px solid var(--accent); background: var(--bg-1);
+}
+.modcombo-hex { font-family: var(--mono); font-size: 11px; }
+.modcombo-cmp { display: flex; align-items: center; gap: 6px; }
+.modcombo-lbl { color: var(--fg-2); min-width: 62px; }
+.modcombo-verdict { font-size: 11px; font-weight: 650; }
+.modcombo-ok { color: var(--accent); }
+.modcombo-partial { color: var(--warn); }
+/* clean is the default, so it reads as part of the query, not a warning. */
+.modcombo-clean { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
+.modcombo-hint { font-size: 11px; color: var(--fg-2); margin-bottom: 6px; }
+.modcombo-synth-card .copyable { cursor: pointer; }
+.modcombo-synth-card .copyable:hover { text-decoration: underline dotted; }
+.modcombo-synth-card .copyable.copied { color: var(--accent); }
+.modcombo-actions { flex-basis: 100%; }
+.modcombo-load { font-size: 11px; font-weight: 650; color: var(--accent); text-decoration: none; }
+.modcombo-load:hover { text-decoration: underline; }
+.f2fp-alias-text {
+  font-family: var(--mono, ui-monospace, monospace); font-size: 12px;
+  color: var(--fg-0); background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 4px; padding: 0 5px; cursor: help;
+}
+.f2fp-alias-text.f2fp-bad { color: var(--err); border-color: var(--err); }
+.f2fp-chip {
+  display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 11px;
+  line-height: 17px; border: 1px solid var(--line); color: var(--fg-1);
+  cursor: help; white-space: nowrap;
+}
+.f2fp-chip.f2fp-illegal { color: var(--err); border-color: var(--err); }
+.f2fp-chip.f2fp-coupled {
+  color: var(--warn); border-color: var(--warn); background: var(--warn-dim);
+}
+.f2fp-chip.f2fp-alias { color: var(--blue); border-color: var(--blue); }
+.f2fp-chip.f2fp-elided { color: var(--fg-2); }
+.f2fp-inline-note { color: var(--fg-2); font-size: 11px; cursor: help; }
+
+.f2fp-section[hidden], #f2fpBox[hidden] { display: none; }
+.f2fp-headline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.f2fp-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.f2fp-mchip {
+  display: inline-block; padding: 0 7px; border: 1px solid var(--line);
+  border-radius: 8px; font-size: 11px; line-height: 18px; color: var(--fg-1);
+  background: var(--bg-1); cursor: help; white-space: nowrap;
+}
+.f2fp-mchip.f2fp-alias { color: var(--blue); border-color: var(--blue); }
+
+table.f2fp-axes { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.f2fp-axes th {
+  text-align: left; color: var(--fg-2); font-weight: 500; font-size: 11px;
+  border-bottom: 1px solid var(--line); padding: 3px 8px 4px 0; cursor: help;
+}
+table.f2fp-axes td {
+  padding: 3px 8px 3px 0; border-bottom: 1px solid var(--bg-2);
+  vertical-align: top; color: var(--fg-1);
+}
+table.f2fp-axes tr.f2fp-row-elided td { color: var(--fg-2); }
+.f2fp-slot { color: var(--fg-2); width: 2.5em; }
+.f2fp-tok { color: var(--fg-0); font-family: var(--mono, ui-monospace, monospace); }
+.f2fp-elided-cell { color: var(--fg-2); font-style: italic; }
+.f2fp-vocab { color: var(--fg-2); max-width: 26em; }
+.f2fp-vocab[title] { cursor: help; }
+.f2fp-bits {
+  font-family: var(--mono, ui-monospace, monospace); color: var(--fg-2);
+  white-space: nowrap; cursor: help;
+}
+.f2fp-note { color: var(--warn); font-size: 11px; }
+tr.f2fp-row-elided .f2fp-note { color: var(--fg-2); }
+
+.f2fp-search { margin-top: 12px; }
+.f2fp-search-label {
+  display: block; color: var(--fg-2); font-size: 11px; margin-bottom: 4px;
+  cursor: help;
+}
+input.f2fp-q {
+  width: min(560px, 100%); background: var(--bg-0); color: var(--fg-0);
+  border: 1px solid var(--line); border-radius: 4px; padding: 4px 7px;
+  font-family: var(--mono, ui-monospace, monospace); font-size: 12px;
+}
+input.f2fp-q:focus { outline: none; border-color: var(--accent); }
+.f2fp-scope { margin-left: 10px; color: var(--fg-2); font-size: 11px; }
+.f2fp-results { margin-top: 8px; }
+.f2fp-results[data-pending] { opacity: 0.55; }
+.f2fp-res-err { color: var(--err); font-size: 12px; }
+.f2fp-res-none { color: var(--fg-2); font-size: 12px; max-width: 60em; }
+.f2fp-res-more { color: var(--fg-2); font-size: 11px; margin-bottom: 4px; }
+table.f2fp-res { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.f2fp-res td {
+  padding: 2px 8px 2px 0; border-bottom: 1px solid var(--bg-2);
+  vertical-align: top;
+}
+.f2fp-res-vk { color: var(--fg-2); white-space: nowrap; }
+.f2fp-res-enc { color: var(--fg-2); white-space: nowrap; }
+.f2fp-prov {
+  margin-top: 10px; color: var(--fg-2); font-size: 11px;
+}
+.f2fp-prov[title] { cursor: help; }
+/* Co-opcode disclosure: the warning form means the choice between several
+   layer measurements was NOT made on evidence. */
+.f2fp-sibling {
+  margin: 0 0 8px; padding: 4px 8px; border-left: 2px solid var(--line);
+  color: var(--fg-2); font-size: 11px; max-width: 70em;
+}
+.f2fp-sibling-warn { border-left-color: var(--warn); color: var(--warn); }
+
+/* Combination explorer: one token per Layer 1 slot, each carrying a measured
+   verdict. A greyed option means the compound alias is absent from the
+   exhaustive Layer 0 map — legal_when has no predicate language because the
+   predicate IS membership in that map. */
+.f2fp-explorer { margin-top: 14px; }
+.f2fp-combo-head {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin: 4px 0 8px;
+}
+table.f2fp-combo { border-collapse: collapse; font-size: 12px; }
+table.f2fp-combo th.f2fp-combo-slot {
+  text-align: left; color: var(--fg-2); font-weight: 500; font-size: 11px;
+  padding: 3px 10px 3px 0; vertical-align: top; white-space: nowrap;
+  cursor: help;
+}
+.f2fp-combo-cpl { color: var(--warn); }
+td.f2fp-combo-opts { padding: 2px 0 4px; }
+button.f2fp-opt {
+  margin: 0 4px 4px 0; padding: 1px 7px; font-size: 11px; line-height: 17px;
+  font-family: var(--mono, ui-monospace, monospace);
+  color: var(--fg-1); background: var(--bg-1); border: 1px solid var(--line);
+  border-radius: 4px; cursor: pointer;
+}
+button.f2fp-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg-0); }
+button.f2fp-opt.f2fp-opt-on {
+  color: var(--bg-0); background: var(--accent); border-color: var(--accent);
+}
+button.f2fp-opt.f2fp-opt-illegal {
+  color: var(--fg-2); background: transparent; border-style: dashed;
+  opacity: 0.45; cursor: not-allowed; text-decoration: line-through;
+}
+.f2fp-combo-blocked { color: var(--fg-2); font-size: 11px; font-style: italic; }
+.detail-jumps { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.catalog-expand { background: var(--bg-2); color: var(--fg-1); font: 11px var(--ui); cursor: pointer;
+  border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; margin: 2px 0 6px; }
+.catalog-expand:hover { color: var(--fg-0); border-color: var(--fg-2); }
+.ml-head .catalog-expand { margin: 0 0 0 auto; }
+.ml-corpus-unobserved, .ml-corpus-elsewhere { color: var(--fg-2); border: 1px solid var(--line); background: transparent; }
+.detail-inner [data-collapse-key="layout"] > h3,
+#fieldEditorGroup > .section-group-head > h3 { color: var(--fg-2); }
+
+.detail-jumps a { color: var(--blue); font-size: 12px; align-self: center; text-decoration: none; padding: 2px 6px; }
+.detail-jumps a:hover { text-decoration: underline; }
+@container (max-width: 880px) {
+  .bitlayout-table-wrap > .hex-row #btnInlineSass { min-width: 0; flex: 0 0 auto; }
+}

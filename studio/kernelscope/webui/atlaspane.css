@@ -1,0 +1,317 @@
+/* atlaspane.css — the ISA atlas pane (atlaspane.js) and the CUDA pane's
+   inline-SASS atlas card and hints (inlineatlas.js). Semantic tokens only
+   (docs/SETTINGS.md): no raw hex. */
+
+.pill-wrap[data-pane="atlas"], #atlasPane { --pane-accent: var(--purple2); }
+
+/* the pane: header, the frame filling the middle, the bar under it */
+#atlasPane { display: flex; flex-direction: column; overflow: hidden; }
+#atlasPane > h2.pane-head { flex: none; min-width: 0; }
+#atlasPane .atl-ctx {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 5ch; flex: 1 1 0;
+  overflow: hidden; font-weight: 400;
+}
+#atlasPane .atl-where { color: var(--muted); white-space: nowrap; flex: none; }
+#atlasPane .atl-text {
+  font-family: var(--mono); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); color: var(--fg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 4ch;
+}
+#atlasPane .atl-ctl { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+#atlasPane .atl-pin, #atlasPane .atl-link {
+  display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 7px;
+  border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted);
+  font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+/* the displays here and in toolbar.css would beat the hidden attribute: nothing to pin or open yet */
+#atlasPane > h2 [hidden] { display: none; }
+#atlasPane .atl-pin:hover, #atlasPane .atl-link:hover,
+#atlasPane .atl-pin:focus-visible, #atlasPane .atl-link:focus-visible {
+  color: var(--fg); background: var(--ch-hover);
+}
+#atlasPane .atl-pin:focus-visible, #atlasPane .atl-link:focus-visible,
+#atlasPane .atl-btn:focus-visible, #atlasPane .atl-alt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#atlasPane .atl-pin[aria-pressed="true"] {
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+#atlasPane .atl-paused {
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); color: var(--warn); padding: 1px 4px; border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--warn) 55%, transparent); white-space: nowrap;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+/* The notice of unsaved changes is never cut and never shrinks: it keeps its own width, and what gives way to it is
+   measured (atlaspane.js fitHead). A switch those changes refused says so in red, always in the same two lines, so
+   the notice hugs its words at every width, and the stale chip goes meanwhile. */
+#atlasPane.atl-unsaved .atl-follow-state { flex: none; }
+#atlasPane.atl-unsaved .atl-paused { overflow: visible; }
+#atlasPane.atl-unsaved .atl-ctx { min-width: 0; }
+/* It follows the chrome scale as the orange one does; its two lines sit close, with no padding above or below, so they
+   stay inside the header's 34 px row up to a chrome scale of 150 %. */
+#atlasPane .atl-paused.atl-blocked { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+  line-height: 1.05; padding-block: 0; text-align: center; }
+#atlasPane .atl-paused.atl-blocked > span { display: block; }
+#atlasPane.atl-switch-blocked .atl-stale { display: none; }
+/* What gives way, in fitHead's order: the row number, the title, the links, then the instruction's words, each whole, then
+   the grip and gear, so Reset, Apply and the pin on the right never move. The words show only while they hold their
+   floor, the whole mnemonic (fitHead sets --atl-floor), and a title the width steps below hide stays hidden, so the
+   steps go one way as the pane narrows. Only a larger chrome scale in a pane near its minimum width needs more:
+   the pin goes, which unsaved changes disable anyway (paintPin), and only there Reset and Apply move right by its
+   width; last of all the notice takes the default size. */
+#atlasPane.atl-unsaved .atl-text { min-width: var(--atl-floor, 4ch); }
+#atlasPane.atl-fit-where .atl-where { display: none; }
+/* While the notice shows, the links also give way by the fit's measure, right after the title, so a pane
+   widened past their width step below shows them only once they fit, never at the cost of the instruction or the
+   grip and gear; there Reset, Apply and the pin sit right of where the clean header has them, by the links' width. */
+#atlasPane.atl-fit-links .atl-ctl .atl-link { display: none; }
+#atlasPane.atl-fit-words .atl-ctx { visibility: hidden; }
+#atlasPane.atl-fit-title > h2 > .pane-title { display: none; }
+#atlasPane.atl-fit-grip > h2 > :is(.pane-grip, .pane-setbtn) { display: none; }
+#atlasPane.atl-fit-pin .atl-ctl .atl-pin { display: none; }
+/* the last step gives up the chrome scale but keeps the UI scale (--box-scale, as the browser's own button face does) */
+#atlasPane.atl-fit-small .atl-paused { font-size: calc(10.5px * var(--box-scale, 1)); }
+/* Then Reset and Apply give up the room at their sides, at their own text size. */
+#atlasPane.atl-fit-pad .atl-actions .atl-btn { padding-inline: 5px; }
+/* A UI scale above 100 % grows everything in the row with it, the window buttons too, so in a narrow window nothing
+   above makes room. The notice, Reset, Apply and the window buttons are then drawn as at a UI scale of 100 %: whole,
+   and no smaller than there. A clean header takes this step too, where a maximised pane's third window button (full
+   page) leaves its row too wide after its width steps (atlaspane.js fitPass). Only the window buttons themselves,
+   not their group, so the layout menu's popup (placed in the window's own pixels) is not zoomed with them. */
+#atlasPane.atl-fit-tiny > h2 > :is(.atl-follow-state, .atl-ctl),
+#atlasPane.atl-fit-tiny > h2 > .pane-winbtns > .pane-winbtn { zoom: calc(1 / var(--box-scale, 1)); }
+#atlasPane.atl-fit-tiny > h2 > .pane-winbtns {
+  gap: calc(2px / var(--box-scale, 1)); margin-left: calc(5px / var(--box-scale, 1)); right: calc(4px / var(--box-scale, 1)); }
+#atlasPane .atl-stale {
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); color: var(--muted); padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--border); white-space: nowrap;
+}
+
+/* an edited source does not make the atlas stale: it reads the text on
+   screen (a line) or says so itself (a row of another kernel) */
+body.src-dirty .pane#atlasPane:not(#srcPane) > h2:first-of-type::after { content: none; }
+
+/* the confidence chip: exact says nothing, the rest say how far it moved */
+.atl-tier {
+  flex: none; display: inline-block; padding: 0 6px; border-radius: 999px; line-height: 1.5;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); font-weight: 600; white-space: nowrap;
+  border: 1px solid transparent;
+}
+.atl-t-exact { color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.atl-t-reordered { color: var(--info); background: color-mix(in srgb, var(--info) 13%, transparent);
+  border-color: color-mix(in srgb, var(--info) 35%, transparent); }
+.atl-t-close { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent);
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.atl-t-guess { color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--warn) 55%, transparent); }
+.atl-t-op, .atl-t-none { color: var(--muted); background: var(--chip); border-color: var(--border); }
+#atlasPane .atl-ctx .atl-t-exact { display: none; }
+
+/* the frame and what stands in for it */
+#atlasPane .atl-body { flex: 1 1 auto; min-height: 0; position: relative; background: var(--bg); }
+#atlasPane .atl-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+  background: var(--bg); }
+#atlasPane .atl-frame[hidden] { display: none; }
+#atlasPane .atl-overlay { position: absolute; inset: 0; overflow: auto; display: flex;
+  align-items: flex-start; justify-content: center; padding: 28px 16px; }
+#atlasPane .atl-empty { max-width: 64ch; color: var(--muted); line-height: 1.55;
+  font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1))); }
+#atlasPane .atl-empty b { color: var(--fg); font-weight: 600; }
+#atlasPane .atl-empty ul { margin: 6px 0 8px; padding-left: 18px; }
+#atlasPane .atl-empty li { margin: 3px 0; }
+#atlasPane .atl-empty code { font-family: var(--mono); color: var(--fg); }
+#atlasPane kbd, .atl-toast kbd {
+  font-family: var(--mono); font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); padding: 0 4px;
+  border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px;
+  background: var(--chip); color: var(--fg);
+}
+#atlasPane .atl-muted { color: var(--muted); }
+
+/* the bar: what the atlas read, the line before and after, the actions */
+#atlasPane .atl-bar {
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px;
+  align-items: center; padding: 6px 12px 6px; border-top: 1px solid var(--border);
+  background: var(--panel); font-size: max(min(11.5px, var(--chrome-floor, 10px)), calc(11.5px * var(--chrome-scale, 1)));
+}
+#atlasPane .atl-bar[hidden] { display: none; }
+#atlasPane .atl-read { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  min-width: 0; color: var(--fg); }
+#atlasPane .atl-differs { min-width: 0; }
+#atlasPane .atl-formnote { color: var(--muted); font-style: italic; }
+#atlasPane .atl-also { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--muted); }
+#atlasPane .atl-alt {
+  display: inline-flex; align-items: center; text-decoration: none;
+  font-family: var(--mono); font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); height: 20px; padding: 0 6px;
+  border-radius: 6px; border: 1px solid var(--border); background: var(--chip); color: var(--fg); cursor: pointer;
+}
+#atlasPane .atl-alt:hover { border-color: var(--accent); }
+#atlasPane .atl-lines { grid-column: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#atlasPane .atl-ln { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+#atlasPane .atl-ln code {
+  font-family: var(--mono); font-size: var(--code-font-size); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; min-width: 0; color: var(--fg);
+}
+#atlasPane .atl-k { flex: none; color: var(--muted); min-width: 3ch; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#atlasPane .atl-was code { color: var(--muted); }
+/* the new line is the point of the bar: it wraps rather than hide its tail */
+/* at most the row less the label ("now" and its gap), so a line wider
+   than its row wraps beside the label rather than drop under it */
+#atlasPane .atl-now code { color: var(--fg); white-space: normal; overflow-wrap: anywhere;
+  max-width: calc(100% - 3ch - 8px); }
+/* a lint or "checking…" that does not fit beside the line goes under it,
+   rather than squeezing the line into a column a few characters wide */
+#atlasPane .atl-now { flex-wrap: wrap; row-gap: 0; }
+#atlasPane .atl-now .atl-k { color: var(--accent); }
+#atlasPane .atl-lint { flex: none; white-space: nowrap; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1)));
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#atlasPane .atl-l-ok { color: var(--ok); }
+#atlasPane .atl-l-bad { color: var(--bad); max-width: 46ch; overflow: hidden; text-overflow: ellipsis; }
+#atlasPane .atl-l-busy, #atlasPane .atl-l-off { color: var(--muted); }
+/* the atlas's verdict on the new line: "checking…" in the now row, where
+   the lint's own goes; the rest in a row under it, two lines at most, the
+   label in the verdict's colour (unfinished amber, the assembler's refusal
+   neutral: its own words, not a red cross; fails red), its reason muted */
+#atlasPane .atl-verdict { flex: none; white-space: nowrap; font-size: max(min(11px, var(--chrome-floor, 10px)), calc(11px * var(--chrome-scale, 1))); }
+#atlasPane .atl-verdict.atl-v-pending { color: var(--muted); }
+#atlasPane .atl-check {
+  padding-left: calc(3ch + 8px); min-width: 0; color: var(--muted); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+#atlasPane .atl-check .atl-vl { font-weight: 600; }
+#atlasPane .atl-check.atl-v-unfinished .atl-vl, #atlasPane .atl-check.atl-v-unchecked .atl-vl { color: var(--warn); }
+#atlasPane .atl-check.atl-v-refused .atl-vl, #atlasPane .atl-vx.atl-v-refused { color: var(--fg); }
+#atlasPane .atl-check.atl-v-fails .atl-vl, #atlasPane .atl-vx.atl-v-fails { color: var(--bad); }
+/* the dropped operands ("dropped B: UR5"), a row of their own under the
+   verdict (never cut by its clamp): each in the verdict's colour; amber for
+   an unfinished line, one that assembles, is still checked (pending) or
+   was never answered (late) */
+#atlasPane .atl-drop { padding-left: calc(3ch + 8px); min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+#atlasPane .atl-drop .atl-vd, #atlasPane .atl-drop.atl-v-unfinished .atl-vd, #atlasPane .atl-drop.atl-v-dropped .atl-vd,
+#atlasPane .atl-drop.atl-v-pending .atl-vd, #atlasPane .atl-drop.atl-v-late .atl-vd { color: var(--warn); }
+#atlasPane .atl-drop.atl-v-refused .atl-vd { color: var(--fg); }
+#atlasPane .atl-drop.atl-v-fails .atl-vd { color: var(--bad); }
+#atlasPane .atl-vx.atl-v-ok { color: var(--ok); }
+#atlasPane .atl-check.atl-v-late .atl-vl { font-weight: normal; }
+#atlasPane .atl-notes { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--muted);
+  padding-left: calc(3ch + 8px); }
+#atlasPane .atl-acts { grid-column: 2; grid-row: span 1; display: flex; align-items: center; gap: 6px;
+  justify-content: flex-end; flex-wrap: wrap; }
+/* .atl-btn and .atl-primary wear the headers' control language (toolbar.css) */
+#atlasPane a.atl-btn { text-decoration: none; }
+#atlasPane .atl-msg { grid-column: 1 / -1; min-height: 0; color: var(--muted); }
+#atlasPane .atl-msg:empty { display: none; }
+#atlasPane .atl-m-ok { color: var(--ok); }
+#atlasPane .atl-m-bad { color: var(--bad); }
+#atlasPane .atl-m-busy { color: var(--muted); }
+/* a narrow pane: the actions go under the lines */
+@container (max-width: 560px) { #atlasPane .atl-acts { grid-column: 1 / -1; justify-content: flex-start; } }
+#atlasPane { container-type: inline-size; }
+
+/* Alt+I with nothing to open */
+.atl-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px); z-index: 90;
+  padding: 7px 12px; border-radius: 8px; background: var(--panel); color: var(--fg);
+  border: 1px solid var(--border); box-shadow: var(--ch-shadow); font-size: max(min(12px, var(--chrome-floor, 10px)), calc(12px * var(--chrome-scale, 1)));
+  opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
+}
+.atl-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---- the CUDA pane (inlineatlas.js) ------------------------------------ */
+/* the SASS editor draft row the atlas wrote (sasseditor.js editRow) */
+.monaco-editor .sme-from-atlas { color: var(--purple2) !important; font-style: italic; opacity: .9; }
+/* one sentence above the lines: a row built from a __sass__ block (the line
+   a change outlives the next build on), or a line that changed under the pane */
+#atlasPane .atl-block { grid-column: 1 / -1; min-width: 0; }
+#atlasPane .atl-block code { font-family: var(--mono); }
+#atlasPane .atl-gone { color: var(--warn); }
+
+/* ux-projects-picker: the ISA atlas pill while no viewer is configured
+   (panes.js setPillNote): offered, but marked as not ready */
+body.lp .pane-bar .pane-pill.pill-setup { border-style: dashed;
+  border-color: color-mix(in srgb, var(--muted) 60%, transparent); color: var(--muted); }
+
+/* The header is one row, because a two-line header with a reserved notice line and fixed-width action slots
+   read badly. Grip, title and gear come first as in every pane; the instruction then takes the
+   free width and ends in an ellipsis. A wait sits beside the instruction and a notice before the links, and
+   both shrink with it, so whatever comes and goes takes its room from the free space and never moves a button.
+   Each control is as wide as its own words. */
+#atlasPane > h2.pane-head { display: flex; align-items: center; flex-wrap: nowrap; }
+#atlasPane > h2 > .pane-title { flex: none; }
+/* the instruction takes only the room left over (its basis is 0), so the wait and the notice shrink only once it
+   is down to its floor of a few characters */
+#atlasPane .atl-ctx { order: 1; }
+#atlasPane .ks-progress-slot { order: 2; flex: 0 1 auto; width: auto; max-width: none; font-weight: 400; }
+/* the Atlas body says what is opening; the header keeps the spinner and the clock, and a squeezed wait loses its
+   left end first (the spinner, the clock's blank lead) so the time stays readable */
+#atlasPane .ks-progress-slot .ks-wait-label { display: none; }
+#atlasPane .ks-loading-progress { display: inline-flex; justify-content: flex-end; }
+#atlasPane .ks-loading-progress > .ks-wait { flex: none; max-width: none; }
+#atlasPane .atl-follow-state { order: 3; flex: 0 1 auto; min-width: 0; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 4px;
+  text-transform: none; letter-spacing: normal; font-weight: 400; }
+#atlasPane .atl-follow-state:has(.atl-paused:empty):has(.atl-stale[hidden]):has(.atl-follow[hidden]):has(.atl-src[hidden]) {
+  display: none; }
+/* the viewer this page found on its own computer, and Change (atlaspane.js paintSource) */
+#atlasPane .atl-src { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap;
+  font-size: max(min(10.5px, var(--chrome-floor, 10px)), calc(10.5px * var(--chrome-scale, 1))); color: var(--muted); }
+#atlasPane .atl-src[hidden] { display: none; }
+#atlasPane .atl-src code { overflow: hidden; text-overflow: ellipsis; }
+#atlasPane .atl-paused:empty { display: none; }
+#atlasPane .atl-ctl { order: 4; margin-left: 0; }
+/* the window buttons stick 4px in from the edge: this margin leaves the SASS header's 6px before them */
+#atlasPane > h2 > .pane-winbtns { order: 5; margin-left: 5px; }
+#atlasPane .atl-text { flex: 0 1 auto; }
+/* Auto apply swaps Reset and Apply for Undo: Undo keeps their room at its right end, its free space on its left,
+   so turning auto apply on or off moves no link or pin. */
+#atlasPane .atl-actions { display: inline-grid; gap: 4px; }
+#atlasPane #atlReset { grid-area: 1 / 1; }
+#atlasPane #atlApply { grid-area: 1 / 2; }
+#atlasPane #atlUndo { grid-area: 1 / 1 / 2 / 3; justify-self: end; }
+#atlasPane .atl-actions > [hidden]:not(#atlUndo) { display: inline-flex; visibility: hidden; }
+#atlasPane .atl-ctl :is(.atl-link, .atl-pin) { padding-inline: 3px; }
+/* The header's narrow steps grow with what they hold. The header is their query container, so each step is a width
+   inside the header's 16 px of padding, split into the header's boxes (grip, gear, pin, links, window buttons, gaps,
+   paddings) in rem, which follows the UI scale, and its words (title, instruction floor, notice, button labels) in
+   em, the header's chrome font (12 px times --chrome-scale, style.css .pane h2). So a step stays where it is at the
+   default size and moves with every size preset and UI scale exactly as far as the header grows. A step in px stayed
+   put while the words grew, and the one-row header clipped before it narrowed.
+   The split was measured pinned with following off (the widest header), at chrome scales of 100 % and 140 %: the
+   boxes take 311.36 px with the title (295.36 inside the padding, 18.46rem) and 306.4 px without it (290.4 inside,
+   18.15rem); the words take 246 px with the title and the instruction at its 5-character floor, and 179.6 px
+   without the title. To move a step, keep its rem and set its em to (the new width at the default size, less the
+   padding and the boxes) / 12 px. */
+#atlasPane > h2.pane-head { container-type: inline-size; }
+/* A narrower pane gives the instruction the room: the row number goes first (a 640 px pane at the default size:
+   words = (624 - 295.36) / 12 px = 27.39em). */
+@container (max-width: calc(18.46rem + 27.39em)) { #atlasPane .atl-where:has(+ .atl-text) { display: none; } }
+/* The title (the pane bar names the pane) is the last words to go: only once the instruction would be squeezed
+   under its floor (a 557 px pane at the default size: words = 246 / 12 px = 20.5em). */
+@container (max-width: calc(18.46rem + 20.5em)) { #atlasPane:not(.atl-noviewer, .atl-browse) > h2 > .pane-title { display: none; } }
+/* The every-instruction page (nothing opened) has nothing to reset or apply, so the header holds its title, gear,
+   words, viewer link and pin, and the words' hint ends in an ellipsis. */
+#atlasPane.atl-browse .atl-actions { display: none; }
+#atlasPane .atl-browse-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* There the title goes only once "every sm_103a instruction" would be cut: inside the header's padding the grip,
+   gear, pin, window buttons and gaps take 156 px (9.75rem), and the title, the words and their gap 254 px at 12 px
+   (21.17em, rounded up to 21.5em), measured at the default size and at Large text (chrome 125 %). */
+@container (max-width: calc(9.75rem + 21.5em)) { #atlasPane.atl-browse > h2 > .pane-title { display: none; } }
+/* With no viewer connected the header holds only its title, gear, the empty instruction's 5-character floor and the
+   window buttons, so its title goes only where those would overflow and the sticky window buttons would cover the
+   gear, which only a UI scale well above 100 % reaches. Measured as above: that row fits a header of 224 px inside
+   the padding at chrome 100 % and 263 px at 140 %, so 7.9rem of boxes and 8.13em of words, rounded up to leave a
+   few px in hand at every scale. A maximised pane adds a third window button (full page, panes.js), so there the
+   row can still overflow with the title gone; the fit then draws the window buttons as at a UI scale of 100 %
+   (atl-fit-tiny above, atlaspane.js fitPass) and the gear stays. The width steps of the header with a viewer, above
+   and below, were measured with two window buttons as well, and the same fit step covers them. */
+#atlasPane.atl-noviewer :is(.atl-ctl, .atl-follow-state) { display: none; }
+@container (max-width: calc(8rem + 8.2em)) { #atlasPane.atl-noviewer > h2 > .pane-title { display: none; } }
+/* near the pane's minimum the two viewer links go too (the Atlas below is the viewer's own page), so a draft
+   notice still reads whole (a 480 px pane at the default size: words = (464 - 290.4) / 12 px = 14.47em) */
+@container (max-width: calc(18.15rem + 14.47em)) { #atlasPane .atl-ctl .atl-link { display: none; } }
+/* Where even that row would cut Follow, which only a chrome above 100 % reaches in a pane near its 420 px minimum,
+   the notice beside Follow goes. Beside Follow it can only say "pinned" (Follow waits out a draft or a reset,
+   atlaspane.js paintPin), which the lit pin already says, and here it was cut to "p…". The instruction's box
+   also gives up its empty fifth character: the text inside keeps its own 4-character floor. The boxes are the
+   links step's less the links (290.4 - 48 = 242.4 px, 15.15rem); the words are its words less the notice's
+   squeezable text (179.6 - 36 = 143.6 px, 11.97em), rounded up to 12.5em. */
+@container (max-width: calc(15.15rem + 12.5em)) {
+  #atlasPane .atl-follow-state:has(> .atl-follow:not([hidden])) > .atl-paused { display: none; }
+  #atlasPane .atl-ctx { min-width: 4ch; }
+}

@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sass-cfg",
+    "crates/sass-ir",
+    "crates/sass-policy",
+    "crates/sass-sched",
+    "crates/sass-sched-cli",
+    "crates/sass-sched-ffi",
+    "crates/sass-schema-bin",
+    "crates/sass-timing-db",
+    "crates/sass-verify",
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+
+[workspace.dependencies]
+ahash = { version = "0.8", features = ["serde"] }
+bitflags = "2.13"
+blake3 = "1.8"
+clap = { version = "4.6", features = ["derive"] }
+flate2 = "1.1"
+rmp-serde = "1.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+thiserror = "2.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
