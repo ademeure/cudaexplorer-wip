@@ -57,7 +57,7 @@
   "wait_s": 45
 }
 ```
-- **Verified `ktime_query` SQL** (read-only `SELECT`/`WITH` + `.schema`, no `PRAGMA`; built-ins **`us(cy)`**, **`median(x)`**, **`pctl(x, q)`**):
+- **Verified `ktime_query` SQL** (read-only `SELECT`/`WITH` only — no `PRAGMA`; built-ins **`us(cy)`**, **`median(x)`**, **`pctl(x, q)`**). Base schema: `stamps(warp, point, fire, iter, mark, home, c0, c1, t, wait, gap)` (**no `cta`/`blk` column** — use `stamps.warp / 16` for CTA and `stamps.warp % 16` for warp-in-CTA on 16-warp CTAs, or join `warps(warp, cta, warp_in_cta, sm, smsp, shard, grp, exit_id, t_entry, t_exit, cy, base, wave, xl, xb)`), `points(id, kind, row, pc, text, classes, loop, shard, pair, wait_const, producer, producer_row, producers, n, med, p95, max, share, fired, at, col, note)` (mark name is in **`points.note`** via `JOIN points p ON p.id = s.point`, or in `mark_ticks.name`):
 ```sql
 -- 1. Per-mark waterfall (us) on 17th retained firing (fire is 0-based!)
 SELECT name, COUNT(*) AS n,
@@ -84,7 +84,7 @@ FROM edge_iters WHERE iter = 16 ORDER BY last_us;
 ## Level 3 — Micro-Stalls, Single-Dispatch `sweep` & Same-Board Racing (`bench_pair`)
 - **NEVER sweep shapes with a Python `for`-loop of `run()` calls:** Looping `run()` re-enters the dispatch queue per point, hits container scaledown windows, and scatters points across different GPU boards (`~10%` variance). Use KernelScope's native single-dispatch **`sweep {name, function, gpu_type, bench: true, points: [...]}`** (`help {topic: "speed"}`: up to 16 points, or 8 with `compare: true`, in one GPU dispatch on public serve; keep sweeps tight at 4–8 targeted points; `sweep` takes `ref` from its request alone, not the plan).
 - Inspect hot regions via `sass_provenance`, `sass_pipe {block_line, loop_iters: 4}`, `sass_deps`, `sass_banks`, `profile_source`.
-- Identical cubins can vary `~10%` across separate B300 boards at equal SM clock due to power/thermal headroom `[U: observed B300]`. Race two close variants on **one board** in ABBA rounds:
+- Identical cubins can vary `~10%` across separate B300 boards at equal SM clock due to power/thermal headroom (`~2–3%` typical drift can flip close races: `SH_W2` row-9 looked faster across boards, then regressed **`+17..+23 / +6 / +12 µs`** on same-board ABBA `[U: observed B300]`). Race two close variants on **one board** in ABBA rounds (cap representative benches e.g. `L=16, run_vocab=0, <= 10.74 GB` Modal budget):
 ```json
 {
   "name": "my_kernel",
